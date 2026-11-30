@@ -102,6 +102,7 @@ placement:
   - lewis.bond_length
   - cycle.clear
   - cycle.tail_room
+  - cycle.tail_join_clear
   - cycle.tail_join_in              # dimensionless, the same at every preset
   - cycle.tail_join_out
   - cycle.tail_radius
@@ -289,6 +290,7 @@ scheme:                             # hand-placed in the references (measure_ref
 cycle:                              # catalytic cycles (style-spec.md §15.2); no reference: ChemDraw has no cycle layout
   clear: 5.5                          # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): species ink <-> arc arrow tail / tip, along the circle; also between species
   tail_room: 14.5                     # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): free arc a step needs beyond scheme.arrow_min_length per tail on its busier side; also the spacing of tails on one side
+  tail_join_clear: 7.0                # unmeasured placement default (user decision 2026-11-30, x1.0 x k, rounded): min distance along the arc between two tails' joins on one step
   tail_join_in: 0.4                 # unmeasured placement default (user decision 2026-10-29, cycle spike 0.38, on the 0.1 grid): where the last entering tail meets the arc (fraction of the arc); dimensionless
   tail_join_out: 0.6                # unmeasured placement default (user decision 2026-10-29, cycle spike 0.62, on the 0.1 grid): where the first leaving tail meets the arc; dimensionless
   tail_radius: 12.0                   # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): a tail is an arc of this radius, tangent to the circle from outside

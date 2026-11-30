@@ -188,6 +188,7 @@ class Cycle(_Section):
     """Catalytic-cycle placement (style-spec.md §15.2): unmeasured defaults, pt unless noted."""
     clear: float
     tail_room: float
+    tail_join_clear: float  # min distance along the arc between two joins on one step
     tail_join_in: float  # fraction of the arc
     tail_join_out: float
     tail_radius: float

@@ -956,3 +956,23 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   to a loop. Aiming the head at the '+' center instead of past its corner didn't make room.
   The S returns at 16 and stays an S only from there; the gap applies only where a fishhook's
   between(a, b) spans the '+'.
+
+## 2026-11-30 (cycle tails: join spacing, inbox r2/r3 suzuki_cycle)
+
+- **`_tail_clash` didn't compare joins.** In r2's transmetalation step the "base" tail clashed
+  at its default join, and a retry put it at 0.52 of the arc, 8.3 pt from the leaving tail's join:
+  the two tails met the arc at nearly one point, and nothing was reported. New key
+  `cycle.tail_join_clear` (12.0 at ×1.0, half of `tail_room`; user decision): two joins on one
+  step closer than this along the arc, or an entering join downstream of a leaving one, count as a
+  clash, so the retries avoid them (r2 now: leaving tail at 0.66, 14.6 pt from "base"). The closest
+  joins in the gallery were 14.7 pt apart, so it didn't change.
+- **A tail near a step label is bounded by `label_gap`, not `label_clear`.** r2's boronic tail is
+  6.2 pt from "transmetalation", its default spacing: a label's ink sits at least `label_gap`
+  (6 pt) inside the circle and the tail is outside it. User decision: keep `label_clear` 4 pt.
+- **A leaving tail's head near its arc's head is by design.** r3's biaryl tail head is 32.6 pt
+  from the reductive-elimination arc's head; the approved Suzuki gallery case has 32.3 pt and the
+  enamine cases 21–24 pt. Discarded.
+- **`_TRIES`'s join shift moved toward the arc's middle first**, not away as its comment said
+  (`away_mid * dj` with dj = −0.06 first). Fixed: dj is positive away from the middle and the
+  tries go 0, +0.06, −0.06, +0.12, −0.12. The last one (toward) is new: r2's "base" tail
+  is only clear at 0.12 toward the middle (0.52), which the old order reached by accident.

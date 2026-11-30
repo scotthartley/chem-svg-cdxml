@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from chem_svg_cdxml.arrows import arc_arrow, arc_equilibrium_arrow
-from chem_svg_cdxml.cycle import _box_at, _gap, arc_ends, build_cycle, check_cycle, solve, tail_items
+from chem_svg_cdxml.cycle import TailLayout, _box_at, _gap, _join_clash, arc_ends, build_cycle, check_cycle, solve, tail_items
 from chem_svg_cdxml.geometry import arc_point, length, point_box_dist, sub
 from chem_svg_cdxml.figure import render_spec
 from chem_svg_cdxml.preset import load_preset
@@ -95,6 +95,57 @@ def test_tail_text_does_not_change_the_radius(tmp_path):
         spec = _cycle([{"from": "a", "to": "b", "in": text}, {"from": "b", "to": "c"}, {"from": "c", "to": "a"}])
         return build_cycle(spec, tmp_path, "x").radius
     assert radius("X") == pytest.approx(radius("a much longer reagent, base, solvent"), abs=1e-6)
+
+
+SUZUKI_R2 = """\
+preset: acs1996
+species:
+  pd0:    {smiles: "CP(C)(C)->[Pd]<-P(C)(C)C", abbreviate: [PMe3]}
+  oxadd:  {smiles: "Br[Pd@SP2](c1ccccc1)(<-P(C)(C)C)<-P(C)(C)C", abbreviate: [PMe3]}
+  trans:  {smiles: "Cc1ccc(cc1)[Pd@SP1](c1ccccc1)(<-P(C)(C)C)<-P(C)(C)C", abbreviate: [PMe3]}
+  phbr:   {smiles: "Brc1ccccc1"}
+  boronic: {smiles: "Cc1ccc(cc1)B(O)O", abbreviate: ["B(OH)2"]}
+  biaryl: {smiles: "Cc1ccc(cc1)-c1ccccc1"}
+numbers: {pd0: I, oxadd: II, trans: III}
+cycle:
+  start: pd0
+  direction: clockwise
+  steps:
+    - {from: pd0, to: oxadd, label: oxidative addition, in: {species: phbr}}
+    - {from: oxadd, to: trans, label: transmetalation, in: [{species: boronic}, "base"], out: "BrB(OH)2"}
+    - {from: trans, to: pd0, label: reductive elimination, out: {species: biaryl}}
+"""
+
+
+def test_crowded_joins_are_spaced_or_reported(tmp_path):
+    """Inbox r2 suzuki_cycle: a retry put the "base" tail's join 8.3 pt from the leaving tail's,
+    unreported. Joins on one step keep tail_join_clear apart, entering before leaving, or the
+    tail is reported."""
+    path = tmp_path / "suzuki_r2.yaml"
+    path.write_text(SUZUKI_R2)
+    lay = build_cycle(load_spec(path), tmp_path, "suzuki_r2")
+    a = lay.arcs[1]
+    tails = [t for t in lay.tails if t.n == 2]
+    assert [t.side for t in tails] == ["in", "in", "out"]
+    problems = check_cycle(lay)
+    for i, t in enumerate(tails):
+        for u in tails[:i]:
+            fine = t.r_join * abs(t.join - u.join) >= P.cycle.tail_join_clear and \
+                (u.side == t.side or (t.join - a.a0) / (a.a1 - a.a0) > (u.join - a.a0) / (a.a1 - a.a0))
+            if not fine:
+                assert t.clash and any(f"tail {t.index} " in m and t.clash in m for m in problems)
+
+
+def test_join_clash_reasons():
+    a0, a1, R, clear = math.radians(90), math.radians(-30), 100.0, P.cycle.tail_join_clear
+    at = lambda f: a0 + f * (a1 - a0)  # noqa: E731
+    leaving = TailLayout(2, "out", 1, at(0.6), R, 20.0, 80.0, (0.0, 0.0), None)
+    near = at(0.6) - 8.0 / R * (1 if a1 > a0 else -1)  # 8 pt upstream
+    assert _join_clash(near, "in", [leaving], a0, a1, R, clear) == "it joins the arc 8.0 pt from leaving tail 1"
+    assert _join_clash(at(0.8), "in", [leaving], a0, a1, R, clear) == "it joins downstream of leaving tail 1"
+    entering = TailLayout(2, "in", 1, at(0.4), R, 20.0, 80.0, (0.0, 0.0), None)
+    assert _join_clash(at(0.2), "out", [entering], a0, a1, R, clear) == "it joins upstream of entering tail 1"
+    assert _join_clash(at(0.4), "in", [leaving], a0, a1, R, clear) is None
 
 
 def test_arc_arrow_tip_notch_and_marker():

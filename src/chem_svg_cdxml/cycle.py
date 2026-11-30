@@ -24,8 +24,9 @@ arrows are measured (arrows.arc_arrow, §15.1).
   at tail_join_in of the arc and earlier ones tail_room (along the arc) further back; the first
   leaving one at tail_join_out and later ones further on. On an equilibrium step a tail joins
   the outer shaft. Its text or structure sits tail_text_gap beyond the free end, along the tail. A tail that
-  would touch a species, a label or another tail's item tries a larger radius, other turns and
-  nearby joins (_TRIES), in that order; if none is clear it keeps the default and is reported
+  would touch a species, a label or another tail's item, join the arc within tail_join_clear (along
+  the arc) of another tail on its step, or put an entering join downstream of a leaving one, tries a
+  larger radius, other turns and nearby joins (_TRIES), in that order; if none is clear it keeps the default and is reported
   (TailLayout.clash; validate.py).
 
 Groups: species-<name>, numbers (number-<name>), cycle-arc-<n> (n from the start species round),
@@ -50,9 +51,9 @@ from .spec import CycleStep, Spec, scheme_molecules
 
 CENTER = (0.0, 0.0)
 # a crowded tail's alternatives, tried in order after the default: radius factor, turn (deg) and
-# join shift (fraction of the arc, away from the arc's middle first)
+# join shift (fraction of the arc; positive away from the arc's middle, so away first)
 _TRIES = [(f, t, dj) for f in (1.0, 1.3, 1.6) for t in (None, 65.0, 100.0, 50.0, 120.0)
-          for dj in (0.0, -0.06, 0.06, -0.12)]
+          for dj in (0.0, 0.06, -0.06, 0.12, -0.12)]
 
 
 @dataclass
@@ -396,8 +397,9 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
     preset, c, sign = out.preset, out.preset.cycle, out.direction
     incoming = side == "in"
     name = f"cycle-{side}-{k}-{i}"
-    away_mid = -1.0 if incoming else 1.0  # join shifts away from the arc's middle first
+    away_mid = -1.0 if incoming else 1.0  # entering joins sit before the middle, leaving ones after
     p = placed.get(species) if species else None
+    siblings = [t for t in out.tails if t.n == k]  # placed in -> out, in spec order
     first = None
     for f, turn, dj in _TRIES:
         radius, turn = c.tail_radius * f, turn if turn is not None else c.tail_turn
@@ -412,7 +414,8 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
             ln = richtext.layout_line(text, 0.0, 0.0, preset.text.caption_size, preset, f"cycle-{side}:{k}")
             _text_beyond(ln, F, away, c.tail_text_gap)
             item, item_box = ln.runs, ln.ink()
-        clash = _tail_clash(path, item_box, obstacles, out, c.label_clear)
+        clash = _tail_clash(path, item_box, obstacles, out, c.label_clear) or \
+            _join_clash(join, side, siblings, a0, a1, r_join, c.tail_join_clear)
         lay = TailLayout(k, side, i, join, r_join, radius, turn, F,
                          Group(name, [path] + ([item] if p is not None else item)), text, species, clash, arc)
         if first is None:
@@ -448,11 +451,35 @@ def _tail_clash(path: Path, item_box, obstacles: list, out: CycleLayout, clear: 
     return None
 
 
+def _join_clash(join: float, side: str, siblings: list[TailLayout], a0: float, a1: float, r_join: float,
+                clear: float) -> str | None:
+    """Whether a tail's join crowds its step's other tails: within `clear` (along the arc) of
+    another's join, or an entering join downstream of a leaving one (along the step's travel)."""
+    def frac(a: float) -> float:
+        return (a - a0) / (a1 - a0)
+    for t in siblings:
+        d = r_join * abs(join - t.join)
+        other = "entering" if t.side == "in" else "leaving"
+        if d < clear:
+            return f"it joins the arc {d:.1f} pt from {other} tail {t.index}"
+        if side == "in" and t.side == "out" and frac(join) > frac(t.join):
+            return f"it joins downstream of leaving tail {t.index}"
+        if side == "out" and t.side == "in" and frac(join) < frac(t.join):
+            return f"it joins upstream of entering tail {t.index}"
+    return None
+
+
 def check_cycle(lay: CycleLayout) -> list[str]:
     """Problems: each species' label checks (geometry_checks.check_labels) and every tail still
     crowded after its tries."""
     out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol)]
     return out + [f"cycle step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
-                  f"({t.text or t.species}): {t.clash}; shorten its text (tails never move the species)"
+                  f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}"
                   for t in lay.tails if t.clash]
 
+
+def _advice(clash: str) -> str:
+    """check_cycle's suggestion for a crowded tail."""
+    if clash.startswith("it joins"):
+        return "use fewer tails on this step, or merge its text tails into one"
+    return "shorten its text (tails never move the species)"

@@ -1323,7 +1323,8 @@ free arcs, labels inside the circle, tails as tangent arcs). Values at x1.0; x0.
 | Step labels inside, on the inward line through the arc's middle, every ink corner ≥ `label_gap` inside the circle; the radius grows until labels keep `label_clear` from species and the center text, and `label_pair_clear` (one caption em; 4.0 read as one line, user decision 2026-10-30) from each other | `cycle.label_gap` 6.0, `cycle.label_clear` 4.0, `cycle.label_pair_clear` 10.0 |
 | Tails: an arc of `tail_radius` tangent to the circle from outside, turning `tail_turn`; entering ones join at `tail_join_in` of the arc (earlier ones `tail_room` further back), leaving ones at `tail_join_out` (later ones further on); a leaving tail is an arc arrow (§15.1). Tails don't change the radius | `cycle.tail_radius` 20.0, `cycle.tail_turn` 80°, `cycle.tail_join_in` / `_out` 0.4 / 0.6 |
 | Tail text or structure `tail_text_gap` beyond the free end, along the tail; consecutive texts share a tail (", ") | `cycle.tail_text_gap` 2.5 |
-| A crowded tail (path or item within `label_clear` of a species, label, earlier tail or the arrows) tries radius ×1.3 / ×1.6, turns 65° / 100° / 50° / 120° and joins ±0.06 / −0.12; still crowded: a `validate.py` problem | — |
+| Tails on one step join the arc at least `tail_join_clear` apart (along the arc), every entering join upstream of every leaving one | `cycle.tail_join_clear` 12.0 |
+| A crowded tail (path or item within `label_clear` of a species, label, earlier tail or the arrows; a join within `tail_join_clear` of another on its step, or out of order) tries radius ×1.3 / ×1.6, turns 65° / 100° / 50° / 120° and joins shifted 0.06 away from the arc's middle, 0.06 toward it, 0.12 away, 0.12 toward; still crowded: a `validate.py` problem | — |
 
 ### 15.3 CDXML export (`render.py`, `cdxml_writer.cycle_records`)
 

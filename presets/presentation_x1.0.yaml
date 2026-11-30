@@ -39,6 +39,7 @@ placement:
   - lewis.bond_length
   - cycle.clear
   - cycle.tail_room
+  - cycle.tail_join_clear
   - cycle.tail_join_in
   - cycle.tail_join_out
   - cycle.tail_radius
@@ -92,6 +93,7 @@ derived:
   - cycle.tail_join_out
   - cycle.tail_radius
   - cycle.tail_room
+  - cycle.tail_join_clear
   - cycle.tail_text_gap
   - cycle.tail_turn
   - lengths.label_outline_offset_x
@@ -290,6 +292,7 @@ scheme:
 cycle:
   clear: 17.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   tail_room: 47.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  tail_join_clear: 23.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   tail_join_in: 0.4  # derived: derived from acs1996 (dimensionless placement default), unmeasured
   tail_join_out: 0.6  # derived: derived from acs1996 (dimensionless placement default), unmeasured
   tail_radius: 39.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
