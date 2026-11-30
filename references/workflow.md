@@ -53,7 +53,8 @@ steps:
 Benzene needs no `[H:17]`: the H appears in the sigma complex, where it is written as an atom.
 
 `validate.py` prints a `note:` for each product of a multi-step mechanism that is drawn and
-never used again (see "A product that disappears" below).
+never used again (not a radical: a chain mechanism's carrier stays; see "A product that
+disappears" below).
 
 ## 4. Rough products, then paste the suggestions
 

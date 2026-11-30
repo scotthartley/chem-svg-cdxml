@@ -976,3 +976,12 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   (`away_mid * dj` with dj = −0.06 first). Fixed: dj is positive away from the middle and the
   tries go 0, +0.06, −0.06, +0.12, −0.12. The last one (toward) is new: r2's "base" tail
   is only clear at 0.12 toward the middle (0.52), which the old order reached by accident.
+
+## 2026-11-30 (inbox: omit note on radical carriers)
+
+- **The omit note skips radical products.** r2/r3 radical bromination got `br_c is drawn and
+  never used again; omit it` for the Br· regenerated in propagation (and r3 for initiation's
+  second Br·). In a chain mechanism the carrier is the point. `validate.notes` now skips a
+  product with any unpaired electron. Not the inbox's alternative "matches a species consumed
+  earlier": that would also silence the note on a regenerated catalyst (nitration's
+  `sulfuric_2`), which a chemist does omit.

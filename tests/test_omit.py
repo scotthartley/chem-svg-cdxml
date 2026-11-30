@@ -116,10 +116,7 @@ def test_validator_notes_a_loss_below_an_equilibrium_arrow():
     assert notes(above) == []
 
 
-def test_a_product_reused_by_name_on_a_later_row_is_not_noted():
-    """r2 radical trial: br_b (step 1) and tbu (step 2) start the next rows by name, as clones
-    br_b~2 and tbu~2; only br_c, never used again, gets the note."""
-    spec = Spec.model_validate(yaml.safe_load("""
+RADICAL_CHAIN = """
 species:
   br2: {smiles: "[Br:1][Br:2]"}
   br_a: {smiles: "[Br:1]"}
@@ -134,6 +131,26 @@ steps:
   - {from: br2, to: [br_a, br_b], arrows: [{type: fishhook, from: "bond(1-2)", to: "atom(1)"}, {type: fishhook, from: "bond(1-2)", to: "atom(2)"}]}
   - {new_row: true, from: [br_b, isobutane], to: [hbr, tbu], arrows: [{type: fishhook, from: "electron(2)", to: "between(2,4)"}]}
   - {new_row: true, from: [tbu, br2_b], to: [tbubr, br_c], arrows: [{type: fishhook, from: "electron(3)", to: "between(3,5)"}]}
-"""))
-    got = notes(spec)
+"""
+
+
+def test_a_product_reused_by_name_on_a_later_row_is_not_noted():
+    """r2 radical trial: br_b (step 1) and tbu (step 2) start the next rows by name, as clones
+    br_b~2 and tbu~2. With step 3's by-product closed-shell (Br2 standing in for Br·), only it
+    gets the note."""
+    data = yaml.safe_load(RADICAL_CHAIN)
+    data["species"]["br_c"] = {"smiles": "[Br:6][Br]"}
+    got = notes(Spec.model_validate(data))
     assert len(got) == 1 and "br_c" in got[0], got
+
+
+def test_a_radical_by_product_is_not_noted():
+    """Inbox 2026-11-25 (r2/r3 radical bromination): br_c, the Br· that carries the chain, is
+    never used again but is the point of the drawing: no note. A closed-shell by-product of the
+    same step still gets one."""
+    data = yaml.safe_load(RADICAL_CHAIN)
+    assert notes(Spec.model_validate(data)) == []
+    data["species"]["hbr_b"] = {"smiles": "Br"}
+    data["steps"][2]["to"].append("hbr_b")
+    got = notes(Spec.model_validate(data))
+    assert len(got) == 1 and "hbr_b" in got[0], got

@@ -9,8 +9,8 @@ one `suggested: <name>: {smiles: "..."}` line per molecule, ready to paste into 
 step with arrows, passing or not.
 
 In a mechanism of two or more steps with curved arrows, it also prints a `note:` (not a problem)
-for each extra product of a mechanism step that is drawn and never used again: a chemist omits it
-(omit: [...]) and, if the loss matters, writes it on the arrow ("−H2O"). It also notes a loss
+for each extra product of a mechanism step that is drawn and never used again (not a radical: a
+chain mechanism's carrier stays): a chemist omits it (omit: [...]) and, if the loss matters, writes it on the arrow ("−H2O"). It also notes a loss
 ("−X") written below an equilibrium arrow, where it reads as the reverse direction.
 
 Usage: uv run python scripts/validate.py [--suggest] spec.yaml [...]
@@ -29,7 +29,7 @@ from chem_svg_cdxml.electrons import StepCheck, check_spec
 from chem_svg_cdxml.geometry_checks import (check_labels, check_lewis, check_line_end_dots, check_mechanism,
                                           check_scheme)
 from chem_svg_cdxml.layout import SchemeLayout, build_scheme, m1_drawers
-from chem_svg_cdxml.spec import ResonanceStep, Spec, load_spec
+from chem_svg_cdxml.spec import ResonanceStep, Spec, _parsed, load_spec
 
 
 def validate(path: Path) -> list[str]:
@@ -73,10 +73,11 @@ def checked_layout(path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout
     return electrons + [f"geometry: {p}" for p in check_scheme(lay) + check_mechanism(lay)], checks, lay
 
 
-def notes(spec: Spec) -> list[str]:
+def notes(spec: Spec, base_dir: Path | None = None) -> list[str]:
     """A loss ("−X") written below an equilibrium arrow; drawn products after the first of a
     mechanism step that no later step takes, in a scheme with two or more mechanism steps (a
-    one-step mechanism's leaving group stays)."""
+    one-step mechanism's leaving group stays), and not a radical: a chain's carrier (Br· in a
+    radical bromination) is the point of the drawing. `base_dir` resolves molfile species."""
     steps = spec.steps or []
     out = []
     for i, st in enumerate(steps, 1):
@@ -96,10 +97,23 @@ def notes(spec: Spec) -> list[str]:
         later = {n.split("~")[0] for s in steps[i:] for n in (s.resonance if isinstance(s, ResonanceStep) else s.sources)}
         side = "below" if spec.over_names(i) and st.arrow_type == "forward" else "above"
         for n in st.drawn_products[1:]:
-            if n.split("~")[0] not in later:
+            if n.split("~")[0] not in later and not _radical(spec, n, base_dir or Path(".")):
                 out.append(f"note: step {i}: {n} is drawn and never used again; omit it (omit: [{n}]) and, if the "
                            f"loss matters, write it on the arrow ({side}: \"−<formula>\", e.g. \"−H2O\")")
     return out
+
+
+def _radical(spec: Spec, name: str, base_dir: Path) -> bool:
+    """True if species `name` (or the species its clone `name~k` copies) has unpaired electrons.
+    A species that doesn't parse counts as closed-shell: validation reports it elsewhere."""
+    sp = (spec.species or {}).get(name.split("~")[0])
+    if sp is None:
+        return False
+    try:
+        mol, _ = _parsed(sp, base_dir, name)
+    except (ValueError, FileNotFoundError):
+        return False
+    return any(a.GetNumRadicalElectrons() for a in mol.GetAtoms())
 
 
 def suggestions(checks: list[StepCheck], every: bool = False) -> list[str]:
@@ -131,7 +145,7 @@ def main(argv=None) -> int:
         for msg in problems:
             print(f"  {msg}")
         if not problems:
-            for msg in notes(load_spec(p)):
+            for msg in notes(load_spec(p), p.parent):
                 print(f"  {msg}")
         for line in suggestions(checks, args.suggest):
             print(f"  {line}")
