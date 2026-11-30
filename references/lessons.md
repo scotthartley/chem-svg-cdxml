@@ -936,3 +936,23 @@ User decisions on the r2/r3 open items (2026-11-25): lone pairs stay per species
 shown often changes along a long scheme, so no carrying over); SN2's C–Br arrow keeps its default
 bow; a coefficient's letters are italic like the bracket subscript (ChemDraw's reference sets it
 roman; the m7_scheme gallery case changes); the triflate anion and the smaller items went to issues/inbox.md.
+
+## 2026-11-30 (scheme spacing: round ×1.0 values, scaled presets derived)
+
+The scheme spacing defaults were each the 0.5 pt grid value nearest a by-eye ChemDraw placement
+(13, 16, 6.5, 34.5, ...), and each scaled preset was rounded from its own measurement, so the
+numbers were hard to reproduce. User decision: the user chooses round ×1.0 values and the other
+presets get k × ×1.0 on the 0.5 pt grid (presentation_x1.0 too, via new_preset.py's ×1.969).
+arrow_gap 13 → 10, plus_gap 16 → 10, number_gap 6.5 → 5, row_gap 34.5 → 25,
+conditions_below_baseline 11.5 → 12.5; conditions_above_baseline stays 5.5 and multistep_indent 3.0.
+The measured medians stay in the preset comments and style-spec.md §3 as provenance.
+
+- **Equal visible conditions gaps**: the keys are baseline-based, so equal numbers give unequal
+  gaps. Above: axis → baseline = shaft half-width 0.3 + G. Below: 0.3 + G + cap height (7.17 at
+  10 pt Helvetica). With G ≈ 5: 5.5 / 12.5, visible 5.2 / 5.03 (was 5.2 / 4.03 with 11.5).
+- **A '+' that fishhooks meet at keeps the wide gap** (`scheme.meeting_plus_gap`, 16 / 13 / 9.5).
+  At plus_gap 10 the Br· electron of m3_radical_propagation sat 7.5 pt from the '+' ink, and the
+  head alone is 4.1–4.8 pt: no S fits (the best bent at ~1 pt radius), and the planner fell back
+  to a loop. Aiming the head at the '+' center instead of past its corner didn't make room.
+  The S returns at 16 and stays an S only from there; the gap applies only where a fishhook's
+  between(a, b) spans the '+'.

@@ -260,7 +260,12 @@ a separate filled path, as above). The geometry is the same either way.
 
 The references' positions here were set by eye in ChemDraw, so their medians are provenance,
 not rules: presets use round defaults on a 0.5 pt grid, each preset rounded from its own
-measurement (user decision 2026-10-24; preset `placement:` list). Structures and '+' sit on
+measurement (user decision 2026-10-24; preset `placement:` list). The spacing keys
+(`arrow_gap`, `plus_gap`, `number_gap`, `row_gap`, `conditions_above/below_baseline`) are
+instead round ×1.0 values chosen by the user, with ×0.8 / ×0.6 (and presentation_x1.0) at
+k × the ×1.0 value on the 0.5 pt grid (user decision 2026-11-30). `conditions_below_baseline`
+gives the same visible gap as above: axis → baseline = shaft half-width 0.3 + gap G + cap height
+(Helvetica 7.17 at 10 pt) below, 0.3 + G above; G ≈ 5 gives 5.5 / 12.5 (visible 5.2 / 5.03). Structures and '+' sit on
 the arrow axis: ChemDraw's 0.25 offset is the center of its asymmetric arrowhead's bounding
 box, and our head is symmetric.
 
@@ -271,12 +276,13 @@ box, and our head is symmetric.
 | Conditions horizontal | advance center on the tail → notch midpoint | median offset −0.28 (advance), −0.13 (ink) | | | −1.28 to +0.58 (13) | rule |
 | Multistep stages ("1." above, "2." below; n stages: first ⌈n/2⌉ above, rest below, user decision 2026-10-28): ink left of each line after the tail | 3.0 / 2.5 / 2.0 | 3.195 | 2.553 | 1.921 | 3.192 / 3.197 | `multistep_indent` |
 | Above: axis − last baseline | 5.5 / 4.5 / 3.5 | 5.444 | 4.361 | 3.278 | 3.89–7.18 (6) | `conditions_above_baseline` |
-| Below: first baseline − axis | 11.5 / 9.5 / 7.0 | 11.638 | 9.312 | 6.982 | 11.36–12.61 (6) | `conditions_below_baseline` |
+| Below: first baseline − axis | 12.5 / 10.0 / 7.5 | 11.638 | 9.312 | 6.982 | 11.36–12.61 (6) | `conditions_below_baseline` |
 | Structure vertical: ring centers (rows where every structure has a ring; else ink centers) above the axis | 0 / 0 / 0 | 0.25 | 0.20 | 0.155 | ring −0.25 (19); ink −0.25 to −0.30 (3) | `center_above_axis` |
 | Plus sign: text "+", regular, caption size; ink center above the axis | 0 / 0 / 0 | 0.25 | | | −0.251 to −0.254 | `center_above_axis` |
-| Gap, structure ink ↔ arrow ends | 13.0 / 10.5 / 8.0 | 13.11 | 10.47 | 7.82 | 10.26–22.03 (12) | `arrow_gap` |
-| Gap, structure ink ↔ plus ink | 16.0 / 13.0 / 9.5 | 15.96 | 12.78 | 9.59 | 2.26–18.27 (4) | `plus_gap` |
-| Compound numbers: ink-centered under the structure (≤ 0.006, one at 0.5); one baseline per row; row's lowest structure ink → tallest number's ink top | 6.5 / 5.5 / 4.0 | 6.709 | 5.314 | 3.945 | 6.39–6.87 (11) | `number_gap` |
+| Gap, structure ink ↔ arrow ends | 10.0 / 8.0 / 6.0 | 13.11 | 10.47 | 7.82 | 10.26–22.03 (12) | `arrow_gap` |
+| Gap, structure ink ↔ plus ink | 10.0 / 8.0 / 6.0 | 15.96 | 12.78 | 9.59 | 2.26–18.27 (4) | `plus_gap` |
+| Gap at a '+' that fishhooks meet at (a mechanism step's `between(a,b)` with a and b on either side of it), so a short S fits | 16.0 / 13.0 / 9.5 (the plus_gap before 2026-11-30) | 15.96 | 12.78 | 9.59 | | `meeting_plus_gap` (user decision 2026-11-30: at 10 the Br· fishhook of m3_radical_propagation had no room for an S) |
+| Compound numbers: ink-centered under the structure (≤ 0.006, one at 0.5); one baseline per row; row's lowest structure ink → tallest number's ink top | 5.0 / 4.0 / 3.0 | 6.709 | 5.314 | 3.945 | 6.39–6.87 (11) | `number_gap` |
 
 Notes:
 - Above/below placement by **baseline**, not ink: row 1 of scheme_multi has K₂CO₃, LiAlH₄ and PCC
@@ -300,7 +306,7 @@ distance in the ×0.8 / ×0.6 files is the ×1.0 value × k (ratios 0.8005 / 0.6
 | Break | row 1 ends on a structure (4); row 2 starts with a bare arrow (→ 5); 4 is not repeated | same | same | rule (user decision 2026-10-25): break only between steps; every later row starts with a reaction arrow, so the scheme visibly continues |
 | Row alignment | left: row 2's first arrow tail is at row 1's left ink edge (−0.004) | −0.007 | −0.012 | rule (user drawing) |
 | Row widths (ink) | 360.1 / 377.2 (row 2 wider by 17.0) | 288.3 / 301.9 | 216.3 / 226.5 | (follows from the content) |
-| Row gap: row ink bottom (incl. numbers) → next row ink top (incl. conditions) | 34.73. **Default 34.5** | 27.80. **Default 28.0** | 20.86. **Default 21.0** | placement default (user decision 2026-10-25; `scheme.row_gap`); hand-placed, n = 1 |
+| Row gap: row ink bottom (incl. numbers) → next row ink top (incl. conditions) | 34.73. **Default 25.0** | 27.80. **Default 20.0** | 20.86. **Default 15.0** | placement default (user decisions 2026-10-25, 2026-11-30: ×1.0 chosen, scaled k × ×1.0; `scheme.row_gap`); hand-placed, n = 1 |
 | Row gap: structure ink → structure ink | 48.41 | 38.76 | 29.07 | approx (here row 2's top is structure 6, not conditions) |
 | Axis pitch | 142.37 | 113.97 | 85.49 | approx (depends on the structures) |
 | First arrow of row 2 | 39.5, PCC / CH₂Cl₂ (= `scheme_multi` and `arrow_min_length`) | 31.63 | 23.73 | ordinary arrow-length rule |
@@ -426,7 +432,7 @@ one notch at each end.
 | Hand-placed (provenance) | ×1.0 | ×0.8 | ×0.6 | Default used |
 |---|---|---|---|---|
 | Above: forward shaft − last baseline | 5.00 / 5.25 / 4.75 (large 5.69 / 6.25 / 5.26) | 3.82 / 4.02 / 3.62 | 2.64 / 2.79 / 2.49 | `conditions_above_baseline` 5.5 / 4.5 / 3.5 |
-| Below: first baseline − back shaft | 12.36 / 12.11 / 12.61 (large 11.69 / 11.12 / 12.12) | 9.71 / 9.51 / 9.91 | 7.06 / 6.91 / 7.21 | `conditions_below_baseline` 11.5 / 9.5 / 7.0 |
+| Below: first baseline − back shaft | 12.36 / 12.11 / 12.61 (large 11.69 / 11.12 / 12.12) | 9.71 / 9.51 / 9.91 | 7.06 / 6.91 / 7.21 | `conditions_below_baseline` 12.5 / 10.0 / 7.5 |
 
 Exact check: `tests/test_equilibrium_vs_chemdraw.py` (our arrows on ChemDraw's, every shaft and
 half head within 0.1 pt at all three presets, and arrows_large_x1.0's forward and ↔ heads).
@@ -633,7 +639,7 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
     the italic run is measured at ×1.0 only.
 13. **Wrapping and width limits** (multi-row schemes, conditions wider than a page column).
     **Resolved (scheme_wrap_x*, §3.4; user decisions 2026-10-25):** break only between steps,
-    every later row starts with a reaction arrow, rows left-aligned, row gap 34.5 / 28.0 / 21.0,
+    every later row starts with a reaction arrow, rows left-aligned, row gap 25.0 / 20.0 / 15.0 (2026-11-30; was 34.5 / 28.0 / 21.0),
     wrap at 504 pt (7 in) unless the user asks for another width. Still open: conditions wider
     than the width limit.
 14. ~~**Placement medians** (§3.3) pool hand placement from two references; arrow gaps range

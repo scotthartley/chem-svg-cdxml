@@ -178,6 +178,7 @@ class Scheme(_Section):
     center_above_axis: float
     arrow_gap: float
     plus_gap: float
+    meeting_plus_gap: float  # a '+' that fishhooks meet at (layout._meeting_pluses)
     number_gap: float
     row_gap: float
     wrap_width: float

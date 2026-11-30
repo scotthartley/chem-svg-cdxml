@@ -331,3 +331,18 @@ def test_equilibrium_half_heads_barb_outward():
         assert tip == (e, w / 2) and notch == pytest.approx((e - h.head_inset, w / 2))
         assert corner == pytest.approx((e - h.head_length, -h.head_half_width))
         assert ctl[1] == pytest.approx(-(p.ratios.arrow_back_control_per_half_width * h.head_half_width - shift))
+
+
+@pytest.mark.parametrize("stem,pairs", [
+    ("m3_radical_propagation_x1.0", [("br", "isobutane", True), ("hbr", "tbu", False)]),
+    ("m3_carbonyl_addition_x1.0", [("cyanide", "acetone", False)]),  # a two-electron arrow aims at the atom
+])
+def test_a_plus_that_fishhooks_meet_at_gets_meeting_plus_gap(stem, pairs):
+    """User decision 2026-11-30: plus_gap 10 leaves no room for the Br· fishhook's short S."""
+    lay = scheme(stem)
+    s = lay.preset.scheme
+    for left, right, meet in pairs:
+        lb, rb = lay.species[left].group.ink_bbox(), lay.species[right].group.ink_bbox()
+        (plus,) = [Group("p", [r]).ink_bbox() for r in lay.pluses if lb[2] < Group("p", [r]).ink_bbox()[0] < rb[0]]
+        gap = s.meeting_plus_gap if meet else s.plus_gap
+        assert plus[0] - lb[2] == pytest.approx(gap, abs=1e-6) and rb[0] - plus[2] == pytest.approx(gap, abs=1e-6)

@@ -21,6 +21,7 @@ placement:
   - scheme.center_above_axis
   - scheme.arrow_gap
   - scheme.plus_gap
+  - scheme.meeting_plus_gap
   - scheme.number_gap
   - lone_pair.gap
   - radical.distance
@@ -138,6 +139,7 @@ derived:
   - scheme.multistep_indent
   - scheme.number_gap
   - scheme.plus_gap
+  - scheme.meeting_plus_gap
   - scheme.row_gap
   - text.line_pitch_extra
   - text.line_pitch_sub_lower
@@ -276,12 +278,13 @@ scheme:
   conditions_pad: 5.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   multistep_indent: 6.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   conditions_above_baseline: 11.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
-  conditions_below_baseline: 22.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  conditions_below_baseline: 24.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   center_above_axis: 0.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
-  arrow_gap: 25.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
-  plus_gap: 31.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
-  number_gap: 13.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
-  row_gap: 68.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  arrow_gap: 19.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  plus_gap: 19.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  meeting_plus_gap: 31.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  number_gap: 10.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  row_gap: 49.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   wrap_width: 900.0  # option: new_preset.py option
 
 cycle:

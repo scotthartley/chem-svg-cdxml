@@ -665,6 +665,7 @@ def test_a_clean_flat_arc_keeps_its_route():
     assert not _arrow(_fischer(), 2).tangent
 
 
-def test_the_cyanide_s_keeps_its_shape():
-    a = _curved("m3_carbonyl_addition_x1.0", 1)  # user-approved 2026-11-06: 1 × margin_width from bonds and plus signs lets it stay an S
-    assert a.tangent and a.s_shape
+def test_the_cyanide_arrow_stays_tangent():
+    # user-approved 2026-11-06 as an S; at plus_gap 10 (2026-11-30) the tighter gap makes it a C, approved too
+    a = _curved("m3_carbonyl_addition_x1.0", 1)
+    assert a.tangent and not a.s_shape

@@ -67,7 +67,9 @@ approx:
   - cdxml.resonance_box_pad         # 0.18 / 0.67 / 0.67 (resonance_x*), 0.5 on arrows_large_x1.0's ↔: CDXML data, not drawn
 
 # Hand-placed in the references: round user-chosen defaults on a 0.5 pt grid, each preset
-# rounded from its own measured value (kept in the comment). Not k-scaled exactly.
+# rounded from its own measured value (kept in the comment). Not k-scaled exactly, except the
+# scheme spacing keys (arrow_gap, plus_gap, number_gap, row_gap, conditions_above/below_baseline):
+# x1.0 values chosen by the user, the scaled presets k x the x1.0 value on the 0.5 pt grid.
 placement:
   - charge.unlabeled_distance
   - charge.labeled_offset_x
@@ -82,6 +84,7 @@ placement:
   - scheme.center_above_axis
   - scheme.arrow_gap
   - scheme.plus_gap
+  - scheme.meeting_plus_gap
   - scheme.number_gap
   - lone_pair.gap
   - radical.distance
@@ -254,12 +257,13 @@ scheme:                             # hand-placed in the references (measure_ref
   conditions_pad: 2.5               # placement default (user decision 2026-10-24); length = max(min, widest line + 2 pad + head_inset); measured scheme_*_x1.0 median 2.327 (n=10, 0.82-6.04)
   multistep_indent: 3.0             # placement default (user decision 2026-10-24); tail -> ink left of '1.' and '2.' lines; measured scheme_multi_x1.0 3.192 / 3.197
   conditions_above_baseline: 5.5    # placement default (user decision 2026-10-24); axis - last baseline; measured scheme_*_x1.0 median 5.444 (n=6, 3.89-7.18)
-  conditions_below_baseline: 11.5   # placement default (user decision 2026-10-24); first baseline - axis; measured scheme_*_x1.0 median 11.638 (n=6, 11.36-12.61)
+  conditions_below_baseline: 12.5   # placement default (user decision 2026-11-30): first baseline - axis = shaft half-width 0.3 + visible gap ~5 + cap height 7.17 (equal visible gap above and below); measured scheme_*_x1.0 median 11.638 (n=6, 11.36-12.61)
   center_above_axis: 0.0            # placement default (user decision 2026-10-24); structures and '+' centered on the axis (our head is symmetric); measured 0.25 = ChemDraw's asymmetric arrow BoundingBox center
-  arrow_gap: 13.0                   # placement default (user decision 2026-10-24); structure ink -> tail and head -> structure ink; measured scheme_*_x1.0 median 13.11 (n=12, 10.26-22.03)
-  plus_gap: 16.0                    # placement default (user decision 2026-10-24); structure ink <-> '+' ink; measured scheme_*_x1.0 median 15.959 (n=4, 2.26-18.27)
-  number_gap: 6.5                   # placement default (user decision 2026-10-24); row's lowest structure ink -> number ink top; measured scheme_*_x1.0 median 6.709 (n=11, 6.39-6.87)
-  row_gap: 34.5                     # placement default (user decision 2026-10-25); row ink bottom (incl. numbers) -> next row ink top (incl. conditions); measured scheme_wrap_x1.0 34.73 (measure_refs.py --wrap)
+  arrow_gap: 10.0                   # placement default (user decision 2026-11-30): structure ink -> tail and head -> structure ink; measured scheme_*_x1.0 median 13.11 (n=12, 10.26-22.03)
+  plus_gap: 10.0                    # placement default (user decision 2026-11-30): structure ink <-> '+' ink; measured scheme_*_x1.0 median 15.959 (n=4, 2.26-18.27)
+  meeting_plus_gap: 16.0            # placement default (user decision 2026-11-30): a '+' that fishhooks meet at (between() across its species), so a short S fits; the x1.0 plus_gap before 2026-11-30; measured scheme_*_x1.0 median 15.959 (n=4, 2.26-18.27)
+  number_gap: 5.0                   # placement default (user decision 2026-11-30): row's lowest structure ink -> number ink top; measured scheme_*_x1.0 median 6.709 (n=11, 6.39-6.87)
+  row_gap: 25.0                     # placement default (user decision 2026-11-30): row ink bottom (incl. numbers) -> next row ink top (incl. conditions); measured scheme_wrap_x1.0 34.73 (measure_refs.py --wrap)
   wrap_width: 504.0                 # user decision 2026-10-25 (7 in, ACS double column); rows break between steps to stay within it; layout.width overrides
 
 cycle:                              # catalytic cycles (style-spec.md §15.2); no reference: ChemDraw has no cycle layout

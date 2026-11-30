@@ -7,7 +7,9 @@ scheme_basic_x* and scheme_multi_x*, user decision 2026-10-24):
   center is centered on the arrow axis (center_above_axis, 0 by default); otherwise the ink
   centers are. The plus sign's ink center sits there too.
 - Horizontal: structure ink -> plus ink plus_gap; structure ink -> arrow tail and head -> next
-  structure ink arrow_gap.
+  structure ink arrow_gap. A mechanism step's '+' that fishhooks meet at (between(a, b) with a
+  and b on either side of it) gets meeting_plus_gap instead, so their short arrows fit (user
+  decision 2026-11-30).
 - Conditions: above, stacked upward with the last baseline conditions_above_baseline above
   the axis; below, stacked downward from conditions_below_baseline. Line pitch from
   richtext.line_pitch. Centered on tail -> notch; stages (numbered) left-justified with their
@@ -251,9 +253,16 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
         units[-1].items.append(Group(f"plus-{len(out.pluses)}", [run]))
         return right
 
-    def plus() -> None:
+    def plus(gap: float | None = None) -> None:
         nonlocal x
-        x = add_plus(x + s.plus_gap, 0.0) + s.plus_gap
+        gap = s.plus_gap if gap is None else gap
+        x = add_plus(x + gap, 0.0) + gap
+
+    def gap_before(names: list[str], k: int, step: int) -> float:
+        """The gap on each side of the '+' before names[k] (a step's sources, in order)."""
+        left, right = set(names[:k]), set(names[k:])
+        meet = any(len(pair & left) == 1 and len(pair & right) == 1 for pair in _meeting_pairs(spec, out, step))
+        return s.meeting_plus_gap if meet else s.plus_gap
 
     def put(nm: str, own: ArrowSet | None = None) -> None:
         """Species nm from x. A resonance contributor's own curved arrows (`own`, planned on it
@@ -284,10 +293,12 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
         units[-1].items.append(Group(f"coefficient-{nm}", ln.runs))
         x = ln.ink()[2] + preset.polymer.coefficient_gap
 
-    def put_species(names: list[str], coefficients: dict | None = None) -> None:
+    def put_species(names: list[str], coefficients: dict | None = None, step: int = 0, before: list[str] = ()) -> None:
+        """names from x, '+' between them; `before`: the step's sources already drawn."""
+        order = list(before) + list(names)
         for k, nm in enumerate(names):
             if k:
-                plus()
+                plus(gap_before(order, len(before) + k, step))
             if nm in (coefficients or {}):
                 coefficient(str(coefficients[nm]), nm)
             put(nm)
@@ -348,15 +359,16 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
         over = spec.over_names(i)
         if i == 1 or st.new_row:
             unit("reactants", i, 0.0, new_row=i > 1)
-            put_species([n for n in st.sources if n not in over], st.coefficients)
+            put_species([n for n in st.sources if n not in over], st.coefficients, i)
         else:
             extra = [n for n in st.sources[spec.kept(i):] if n not in over]
             if extra:  # more reactants join the previous products: "+ X" (after a bracket, no plus)
+                kept = [n for n in st.sources[:spec.kept(i)] if n not in over]
                 if after_bracket:
                     x += s.plus_gap
                 else:
-                    plus()
-                put_species(extra, st.coefficients)
+                    plus(gap_before(kept + extra, len(kept), i))
+                put_species(extra, st.coefficients, i, kept)
         unit("step", i, s.arrow_gap, glue=bool(st.arrows))
         staged = bool(st.stages)
         above, below, need = _conditions(st.lines(), staged, preset, i)
@@ -517,6 +529,23 @@ def arrow_parts(g: Group) -> Parts:
             hw = leaf.width / 2 if isinstance(leaf, Polyline) else 0.0
             out.bonds += [(a, b, hw, g.id) for a, b in zip(pts, pts[1:] + (pts[:1] if closed else []))]
     return out
+
+
+def _meeting_pairs(spec: Spec, out: SchemeLayout, step: int) -> list[frozenset]:
+    """Pairs of step `step`'s species that a fishhook's between(a, b) joins: a and b in different
+    species, so the arrow aims at their midpoint, on or near the '+' between them (mechanism)."""
+    pairs = []
+    for aset in spec.arrow_sets():
+        if aset.step != step:
+            continue
+        owner = {a.map: n for n in aset.sources for a in out.species[n].mol.atoms if a.map}
+        for arr in aset.arrows:
+            t = arr.target
+            if arr.type == "fishhook" and t.kind == "between" and all(m in owner for m in t.atoms):
+                pair = frozenset(owner[m] for m in t.atoms)
+                if len(pair) == 2:
+                    pairs.append(pair)
+    return pairs
 
 
 def _shift_row_records(out: SchemeLayout, r: int, names: list[str], curved: list[MechArrow], dy: float) -> None:
