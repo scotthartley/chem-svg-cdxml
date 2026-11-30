@@ -521,9 +521,10 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         lp, rad = nonbonding(a)
         if key:  # a label stands for its whole group: RDKit's radicals on a template's Sn (SnBu3,
             rad = 0  # one drawn bond) are not electrons to draw, nor a carbene's pair
+            lp = _label_lone_pairs(info, a.GetFormalCharge())
         atoms.append(Atom(i, str(mp) if mp else str(i + 1), element, pts[i][0], pts[i][1],
                           a.GetFormalCharge(), 0 if key else a.GetTotalNumHs(includeNeighbors=False), mp,
-                          show, key, info, rad, 0 if key else lp, singlet=not key and rad != a.GetNumRadicalElectrons(),
+                          show, key, info, rad, lp, singlet=not key and rad != a.GetNumRadicalElectrons(),
                           z=(depth or {}).get(i, 0.0), seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None))
     bonds = []
     for b in mol.GetBonds():
@@ -538,6 +539,19 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         bonds.append(Bond(b.GetIdx(), a, e, order, kind, b.IsInRing()))
     rings = [list(r) for r in Chem.GetSymmSSSR(mol)]
     return Molecule(name, atoms, bonds, rings)
+
+
+def _label_lone_pairs(info: abbrev.LabelInfo | None, charge: int) -> int:
+    """Lone pairs of a charged composed label's heteroatom (TfO-: the O- in its SMILES, 3), so a
+    curved arrow can start at lp(k); 0 for any other label (its electrons are not drawn)."""
+    if not charge or info is None or info.kind != "composed" or not info.smiles:
+        return 0
+    m = Chem.MolFromSmiles(info.smiles)
+    hits = [x for x in m.GetAtoms() if x.GetSymbol() == info.element and x.GetFormalCharge() == charge] if m else []
+    if len(hits) != 1:
+        return 0
+    Chem.Kekulize(m, clearAromaticFlags=True)
+    return lone_pairs(hits[0])
 
 
 def valence_electrons(a: Chem.Atom) -> int:
@@ -706,13 +720,52 @@ def condense(mol: Chem.Mol, labels: list[str] | None, name: str = "",
     if text:
         raise ValueError(f"{name}: abbreviate {', '.join(text)}: a text label has no structure to collapse; "
                          "draw it on a stand-in atom with `labels:` (style-spec.md §3.5)")
+    found = _find_groups(mol, labels, reg)
+    missing = [lab for lab in labels if lab not in {sg.GetProp("LABEL") for sg in found}]
+    retry = {lab: _formula_groups(lab, reg) for lab in missing}
+    if missing and all(retry.values()):  # OTf on a free triflate: find its Tf; compose makes the OTf label
+        labels = [lab for lab in labels if lab not in missing] + sorted({g for gs in retry.values() for g in gs})
+        found = _find_groups(mol, labels, reg)
+        if set(labels) <= {sg.GetProp("LABEL") for sg in found}:
+            out = compose(_collapse(mol, found, reg), reg)
+            if set(missing) <= {a.GetProp("atomLabel") for a in out.GetAtoms() if a.HasProp("atomLabel")}:
+                return out
+    if missing:
+        raise ValueError(f"{name}: abbreviate {', '.join(missing)}: no such terminal group in the structure")
+    return compose(_collapse(mol, found, reg), reg)
+
+
+def _find_groups(mol: Chem.Mol, labels: list[str], reg: abbrev.Registry) -> list:
+    """rdAbbreviations' substance groups for `labels` in `mol` (see condense)."""
     defs = rdAbbreviations.ParseAbbreviations("\n".join(f"{lab} {reg.get(lab).smiles}" for lab in labels))
     ar = Chem.Mol(_dative_as_single(mol))
     Chem.SetAromaticity(ar)
-    found = Chem.GetMolSubstanceGroups(rdAbbreviations.LabelMolAbbreviations(ar, defs, maxCoverage=1.0))
-    missing = [lab for lab in labels if lab not in {sg.GetProp("LABEL") for sg in found}]
-    if missing:
-        raise ValueError(f"{name}: abbreviate {', '.join(missing)}: no such terminal group in the structure")
+    return list(Chem.GetMolSubstanceGroups(rdAbbreviations.LabelMolAbbreviations(ar, defs, maxCoverage=1.0)))
+
+
+def _formula_groups(label: str, reg: abbrev.Registry) -> list[str]:
+    """The registry groups of a formula label read as its attachment element plus groups (OTf: [Tf]);
+    [] when it doesn't read that way."""
+    e = reg.get(label)
+    if e is None or e.kind != "formula":
+        return []
+    try:
+        toks = abbrev.tokenize(label, reg)
+    except ValueError:
+        return []
+    if len(toks) < 2 or toks[0].element is None or toks[0].count != 1:
+        return []
+    out = []
+    for t in toks[1:]:
+        g = reg.get(t.key)
+        if t.element is not None or g is None or g.kind != "group":
+            return []
+        out.append(t.key)
+    return out
+
+
+def _collapse(mol: Chem.Mol, found: list, reg: abbrev.Registry) -> Chem.Mol:
+    """Each found group as one dummy atom at its attachment atom (see condense)."""
     rw = Chem.RWMol(mol)
     drop = []
     for sg in found:
@@ -731,7 +784,7 @@ def condense(mol: Chem.Mol, labels: list[str] | None, name: str = "",
         rw.RemoveAtom(i)
     out = rw.GetMol()
     Chem.SanitizeMol(out, _SANITIZE)
-    return compose(out, reg)
+    return out
 
 
 def _keep_seg(src: Chem.Atom, dummy: Chem.Atom) -> None:
@@ -747,11 +800,20 @@ def _composable(a: Chem.Atom) -> bool:
             and not a.GetFormalCharge() and not a.GetNumRadicalElectrons())
 
 
+def _free_anion(a: Chem.Atom) -> bool:
+    """A free anion's heteroatom that takes its one group into its label (TfO-, AcO-, TsO-, MsO-):
+    charge -1, no H, no unpaired electrons, exactly one bond. compose() checks the bond is to a group."""
+    return (a.GetAtomicNum() not in (0, 1, 6) and a.GetAtomicNum() not in _D_BLOCK
+            and a.GetFormalCharge() == -1 and not a.GetNumRadicalElectrons()
+            and not a.GetTotalNumHs() and a.GetDegree() == 1)
+
+
 def compose(mol: Chem.Mol, reg: abbrev.Registry | None = None) -> Chem.Mol:
     """§3.5 composition: a heteroatom (_composable) bonded to collapsed groups (registry kind
     group) and to one or two other atoms (the skeleton) becomes one labeled atom: element, H count,
     then the groups (abbrev.compose: NHBoc, OTBS, SnBu3, P(t-Bu)3, ring NTs). Its LabelInfo holds
-    the merged atoms as SMILES with [*:k] for its k-th skeleton bond, by neighbor index."""
+    the merged atoms as SMILES with [*:k] for its k-th skeleton bond, by neighbor index. A free
+    anion (_free_anion: O- with one group, no skeleton) becomes one charged label too (TfO-)."""
     reg = reg or abbrev.default()
 
     def group_key(n: Chem.Atom) -> str | None:
@@ -763,22 +825,25 @@ def compose(mol: Chem.Mol, reg: abbrev.Registry | None = None) -> Chem.Mol:
     rw = Chem.RWMol(mol)
     drop = []
     for a in mol.GetAtoms():
-        if not _composable(a):
+        free = _free_anion(a)
+        if not (_composable(a) or free):
             continue
         nbs = sorted(a.GetNeighbors(), key=lambda n: n.GetIdx())
         groups = [n for n in nbs if group_key(n)]
         skeleton = [n for n in nbs if not group_key(n)]
-        if not groups or not 1 <= len(skeleton) <= COMPOSE_MAX_SKELETON:
+        if not groups or not (1 <= len(skeleton) <= COMPOSE_MAX_SKELETON or free and not skeleton and len(groups) == 1):
             continue
         if any(mol.GetBondBetweenAtoms(a.GetIdx(), g.GetIdx()).GetBondType() != Chem.BondType.SINGLE for g in groups):
             continue
         n_h = a.GetTotalNumHs(includeNeighbors=False)
         keys = [group_key(g) for g in groups]
         key = abbrev.compose(a.GetSymbol(), n_h, keys, reg)
-        smiles = _composed_smiles(a.GetSymbol(), n_h, [reg.get(k).smiles for k in keys], len(skeleton))
+        smiles = _composed_smiles(a.GetSymbol(), n_h, [reg.get(k).smiles for k in keys], len(skeleton),
+                                  a.GetFormalCharge())
         info = replace(abbrev.info(key, reg, element=a.GetSymbol()), kind="composed", smiles=smiles)
         dummy = Chem.Atom(0)
         dummy.SetNoImplicit(True)
+        dummy.SetFormalCharge(a.GetFormalCharge())  # a free anion's sign (TfO-) stays on its label
         dummy.SetProp("atomLabel", key)
         dummy.SetProp(ABBREV_PROP, info.to_prop())
         dummy.SetAtomMapNum(a.GetAtomMapNum())
@@ -794,12 +859,13 @@ def compose(mol: Chem.Mol, reg: abbrev.Registry | None = None) -> Chem.Mol:
     return out
 
 
-def _composed_smiles(element: str, n_h: int, groups: list[str], n_outer: int) -> str:
-    """The merged atoms of a composed label: the heteroatom with its H, each group's SMILES
-    bonded by its `*`, and [*:1]..[*:n] for the skeleton bonds."""
+def _composed_smiles(element: str, n_h: int, groups: list[str], n_outer: int, charge: int = 0) -> str:
+    """The merged atoms of a composed label: the heteroatom with its H and `charge`, each group's
+    SMILES bonded by its `*`, and [*:1]..[*:n] for the skeleton bonds (none for a free anion)."""
     rw = Chem.RWMol()
     x = rw.AddAtom(Chem.Atom(element))
     rw.GetAtomWithIdx(x).SetNumExplicitHs(n_h)
+    rw.GetAtomWithIdx(x).SetFormalCharge(charge)
     rw.GetAtomWithIdx(x).SetNoImplicit(True)
     for k in range(1, n_outer + 1):
         d = rw.AddAtom(Chem.Atom(0))

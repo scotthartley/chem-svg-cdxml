@@ -60,6 +60,10 @@ generated label (Edit > Expand Label: is it the structure?), and note any warnin
 reports phase 4a's items, and:
 12. the two-bond labels: ExternalConnectionPoints, ConnectionOrder and BondOrdering kept; the
    text labels: NodeType, no inner fragment, <s> faces kept.
+And m1_free_anions_x1.0 (TfO⁻, AcO⁻, TsO⁻, MsO⁻; TfO⁻ with its lone pairs): ChemDraw's own form of
+a bond-less label (cdxml_writer.free_label, from the free_anion_variants_x1.0 re-save of
+2026-11-30, kept in resaves/phase4c/): the displayed text Left, the node on its first glyph, no
+Charge on the node, no NeedsClean. Passed 2026-11-30: the sign and dots stay at the O.
 Also label_variants_x1.0 (VARIANT_ROWS): Bpin, IPr and P(o-tol)3 with their bonds to the right in
 four candidate CDXML forms, one per row (user 2026-11-03: row B keeps IPr, row C pinB; cdxml_writer
 now writes those).
@@ -149,7 +153,7 @@ PHASE4A_REFS = ["abbrev_x1.0", "resonance_x1.0", "scheme_wrap_x1.0"]
 PHASE4A_SPECS = ["examples/m1/m1_abbrev_x1.0.yaml", "examples/m4/m4_resonance_x1.0.yaml", "examples/m4/m4_wrap_x1.0.yaml",
                  "examples/m4/m4_nitration_x1.0.yaml", "examples/m2/m2_sequence_x1.0.yaml"]
 PHASE4C_REFS = ["abbrev_2_x1.0", "ligands_x1.0"]
-PHASE4C_SPECS = ["examples/m1/m1_abbrev2_x1.0.yaml"]
+PHASE4C_SPECS = ["examples/m1/m1_abbrev2_x1.0.yaml", "examples/m1/m1_free_anions_x1.0.yaml"]
 PHASE4B_SPECS = ["examples/m1/m1_charges_x1.0.yaml", "examples/m1/m1_lewis_x1.0.yaml", "examples/m1/m1_lewis_lines_x1.0.yaml",
                  "examples/m1/m1_lewis_assigned_x1.0.yaml"]
 PHASE5_REFS = ["chair_x1.0"]
@@ -243,22 +247,29 @@ def _variant(row: int, n, t, key: str) -> None:
 
 
 def label_variants(out: Path) -> Path:
+    return _variant_file(out, "label_variants_x1.0", VARIANT_SPEC, VARIANT_ROWS,
+                         {"pinB": "Bpin", "(o-tol)3P": "P(o-tol)3", "IPr": "IPr"}, _variant, VARIANT_PITCH)
+
+
+def _variant_file(out: Path, name: str, spec: dict, rows: list[str], keys: dict[str, str], variant,
+                  pitch: float) -> Path:
+    """`spec`'s export copied once per row, each copy's labels (stored text in `keys`) changed by
+    variant(row, node, t, key), with the row's caption above it."""
     import os
     import tempfile
 
     import yaml
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
-        p = Path(d) / "label_variants_x1.0.yaml"
-        p.write_text(yaml.safe_dump(VARIANT_SPEC))
+        p = Path(d) / f"{name}.yaml"
+        p.write_text(yaml.safe_dump(spec))
         root = etree.fromstring(spec_cdxml(p, warn=lambda m: None).encode(), PARSER)
     page = root.find("page")
     base = [c for c in page if c.tag == "fragment"]
     font = next(s.get("font") for s in root.iter("s"))
     for c in base:
         page.remove(c)
-    keys = {"pinB": "Bpin", "(o-tol)3P": "P(o-tol)3", "IPr": "IPr"}
-    for row, caption in enumerate(VARIANT_ROWS):
-        dy = 14.0 + row * VARIANT_PITCH
+    for row, caption in enumerate(rows):
+        dy = 14.0 + row * pitch
         off = 100000 * (row + 1)
         cap = etree.SubElement(page, "t", {"id": str(off - 1), "p": f"2.00 {dy - 4:.2f}"})
         etree.SubElement(cap, "s", {"font": font, "size": "10", "color": "0", "face": "0"}).text = caption
@@ -278,10 +289,10 @@ def label_variants(out: Path) -> Path:
                 t = n.find("t")
                 text = "".join(t.itertext()).strip() if t is not None else ""
                 if text in keys:
-                    _variant(row, n, t, keys[text])
+                    variant(row, n, t, keys[text])
             page.append(c)
     root.attrib.pop("BoundingBox", None)
-    path = out / "label_variants_x1.0.cdxml"
+    path = out / f"{name}.cdxml"
     path.write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                     '<!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">\n'
                     + etree.tostring(root, encoding="unicode", pretty_print=True))

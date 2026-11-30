@@ -120,7 +120,10 @@ def test_all_spec_round_trips(spec):
     if s.steps:
         check_scheme_round_trip(spec)
     else:
-        got = sorted(Chem.MolToSmiles(m) for m in Chem.MolsFromCDXML(exported(spec)))
+        # RDKit can't fuse a free anion's nickname node (no ExternalConnectionPoint: TfO⁻) with
+        # its fragment and keeps the node as a lone *; ChemDraw expands it (style-spec.md §13.3)
+        got = sorted(".".join(p for p in Chem.MolToSmiles(m).split(".") if p not in ("*", "[*]", "[*-]"))
+                     for m in Chem.MolsFromCDXML(exported(spec)))
         assert got == sorted(_spec_smiles(mr.REPO / spec).values())
 
 

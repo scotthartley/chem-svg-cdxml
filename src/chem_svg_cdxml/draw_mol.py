@@ -88,7 +88,7 @@ def is_labeled(mol: Molecule, i: int) -> bool:
 
 def h_side(mol: Molecule, i: int) -> str:
     """H goes opposite the mean bond direction in x; right on a tie (§2, H₂N vs NH₂), but left on
-    a lone O (H₂O, LONE_H_LEFT); "top" or "bottom" for an NH whose two bonds leave it open
+    a lone O (H₂O, LONE_H_LEFT) and a free anion's composed label (TfO⁻); "top" or "bottom" for an NH whose two bonds leave it open
     upward or downward (vertical_h, nh_x*). A tie is
     within H_SIDE_TIE: RDKit layouts leave ~1e-4 on vertical bonds (alanine's OH), which ChemDraw,
     holding coordinates to 0.01 pt, reads as vertical and draws OH (CDXML re-save, 2026-10-28).
@@ -97,6 +97,8 @@ def h_side(mol: Molecule, i: int) -> str:
     a = mol.atoms[i]
     if not mol.neighbors(i) and a.element in LONE_H_LEFT:
         return "left"  # H2O
+    if not mol.neighbors(i) and a.abbrev is not None and label_info(a).kind == "composed":
+        return "left"  # a free anion (TfO⁻, AcO⁻): right-justified (user rule, unmeasured; style-spec.md §3.5)
     vertical = vertical_h(mol, i)
     if vertical:
         return vertical
@@ -1015,9 +1017,9 @@ class Drawer:
                     return p
                 return self._charge_clear(i, sign, lambda k: [(p[0], p[1] - k * CHARGE_DOT_STEP_PT)])
             x0, y0, x1, y1 = lab.elem_ink_box()
-            bonds = [unit(sub(self.mol.atoms[j].p, a.p)) for j, _ in self.mol.neighbors(i)]
+            bonds = [unit(sub(self.mol.atoms[j].p, a.p)) for j, _ in self.mol.neighbors(i)] + self.label_tail(i)
 
-            def spare(corner: Point) -> float:  # angle to the nearest bond
+            def spare(corner: Point) -> float:  # angle to the nearest bond or label tail
                 return min((angle_deg(corner, b) for b in bonds), default=180.0)
 
             def own(p: Point) -> bool:  # nearer atom i than any other atom
@@ -1212,7 +1214,7 @@ class Drawer:
         a, lab = self.mol.atoms[i], self.labels[i]
         lp = self.preset.lone_pair
         blocked = [unit(sub(self.mol.atoms[j].p, a.p)) for j, _ in self.mol.neighbors(i)]
-        blocked += self.lewis_facing(i)
+        blocked += self.lewis_facing(i) + self.label_tail(i)
         if lab.num_h:
             blocked.append(SIDES[lab.h_side])
             if a.charge and lab.h_side == "right":
@@ -1260,6 +1262,20 @@ class Drawer:
                         if kind == "pair" else [mid])
                 out.append(DotSet(i, kind, mid, d, k, dots))
         return out
+
+    def label_tail(self, i: int) -> list[Point]:
+        """The direction of an abbreviation label's text beyond its anchor (TfO⁻: left, toward
+        "Tf"), blocked for a charge corner and lone pairs as a bond is; [] for other atoms."""
+        a = self.mol.atoms[i]
+        lab = self.labels.get(i)
+        if a.abbrev is None or lab is None or label_info(a).kind == "text":
+            return []
+        if lab.h_side in ("top", "bottom"):
+            return [SIDES[lab.h_side]]
+        text = "".join(r.text for r in richtext.parse(label_info(a).markup(lab.h_side)))
+        if len(text) <= len(lab.element):
+            return []
+        return [SIDES["left"] if lab.h_side == "left" else SIDES["right"]]
 
     def lewis_facing(self, i: int) -> list[Point]:
         """Lewis structures: directions to atoms one bond length away that are not bonded to

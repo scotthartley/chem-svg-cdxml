@@ -8,6 +8,7 @@ Cases:
   (Lewis structures: shared pairs as dots, as bond lines, and assigned electrons).
 - m1_abbrev_x1.0.png: examples/m1/m1_abbrev_x1.0.yaml (abbreviations in both forms, from SMILES).
 - m1_carbenes_x1.0.png: examples/m1/m1_carbenes_x1.0.yaml (singlet carbene / nitrene pairs, a triplet).
+- m1_free_anions_x1.0.png: examples/m1/m1_free_anions_x1.0.yaml (TfO⁻, AcO⁻, TsO⁻, MsO⁻ as one label each).
 - m2_*.png: examples/m2/m2_*.yaml schemes with our own layout (m2_sequence_x<k>: the M2 acceptance).
 - mech_basic_x<k>.png: the mechanism references' templates with our curved arrows on ChemDraw's
   CurvePoints and our dots at its centers.
@@ -31,7 +32,7 @@ Cases:
   cdxml/m4_nitration_x1.0.cdxml, cdxml/m1_lewis_x1.0.cdxml, cdxml/m1_lewis_lines_x1.0.cdxml,
   cdxml/m1_lewis_assigned_x1.0.cdxml, cdxml/m1_carbenes_x1.0.cdxml, cdxml/m1_chair_x1.0.cdxml,
   cdxml/m6_suzuki_cycle_x1.0.cdxml, cdxml/m6_enamine_cycle_x1.0.cdxml, cdxml/m7_polymers_x1.0.cdxml,
-  cdxml/m7_scheme_x1.0.cdxml, cdxml/m7_raft_x1.0.cdxml: render.py's CDXML
+  cdxml/m7_scheme_x1.0.cdxml, cdxml/m7_raft_x1.0.cdxml, cdxml/m1_free_anions_x1.0.cdxml: render.py's CDXML
   output for those specs (cdxml_writer), compared as text after lxml C14N.
 
 All PNGs are rendered at 4 px/pt with a transparent background. tests/test_gallery.py re-renders
@@ -71,7 +72,7 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          "examples/m1/m1_lewis_lines_x1.0.yaml", "examples/m1/m1_lewis_lines_x0.8.yaml", "examples/m1/m1_lewis_lines_x0.6.yaml",
          "examples/m1/m1_lewis_assigned_x1.0.yaml",
          "examples/m1/m1_charges_x1.0.yaml", "examples/m1/m1_charges_x0.8.yaml", "examples/m1/m1_charges_x0.6.yaml",
-         "examples/m1/m1_abbrev_x1.0.yaml", "examples/m1/m1_carbenes_x1.0.yaml",
+         "examples/m1/m1_abbrev_x1.0.yaml", "examples/m1/m1_carbenes_x1.0.yaml", "examples/m1/m1_free_anions_x1.0.yaml",
          "examples/m1/m1_chair_x1.0.yaml", "examples/m1/m1_chair_x0.8.yaml", "examples/m1/m1_chair_x0.6.yaml",
          "examples/m2/m2_sequence_x1.0.yaml", "examples/m2/m2_sequence_x0.8.yaml", "examples/m2/m2_sequence_x0.6.yaml",
          "examples/m2/m2_scheme_basic_x1.0.yaml", "examples/m2/m2_scheme_basic_x0.8.yaml", "examples/m2/m2_scheme_basic_x0.6.yaml",
@@ -101,7 +102,8 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m1/m1_lewis_assigned_x1.0.yaml", "examples/m1/m1_chair_x1.0.yaml",
                "examples/m1/m1_carbenes_x1.0.yaml", "examples/m6/m6_suzuki_cycle_x1.0.yaml",
                "examples/m6/m6_enamine_cycle_x1.0.yaml", "examples/m7/m7_polymers_x1.0.yaml",
-               "examples/m7/m7_scheme_x1.0.yaml", "examples/m7/m7_raft_x1.0.yaml"]
+               "examples/m7/m7_scheme_x1.0.yaml", "examples/m7/m7_raft_x1.0.yaml",
+               "examples/m1/m1_free_anions_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}

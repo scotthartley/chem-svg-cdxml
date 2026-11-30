@@ -1,0 +1,131 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
+<CDXML CreationProgram="chem-svg-cdxml 0.4.0" Name="m1_free_anions_x1.0.cdxml" BoundingBox="2.00 1.86 139.54 17.05" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+  <colortable>
+    <color r="1" g="1" b="1"/>
+    <color r="0" g="0" b="0"/>
+    <color r="1" g="0" b="0"/>
+    <color r="1" g="1" b="0"/>
+    <color r="0" g="1" b="0"/>
+    <color r="0" g="1" b="1"/>
+    <color r="0" g="0" b="1"/>
+    <color r="1" g="0" b="1"/>
+  </colortable>
+  <fonttable>
+    <font id="21" charset="x-mac-roman" name="Helvetica"/>
+    <font id="307" charset="x-mac-roman" name="Helvetica Oblique"/>
+    <font id="310" charset="x-mac-roman" name="Helvetica Bold"/>
+  </fonttable>
+  <page id="1" BoundingBox="0 0 540 720" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="1">
+    <fragment id="2" BoundingBox="2.00 1.86 22.78 17.05" Z="6">
+      <n id="3" p="4.89 9.45" Z="1" NodeType="Fragment">
+        <fragment id="4">
+          <n id="5" p="14.61 9.45" Element="8" NumHydrogens="0" Charge="-1"/>
+          <n id="6" p="0.21 23.85" Element="8" NumHydrogens="0"/>
+          <n id="7" p="0.21 9.45" Element="16" NumHydrogens="0"/>
+          <n id="8" p="0.21 -4.95" Element="8" NumHydrogens="0"/>
+          <n id="9" p="-14.19 9.45"/>
+          <n id="10" p="-14.19 -4.95" Element="9" NumHydrogens="0"/>
+          <n id="11" p="-26.66 2.25" Element="9" NumHydrogens="0"/>
+          <n id="12" p="-21.39 21.92" Element="9" NumHydrogens="0"/>
+          <b id="13" B="6" E="7" Order="2"/>
+          <b id="14" B="7" E="8" Order="2"/>
+          <b id="15" B="7" E="5"/>
+          <b id="16" B="7" E="9"/>
+          <b id="17" B="9" E="10"/>
+          <b id="18" B="9" E="11"/>
+          <b id="19" B="9" E="12"/>
+        </fragment>
+        <t p="1.84 13.13" BoundingBox="2.00 5.77 18.11 13.34" LabelJustification="Left" LabelAlignment="Left">
+          <s font="21" size="10" color="0" face="96">TfO</s>
+        </t>
+      </n>
+      <graphic id="20" BoundingBox="20.82 2.96 13.32 2.96" Z="2" GraphicType="Symbol" SymbolType="Minus">
+        <represent attribute="Charge" object="3"/>
+      </graphic>
+      <graphic id="21" BoundingBox="16.49 2.83 12.74 2.83" Z="3" GraphicType="Symbol" SymbolType="LonePair">
+        <represent attribute="Radical" object="3"/>
+      </graphic>
+      <graphic id="22" BoundingBox="20.94 11.33 20.94 7.58" Z="4" GraphicType="Symbol" SymbolType="LonePair">
+        <represent attribute="Radical" object="3"/>
+      </graphic>
+      <graphic id="23" BoundingBox="12.74 16.08 16.49 16.08" Z="5" GraphicType="Symbol" SymbolType="LonePair">
+        <represent attribute="Radical" object="3"/>
+      </graphic>
+    </fragment>
+    <fragment id="24" BoundingBox="39.03 4.54 61.91 14.47" Z="9">
+      <n id="25" p="42.22 10.57" Z="7" NodeType="Fragment">
+        <fragment id="26">
+          <n id="27" p="54.45 10.57" Element="8" NumHydrogens="0" Charge="-1"/>
+          <n id="28" p="32.85 23.04"/>
+          <n id="29" p="40.05 10.57"/>
+          <n id="30" p="32.85 -1.90" Element="8" NumHydrogens="0"/>
+          <b id="31" B="28" E="29"/>
+          <b id="32" B="29" E="30" Order="2"/>
+          <b id="33" B="29" E="27"/>
+        </fragment>
+        <t p="38.89 14.26" BoundingBox="39.03 6.89 57.94 14.47" LabelJustification="Left" LabelAlignment="Left">
+          <s font="21" size="10" color="0" face="96">AcO</s>
+        </t>
+      </n>
+      <graphic id="34" BoundingBox="59.94 4.79 52.44 4.79" Z="8" GraphicType="Symbol" SymbolType="Minus">
+        <represent attribute="Charge" object="25"/>
+      </graphic>
+    </fragment>
+    <fragment id="35" BoundingBox="78.16 4.54 99.35 14.47" Z="12">
+      <n id="36" p="80.50 10.57" Z="10" NodeType="Fragment">
+        <fragment id="37">
+          <n id="38" p="91.88 10.57" Element="8" NumHydrogens="0" Charge="-1"/>
+          <n id="39" p="19.88 10.57"/>
+          <n id="40" p="34.28 10.57"/>
+          <n id="41" p="41.48 -1.90"/>
+          <n id="42" p="55.88 -1.90"/>
+          <n id="43" p="63.08 10.57"/>
+          <n id="44" p="77.48 10.57" Element="16" NumHydrogens="0"/>
+          <n id="45" p="77.48 -3.83" Element="8" NumHydrogens="0"/>
+          <n id="46" p="77.48 24.97" Element="8" NumHydrogens="0"/>
+          <n id="47" p="55.88 23.04"/>
+          <n id="48" p="41.48 23.04"/>
+          <b id="49" B="39" E="40"/>
+          <b id="50" B="40" E="41"/>
+          <b id="51" B="41" E="42" Order="2"/>
+          <b id="52" B="42" E="43"/>
+          <b id="53" B="43" E="44"/>
+          <b id="54" B="44" E="45" Order="2"/>
+          <b id="55" B="44" E="46" Order="2"/>
+          <b id="56" B="44" E="38"/>
+          <b id="57" B="43" E="47" Order="2"/>
+          <b id="58" B="47" E="48"/>
+          <b id="59" B="48" E="40" Order="2"/>
+        </fragment>
+        <t p="78.00 14.26" BoundingBox="78.16 6.89 95.38 14.47" LabelJustification="Left" LabelAlignment="Left">
+          <s font="21" size="10" color="0" face="96">TsO</s>
+        </t>
+      </n>
+      <graphic id="60" BoundingBox="97.38 4.79 89.88 4.79" Z="11" GraphicType="Symbol" SymbolType="Minus">
+        <represent attribute="Charge" object="36"/>
+      </graphic>
+    </fragment>
+    <fragment id="61" BoundingBox="115.60 4.54 139.54 14.47" Z="15">
+      <n id="62" p="119.02 10.57" Z="13" NodeType="Fragment">
+        <fragment id="63">
+          <n id="64" p="132.08 10.57" Element="8" NumHydrogens="0" Charge="-1"/>
+          <n id="65" p="103.28 10.57"/>
+          <n id="66" p="117.68 10.57" Element="16" NumHydrogens="0"/>
+          <n id="67" p="117.68 24.97" Element="8" NumHydrogens="0"/>
+          <n id="68" p="117.68 -3.83" Element="8" NumHydrogens="0"/>
+          <b id="69" B="65" E="66"/>
+          <b id="70" B="66" E="67" Order="2"/>
+          <b id="71" B="66" E="68" Order="2"/>
+          <b id="72" B="66" E="64"/>
+        </fragment>
+        <t p="114.86 14.26" BoundingBox="115.60 6.89 135.57 14.47" LabelJustification="Left" LabelAlignment="Left">
+          <s font="21" size="10" color="0" face="96">MsO</s>
+        </t>
+      </n>
+      <graphic id="73" BoundingBox="137.57 4.79 130.07 4.79" Z="14" GraphicType="Symbol" SymbolType="Minus">
+        <represent attribute="Charge" object="62"/>
+      </graphic>
+    </fragment>
+  </page>
+</CDXML>

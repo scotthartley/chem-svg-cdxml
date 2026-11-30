@@ -145,7 +145,7 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import TYPE_CHECKING
 from importlib.metadata import version
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from lxml import etree
 from rdkit import Chem
@@ -300,7 +300,8 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
     """A <nickname> template for a label ChemDraw gave no fragment for (style-spec.md §13.3,
     generated; gate 4c passed 2026-11-03): RDKit 2D coordinates of the label's SMILES scaled to the bond
     length, the attachment atom at the origin; one ExternalConnectionPoint per `*` (one: on -x,
-    BondLength - 0.05 out; [*:k]: ExternalConnectionNum k). Heteroatoms carry Element and
+    BondLength - 0.05 out; [*:k]: ExternalConnectionNum k). A free anion (degree 0, TfO-) has none:
+    its charged heteroatom is the attachment, its group on -x (free_label: ChemDraw expands it, 2026-11-30). Heteroatoms carry Element and
     NumHydrogens, charged atoms Charge, bonds Order, as in abbrev_x*'s templates. NodeType:
     Nickname for a registry entry ChemDraw writes as one, else Fragment."""
     from rdkit.Chem import rdDepictor
@@ -310,15 +311,21 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
     stars = sorted((a for a in m.GetAtoms() if a.GetAtomicNum() == 0), key=lambda a: a.GetAtomMapNum())
     if len(stars) != degree:
         raise CdxmlUnsupported(f"abbreviation {info.key}: {len(stars)} connection(s) for {degree} bond(s)")
-    attach = stars[0].GetNeighbors()[0].GetIdx()
+    if degree:
+        attach = stars[0].GetNeighbors()[0].GetIdx()
+    else:  # a free anion (TfO-): the charged heteroatom
+        heads = [a.GetIdx() for a in m.GetAtoms() if a.GetSymbol() == info.element and a.GetFormalCharge()]
+        if len(heads) != 1:
+            raise CdxmlUnsupported(f"abbreviation {info.key}: no single charged {info.element} to attach at")
+        attach = heads[0]
     o = conf.GetAtomPosition(attach)
     lengths = [(conf.GetAtomPosition(b.GetBeginAtomIdx()) - conf.GetAtomPosition(b.GetEndAtomIdx())).Length()
                for b in m.GetBonds()]
     k = bond_length / sorted(lengths)[len(lengths) // 2]
     xy = {a.GetIdx(): ((conf.GetAtomPosition(a.GetIdx()).x - o.x) * k, -(conf.GetAtomPosition(a.GetIdx()).y - o.y) * k)
           for a in m.GetAtoms()}
-    if degree == 1:  # turn so the connection point is on -x
-        sx, sy = xy[stars[0].GetIdx()]
+    if degree <= 1:  # turn so the connection point (a free anion: its group, TfO-) is on -x
+        sx, sy = xy[stars[0].GetIdx() if degree else m.GetAtomWithIdx(attach).GetNeighbors()[0].GetIdx()]
         ang = math.pi - math.atan2(sy, sx)
         c, s = math.cos(ang), math.sin(ang)
         xy = {i: (x * c - y * s, x * s + y * c) for i, (x, y) in xy.items()}
@@ -357,6 +364,23 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
             ba["Order"] = order_
         etree.SubElement(frag, "b", ba)
     return el
+
+
+def free_label(lab, off: Point, y: float):
+    """A label with no bonds as ChemDraw keeps it (free_anion_variants_x1.0 re-save, 2026-11-30):
+    it left-justifies any bond-less label, whatever is stored, with the first glyph's kerned advance
+    centered on the node (as for Ts, §3.5). So the displayed text (TfO) is written Left from where
+    it is drawn, and the node moves onto its first glyph (T); the inner fragment keeps the O at
+    the atom and the sign stays at the O. ChemDraw drops a Charge on the node (the inner O keeps
+    it) and a NeedsClean node expands with a "formula changed" warning: neither is written.
+    Returns the label to write and the node's p."""
+    r0 = lab.runs[0]
+    text = "".join(r.text for r in lab.runs)
+    first = text[0]
+    adv = r0.face.advance(first, r0.size) + (r0.face.kerning(first, text[1], r0.size) if len(text) > 1 else 0.0)
+    out = replace(lab, h_side="right", element=first, elem_origin=(r0.x, lab.elem_origin[1]), face=r0.face,
+                  size=r0.size, internal_dx=0.0)
+    return out, pts(r0.x + adv / 2 + off[0], y)
 
 
 def label_runs(markup: str, base_face: str) -> list[tuple[str, str]]:
@@ -476,6 +500,13 @@ class _Writer:
                                                   markup=info.markup("left")))
                     continue
                 tpl = self.nickname_template(mol, a, info)
+                if not mol.degree(a.idx):  # a free anion (TfO-): ChemDraw's form (free_label)
+                    shown = info.markup(lab.h_side)
+                    lab, attrs["p"] = free_label(lab, off, y)
+                    n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType")})
+                    self.nickname(n, tpl, mol, a, off)
+                    label_boxes.append(self.label(n, lab, abbrev.plain(shown), off, tpl.get("IsNickname"), markup=shown))
+                    continue
                 n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType"), "NeedsClean": "yes"})
                 ecps = self.nickname(n, tpl, mol, a, off)
                 if len(ecps) > 1:

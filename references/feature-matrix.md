@@ -32,9 +32,9 @@ error. **?** = not tried: render it and inspect closely, and log anything odd to
 
 ## Known rough edges
 
-- `abbreviate: [OTf]` needs a bonded O–Tf. On the free triflate anion it reports "no such
-  terminal group". `abbreviate: [Tf]` works, but draws the O with its charge and lone pairs
-  (⁻:Ö–Tf), not as TfO⁻. (2026-11-25)
+- Free anions (TfO⁻, AcO⁻, TsO⁻, MsO⁻: `abbreviate: [OTf]` or `[Tf]` on `[O-]S(=O)(=O)C(F)(F)F`)
+  draw as one label; in CDXML the node sits on the T, where ChemDraw puts a bond-less label
+  (style-spec.md §13.3). (fixed 2026-11-30)
 
 ## Adding a feature
 

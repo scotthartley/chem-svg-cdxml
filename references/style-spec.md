@@ -370,6 +370,15 @@ element, H count, then the groups in SMILES order, identical ones counted, a cou
 a hyphen in parentheses: NHBoc, OTBS, SnBu₃, P(*t*-Bu)₃, ring NTs. A formula entry takes
 precedence (CO₂Me stays one entry). Placement as above; two bonds take the NH rule.
 
+**Free anions** (`chem._free_anion`; inbox 2026-11-25, user rule, unmeasured): a heteroatom with
+charge −1, no H and one bond, to a collapsed group, becomes one charged label too: TfO⁻, AcO⁻,
+TsO⁻, MsO⁻. A formula label not found on a free anion (`abbreviate: [OTf]`, whose `*` side needs
+an atom) is retried as its element's groups (Tf), so `[OTf]` and `[Tf]` give the same label. The
+O stays the atom: its charge and three lone pairs (`lp(k)` arrows, `show_lone_pairs`). Drawn
+right-justified (TfO, the O on the atom); the text beyond the O counts as a bond for the charge
+corner and the lone-pair sides, so the sign takes the O's upper right and no dots land on Tf.
+CDXML: §13.3 (label with no bonds).
+
 **Text labels** (L, Lₙ, dppf, XPhos, IPr, Ar, or the spec's own without SMILES): drawn on a
 stand-in atom (`[*:1]` with `labels: {1: dppf}`), placed by the same rules, no chemistry.
 
@@ -733,7 +742,6 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
 37. **Generic labels other than "A"** (§13, inbox 2026-11-25): equilibrium_x1.0 shows only "A" as a
     `GenericNickname` node. Whether ChemDraw keeps Z, X, R, Nu, R' (and a generic label with H, HX) as
     GenericNickname, rather than re-reading them, needs a ChemDraw re-save of an export with those labels.
-
 ## 7. Design-brief (docs/design.md) discrepancies (references win)
 
 1. **Bond drawing.** design.md §3.3 says "stroked line, butt caps". ChemDraw draws filled polygons
@@ -1065,7 +1073,8 @@ and m2_sequence, x1.0):**
 |---|---|---|
 | NodeType | its own nicknames `Nickname` (Boc, Ts, Cbz, Fmoc, Me, *t*-Bu, *i*-Pr, *n*-Bu, Cy, Mes, N₃, as abbrev_x\*'s Ph … TIPS); formula labels and compositions `Fragment` (OTf, NHBoc, SnBu₃, ring NTs); labels typed on Pd `Unspecified` with the expansion inside (PMe₃, PCy₃, P(*t*-Bu)₃; ChemDraw read IPr as I + Pr); labels it can't interpret `Unspecified` with **no** inner fragment (L, Lₙ, dppf, XPhos, P(*o*-tol)₃, Bpin, *p*-Tol) | the template's; a generated one: registry `nickname: true` → `Nickname` + IsNickname, else `Fragment`; a text label `Unspecified`, no fragment. **Deliberate difference:** left-justified, P(*o*-tol)₃, Bpin, *p*-Tol keep their chemistry as a `Fragment` (RDKit reads them back); right-justified they are ChemDraw's `Unspecified` form (below) |
 | Templates | — | `presets/cdxml/<preset>.nicknames.xml` from abbrev_x, abbrev_2_x and ligands_x (left-justified forms; OTs's right-justified one turned 180°) and metals_x: 55 keys. PMe₃'s is now ChemDraw's (ligands_x\*: methyls on the cross), not PPh₃'s cut down. Z, CrossingBonds, BondCircularOrdering, NeedsClean and AS / BS / AtomID are dropped |
-| Generated fragment | — | any group, formula or composition without a template (`cdxml_writer.generated_nickname`): RDKit 2D coordinates of its SMILES scaled to BondLength, attachment atom at the origin, ExternalConnectionPoint BondLength − 0.05 out on −x; heteroatoms Element and NumHydrogens, charges, bond orders. Gate 4c passed (below) |
+| Generated fragment | — | any group, formula or composition without a template (`cdxml_writer.generated_nickname`): RDKit 2D coordinates of its SMILES scaled to BondLength, attachment atom at the origin, ExternalConnectionPoint BondLength − 0.05 out on −x; heteroatoms Element and NumHydrogens, charges, bond orders. Gate 4c passed (below). A free anion (TfO⁻): no ExternalConnectionPoint, its group on −x, the inner O `Charge="-1"` (below) |
+| Label with no bonds (free anion, TfO⁻) | ChemDraw left-justifies any bond-less label whatever is stored, the first glyph's kerned advance centered on the node (node − text p.x: TfO 3.05, AcO 3.33, TsO 2.50, MsO 4.17); it drops a `Charge` on the node (the inner O keeps it; Analysis shows no charge), and a `NeedsClean` node expands with a "formula changed" warning (free_anion_variants_x1.0 re-save, user 2026-11-30: stored OTf showed OTf; stored TfO showed TfO with the sign over T) | the displayed text (TfO) Left from where it is drawn, the node on its first glyph, no node `Charge`, no `NeedsClean` (`cdxml_writer.free_label`); the inner O stays at the drawn O, so the sign and dots bound to the node stay at the O. Gate 4c passed 2026-11-30: m1_free_anions_x1.0 re-saved by the user (ChemDraw 26.1) shows TfO⁻ / AcO⁻ / TsO⁻ / MsO⁻ as drawn; `--diff` pairs every node, inner atoms unmoved, label p ≤ 0.01 pt, the 4 signs and TfO⁻'s 3 lone pairs unchanged and still bound |
 | Two-bond label (ring NTs) | one ExternalConnectionPoint per bond, BondLength − 0.05 along it (14.35 at ×1.0), some with `ExternalConnectionNum` 1 / 2; the inner `<fragment ConnectionOrder="ecp1 ecp2">`; the node `BondOrdering="bond1 bond2"` (outer bonds in the same order) | the same, ExternalConnectionNum always; the group turned (or mirrored) to fit both bonds by least squares, each ECP then put exactly on its bond |
 | Label `<t>` | key text; `<s>` runs by style: plain and count digits face 96, an italic prefix 98 (*t* \| -Bu), a typed letter subscript 32 + 2 (Lₙ's n: 34); NTs below / above: `LabelAlignment` Below / Above, `LineStarts` "2 4" / "3 5", p.y 3.59 below the node / 4.98 above it (`cdxml.tail_above_rise` 8.57 / 6.90 / 5.43) | the same (`cdxml_writer.label_runs`) |
 | p of N₃ and Ts | right-justified N₃: p.x the end of the ₃ centered on the atom (not of the drawn text, 0.70 further); Ts left-justified: p and box 0.55 right of the drawn glyphs (T's kerned advance centered) | `Label.internal_dx` |
