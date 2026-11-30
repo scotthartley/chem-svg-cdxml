@@ -194,7 +194,7 @@ def check_lewis(name: str, d: Drawer) -> list[str]:
 
 def check_mechanism(lay: SchemeLayout) -> list[str]:
     """Problems with curved arrows and dots as readable strings (module docstring)."""
-    parts = {n: species_parts(p.group) for n, p in lay.species.items()}
+    parts = {n: species_parts(p.group, p.mol, p.offset) for n, p in lay.species.items()}
     problems = []
     sw = lay.preset.curved_arrow.stroke_width
     scheme_boxes = [(n, b) for n, b in elements(lay)

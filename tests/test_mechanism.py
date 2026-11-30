@@ -669,3 +669,20 @@ def test_the_cyanide_arrow_stays_tangent():
     # user-approved 2026-11-06 as an S; at plus_gap 10 (2026-11-30) the tighter gap makes it a C, approved too
     a = _curved("m3_carbonyl_addition_x1.0", 1)
     assert a.tangent and not a.s_shape
+
+
+def test_bond_name_resolves_chain_sources():
+    """A chain polyline's source lists several bonds (bond:i,j); a crossing names the one nearest the
+    hit segment by its atoms and map numbers (inbox 2026-11-25, r2 e2). Without a mol: the raw source."""
+    m = chem.from_smiles("[CH3:1][CH2:2][CH2:3][Br:4]", "x", P.lengths.bond_length)
+    off = (100.0, 50.0)
+    pt = species_parts(Drawer(m, P).draw("x"), m, off)
+    at = {a.id: add(a.p, off) for a in m.atoms}
+    chains = [s for _, _, _, s in pt.bonds if s.count(",")]
+    assert chains, "expected a chain polyline joining several bonds"
+    src = chains[0]
+    for i in src[5:].split(","):
+        b = next(b for b in m.bonds if b.id == i)
+        name = pt.bond_name(src, at[m.atoms[b.a].id], at[m.atoms[b.b].id])
+        assert name == f"{m.atoms[b.a].element}{m.atoms[b.a].id}-{m.atoms[b.b].element}{m.atoms[b.b].id}"
+    assert species_parts(Drawer(m, P).draw("x")).bond_name(src, (0, 0), (1, 1)) == src

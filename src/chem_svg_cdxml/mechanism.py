@@ -95,6 +95,7 @@ from functools import lru_cache
 from .geometry import (Point, add, angle_deg, cubic_point, dot, length, mul, perp, point_box_dist, ray_box_exit,
                        rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
 from .preset import Preset
+from .chem import Molecule
 from .draw_mol import DotSet
 from .scene import Circle, Group, Marker, Path, Polygon, Polyline, TextRun
 from .spec import ArrowOverride, CurvedArrow
@@ -245,6 +246,23 @@ class Parts:
     labels: list = field(default_factory=list)  # (ink box, text, source), one per text run
     charges: list = field(default_factory=list)  # (a, b, half width, source)
     dots: list = field(default_factory=list)  # (Circle, "lone pair" | "radical")
+    mol: Molecule | None = None  # for naming a crossed bond by its atoms (bond_name)
+    offset: Point = (0.0, 0.0)  # mol coordinates + offset = scheme coordinates
+
+    def bond_name(self, src: str, c: Point, d: Point) -> str:
+        """The bond of scene source src nearest the segment c-d, by its atoms (C3-H4, the ids spec
+        references use); a chain polyline's source lists several bonds. src itself without a mol."""
+        if self.mol is None or not src.startswith("bond:"):
+            return src
+        by_id = {b.id: b for b in self.mol.bonds}
+        bonds = [by_id[i] for i in src[5:].split(",") if i in by_id]
+        if not bonds:
+            return src
+        mid, (ox, oy) = mul(add(c, d), 0.5), self.offset
+        at = lambda i: (self.mol.atoms[i].p[0] + ox, self.mol.atoms[i].p[1] + oy)
+        bd = min(bonds, key=lambda b: seg_point_dist(mid, at(b.a), at(b.b)))
+        lab = lambda i: f"{self.mol.atoms[i].abbrev or self.mol.atoms[i].element}{self.mol.atoms[i].id}"
+        return f"{lab(bd.a)}-{lab(bd.b)}"
 
 
 def _segments(points: list, closed: bool = False) -> list[tuple]:
@@ -252,9 +270,10 @@ def _segments(points: list, closed: bool = False) -> list[tuple]:
     return list(zip(pts, pts[1:]))
 
 
-def species_parts(group: Group) -> Parts:
-    """Bonds, labels, charges and dots of a drawn species (draw_mol.Drawer.draw groups)."""
-    out = Parts()
+def species_parts(group: Group, mol: Molecule | None = None, offset: Point = (0.0, 0.0)) -> Parts:
+    """Bonds, labels, charges and dots of a drawn species (draw_mol.Drawer.draw groups); mol and
+    offset only name crossed bonds (Parts.bond_name)."""
+    out = Parts(mol=mol, offset=offset)
     for g in group.children:
         if not isinstance(g, Group):
             continue
@@ -313,10 +332,10 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
 
     out = []
     for sp, pt in parts.items():
-        hit = next((src for c, d, hw, src in pt.bonds  # the stroke may cross a crossed bond, the head may not
+        hit = next(((c, d, src) for c, d, hw, src in pt.bonds  # the stroke may cross a crossed bond, the head may not
                     if near(c, d, hw + sw / 2, heads if crossed(c, d) else None)), None)
         if hit:
-            out.append(f"crosses a bond of {sp} ({hit})")
+            out.append(f"crosses a bond of {sp} ({pt.bond_name(hit[2], hit[0], hit[1])})")
         for box, text, _ in pt.labels:
             if _box_gap(whole, box) >= max(sw / 2, margin):
                 continue
