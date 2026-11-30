@@ -248,6 +248,7 @@ class Parts:
     dots: list = field(default_factory=list)  # (Circle, "lone pair" | "radical")
     mol: Molecule | None = None  # for naming a crossed bond by its atoms (bond_name)
     offset: Point = (0.0, 0.0)  # mol coordinates + offset = scheme coordinates
+    reaction_arrow: bool = False  # a reaction or resonance arrow (layout.arrow_parts): kept margin_width off
 
     def bond_name(self, src: str, c: Point, d: Point) -> str:
         """The bond of scene source src nearest the segment c-d, by its atoms (C3-H4, the ids spec
@@ -306,7 +307,8 @@ def _box_gap(p: tuple, q: tuple) -> float:
 
 
 def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow"], preset: Preset) -> list[str]:
-    """What the arrow's stroke and head run into (geometry_checks.check_mechanism). Pairs whose
+    """What the arrow's stroke and head run into (geometry_checks.check_mechanism); a reaction
+    arrow (Parts.reaction_arrow) also when the arrow passes within margin_width of it. Pairs whose
     boxes are farther apart than the threshold are skipped: their distance can't be below it."""
     sw, margin = preset.curved_arrow.stroke_width, preset.lengths.margin_width
     stroke, head = _segments(arrow.polyline()), _segments(arrow.head, True)
@@ -336,6 +338,10 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
                     if near(c, d, hw + sw / 2, heads if crossed(c, d) else None)), None)
         if hit:
             out.append(f"crosses a bond of {sp} ({pt.bond_name(hit[2], hit[0], hit[1])})")
+        elif pt.reaction_arrow:  # a stroke skimming a reaction arrow reads as touching it
+            gap = arrow_gap(segs, pt, sw, margin)
+            if gap is not None:
+                out.append(f"passes {gap:.2f} pt from {sp} (margin_width {margin})")
         for box, text, _ in pt.labels:
             if _box_gap(whole, box) >= max(sw / 2, margin):
                 continue
@@ -359,6 +365,20 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
         if any(near(c, d, sw) for c, d in _segments(o.polyline()) + _segments(o.head, True)):
             out.append(f"crosses {o.group.id}")
     return list(dict.fromkeys(out))
+
+
+def arrow_gap(segs: list, pt: Parts, sw: float, margin: float) -> float | None:
+    """The ink gap between curved-arrow segments (a, b, box) and a reaction arrow's lines when it
+    is under margin_width, else None (geometry_checks.check_mechanism, user decision 2026-11-30)."""
+    gap = None
+    for c, d, hw, _ in pt.bonds:
+        limit, box = hw + sw / 2 + margin, _seg_box(c, d)
+        for a, b, sb in segs:
+            if _box_gap(sb, box) < limit:
+                g = segment_distance(a, b, c, d) - hw - sw / 2
+                if g < margin and (gap is None or g < gap):
+                    gap = g
+    return gap
 
 
 class Planner:

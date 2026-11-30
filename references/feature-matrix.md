@@ -28,7 +28,7 @@ error. **?** = not tried: render it and inspect closely, and log anything odd to
   (the last two are implied); `orientation.rotate` a multiple of 90.
 - `chair`: SMILES only; not with `lewis`, `molfile` or `orientation`.
 - `polymer`: not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`; it aligns to nothing.
-- `cycle`: at least 3 steps.
+- `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
 
 ## Known rough edges
 

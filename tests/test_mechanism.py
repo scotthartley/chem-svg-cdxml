@@ -497,15 +497,31 @@ def test_flat_arc_reaches_a_carbonyl_carbon_from_the_side():
     assert _reaches(lay, a) >= lay.preset.lengths.margin_width
 
 
-def test_passing_near_an_arrows_tail_is_not_a_crossing():
-    """The arrow's box is as tall as its head along the whole shaft; the check uses the real lines."""
-    lay = layouts.overridden(FISCHER, layouts.arrow_overrides({"step": 4, "index": 0, "shape": "arc"}))  # the arc passes near the tail
+def test_passing_near_an_arrows_tail_is_not_a_crossing(monkeypatch):
+    """The arrow's box is as tall as its head along the whole shaft; the check uses the real lines.
+    The arc that passed 1.33 pt from the tail (the planner before 2026-11-30, which didn't keep
+    margin_width from reaction arrows) is reported as passing too close, not as crossing."""
+    import yaml
+    from chem_svg_cdxml import mechanism
+    monkeypatch.setattr(mechanism, "arrow_gap", lambda *a: None)  # the planner as it was
+    raw = yaml.safe_load(FISCHER.read_text())
+    raw["overrides"] = {"arrows": [{"step": 4, "index": 0, "shape": "arc"}]}
+    lay = build_scheme(Spec.model_validate(raw), FISCHER.parent, FISCHER.stem)
     a = _arrow(lay, 4)
     st = next(s for s in lay.steps if s.n == 4)
     pl = a.polyline()
     sw = lay.preset.curved_arrow.stroke_width
     assert min(segment_box_dist(p, q, st.group.bbox()) for p, q in zip(pl, pl[1:])) < sw / 2  # the box says hit
-    assert _reaches(lay, a) > sw / 2
+    assert sw / 2 < _reaches(lay, a) < sw / 2 + lay.preset.lengths.margin_width
+    found = [p for p in check_mechanism(lay) if "arrow-step-4" in p]
+    assert found and not [p for p in found if "crosses" in p]
+    assert all("curved-arrow-step-4-0 passes" in p for p in found)
+
+
+def test_planner_keeps_margin_from_an_arrows_tail():
+    lay = layouts.overridden(FISCHER, layouts.arrow_overrides({"step": 4, "index": 0, "shape": "arc"}))
+    sw = lay.preset.curved_arrow.stroke_width
+    assert _reaches(lay, _arrow(lay, 4)) - sw / 2 >= lay.preset.lengths.margin_width
     assert not [p for p in check_mechanism(lay) if "arrow-step-4" in p]
 
 

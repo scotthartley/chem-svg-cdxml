@@ -72,15 +72,18 @@ def test_backbone_horizontal_pendants_below(mols):
     assert min(a.y for a in ring) > max(a.y for a in backbone)  # y down: the phenyl hangs below
 
 
-def test_crossing_bonds_kept_or_stretched_as_polymer_x1_0(mols):
+@pytest.mark.parametrize("name", ["ps_x", "ps_ends"])
+def test_crossing_bonds_kept_or_stretched_as_polymer_x1_0(mols, name):
     """PS: the left crossing bond stays 1 x at the zigzag's 150 deg, the bracket at its midpoint; the
-    right one passes the phenyl, so it is 2 x with its rise kept (polymer_x1.0: 28.8 pt at 15 deg)."""
-    (l_len, l_ang), (r_len, r_ang) = _crossings(mols["ps_x"])
+    right one passes the phenyl, so it is 2 x with its rise kept (polymer_x1.0: 28.8 pt at 15 deg).
+    With end groups too (NC-CMe2 ... Br, inbox r3 2026-11-25): the CH-Br bond is the shallow one, as
+    in the reference (lessons.md 2026-11-30)."""
+    (l_len, l_ang), (r_len, r_ang) = _crossings(mols[name])
     assert l_len == pytest.approx(1.0, abs=1e-3) and l_ang == pytest.approx(-150.0, abs=0.5) or \
         l_ang == pytest.approx(150.0, abs=0.5)
     assert r_len == pytest.approx(P.polymer.crossing_stretch, abs=1e-3)
     assert abs(r_ang) == pytest.approx(math.degrees(math.asin(0.25)), abs=0.5)  # rise L/2 over 2L: 14.5 deg
-    m = mols["ps_x"]
+    m = mols[name]
     pr = m.polymer.pairs[0]
     bi, inner = pr.crossing[0]
     b = m.bonds[bi]

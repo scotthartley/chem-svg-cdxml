@@ -847,7 +847,7 @@ Module `src/chem_svg_cdxml/draw_mol.py` unless noted.
 | Resonance bookkeeping | design.md §6.3 | `electrons.check_resonance` (`skeleton`, `check_step` per list) |
 | Rows: units, greedy breaks, continuation rows start with an arrow, row gap, per-row numbers and vertical rule | §3.4 | `layout._place` (`Unit`), `layout._breaks`, `layout.build_scheme`, `layout._shift_row_records`; `scripts/compare.py scheme_wrap_x* --spec examples/m4/m4_wrap_x*.yaml` |
 | Curved arrows avoid reaction and ↔ arrows; a bond target may take its far side (ring bonds) | §4.2 | `layout.arrow_parts`, `mechanism.Planner.build(far=…)` |
-| Checks: ↔ arrows and bracket segments join the overlap checks; the step after a bracket may cross it; an arrow on a reagent over the reaction arrow may cross that arrow (user decision 2026-11-05) | design.md §6.4 | `geometry_checks.elements`, `check_mechanism` |
+| Checks: ↔ arrows and bracket segments join the overlap checks; the step after a bracket may cross it; an arrow on a reagent over the reaction arrow may cross that arrow (user decision 2026-11-05); a curved arrow that doesn't cross a reaction or resonance arrow keeps margin_width from its lines, and the planner counts a closer pass as a clash (2026-11-30, inbox r2 carbonyl_addition: 0.05 pt read as touching) | design.md §6.4 | `geometry_checks.elements`, `check_mechanism` |
 
 ## 12. Implemented as (Lewis)
 
@@ -1316,11 +1316,11 @@ free arcs, labels inside the circle, tails as tangent arcs). Values at x1.0; x0.
 
 | Rule | Key (x1.0) |
 |---|---|
-| Species box = its ink plus its compound number, centered on the circle; the first at 12 o'clock, then round in `direction` | — |
+| Species box = its ink plus its compound number, centered on the circle; the first at 12 o'clock, then round in `direction` (two steps or more: with two, the second sits at 6 o'clock) | — |
 | The arc arrows end `clear` from a species' ink (Euclidean, so a box corner is rounded); boxes keep `clear` from each other | `cycle.clear` 9.0 |
 | Equal free arcs: each θk is set so every arrow is the same length (a wide species takes more of the circle) | — |
 | Radius: the smallest one where the arrow length ≥ `scheme.arrow_min_length` + `tail_room` × (tails on the step's busier side), for the most demanding step | `cycle.tail_room` 24.0 |
-| Step labels inside, on the inward line through the arc's middle, every ink corner ≥ `label_gap` inside the circle; the radius grows until labels keep `label_clear` from species and the center text, and `label_pair_clear` (one caption em; 4.0 read as one line, user decision 2026-10-30) from each other | `cycle.label_gap` 6.0, `cycle.label_clear` 4.0, `cycle.label_pair_clear` 10.0 |
+| Step labels inside, on the inward line through the arc's middle, every ink corner ≥ `label_gap` inside the circle; the radius grows until labels keep `label_clear` from species, and `label_pair_clear` (one caption em; 4.0 read as one line, user decision 2026-10-30) from each other and from the center text (a two-step cycle puts both labels level with it; 2026-11-30) | `cycle.label_gap` 6.0, `cycle.label_clear` 4.0, `cycle.label_pair_clear` 10.0 |
 | Tails: an arc of `tail_radius` tangent to the circle from outside, turning `tail_turn`; entering ones join at `tail_join_in` of the arc (earlier ones `tail_room` further back), leaving ones at `tail_join_out` (later ones further on); a leaving tail is an arc arrow (§15.1). Tails don't change the radius | `cycle.tail_radius` 20.0, `cycle.tail_turn` 80°, `cycle.tail_join_in` / `_out` 0.4 / 0.6 |
 | Tail text or structure `tail_text_gap` beyond the free end, along the tail; consecutive texts share a tail (", ") | `cycle.tail_text_gap` 2.5 |
 | Tails on one step join the arc at least `tail_join_clear` apart (along the arc), every entering join upstream of every leaving one | `cycle.tail_join_clear` 12.0 |
@@ -1441,7 +1441,7 @@ objects are ChemDraw's own and exact. One reference at ×1.0: ×0.8 and ×0.6 ta
 | Key (`polymer.`) | ×1.0 | ×0.8 / ×0.6 | Measured (polymer_x1.0) |
 |---|---|---|---|
 | lip_per_height | 0.0726 | same | lip / bar 0.0726–0.0731 (n=20); ChemDraw's rule for LipSize 60, as resonance_x* |
-| crossing_stretch | 2.0 | same | stretched crossing bonds and the random copolymer's slashed bond 2.000 x bond (n=8), rise kept (15°) |
+| crossing_stretch | 2.0 | same | stretched crossing bonds and the random copolymer's slashed bond 2.000 x bond (n=8), at 15.0° (half the zigzag's 30°; ours keeps the zigzag's rise, 14.5°: 0.25 pt less rise) |
 | min_gap_x | 2.5 | 2.0 / 1.5 | brackets at an unstretched bond's midpoint kept gaps down to 2.97 (PMMA's C=O, random's left) |
 | gap_x | 6.0 | 5.0 / 3.5 | beside a stretched bond: 5.79 / 5.31 / 4.06 (PS, random, PMMA); = bracket.gap_x |
 | gap_above, gap_below | 2.0 | 1.5 / 1.0 | by eye: −1.25…6.96 above, −1.04…8.51 below (PS's brackets stop 1.0 above its ring); = bracket.gap_* |
@@ -1469,7 +1469,7 @@ A backbone through a ring (poly(p-phenylene)) is laid out freely and turned to
 its principal axis. Then, in pt with the labels known:
 - a bracket crosses its crossing bond at the midpoint (0.44–0.52 in the reference, unstretched 14.4) if
   that clears the enclosed ink by `min_gap_x`; otherwise the bond becomes `crossing_stretch` x long with its
-  rise kept (PS's right bond, 28.8 at 15°, as the reference) and the bracket goes as far beyond the ink as the
+  rise kept (PS's right bond, 28.8 at 14.5°; the reference's, with or without end groups, 28.8 at 15.0°) and the bracket goes as far beyond the ink as the
   pair's other bracket sits from it at its bond's midpoint, if that is within [`min_gap_x`, `gap_x`], else
   `gap_x` (PMMA 2.7 / 2.7 pt rather than 2.7 / 6.0: chosen 2026-11-25, the reference's 2.97 / 4.06 were by eye);
   an end group's other bonds keep `min_gap_x` from the bracket too;

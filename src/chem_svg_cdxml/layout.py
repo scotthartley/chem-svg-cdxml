@@ -521,7 +521,7 @@ def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows:
 def arrow_parts(g: Group) -> Parts:
     """A reaction or resonance arrow as an obstacle for curved arrows: its shaft and the
     outlines of its heads."""
-    out = Parts()
+    out = Parts(reaction_arrow=True)
     for shaft in g.leaves():
         for leaf in [shaft, *shaft.head_leaves()]:
             pts = leaf.points

@@ -151,8 +151,9 @@ arrow set by its end directions; its `bow` is the side it leaves toward, since a
   `curved-arrows-step-<n>` with `curved-arrow-step-<n>-<index>` (a stroked path and a head).
 - **Checks** (`validate.py`): curved arrows crossing bonds, labels, charges, dots, other curved
   arrows, reaction arrows, conditions or numbers (not plus signs; an arrow on a reagent over the
-  reaction arrow may cross that arrow when its target is below the axis); heads and tails closer than
-  `margin_width` to a label; dots overlapping bonds, labels, charges or each other, or a pair
+  reaction arrow may cross that arrow when its target is below the axis); a curved arrow passing
+  within `margin_width` of a reaction arrow without crossing it (the planner avoids it; if one is
+  reported, try the other `bow:`); heads and tails closer than `margin_width` to a label; dots overlapping bonds, labels, charges or each other, or a pair
   straddling a bond.
 
 ## Resonance, sequences, rows
@@ -226,7 +227,7 @@ cycle:
 | Key | Type | Meaning |
 |---|---|---|
 | `cycle` | — | A catalytic cycle, in place of `steps` (not both). Example: `examples/m6/m6_suzuki_cycle_x1.0.yaml`, `examples/m6/m6_enamine_cycle_x1.0.yaml`. |
-| `cycle.steps` | list of ≥ 3 | Each `to` is the next step's `from`, and the last `to` is the first `from`. Each species appears once round the circle (a second copy needs its own name). |
+| `cycle.steps` | list of ≥ 2 | Each `to` is the next step's `from`, and the last `to` is the first `from`. Each species appears once round the circle (a second copy needs its own name). |
 | `cycle.steps[].label` | text | Drawn inside the circle by the step's arrow (richtext). The radius grows until every label clears the species, the other labels and the center text. |
 | `cycle.steps[].in` / `out` | text, `{text: ...}`, `{species: name}`, or a list of them | Entering tails join the arc in its first half; leaving tails branch off in its second half and end in a head. Consecutive texts on one side share one tail ("PhCHO, H+"); each species gets its own tail and is drawn as a structure. A tail species must not be one of the cycle's species. |
 | `cycle.steps[].arrow_type` | as `steps[].arrow_type` | `equilibrium` and the unbalanced forms draw ChemDraw's arc equilibrium arrow (style-spec.md §15.1); tails join the outer shaft. |

@@ -188,6 +188,30 @@ def test_overlaid_pin_falls_to_orient_mode():
     assert check_overlaid("b", p.molecule()) == []
 
 
+@pytest.mark.parametrize("abbreviate", [True, False])
+def test_aligned_product_keeps_acyclic_ch2_o(abbreviate):
+    """inbox 2026-11-25 (protection): CH2-OH pointed up-right, the aligned CH2-OTBS straight down.
+    The O is pinned now: as the OTBS label it was left out of the MCS (chem._attached_leaves),
+    written out it gains a neighbor and was left out of the core (chem.terminal_extension)."""
+    tbs = {"abbreviate": ["TBS"]} if abbreviate else {}
+    spec = Spec.model_validate({"species": {
+        "diol": {"smiles": "OCc1ccc(O)cc1"},
+        "silyl": {"smiles": "CC(C)(C)[Si](C)(C)OCc1ccc(O)cc1", **tbs}},
+        "steps": [{"from": "diol", "to": "silyl"}]})
+    prepared = scheme_prepared(spec, REPO)
+    p, ref = prepared["silyl"], prepared["diol"]
+    assert p.aligned_to == "diol"
+
+    def ch2_o(mol):  # direction of the CH2's bond to its O (or OTBS label)
+        ch2 = next(a for a in mol.GetAtoms() if a.GetSymbol() == "C" and not a.IsInRing() and a.GetDegree() == 2)
+        o = next(n for n in ch2.GetNeighbors() if not n.IsInRing())
+        pts = chem._coords(mol)
+        (x0, y0), (x1, y1) = pts[ch2.GetIdx()], pts[o.GetIdx()]
+        return math.degrees(math.atan2(y1 - y0, x1 - x0))
+
+    assert ch2_o(p.mol) == pytest.approx(ch2_o(ref.mol), abs=0.5)
+
+
 def test_suzuki_trans_aligned_without_overlay():
     """The Suzuki cycle's trans, aligned to oxadd, no longer lays the tolyl over a PMe3."""
     spec = load_spec(EX / "m6" / "m6_suzuki_cycle_x1.0.yaml")

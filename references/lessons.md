@@ -985,3 +985,93 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   product with any unpaired electron. Not the inbox's alternative "matches a species consumed
   earlier": that would also silence the note on a regenerated catalyst (nitration's
   `sulfuric_2`), which a chemist does omit.
+
+## 2026-11-30 (inbox: short Pd–Br / Pd–PMe₃ bonds, r3 suzuki_cycle)
+
+- **The short stubs between two labels are ChemDraw's own.** r3's II and III have a vertical
+  Pd–Br and Pd–PMe₃ of 4.12 pt drawn (bond 14.4; ends 5.11 below Pd, 5.17 above P / Br) and
+  horizontal Me₃P–Pd–PMe₃ of 3.04 / 3.24 pt. ligands_x1.0 draws the same crosses (filled bond
+  rectangles in its SVG): Me₃P–Pd 2.99, Pd–PMe₃ 3.18, Pd up to PMe₃ 3.98, Pd down to PMe₃ or Br
+  3.81 (`compare.py ligands_x1.0`: Pd down 5.353, Br / P above 5.239). ChemDraw keeps the bond
+  length and lets both clips eat it; ours is within 0.06 pt horizontally and 0.31 pt *longer*
+  down from Pd (Open 25). No layout change: lengthening bonds between two labels would depart
+  from the reference. Discarded as by design.
+
+## 2026-11-30 (inbox: polymer end bond at 15°, r3 polymers)
+
+- **A stretched crossing bond at about 15° is by design.** r3 drew PS with NC–CMe₂ and Br ends
+  (`N#CC(C)(C)*`, `*CC(*)c1ccccc1`, `Br*`) and found the CH–Br bond across ']' shallower (~15°)
+  than the 30° zigzag bond across '['. polymer_x1.0 draws the same molecule the same way: left
+  crossing bond 1.0 x at 30°, right 1.999 x at 15.0° (`measure_refs.py --polymer`; all 8
+  stretched bonds in the reference are 2 x at ±15°). The phenyl leaves no room at the midpoint, so
+  the bond doubles and its slope halves. Discarded; `test_crossing_bonds_kept_or_stretched_as_polymer_x1_0`
+  now also runs on `ps_ends` (the r3 spec, in m7_polymers_x1.0).
+- **Ours is 14.5°, not 15.0°.** We keep the zigzag's rise (L/2 over 2L: asin 0.25); ChemDraw's
+  bonds are at 15.0° (to 0.1°), 0.25 pt more rise at the far end, likely the 15° angle snap when
+  the user drew them. Left as it is (the backbone stays level after the bracket); style-spec.md §17
+  now gives both angles instead of "rise kept (15°)".
+
+## 2026-11-30 (inbox: two-step cycles)
+
+- **A cycle can have two steps.** A chemically fueled activation / deactivation cycle (acid →
+  anhydride with EDC, back with H₂O) failed the schema's `min_length=3`. Nothing in `cycle.py`
+  needed three: with two, the species sit at 12 and 6 o'clock (each box is symmetric about the
+  vertical, so the equal-free-arc solve puts the second at exactly −90°), the two arcs run down
+  either side (each under 180°, so the CDXML arc tool stays ≤ 180), and tails, labels and the
+  CDXML `<step>`s work unchanged. `cycle.steps` now takes ≥ 2; `examples/m6/m6_fueled_cycle_x1.0.yaml`
+  is a new m6 example and gallery case (no center text: the user found "fuel" there odd, as no
+  fuel enters at the center; `test_two_step_cycle` adds one to test the label gap).
+- **Labels keep `label_pair_clear` from the center text, not `label_clear`.** With two steps both
+  labels sit level with the center text: "deactivation fuel activation" at 4 pt gaps read as one
+  line, the same reason `label_pair_clear` was raised to one caption em (2026-10-30). Text beside
+  text now gets `label_pair_clear`; the gallery's centers were already 22 pt or more from a label,
+  so nothing there moved.
+- **A dotted SMILES species stacks its fragments.** The inbox's `acids: CC(=O)O.CC(=O)O` drew
+  two acetic acids one above the other at 12 o'clock; that is the species layout, not the cycle.
+  Left as is; one acid as the species reads better (the example does that).
+
+## 2026-11-30 (inbox: curved arrow skimming a reaction arrow)
+
+- **"Doesn't cross" isn't "clear".** r2 carbonyl_addition's step 2 arrow (alkoxide lone pair to
+  the H of water over the arrow) bowed right and passed 0.05 pt of ink above the reaction arrow's
+  tail. Both the planner's `clashes` and `check_mechanism` only tested for touching, and the
+  validator's over-reagent exemption (2026-11-05) would have passed a crossing anyway. Reproduced
+  as tests/specs/cyanohydrin_over_x1.0.yaml.
+- **Reaction and resonance arrows now keep margin_width** (the measured MarginWidth, the clearance
+  `stroke_clear` already used for FLATTER arcs). `layout.arrow_parts` marks its Parts
+  `reaction_arrow`; `clashes` counts a stroke or head within margin_width of their lines as a
+  clash, so the planner takes the other bow (here: left, 16.6 pt clear). `check_mechanism`
+  reports `passes N pt from arrow-step-K` for a near miss, over-reagent arrows included: the
+  exemption covers a real crossing (a target below the axis), not a skim.
+- **fischer_over's forced step-4 arc** (the box-vs-lines test) passed 1.33 pt from the tail;
+  the planner now flips it. The test rebuilds the old arc with the near-miss off and checks
+  it is reported as a pass, not a crossing. No gallery case or M5 r2/r3 spec changed.
+
+## 2026-11-30 (inbox: aligned product turned CH₂–O, r2/r3 protection)
+
+- **An abbreviation kept its attachment atom out of the alignment.** Diol `1`'s CH₂–OH pointed
+  up-right; the silyl ether `2`, pinned to it, drew CH₂–OTBS straight down. `compose` makes O–TBS
+  one labeled atom, the MCS keys labels apart from elements, so the OH's O and the OTBS label
+  were never matched and CoordGen placed the label afresh. `chem.correspondence` now pairs a
+  terminal atom left off a matched atom with the other side's terminal atom when one of them is a
+  label attached through that element (O ↔ OTBS, O ↔ OTf, OTBS ↔ OTf), one candidate per side.
+- **A terminal atom that gains or loses neighbors keeps its place.** Written out (no
+  `abbreviate`), the O goes from 1 to 2 neighbors and `stable_core` dropped it, with the same
+  result. `chem.terminal_extension` adds matched atoms that are terminal on either side and
+  bonded to the core; `prepare` pins that first and falls back to the plain core if a check fails.
+  `test_aligned_product_keeps_acyclic_ch2_o` (both forms).
+- Gallery: no visible change; nine PNGs differ by ≤ 37 pixels (under the test's threshold) and
+  four CDXML snapshots by 0.01 pt roundings (m2_equilibrium_x1.0, m3_carbonyl_addition_x1.0,
+  m3_proton_transfer_x1.0, m4_nitration_x1.0), all from `terminal_extension` (with it off they
+  match): there CoordGen had already put the newly pinned terminal atoms where the reference has them.
+
+## 2026-11-30 (inbox: nitrate as a T on the Lewis lattice, r3 lewis; tabled)
+
+- **Tabled by the user** as part of a broader effort to widen the geometries Lewis structures can
+  take. Findings for then: the square lattice was a user choice (2026-10-26), and the approved
+  charges_lewis_x* reference has the T-nitrate twice. A 120° AX3 rule took about 40 lines in
+  `chem.lewis_layout`: lone pairs, shared dots, charges and CDXML already handle any angle. It
+  reads clearly better in the lines form, but in the dot form the shared pairs on 30° bonds
+  become rhombus clusters. Open questions: whether ChemDraw keeps a diagonal two-dot `LonePair`
+  (needs a phase-4b re-save), `lewis_facing`'s exact-step test, and bent AX2E centers (nitrite,
+  ozone, SO₂), which are drawn straight today.

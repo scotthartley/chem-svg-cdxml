@@ -21,7 +21,7 @@ Cases:
   m4_perkin_x1.0: omit / over; m4_snar_x<k>: a short lone-pair hook as an excursion;
   m4_cyclopropanation_x1.0: α-elimination and a singlet carbene's lp(n) tail).
 - m6_*.png: examples/m6/m6_*_cycle_x1.0.yaml catalytic cycles (style-spec.md §15: arc arrows, arc
-  equilibria, tails entering and leaving, square-planar Pd).
+  equilibria, tails entering and leaving, square-planar Pd; m6_fueled_cycle: two steps).
 
 - m7_*.png: examples/m7/m7_*.yaml polymers (style-spec.md §17: brackets, a random and a block
   copolymer, subscripts, a wavy chain end, n styrene, radical propagation).
@@ -31,7 +31,8 @@ Cases:
   cdxml/m1_abbrev_x1.0.cdxml, cdxml/m4_resonance_x1.0.cdxml, cdxml/m4_wrap_x1.0.cdxml,
   cdxml/m4_nitration_x1.0.cdxml, cdxml/m1_lewis_x1.0.cdxml, cdxml/m1_lewis_lines_x1.0.cdxml,
   cdxml/m1_lewis_assigned_x1.0.cdxml, cdxml/m1_carbenes_x1.0.cdxml, cdxml/m1_chair_x1.0.cdxml,
-  cdxml/m6_suzuki_cycle_x1.0.cdxml, cdxml/m6_enamine_cycle_x1.0.cdxml, cdxml/m7_polymers_x1.0.cdxml,
+  cdxml/m6_suzuki_cycle_x1.0.cdxml, cdxml/m6_enamine_cycle_x1.0.cdxml, cdxml/m6_fueled_cycle_x1.0.cdxml,
+  cdxml/m7_polymers_x1.0.cdxml,
   cdxml/m7_scheme_x1.0.cdxml, cdxml/m7_raft_x1.0.cdxml, cdxml/m1_free_anions_x1.0.cdxml: render.py's CDXML
   output for those specs (cdxml_writer), compared as text after lxml C14N.
 
@@ -89,6 +90,7 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          "examples/m4/m4_perkin_x1.0.yaml", "examples/m4/m4_snar_x1.0.yaml", "examples/m4/m4_snar_x0.8.yaml",
          "examples/m4/m4_cyclopropanation_x1.0.yaml",
          "examples/m6/m6_suzuki_cycle_x1.0.yaml", "examples/m6/m6_enamine_cycle_x1.0.yaml",
+         "examples/m6/m6_fueled_cycle_x1.0.yaml",
          "examples/m7/m7_polymers_x1.0.yaml", "examples/m7/m7_chain_end_x1.0.yaml", "examples/m7/m7_scheme_x1.0.yaml",
          "examples/m7/m7_propagation_x1.0.yaml", "examples/m7/m7_raft_x1.0.yaml",
          "examples/benchmarks/nitration_accepted.yaml"]
@@ -101,7 +103,8 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m4/m4_nitration_x1.0.yaml", "examples/m1/m1_lewis_x1.0.yaml", "examples/m1/m1_lewis_lines_x1.0.yaml",
                "examples/m1/m1_lewis_assigned_x1.0.yaml", "examples/m1/m1_chair_x1.0.yaml",
                "examples/m1/m1_carbenes_x1.0.yaml", "examples/m6/m6_suzuki_cycle_x1.0.yaml",
-               "examples/m6/m6_enamine_cycle_x1.0.yaml", "examples/m7/m7_polymers_x1.0.yaml",
+               "examples/m6/m6_enamine_cycle_x1.0.yaml", "examples/m6/m6_fueled_cycle_x1.0.yaml",
+               "examples/m7/m7_polymers_x1.0.yaml",
                "examples/m7/m7_scheme_x1.0.yaml", "examples/m7/m7_raft_x1.0.yaml",
                "examples/m1/m1_free_anions_x1.0.yaml"]
 

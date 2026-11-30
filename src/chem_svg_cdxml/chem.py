@@ -1129,7 +1129,52 @@ def _mcs_copy(mol: Chem.Mol) -> Chem.Mol:
     return c
 
 
+def _attach_element(a: Chem.Atom) -> str | None:
+    """The element an atom stands for at its position: its own, or a label's attachment element
+    (OTBS, OTf: O); None for a text label."""
+    if a.GetAtomicNum():
+        return a.GetSymbol()
+    if not (a.HasProp(ABBREV_PROP) or a.HasProp("atomLabel") or a.HasProp("molFileAlias")):
+        return None
+    el = label_info(a).element
+    return None if el == "*" else el
+
+
+def _attached_leaves(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """`pairs` plus the unmatched terminal atoms the MCS left off a matched atom because one side
+    is an abbreviation: diol's CH2-OH and the silyl ether's CH2-OTBS (O vs a label attached through
+    O), or OTBS vs OTf. Paired only where each side has exactly one such atom of that element on
+    the matched atom."""
+    if not pairs:
+        return pairs
+    r_used, m_used = {r for r, _ in pairs}, {m for _, m in pairs}
+    extra = []
+    for r, m in pairs:
+        def leaves(x: Chem.Mol, i: int, used: set[int]) -> dict[str, list[int]]:
+            out: dict[str, list[int]] = {}
+            for n in x.GetAtomWithIdx(i).GetNeighbors():
+                el = _attach_element(n)
+                if n.GetIdx() not in used and n.GetDegree() == 1 and el:
+                    out.setdefault(el, []).append(n.GetIdx())
+            return out
+        lr, lm = leaves(ref, r, r_used), leaves(mol, m, m_used)
+        for el in lr.keys() & lm.keys():
+            a, b = lr[el], lm[el]
+            if len(a) == 1 and len(b) == 1 and (ref.GetAtomWithIdx(a[0]).GetAtomicNum() == 0
+                                                or mol.GetAtomWithIdx(b[0]).GetAtomicNum() == 0):
+                extra.append((a[0], b[0]))
+                r_used.add(a[0])
+                m_used.add(b[0])
+    return pairs + extra
+
+
 def correspondence(ref: Chem.Mol, mol: Chem.Mol) -> list[tuple[int, int]]:
+    """(reference atom idx, atom idx) pairs: _correspondence's, plus the terminal atoms an
+    abbreviation kept out of it (_attached_leaves: CH2-OH and CH2-OTBS)."""
+    return _attached_leaves(ref, mol, _correspondence(ref, mol))
+
+
+def _correspondence(ref: Chem.Mol, mol: Chem.Mol) -> list[tuple[int, int]]:
     """(reference atom idx, atom idx) pairs. With at least two shared atom-map numbers: a maximum
     common substructure seeded by them (each shared map its own atom type, other atoms by element
     or abbreviation, any bond order, rings only to rings, so cyclohexene's C=C still matches
@@ -1236,6 +1281,24 @@ def stable_core(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> l
     if len(best) < 3:
         return []
     return [(r, m) for r, m in pairs if m in best]
+
+
+def terminal_extension(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]],
+                       core: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """`core` plus the matched atoms it left out that are terminal in the reference or in `mol`
+    and bonded in both to a core atom: an OH turning OTBS (or back) keeps its bond's direction,
+    and only what it gains is laid out afresh. Unchanged if there are none (or no core)."""
+    if not core:
+        return core
+    in_core = {m: r for r, m in core}
+    extra = []
+    for r, m in pairs:
+        if m in in_core or min(ref.GetAtomWithIdx(r).GetDegree(), mol.GetAtomWithIdx(m).GetDegree()) != 1:
+            continue
+        if any(n.GetIdx() in in_core and ref.GetBondBetweenAtoms(r, in_core[n.GetIdx()]) is not None
+               for n in mol.GetAtomWithIdx(m).GetNeighbors()):
+            extra.append((r, m))
+    return core + extra
 
 
 LINEAR_TOL = 10.0  # degrees an sp atom may deviate from 180° after alignment (a choice, not a style value)
@@ -1390,7 +1453,8 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             registry: abbrev.Registry | None = None, chicken_foot: bool = True) -> Prepared:
     """Condense abbreviations, then lay out against the best of `refs`: the one whose stable
     core (stable_core) is largest, then with the most matched atoms. Pin mode: with a core of at
-    least 3 atoms, those atoms keep the reference's coordinates (align_coords); with no core, all
+    least 3 atoms, those atoms keep the reference's coordinates (align_coords), first with the
+    matched terminal atoms on it (terminal_extension: an OH turning OTBS), then without; with no core, all
     matched atoms (≥ 3) do, which suits a trigonal center turning tetrahedral (acetone to the
     cyanohydrin alkoxide). Either is rejected if it bends an sp atom (nitronium on bent HNO3
     atoms), stretches a bond (a ring closed across pinned atoms), crowds an acyclic atom's
@@ -1431,7 +1495,9 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             best = (key, ref, pairs, core)
     if best:
         _, ref, pairs, core = best
-        for pins in [core] + ([pairs] if not core and len(pairs) >= 3 else []):
+        wide = terminal_extension(ref.mol, mol, pairs, core)
+        tries = ([wide] if wide != core else []) + [core] + ([pairs] if not core and len(pairs) >= 3 else [])
+        for pins in tries:
             if not pins:
                 continue
             pinned = Chem.Mol(mol)

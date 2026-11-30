@@ -14,7 +14,7 @@ finish() works on the drawn Molecule (pt), where label ink is known. Rules (§17
 polymer_x1.0, whose brackets were placed by eye; round values in preset.polymer:
 - A bracket crosses its crossing bond at the bond's midpoint (measured 0.44-0.52 of 14.4 pt)
   when that leaves min_gap_x to the enclosed ink. Otherwise the bond is stretched to
-  crossing_stretch x bond_length keeping its rise (28.8 pt at 15 deg in the reference) and the
+  crossing_stretch x bond_length keeping its rise (28.8 pt at 14.5 deg; the reference's at 15.0) and the
   bracket goes as far beyond the ink as the pair's other bracket at its midpoint (within
   min_gap_x..gap_x; else gap_x), the bond reaching at least half its old run past it.
 - A random copolymer's bonds between units are crossing_stretch x long too, with a slash across

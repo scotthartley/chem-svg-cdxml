@@ -20,7 +20,10 @@ segments), and these must hold:
   mech_basic's 2e⁻ arrow passes over its '+'. The step right after a resonance bracket may
   cross that bracket (its arrows reach the last contributor from outside). An arrow to or from
   a reagent over the reaction arrow may cross that arrow: a target below the axis leaves no
-  other route (user decision 2026-11-05), though the planner still avoids it when it can;
+  other route (user decision 2026-11-05), though the planner still avoids it when it can.
+  An arrow that doesn't cross a reaction or resonance arrow keeps margin_width from its lines
+  (a stroke 0.05 pt off a shaft reads as touching it; user decision 2026-11-30), and the
+  planner counts a closer pass as a clash (mechanism.clashes);
 - its head and tail stay at least margin_width from label glyph boxes (each text run's ink box);
 - lone-pair and radical dots do not overlap bonds, labels, charges or other dots, and no bond
   runs between the two dots of a pair;
@@ -43,7 +46,7 @@ from .chem import OVERLAID_PER_BOND, Molecule
 from .draw_mol import Drawer
 from .geometry import point_box_dist, seg_point_dist, segment_box_dist, segment_distance, segments_cross, union_box
 from .layout import SchemeLayout, arrow_parts
-from .mechanism import clashes, species_parts
+from .mechanism import arrow_gap, clashes, species_parts
 from .scene import Group, Polyline
 
 LABEL_TOL = 0.05  # pt; boxes that only touch, or a bond end grazing a label, don't count
@@ -196,7 +199,7 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
     """Problems with curved arrows and dots as readable strings (module docstring)."""
     parts = {n: species_parts(p.group, p.mol, p.offset) for n, p in lay.species.items()}
     problems = []
-    sw = lay.preset.curved_arrow.stroke_width
+    sw, margin = lay.preset.curved_arrow.stroke_width, lay.preset.lengths.margin_width
     scheme_boxes = [(n, b) for n, b in elements(lay)
                     if not n.startswith(("species-", "plus-", "arrow-step-", "resonance-arrow-"))]
     arrow_lines = {g.id: arrow_parts(g) for g in [st.group for st in lay.steps]
@@ -209,11 +212,14 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
             if any(segment_box_dist(p, q, box) < sw / 2 for p, q in zip(a.polyline(), a.polyline()[1:])):
                 problems.append(f"{a.group.id} crosses {el}")
         segs = list(zip(a.polyline(), a.polyline()[1:])) + list(zip(a.head, a.head[1:] + a.head[:1]))
+        boxed = [(p, q, (min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1]))) for p, q in segs]
         for el, pt in arrow_lines.items():
-            if el == f"arrow-step-{a.step}" and _touches_over(lay, a):
-                continue
             if any(segment_distance(p, q, c, d) < hw + sw / 2 for p, q in segs for c, d, hw, _ in pt.bonds):
-                problems.append(f"{a.group.id} crosses {el}")
+                if not (el == f"arrow-step-{a.step}" and _touches_over(lay, a)):
+                    problems.append(f"{a.group.id} crosses {el}")
+            elif (gap := arrow_gap(boxed, pt, sw, margin)) is not None:
+                problems.append(f"{a.group.id} passes {gap:.2f} pt from {el} (at least margin_width {margin}): "
+                                f"try the other bow (overrides.arrows)")
     for sp, pt in parts.items():
         for k, (c, kind) in enumerate(pt.dots):
             atom_id = c.source.split(':', 1)[-1]

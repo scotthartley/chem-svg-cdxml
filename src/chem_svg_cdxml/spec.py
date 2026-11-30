@@ -617,7 +617,7 @@ class Cycle(BaseModel):
     start: str | None = None  # default: the first step's `from`
     direction: Literal["clockwise", "counterclockwise"] = "clockwise"
     center: str | None = None  # text in the middle
-    steps: list[CycleStep] = Field(min_length=3)
+    steps: list[CycleStep] = Field(min_length=2)
 
     @property
     def members(self) -> list[str]:

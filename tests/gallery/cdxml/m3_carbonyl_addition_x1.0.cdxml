@@ -123,7 +123,7 @@
       <n id="45" p="238.12 52.89" Z="43"/>
       <n id="46" p="250.59 60.09" Z="44"/>
       <n id="47" p="238.12 38.49" Z="45" Element="8" NumHydrogens="0" NeedsClean="yes">
-        <t p="234.23 42.17" BoundingBox="234.62 34.81 241.62 42.38" LabelJustification="Left">
+        <t p="234.23 42.17" BoundingBox="234.62 34.80 241.62 42.38" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">O</s>
         </t>
       </n>

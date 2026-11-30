@@ -14,6 +14,7 @@ from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import CycleTail, Spec, load_spec
 
 ROOT = Path(__file__).resolve().parents[1]
+TWO_STEP = ROOT / "examples" / "m6" / "m6_fueled_cycle_x1.0.yaml"  # two steps (inbox 2026-11-30)
 EXAMPLES = sorted((ROOT / "examples" / "m6").glob("m6_*_cycle_x*.yaml"))
 P = load_preset("acs1996")
 
@@ -190,7 +191,7 @@ def test_start_and_direction(tmp_path):
 @pytest.mark.parametrize("cycle, species, message", [
     ({"steps": [{"from": "a", "to": "b"}, {"from": "b", "to": "c"}, {"from": "c", "to": "b"}]}, None,
      "must be the `from` of the first step"),
-    ({"steps": [{"from": "a", "to": "b"}, {"from": "b", "to": "a"}]}, None, "at least 3"),
+    ({"steps": [{"from": "a", "to": "a"}]}, None, "at least 2"),
     ({"steps": _ring("a", "b", "c"), "start": "z"}, None, "start 'z' is not one of"),
     ({"steps": _ring("a", "b") + _ring("a", "c")}, None, "twice round the circle"),
     ({"steps": [{"from": "a", "to": "b", "in": {"species": "c"}}, {"from": "b", "to": "c"}, {"from": "c", "to": "a"}]},
@@ -204,6 +205,32 @@ def test_cycle_schema_errors(cycle, species, message):
     sp = {n: {"smiles": "C"} for n in names}
     with pytest.raises(ValidationError, match=message):
         Spec.model_validate({"species": sp, "cycle": cycle})
+
+
+def test_two_step_cycle(tmp_path):
+    """Inbox 2026-11-30: a two-step (fueled activation / deactivation) cycle was rejected by the
+    schema. Its species sit at 12 and 6 o'clock and its two arcs run down either side. With a
+    center text (the example has none), both labels sit level with it and keep label_pair_clear
+    from it (4 pt read as one line)."""
+    spec = load_spec(TWO_STEP)
+    assert spec.cycle.members == ["acid", "anhydride"]
+    lay = build_cycle(spec, TWO_STEP.parent, TWO_STEP.stem)
+    assert [math.degrees(lay.theta[n]) for n in ("acid", "anhydride")] == pytest.approx([90.0, -90.0], abs=0.5)
+    assert len(lay.arcs) == 2 and [(a.source, a.target) for a in lay.arcs] == [("acid", "anhydride"), ("anhydride", "acid")]
+    xs = [arc_point(lay.center, lay.radius, (a.a0 + a.a1) / 2)[0] for a in lay.arcs]
+    assert xs[0] > 0 > xs[1]  # clockwise: down the right side, back up the left
+    assert sorted(t.side for t in lay.tails) == ["in", "in", "out"] and not [t for t in lay.tails if t.clash]
+    assert check_cycle(lay) == []
+    spec.cycle.center = "fuel"
+    lay = build_cycle(spec, TWO_STEP.parent, TWO_STEP.stem)
+    center = _ink(lay.center_text)
+    assert all(_gap(_ink(runs), center) >= P.cycle.label_pair_clear - 1e-3 for runs in lay.labels.values())
+    assert check_cycle(lay) == []
+
+
+def _ink(runs):
+    boxes = [r.bbox() for r in runs]
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
 def test_cycle_and_steps_are_exclusive():

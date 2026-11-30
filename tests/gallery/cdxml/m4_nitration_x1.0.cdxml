@@ -114,7 +114,7 @@
         </t>
       </n>
       <n id="32" p="161.67 44.01" Z="30" Element="8" NumHydrogens="1" Charge="1" NeedsClean="yes">
-        <t p="157.78 47.70" BoundingBox="158.18 40.33 172.04 47.91" LabelJustification="Left" LabelAlignment="Left">
+        <t p="157.79 47.70" BoundingBox="158.18 40.33 172.04 47.91" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">OH</s>
         </t>
       </n>
@@ -142,16 +142,16 @@
       <graphic id="42" BoundingBox="134.86 50.64 138.61 50.64" Z="40" GraphicType="Symbol" SymbolType="LonePair">
         <represent attribute="Radical" object="31"/>
       </graphic>
-      <graphic id="43" BoundingBox="130.40 42.15 130.40 45.90" Z="41" GraphicType="Symbol" SymbolType="LonePair">
+      <graphic id="43" BoundingBox="130.40 42.14 130.40 45.89" Z="41" GraphicType="Symbol" SymbolType="LonePair">
         <represent attribute="Radical" object="31"/>
       </graphic>
-      <graphic id="44" BoundingBox="155.34 42.14 155.34 45.89" Z="42" GraphicType="Symbol" SymbolType="LonePair">
+      <graphic id="44" BoundingBox="155.34 42.15 155.34 45.90" Z="42" GraphicType="Symbol" SymbolType="LonePair">
         <represent attribute="Radical" object="32"/>
       </graphic>
     </fragment>
-    <fragment id="45" BoundingBox="232.04 34.64 267.83 46.09" Z="50">
+    <fragment id="45" BoundingBox="232.04 34.64 267.84 46.09" Z="50">
       <n id="46" p="264.34 42.20" Z="44" Element="8" NumHydrogens="0" NeedsClean="yes">
-        <t p="260.45 45.88" BoundingBox="260.84 38.51 267.83 46.09" LabelJustification="Left">
+        <t p="260.45 45.88" BoundingBox="260.84 38.51 267.84 46.09" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">O</s>
         </t>
       </n>
@@ -161,7 +161,7 @@
         </t>
       </n>
       <n id="48" p="235.54 42.20" Z="46" Element="8" NumHydrogens="0" NeedsClean="yes">
-        <t p="231.65 45.88" BoundingBox="232.04 38.51 239.03 46.09" LabelJustification="Left">
+        <t p="231.65 45.88" BoundingBox="232.04 38.51 239.04 46.09" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">O</s>
         </t>
       </n>
@@ -221,7 +221,7 @@
       </n>
       <n id="76" p="180.29 129.35" Z="74"/>
       <n id="77" p="194.47 131.86" Z="75" Element="7" NumHydrogens="0" Charge="1" NeedsClean="yes">
-        <t p="190.86 135.44" BoundingBox="191.62 128.27 197.31 135.44" LabelJustification="Left">
+        <t p="190.86 135.45" BoundingBox="191.62 128.27 197.31 135.45" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">N</s>
         </t>
       </n>
@@ -293,8 +293,8 @@
       </n>
       <n id="107" p="281.60 144.53" Z="105"/>
       <n id="108" p="269.12 151.72" Z="106"/>
-      <n id="109" p="256.66 144.51" Z="107" Charge="1"/>
-      <n id="110" p="256.67 130.11" Z="108"/>
+      <n id="109" p="256.66 144.52" Z="107" Charge="1"/>
+      <n id="110" p="256.67 130.12" Z="108"/>
       <n id="111" p="269.15 122.92" Z="109"/>
       <b id="112" Z="110" B="102" E="103"/>
       <b id="113" Z="111" B="103" E="104"/>
@@ -309,7 +309,7 @@
       <graphic id="122" BoundingBox="290.94 138.23 283.44 138.23" Z="120" GraphicType="Symbol" SymbolType="Plus">
         <represent attribute="Charge" object="104"/>
       </graphic>
-      <graphic id="123" BoundingBox="306.20 140.39 298.70 140.39" Z="121" GraphicType="Symbol" SymbolType="Minus">
+      <graphic id="123" BoundingBox="306.20 140.40 298.70 140.40" Z="121" GraphicType="Symbol" SymbolType="Minus">
         <represent attribute="Charge" object="106"/>
       </graphic>
       <graphic id="124" BoundingBox="253.19 146.51 245.69 146.51" Z="122" GraphicType="Symbol" SymbolType="Plus">
@@ -340,8 +340,8 @@
       </n>
       <n id="131" p="377.79 144.53" Z="129"/>
       <n id="132" p="365.31 151.72" Z="130"/>
-      <n id="133" p="352.85 144.51" Z="131"/>
-      <n id="134" p="352.86 130.11" Z="132"/>
+      <n id="133" p="352.85 144.52" Z="131"/>
+      <n id="134" p="352.86 130.12" Z="132"/>
       <n id="135" p="365.33 122.92" Z="133" Charge="1"/>
       <b id="136" Z="134" B="126" E="127"/>
       <b id="137" Z="135" B="127" E="128"/>
@@ -356,7 +356,7 @@
       <graphic id="146" BoundingBox="387.13 138.23 379.63 138.23" Z="144" GraphicType="Symbol" SymbolType="Plus">
         <represent attribute="Charge" object="128"/>
       </graphic>
-      <graphic id="147" BoundingBox="402.39 140.39 394.89 140.39" Z="145" GraphicType="Symbol" SymbolType="Minus">
+      <graphic id="147" BoundingBox="402.39 140.40 394.89 140.40" Z="145" GraphicType="Symbol" SymbolType="Minus">
         <represent attribute="Charge" object="130"/>
       </graphic>
       <graphic id="148" BoundingBox="365.34 118.92 357.84 118.92" Z="146" GraphicType="Symbol" SymbolType="Plus">
@@ -462,13 +462,13 @@
     <graphic id="199" BoundingBox="410.73 110.23 410.73 154.85" Z="192" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
     <curve id="200" Z="193" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="42.08 53.54 34.70 39.33 27.32 25.11 40.04 12.38 51.19 15.76 62.34 19.13"/>
     <curve id="201" Z="194" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="73.09 20.45 65.62 12.65 58.15 4.85 59.66 2.30 63.54 4.96 67.42 7.63"/>
-    <curve id="202" Z="195" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="136.73 47.59 136.73 53.98 136.73 60.36 149.18 51.78 145.99 46.25 142.80 40.71"/>
-    <curve id="203" Z="196" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="148.90 49.58 156.96 38.40 165.02 27.23 168.57 28.53 166.12 34.02 163.68 39.51"/>
-    <curve id="204" Z="197" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="17.10 140.01 30.05 132.55 42.99 125.09 51.07 116.00 62.51 125.60 73.96 135.20"/>
+    <curve id="202" Z="195" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="136.73 47.59 136.73 53.98 136.73 60.36 149.18 51.78 145.99 46.24 142.80 40.71"/>
+    <curve id="203" Z="196" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="148.90 49.58 156.96 38.41 165.02 27.23 168.57 28.54 166.13 34.02 163.68 39.51"/>
+    <curve id="204" Z="197" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="17.10 140.01 30.05 132.55 42.99 125.09 51.07 116.00 62.51 125.60 73.96 135.21"/>
     <curve id="205" Z="198" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="65.15 117.59 63.96 135.09 62.77 152.59 58.05 153.57 57.00 146.00 55.95 138.42"/>
-    <curve id="206" Z="199" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="158.12 146.10 161.00 141.12 163.88 136.15 171.01 134.88 173.88 139.86 176.76 144.85"/>
-    <curve id="207" Z="200" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="265.70 124.15 268.57 129.13 271.44 134.12 268.97 140.92 263.22 140.92 257.47 140.92"/>
-    <curve id="208" Z="201" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="446.24 94.45 431.77 94.45 417.30 94.45 402.17 100.31 391.08 109.61 380.00 118.92"/>
+    <curve id="206" Z="199" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="158.12 146.10 161.00 141.13 163.88 136.15 171.01 134.88 173.88 139.86 176.76 144.85"/>
+    <curve id="207" Z="200" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="265.70 124.15 268.57 129.13 271.44 134.12 268.97 140.93 263.22 140.92 257.47 140.92"/>
+    <curve id="208" Z="201" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="446.24 94.45 431.77 94.45 417.30 94.45 402.17 100.31 391.08 109.62 380.00 118.92"/>
     <curve id="209" Z="202" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="389.07 129.76 376.89 125.32 364.72 120.88 355.57 137.19 366.80 130.72 378.03 124.25"/>
     <scheme id="210">
       <step id="211" ReactionStepReactants="2" ReactionStepProducts="28" ReactionStepArrows="186" ReactionStepObjectsAboveArrow="14"/>
