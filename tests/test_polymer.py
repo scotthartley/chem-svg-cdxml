@@ -340,3 +340,19 @@ def test_bracket_beside_a_stretched_bond_matches_its_pair(mols, name):
         left, right = box[0] - pr.x[0], pr.x[1] - box[2]
         assert left == pytest.approx(right, abs=0.1)
         assert P.polymer.min_gap_x <= left <= P.polymer.gap_x
+
+
+def test_dithioester_end_group_continues_into_its_ring():
+    """A RAFT end group S-C(=S)-Ph: the phenyl continues the backbone zigzag and the thione S is the
+    pendant (as the backbone ended at the S, the phenyl hung below and met the ester's O, and the tree
+    layout fell back to the depictor's)."""
+    p = Polymer(start="N#CC(C)(C)*", units=["*CC(*)(C)C(=O)OC"], end="*SC(=S)c1ccccc1")
+    mol = polymer.assemble(p)
+    path = polymer._backbone(mol)
+    assert [mol.GetAtomWithIdx(i).GetSymbol() for i in path] == ["C", "C", "C", "S", "C"]
+    m, = molecules(_spec({"pmma": {"polymer": p.model_dump(exclude_defaults=True)}}), Path("."))
+    cs = next(a for a in m.atoms if a.seg == 2 and a.element == "C" and len(m.neighbors(a.idx)) == 3
+              and any(m.atoms[j].element == "S" for j, _ in m.neighbors(a.idx)))
+    assert _angles(m, cs.idx) == pytest.approx([30, 150, 270], abs=0.5)  # S in, ring on, =S down
+    crossing = {i for pr in m.polymer.pairs for bi, _ in pr.crossing for i in (m.bonds[bi].a, m.bonds[bi].b)}
+    _on_grid(m, [a.idx for a in m.atoms if a.seg in (0, 2) and a.idx not in crossing])
