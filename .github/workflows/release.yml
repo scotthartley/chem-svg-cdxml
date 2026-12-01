@@ -2,8 +2,9 @@
 # Builds and checks the claude.ai chat zip and the Claude Code plugin (scripts/chat_skill.py),
 # commits the plugin build to the `plugin` branch (tagged plugin-vX.Y.Z), which
 # .claude-plugin/marketplace.json points at, and attaches the zip to a GitHub release.
-# The ChemDraw-reference tests and the gallery skip here (no reference_renders/, no system
-# Helvetica): run the full checks locally before tagging (CLAUDE.md).
+# It checks packaging only (tag, lock file, both builds rendering every example from a
+# read-only copy). The tests run locally before every commit (CLAUDE.md), with system
+# Helvetica and reference_renders/, which this runner lacks.
 name: release
 
 on:
@@ -35,9 +36,8 @@ jobs:
           [ "$GITHUB_REF_NAME" = "v$version" ] \
             || { echo "::error::tag $GITHUB_REF_NAME but pyproject.toml has $version"; exit 1; }
 
-      - run: uv sync --locked
-
-      - run: uv run pytest
+      - name: Lock file is current
+        run: uv sync --locked
 
       - name: Chat zip
         run: uv run python scripts/chat_skill.py --check
