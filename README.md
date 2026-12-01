@@ -49,7 +49,8 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
 - **Catalytic cycles:** species around a circle joined by arc arrows (reaction or equilibrium),
   with reagents and products entering and leaving on tails, step labels and center text.
   Two-step cycles (such as fueled activation and deactivation) work too, the start can sit at any
-  clock position, and one position can hold several species joined by "+".
+  clock position, and one position can hold several species joined by "+" (in a row at 12 or
+  6 o'clock, a column at 3 or 9).
 
   ![Suzuki coupling as a catalytic cycle: oxidative addition, transmetalation and reductive elimination around Pd(0)](docs/images/suzuki_cycle.png)
 - **Polymers:** repeat units in brackets with a subscript (n, x, 10, n−1), end groups or bare
@@ -154,7 +155,8 @@ the conditions you name. Some starting points:
   the compounds."
 
 Claude saves the files in your project folder. To change a drawing, ask for the change
-("flip the benzene ring", "use the 80 % size", "make it fit 3.25 in"); Claude edits
+("flip the benzene ring", "turn the ester side chain over", "put the wedge on the ring bond",
+"use the 80 % size", "make it fit 3.25 in"); Claude edits
 the `.yaml` spec and re-renders, so keep the `.yaml` next to the `.svg`. The spec format is
 documented in [`references/scheme-schema.md`](references/scheme-schema.md) if you want to
 write or edit specs yourself; `examples/` has a spec for every kind of drawing.
