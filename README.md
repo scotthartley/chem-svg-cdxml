@@ -25,15 +25,20 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   labels with H counts and charges.
 - **Abbreviations:** groups (Ph, Bn, Boc, Ts, TBS, …), formulas (OMe, CO₂Me, NO₂, Bpin, …),
   ligands (PPh₃, PCy₃, …; other ligand text such as dppf as a label) and your own definitions.
-  Labels reverse when the bond leaves to the right (MeO, MeO₂C).
+  Labels reverse when the bond leaves to the right (MeO, MeO₂C). Free anions such as TfO⁻,
+  AcO⁻, TsO⁻ and MsO⁻ are one charged label. Generic atoms (X, R, Z) export to ChemDraw as
+  generic labels.
+- **Salts:** "·HCl" (·2HCl, ·TFA, ·HCl·H₂O) after a structure or inside an amine's label
+  (NH₂·HCl, HCl·H₂N). It is display only: the SMILES stays the free base.
 - **Chairs:** a cyclohexane, pyranose or piperidine ring drawn as a chair, with axial and
   equatorial groups from the SMILES stereo and the bulkier groups equatorial; where bonds
   cross, the rear one gets a gap, as in ChemDraw.
 
   ![Chair conformers: cis-4-tert-butylcyclohexanol, menthol, β-D-glucopyranose and axial methylcyclohexane](docs/images/chairs.png)
 - **Lewis structures** of small acyclic molecules: every atom labeled, all lone pairs drawn,
-  and bonds as shared dot pairs, or as electrons assigned to atoms by formal charge or
-  oxidation state.
+  and bonds as lines, as shared dot pairs, or as electrons assigned to atoms by formal charge or
+  oxidation state. Each center takes its VSEPR shape (linear, trigonal, bent, square planar,
+  trigonal bipyramidal, octahedral), which you can override per atom.
 - **Schemes:** reaction and equilibrium arrows (balanced or favoring one side) with conditions
   above and below (true subscripts and superscripts, italics), multistep arrows, plus signs,
   bold compound numbers, products aligned to their reactants, rows wrapped to a page width.
@@ -43,10 +48,12 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   by ↔.
 - **Catalytic cycles:** species around a circle joined by arc arrows (reaction or equilibrium),
   with reagents and products entering and leaving on tails, step labels and center text.
+  Two-step cycles (such as fueled activation and deactivation) work too.
 
   ![Suzuki coupling as a catalytic cycle: oxidative addition, transmetalation and reductive elimination around Pd(0)](docs/images/suzuki_cycle.png)
 - **Polymers:** repeat units in brackets with a subscript (n, x, 10, n−1), end groups or bare
-  chain ends, random copolymers (slashed bond, ratio) and block copolymers, wavy chain ends, and
+  chain ends, random copolymers (slashed bond, ratio) and block copolymers (with bracketless
+  linking units between blocks, as in a RAFT adduct), wavy chain ends, and
   "n monomer" coefficients in schemes; exported to ChemDraw as bracketed groups.
 - **Three sizes:** the ACS 1996 preset at 100 %, 80 % and 60 %. Bond lengths, line widths,
   double-bond spacing and label clearance are measured from ChemDraw exports and match them
@@ -183,8 +190,8 @@ details, with a sample script, are in [`references/extending.md`](references/ext
 
 - Not yet supported: explicit CH₂/CH labels on internal carbons, condensed labels that aren't
   abbreviations (CH₃Cl as text), and aromatic circles.
-- Lewis structures: no rings, no atoms with more than four neighbors (PCl₅), and not inside
-  schemes yet.
+- Lewis structures: no rings, no more than six electron domains, no interhalogens (ClF₃), and
+  not inside schemes yet.
 - Chairs: no fused or spiro rings (decalins, steroids), no sp² ring atoms, and no boats.
 - Curved-arrow placement is automatic with a few semantic overrides (bow side, curvature, shape);
   crowded mechanisms can need a nudge in a vector editor.
