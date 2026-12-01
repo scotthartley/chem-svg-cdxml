@@ -4,8 +4,10 @@ import re
 
 import pytest
 
-from chem_svg_cdxml import richtext
+from chem_svg_cdxml import fontmetrics, richtext
 from chem_svg_cdxml.preset import load_preset
+
+needs_helvetica = pytest.mark.skipif(not fontmetrics.SYSTEM_HELVETICA.exists(), reason="Helvetica's metrics and glyphs")
 
 P = load_preset("acs1996")
 
@@ -71,6 +73,7 @@ def test_layout_offsets():
     assert ln.advance == pytest.approx(sum(r.advance() for r in ln.runs))
 
 
+@needs_helvetica
 def test_italic_run_face():
     ln = richtext.layout_line("*n*-BuLi", 0.0, 0.0, 10.0, P)
     assert ln.runs[0].style == "italic" and ln.runs[0].face.subfamily in ("Oblique", "Italic")
@@ -88,7 +91,7 @@ def test_line_pitch_rule():
 
 @pytest.mark.parametrize("text, code", [
     ("C≡C", "U+2261"),  # in neither font
-    ("A → B", "U+2192"),  # in Heros only: rejected so a spec passes or fails the same everywhere
+    pytest.param("A → B", "U+2192", marks=needs_helvetica),  # in Heros only: rejected so a spec passes or fails the same everywhere
 ])
 def test_layout_line_rejects_characters_the_fonts_cannot_set(text, code):
     with pytest.raises(ValueError, match=re.escape(code)) as err:
