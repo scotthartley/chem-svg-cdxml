@@ -127,9 +127,11 @@ renderer and a version of `SKILL.md` written for chat: Claude installs the depen
 the start of each conversation, works in a temporary folder and hands back the `.svg`, `.png`,
 `.cdxml` and `.yaml` as downloads.
 
-1. In claude.ai, turn on code execution (Settings > Capabilities), with network access that
-   allows package installs from PyPI.
-2. Upload the zip as a skill (Settings > Capabilities > Skills).
+1. Skills need code execution: in Settings > Capabilities, turn on "Code execution and file
+   creation" ("Create and edit files" in newer layouts). The skill installs its packages from
+   PyPI, which individual plans allow by default; on a Team or Enterprise plan, an owner must
+   allow network egress to package managers (Organization settings > Capabilities).
+2. Upload the zip: Customize > Skills, "+", "Create skill", "Upload a skill".
 3. Ask for a drawing in a new chat. The first request in each chat takes a little longer while
    RDKit installs.
 
