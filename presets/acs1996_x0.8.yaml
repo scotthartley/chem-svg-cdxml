@@ -1,0 +1,326 @@
+# ACS Document 1996 with scaled Document Settings, x0.8. All lengths in pt.
+# Every value is measured from reference_renders/chemdraw/ by scripts/measure_refs.py;
+# see references/style-spec.md for method, ranges, and open items. The `placement:` keys are
+# round defaults chosen from those measurements (user decision 2026-10-24).
+name: acs1996_x0.8
+scale: 0.8
+font_family: Helvetica              # m1_set_x1.0.cdxml fonttable; SVG <text> font-family
+
+# Not multiplied by k in the scaled presets (proved by the x0.8 / x0.6 references).
+exempt:
+  - lengths.line_width              # 0.60 in m1_set_x0.8/x0.6 (bond polygons) and CDXML LineWidth
+  - lengths.hash_line_width         # 0.60 in m1_set_x0.8/x0.6 (hash polygons)
+  - charge.bar_thickness            # 0.50 in m1_set_x0.8/x0.6
+  - arrow.shaft_width               # 0.60 in scheme_basic_x0.8/x0.6
+  - arrow.heads.standard.head_length  # 6.00 / 5.98 in scheme_basic_x0.8/x0.6
+  - arrow.heads.standard.head_half_width  # 1.575 / 1.569 in scheme_basic_x0.8/x0.6
+  - arrow.heads.standard.head_inset # 5.25 / 5.23 in scheme_basic_x0.8/x0.6
+  - arrow.heads.standard.shaft_end_from_tip  # 5.20 / 5.18 in scheme_basic_x0.8/x0.6
+  - arrow.head_outline              # 0.05 hairline in all scheme_basic files
+  - equilibrium.shaft_spacing       # 1.805 / 1.800 / 1.793 in equilibrium_x1.0/x0.8/x0.6
+  - equilibrium.stagger             # 0.902 / 0.900 / 0.896
+  - equilibrium.back_control_shift  # 0.60 in all equilibrium_x* and arrows_large_x1.0
+  - text.line_pitch_extra           # 10.05 / 8.05 / 6.05 baseline pitch = size + 0.05
+  - curved_arrow.stroke_width       # 0.60 in mech_basic_x0.8/x0.6
+  - curved_arrow.head_length        # 4.800 / 4.781 in mech_basic_x0.8/x0.6
+  - curved_arrow.head_half_width    # 1.500 / 1.494
+  - curved_arrow.head_inset         # 4.050 / 4.034
+  - curved_arrow.fishhook_barb      # 1.739 / 1.734
+  - curved_arrow.fishhook_offset    # 0.240 / 0.241 in mech_basic_x0.8/x0.6
+  - bracket.stroke_width            # 0.60 in resonance_x0.8/x0.6
+  - cdxml.arrow_box_pad             # 0.50 in scheme_*_x0.8/x0.6 and equilibrium_x0.8/x0.6 (CDXML data, not drawn)
+  - cdxml.bracket_lip_size          # 60 in resonance_x1.0/x0.8/x0.6 (CDXML data, not drawn)
+  - chair.heteroatom_vertex          # a vertex number (chair_x*), not a length
+# Measured at every scale but not proportional to k. (ChemDraw's charge bars, 3.935 / 2.733 /
+# 1.798, shrink faster than k too; by user decision 2026-10-24 we scale them with k.)
+nonlinear:
+  - lone_pair.dot_radius            # 0.833 / 0.533 / 0.533 (mech_basic_x*): copied exactly (user decision 2026-10-24)
+  - lone_pair.dot_spacing           # 3.75 / 2.40 / 2.40
+  - lone_pair.gap                   # placement default, each preset from its own 2.14 / 2.29 / 1.06
+  - lewis.bond_length               # placement default, each preset from its own lone_pair values (nonlinear)
+  - charge.circle_radius            # 3.59 / 2.89 / 2.24 (charges_lewis_x*): ChemDraw's ring, copied exactly (user decision 2026-10-28)
+  - cdxml.charge_box_dx              # 7.5 / 4.8 / 2.7 (= 0.075 x LabelSize^2): CDXML data, not drawn
+  - cdxml.electron_box_dx            # 7.5 / 4.8 / 4.8 (mech_basic_x*): CDXML data, not drawn; not charge_box_dx at x0.6
+  - cdxml.lone_pair_box_reach        # 0.97 / 0.67 / 0.67 (mech_basic_x*): CDXML data, not drawn
+  - cdxml.electron_box_reach         # 0.90 / 0.60 / 0.60 (mech_basic_x*): CDXML data, not drawn
+  - lengths.label_h_line_pitch      # 8.342 / 6.650 / 5.017 (nh_x*): copied exactly
+  - lengths.label_tail_above_pitch  # 8.542 / 6.800 / 5.117 (abbrev_2_x*): copied exactly
+  - cdxml.h_above_rise              # 8.37 / 6.74 / 5.30 (nh_x*): CDXML data, not drawn
+  - cdxml.tail_above_rise           # 8.57 / 6.90 / 5.43 (abbrev_2_x*): CDXML data, not drawn
+  - charge.unlabeled_distance       # placement default, each preset from its own 3.84 / 3.24 / 2.87 (resonance_x*)
+# Fitted or chosen, not measured per preset: kept at the x1.0 value.
+assumed_exempt:
+  - arrow.heads.large.head_length    # arrows_large_x1.0 only: head geometry is exempt at every measured size
+  - arrow.heads.large.head_half_width
+  - arrow.heads.large.head_inset
+  - arrow.heads.large.shaft_end_from_tip
+  - scheme.wrap_width              # 504 pt (7 in, ACS double column) at every preset: user decision 2026-10-25, not k-scaled
+  - lengths.label_outline_offset_x  # fitted over x1.0/x0.8/x0.6 together as one fixed-pt shift
+  - lengths.label_outline_offset_y
+  - charge.digit_scale             # unmeasured ratio (= ratios.superscript_scale), the same at every preset
+# Auto- or hand-placed by ChemDraw and context-dependent; starting defaults, not k-scaled.
+  - polymer.lip_per_height
+  - polymer.crossing_stretch
+approx:
+  - text.line_pitch_sub_upper       # fitted from one pitch per preset (style-spec.md §3, Open 9)
+  - text.line_pitch_sub_lower
+  - cdxml.resonance_box_pad         # 0.18 / 0.67 / 0.67 (resonance_x*), 0.5 on arrows_large_x1.0's ↔: CDXML data, not drawn
+
+# Hand-placed in the references: round user-chosen defaults on a 0.5 pt grid, each preset
+# rounded from its own measured value (kept in the comment). Not k-scaled exactly, except the
+# scheme spacing keys (arrow_gap, plus_gap, number_gap, row_gap, conditions_above/below_baseline):
+# x1.0 values chosen by the user, the scaled presets k x the x1.0 value on the 0.5 pt grid.
+placement:
+  - charge.unlabeled_distance
+  - charge.labeled_offset_x
+  - charge.labeled_offset_y
+  - charge.above_label
+  - charge.digit_gap
+  - scheme.arrow_min_length
+  - scheme.conditions_pad
+  - scheme.multistep_indent
+  - scheme.conditions_above_baseline
+  - scheme.conditions_below_baseline
+  - scheme.center_above_axis
+  - scheme.arrow_gap
+  - scheme.plus_gap
+  - scheme.meeting_plus_gap
+  - scheme.number_gap
+  - lone_pair.gap
+  - radical.distance
+  - curved_arrow.tail_gap
+  - curved_arrow.bond_tail_gap
+  - curved_arrow.head_gap
+  - curved_arrow.curvature          # dimensionless (control offset / chord), the same at every preset
+  - curved_arrow.loop_curvature
+  - resonance.arrow_length
+  - resonance.arrow_gap
+  - bracket.gap_x
+  - bracket.gap_above
+  - bracket.gap_below
+  - scheme.row_gap
+  - lewis.bond_length
+  - cycle.clear
+  - cycle.tail_room
+  - cycle.tail_join_clear
+  - cycle.tail_join_in              # dimensionless, the same at every preset
+  - cycle.tail_join_out
+  - cycle.tail_radius
+  - cycle.tail_turn                 # degrees, the same at every preset
+  - cycle.tail_text_gap
+  - cycle.label_gap
+  - cycle.label_clear
+  - cycle.label_pair_clear
+  - polymer.min_gap_x
+  - polymer.gap_x
+  - polymer.gap_above
+  - polymer.gap_below
+  - polymer.block_gap
+  - polymer.label_dx
+  - polymer.label_drop
+  - polymer.ratio_drop
+  - polymer.slash_length
+  - polymer.slash_angle
+  - polymer.coefficient_gap
+  - salt.gap
+
+# No polymer_x0.8 / x0.6 reference: the polymer keys are acs1996's x k (style-spec.md §17).
+derived:
+  - polymer.lip_per_height
+  - polymer.min_gap_x
+  - polymer.gap_x
+  - polymer.gap_above
+  - polymer.gap_below
+  - polymer.crossing_stretch
+  - polymer.block_gap
+  - polymer.label_size
+  - polymer.label_dx
+  - polymer.label_drop
+  - polymer.ratio_drop
+  - polymer.slash_length
+  - polymer.slash_angle
+  - polymer.coefficient_gap
+  - polymer.wave_length
+  - polymer.wave_half_period
+  - polymer.wave_amplitude
+
+lengths:
+  bond_length: 11.52                # m1_set_x0.8: CDXML atom distances, median 11.520 (n=32)
+  line_width: 0.60                  # m1_set_x0.8: bond polygon width, median 0.600 (n=44); exempt
+  bond_spacing: 2.074               # m1_set_x0.8: ring double bonds, median 2.074 (n=6)
+  ring_inner_inset: 1.198           # m1_set_x0.8: inner-line inset per end, median (n=12); = s*tan30
+  bold_width: 1.6                   # m1_set_x0.8.cdxml BoldWidth
+  wedge_wide_end: 2.4               # m1_set_x0.8: wedge polygon width at drawn end (to H label)
+  hash_line_width: 0.60             # m1_set_x0.8: hash polygon thickness; exempt
+  hash_spacing: 2.0                 # m1_set_x0.8.cdxml HashSpacing; drawn pitch 3.98 (rule OPEN)
+  margin_width: 1.28                # m1_set_x0.8.cdxml MarginWidth; clip rule in style-spec.md §2.1
+  label_outline_offset_x: -0.01      # measure_refs.py --fit-clip: glyph outline shift for clipping, all references but CLIP_FIT_EXCLUDE (n=783, refit 2026-10-27, re-run 2026-11-01)
+  label_outline_offset_y: 0.03       # measure_refs.py --fit-clip
+  label_h_line_pitch: 6.650         # nh_x0.8: H above / below N, baseline to baseline (measure_refs.py --nh, n=11, spread 0.001)
+  label_tail_above_pitch: 6.800     # abbrev_2_x0.8: ring NTs with Ts above N, baseline to baseline (measure_refs.py --abbrev, n=1; below = label_h_line_pitch)
+
+ratios:                             # dimensionless; identical in every preset
+  bond_spacing_fraction: 0.18       # all files: CDXML BondSpacing=18; measured 2.592/14.40
+  ring_inner_inset_tan: 0.5774      # tan 30deg; inset/spacing measured 1.497/2.592
+  wedge_end_per_bold: 1.5           # m1_set_x*: 3.0/2.0, 2.4/1.6, 1.802/1.2
+  label_clearance_per_margin: 1.0075 # measure_refs.py --fit-clip: gap beyond the glyph's reach along the bond / margin (n=783, all within 0.1 pt, worst 0.094, rms 0.044)
+  label_band_per_size: 0.195        # measure_refs.py --fit-clip: only outline within +-0.195 x label size of the bond axis counts (horizontal bonds: all of it, draw_mol.HORIZONTAL_CLIP_DEG)
+  label_baseline_per_size: 0.3585   # all files: baseline - atom y = 3.586 at 10 pt (cap height/2)
+  subscript_scale: 0.75             # all files: 7.5 pt digits under 10 pt labels
+  subscript_drop_per_size: 0.23     # all files: 2.30 at 10 pt
+  superscript_scale: 0.75           # scheme_multi_x*: '+' of H3O+ at 0.75 x size
+  superscript_raise_per_size: 0.3586 # scheme_multi_x*: baseline raised 3.586 / 2.869 / 2.152
+  arrow_back_control_per_half_width: 0.4375  # scheme_*, arrows_large_x1.0, equilibrium_x*: every head's back-edge cubic control sits at (notch, 0.4375 x corner offset), standard and large; a half head's from its shaft's center line
+  equilibrium_long_per_short: 3.0   # equilibrium_x*, arrows_large_x1.0: unbalanced, long / short shaft butt -> notch 3.000 (CDXML ArrowEquilibriumRatio 300)
+  crossing_clearance_per_margin: 1.0  # chair_x0.8 (measure_refs.py --crossing): a rear bond's cut ends sit margin_width beyond the front bond's half-extent (0.991-1.002, 10 crossings, 30-90 deg); style-spec.md §14.2
+
+angles:
+  chain_angle: 120                  # m1_set_x1.0.cdxml ChainAngle; double_bonds_x1.0 hexane zigzag
+
+text:
+  label_size: 8                     # m1_set_x0.8 SVG font-size
+  caption_size: 8                   # scheme_basic_x0.8 conditions / numbers
+  number_weight: bold               # scheme_basic_x0.8 compound numbers font-weight="bold"
+  line_pitch_extra: 0.05            # scheme_basic_x0.8: two-line conditions pitch 8.05
+  line_pitch_sub_upper: 0.575       # approx: pitch adds this when the upper line has a subscript; scheme_multi_x0.8: 1,4-dioxane/H2O (4:1) -> 90 °C, 12 h pitch 8.625
+  line_pitch_sub_lower: 0.15        # approx: ... and this when the lower line has one; scheme_multi_x0.8: PhB(OH)2 -> Pd(PPh3)4 pitch 8.775, minus the line above
+
+charge:
+  bar_length: 3.148                 # user decision 2026-10-24: proportional, x1.0 measured 3.935 x 0.8 (ChemDraw m1_set_x0.8 draws 2.733)
+  bar_thickness: 0.50               # m1_set_x0.8; exempt
+  unlabeled_distance: 3.0           # placement default (user decision 2026-10-24); measured resonance_x0.8 3.24 (at 0 / 180 / -90 deg, not the x1.0 bisectors; x1.0 3.84 x k = 3.07)
+  labeled_offset_x: 1.5             # placement default (user decision 2026-10-24); x1.0 mean 1.77 x k = 1.42; ChemDraw m1_set_x0.8 N+ was (+2.05, -1.45) for its smaller sign
+  labeled_offset_y: -1.5            # placement default (user decision 2026-10-24); x1.0 mean -1.75 x k = -1.40
+  above_label: 6.0                  # placement default (user decision 2026-10-24); H on the right (NH3+); unmeasured at x0.8 (labels_x1.0 7.43 x k = 5.94)
+  circle_radius: 2.89               # charges_lewis_x0.8: ChemDraw's CirclePlus / CircleMinus ring, stroke center, stroke 0.5 (measure_refs.py --charges-lewis); user decision 2026-10-28
+  digit_scale: 0.75                 # unmeasured (user decision 2026-10-26): the digits of 2+ / +3 at this x label_size, = ratios.superscript_scale
+  digit_gap: 0.5                    # unmeasured placement default (user decision 2026-10-26): digit ink to sign bars
+
+arrow:                              # reaction, equilibrium and ↔ arrows
+  shaft_width: 0.60                 # scheme_basic_x0.8; exempt
+  head_outline: 0.05                # scheme_basic_x0.8: hairline stroke over the fill; exempt
+  default_head: standard            # user decision 2026-10-27: the large head is the x1.0 default only
+  heads:                            # arrowhead variants (CDXML HeadSize / ArrowheadCenterSize / ArrowheadWidth); exempt
+    standard:                       # HeadSize 1000 / 875 / 250 (ChemDraw's default)
+      head_length: 6.0              # scheme_basic_x0.8: 5.996; exempt
+      head_half_width: 1.58         # scheme_basic_x0.8: mean 1.575; exempt
+      head_inset: 5.25              # scheme_basic_x0.8: 5.246; exempt
+      shaft_end_from_tip: 5.21      # scheme_basic_x0.8: 5.196; exempt
+    large:                          # HeadSize 1500 / 1313 / 375
+      head_length: 9.00             # assumed_exempt: the x1.0 value (no large-head reference at x0.8)
+      head_half_width: 2.325        # assumed_exempt
+      head_inset: 7.88              # assumed_exempt
+      shaft_end_from_tip: 7.83      # assumed_exempt
+
+equilibrium:                        # equilibrium_x0.8 (measure_refs.py --equilibrium); exact, exempt
+  shaft_spacing: 1.80               # equilibrium_x0.8: shaft center to center 1.800 (CDXML ArrowShaftSpacing 300)
+  stagger: 0.90                     # equilibrium_x0.8: balanced: each shaft's butt end 0.900 behind the other shaft's tip
+  back_control_shift: 0.60          # equilibrium_x0.8: the back shaft's half head has its back-edge control 0.600 nearer the shaft center line
+
+curved_arrow:                       # mech_basic_x0.8 (measure_refs.py --mech); exempt
+  stroke_width: 0.60                # mech_basic_x0.8: stroked cubic
+  head_length: 4.81                 # mech_basic_x0.8: 4.800, 4-vertex head polygon
+  head_half_width: 1.50             # mech_basic_x0.8: 1.500
+  head_inset: 4.06                  # mech_basic_x0.8: 4.050; the stroke ends at the notch
+  fishhook_barb: 1.755              # mech_basic_x0.8: 1.739; 3-vertex half head
+  fishhook_offset: 0.25             # mech_basic_x0.8: 0.240 (0.231-0.250); the stroke ends this far off the half head's axis, toward the barb
+  tail_gap: 1.5                    # placement default (user decision 2026-10-24); lone-pair / radical tail: beyond the dots' outer edge, outward; measured 1.367
+  bond_tail_gap: 2.0               # placement default (user decision 2026-10-24); bond tail: off the bond axis at its midpoint; measured 1.70 / 2.25, mean 1.98
+  head_gap: 1.5                    # placement default (user decision 2026-10-24); tip -> target element ink box (unlabeled atom: its center; bond: its axis); measured 1.309; fishhooks: Cl 1.01, unlabeled C 1.58
+  curvature: 0.5                    # placement default (user decision 2026-10-24); control offset / chord, arc shape; measured 0.531 (2e arrow, all presets)
+  loop_curvature: 1.3               # placement default (user decision 2026-10-24); chords shorter than a bond: loop shape; measured 1.307-1.312 (fishhooks, all presets)
+
+lone_pair:                          # mech_basic_x0.8; copied exactly, not k-scaled (nonlinear)
+  dot_radius: 0.533                 # mech_basic_x0.8: circle paths, n=22 (lone pairs and radicals)
+  dot_spacing: 2.40                # mech_basic_x0.8: center to center, n=10 pairs
+  gap: 1.5                          # placement default (user decision 2026-10-25: 2.5 read as too far); dot edge -> element ink box; measured median 2.285 (n=10, 1.65-2.51); not k-scaled: ChemDraw's x0.8 dots are the x0.6 size
+
+radical:
+  distance: 2.5                     # placement default (user decision 2026-10-24); dot center from an unlabeled atom; measured 2.480 (tert-butyl C, -89 deg); Cl radical: gap to ink box 1.36
+
+lewis:                              # Lewis structures (user decision 2026-10-26); no ChemDraw reference: unmeasured
+  bond_length: 19.5                 # placement default, unmeasured (user decision 2026-10-26); atom center to center at every bond order: the
+                                    # smallest 0.5 pt value where 3 shared-pair columns (dot_spacing apart) fit between two labels with the
+                                    # inner dot edges >= 2 x lone_pair.gap from each element ink box, for the widest case (first letter centered
+                                    # on both atoms, fontmetrics): Br-Br 19.18, Cl-Cl 18.53 (tests/test_lewis.py rederives it)
+
+bracket:                            # resonance_x0.8
+  stroke_width: 0.60                # resonance_x0.8: stroked segments; exempt
+  lip_length: 3.2                   # resonance_x0.8: 3.212 (x1.0 4.007 x k = 3.206)
+  gap_x: 4.5                        # placement default (user decision 2026-10-25); content ink -> bracket stroke center, x; measured resonance_x0.8 4.628 (n=2, 4.60-4.66) (measure_refs.py --resonance)
+  gap_above: 1.5                    # placement default (user decision 2026-10-25); bracket top (stroke center) above the content ink; measured resonance_x0.8 1.687
+  gap_below: 2.0                    # placement default (user decision 2026-10-25); bracket bottom below the content ink; measured resonance_x0.8 1.808
+
+resonance:                          # resonance_x0.8 (measure_refs.py --resonance); round defaults, see `placement`
+  arrow_length: 23.0                # placement default (user decision 2026-10-25); double-headed arrow tip to tip; measured 23.04 (= 2 bond lengths)
+  arrow_gap: 6.0                    # placement default (user decision 2026-10-25); contributor ink (incl. charges) <-> arrow tip; measured 6.112 (n=4, 5.68-6.15)
+
+polymer:                            # polymer_x1.0 (measure_refs.py --polymer); brackets drawn by eye there: round defaults, see `placement`; derived from acs1996 x 0.8 (no polymer_x0.8 reference)
+  lip_per_height: 0.0726            # derived x 0.8 from acs1996 0.0726 (not scaled)
+  min_gap_x: 2.0                    # derived x 0.8 from acs1996 2.5, on the 0.5 pt grid
+  gap_x: 5.0                        # derived x 0.8 from acs1996 6.0, on the 0.5 pt grid
+  gap_above: 1.5                    # derived x 0.8 from acs1996 2.0, on the 0.5 pt grid
+  gap_below: 1.5                    # derived x 0.8 from acs1996 2.0, on the 0.5 pt grid
+  crossing_stretch: 2.0             # derived x 0.8 from acs1996 2.0 (not scaled)
+  block_gap: 13.5                   # derived x 0.8 from acs1996 17.0, on the 0.5 pt grid
+  label_size: 6.0                   # derived x 0.8 from acs1996 7.5
+  label_dx: 1.5                     # derived x 0.8 from acs1996 2.0, on the 0.5 pt grid
+  label_drop: 1.5                   # derived x 0.8 from acs1996 2.0, on the 0.5 pt grid
+  ratio_drop: 9.0                   # derived x 0.8 from acs1996 11.5, on the 0.5 pt grid
+  slash_length: 11.0                # derived x 0.8 from acs1996 14.0, on the 0.5 pt grid
+  slash_angle: 75.0                 # derived x 0.8 from acs1996 75.0 (not scaled)
+  coefficient_gap: 7.5              # derived x 0.8 from acs1996 9.5, on the 0.5 pt grid
+  wave_length: 13.6                 # derived x 0.8 from acs1996 17.0
+  wave_half_period: 0.778           # derived x 0.8 from acs1996 0.972
+  wave_amplitude: 0.4               # derived x 0.8 from acs1996 0.5
+
+salt:                               # a species' salt after the structure (spec salt: HCl; style-spec.md §3.7); no ChemDraw reference
+  gap: 2.0                           # unmeasured (user decision 2026-12-01): structure ink -> '·' ink
+
+scheme:                             # hand-placed in the references (measure_refs.py --scheme); round defaults, see `placement`
+  arrow_min_length: 31.5            # placement default (user decision 2026-10-24); measured scheme_multi_x0.8 shortest arrow (PCC / CH2Cl2) 31.6
+  conditions_pad: 2.0               # placement default (user decision 2026-10-24); x1.0 2.327 x k = 1.86; the scaled references overhang (median 1.505, min -0.085) because ChemDraw scales text about its anchor
+  multistep_indent: 2.5             # placement default (user decision 2026-10-24); measured scheme_multi_x0.8 2.550 / 2.556
+  conditions_above_baseline: 4.5    # placement default (user decision 2026-11-30): 0.8 x the x1.0 5.5, on the 0.5 pt grid; measured scheme_*_x0.8 median 4.361 (n=6, 3.11-5.75)
+  conditions_below_baseline: 10.0   # placement default (user decision 2026-11-30): 0.8 x the x1.0 12.5, on the 0.5 pt grid; keeps the visible gap equal above and below; measured scheme_*_x0.8 median 9.312 (n=6, 9.09-10.09)
+  center_above_axis: 0.0            # placement default (user decision 2026-10-24); centered on the axis; measured 0.20 = ChemDraw's arrow BoundingBox center
+  arrow_gap: 8.0                    # placement default (user decision 2026-11-30): 0.8 x the x1.0 10.0, on the 0.5 pt grid; measured scheme_*_x0.8 median 10.471 (n=12, 8.15-17.62)
+  plus_gap: 8.0                     # placement default (user decision 2026-11-30): 0.8 x the x1.0 10.0, on the 0.5 pt grid; measured scheme_*_x0.8 median 12.776 (n=4)
+  meeting_plus_gap: 13.0            # placement default (user decision 2026-11-30): a '+' that fishhooks meet at (between() across its species), so a short S fits; the x0.8 plus_gap before 2026-11-30; measured scheme_*_x0.8 median 12.776 (n=4)
+  number_gap: 4.0                   # placement default (user decision 2026-11-30): 0.8 x the x1.0 5.0, on the 0.5 pt grid; measured scheme_*_x0.8 median 5.314 (n=11, 5.11-5.43)
+  row_gap: 20.0                     # placement default (user decision 2026-11-30): 0.8 x the x1.0 25.0, on the 0.5 pt grid; measured scheme_wrap_x0.8 27.80 (measure_refs.py --wrap)
+  wrap_width: 504.0                 # user decision 2026-10-25 (7 in, ACS double column); rows break between steps to stay within it; layout.width overrides
+
+cycle:                              # catalytic cycles (style-spec.md §15.2); no reference: ChemDraw has no cycle layout
+  clear: 7.0                          # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): species ink <-> arc arrow tail / tip, along the circle; also between species
+  tail_room: 19.0                     # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): free arc a step needs beyond scheme.arrow_min_length per tail on its busier side; also the spacing of tails on one side
+  tail_join_clear: 9.5                # unmeasured placement default (user decision 2026-11-30, x1.0 x k, rounded): min distance along the arc between two tails' joins on one step
+  tail_join_in: 0.4                 # unmeasured placement default (user decision 2026-10-29, cycle spike 0.38, on the 0.1 grid): where the last entering tail meets the arc (fraction of the arc); dimensionless
+  tail_join_out: 0.6                # unmeasured placement default (user decision 2026-10-29, cycle spike 0.62, on the 0.1 grid): where the first leaving tail meets the arc; dimensionless
+  tail_radius: 16.0                   # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): a tail is an arc of this radius, tangent to the circle from outside
+  tail_turn: 80.0                   # unmeasured placement default (user decision 2026-10-29, cycle spike): degrees a tail turns from its join to its free end; dimensionless, the same at every preset
+  tail_text_gap: 2.0                  # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): a tail's free end -> its text or structure ink, along the tail
+  label_gap: 5.0                      # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): the circle -> a step label's ink (inside), at the arc's middle
+  label_clear: 3.0                    # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): step label ink <-> species ink, other labels, the center text (the radius grows to keep it)
+  label_pair_clear: 8.0               # unmeasured placement default (user decision 2026-10-30: one caption em): step label ink <-> another step label (the radius grows to keep it)
+
+chair:                              # chair_x0.8 (measure_refs.py --chair); ChemDraw Conformers templates, exact; style-spec.md §14.1
+  vertices: [[0, 0], [-5.76, 9.98], [5.32, 6.81], [16.45, 9.98], [22.22, 0], [11.14, 3.17]]  # fragment 1 (chair): vertex offsets from vertex 1, pt, y down; the flipped chair is its exact mirror (ChemDraw's own flipped template, fragment 2, is not: its middle vertices sit 0.25 pt from the mirror; not used, §14.1)
+  axial_up: [true, false, true, false, true, false]  # fragment 3: vertical, bond_length long, alternating (flipped: mirrored)
+  equatorial_deg: [-165, 165, -120, 15, -15, 60]  # fragment 4: direction per vertex, deg counterclockwise from +x, y up, bond_length long (flipped: mirrored); 15 deg snaps, see §14.1
+  heteroatom_vertex: 5              # fragment 5 (β-D-glucopyranose, flipped template): the ring O's vertex (of the mirrored chair)
+
+cdxml:                              # CDXML export only (style-spec.md §13); not drawn
+  charge_box_dx: 4.8                # charge <graphic> BoundingBox: second point = (center x - this, center y); m1_set_x0.8, mech_basic_x0.8, resonance_x0.8 (measure_refs.py --cdxml-symbols)
+  circled_box_dx: 6.0               # CirclePlus / CircleMinus <graphic> BoundingBox: second point = (center x - this, center y); charges_lewis_x0.8, all four (measure_refs.py --charges-lewis); ChemDraw sizes the drawn ring from it
+  electron_box_dx: 4.8              # radical <graphic SymbolType="Electron"> BoundingBox: second point = (dot center x - this, center y); mech_basic_x0.8 (measure_refs.py --cdxml-symbols)
+  lone_pair_box_reach: 0.67         # fragment BoundingBox beyond a lone-pair dot center (dot_radius + 0.137); mech_basic_x0.8 (measure_refs.py --cdxml-symbols)
+  electron_box_reach: 0.60          # fragment BoundingBox beyond a radical dot center (dot_radius + 0.067); mech_basic_x0.8, one dot per file (Cl·'s, on the left) (measure_refs.py --cdxml-symbols)
+  arrow_heads:                      # <arrow> HeadSize / ArrowheadCenterSize / ArrowheadWidth per arrow.heads variant (scheme_*_x0.8, equilibrium_x0.8; large: arrows_large_x1.0; measure_refs.py --cdxml-scheme)
+    standard: [1000, 875, 250]      # = head_length / head_inset / 1.5 pt half width at LineWidth 0.6, x 100 / LineWidth
+    large: [1500, 1313, 375]        # arrows_large_x1.0 (the only large-head reference)
+  arrow_box_pad: 0.5                # <arrow> BoundingBox beyond the head's half width: a forward arrow's top, both sides of a left-to-right equilibrium arrow, none when Head3D is left of Tail3D (all scheme_* and equilibrium_* but scheme_basic_x0.6 / scheme_wrap_x0.6: 0.18) (measure_refs.py --cdxml-scheme)
+  resonance_box_pad: 0.67             # ↔ <arrow> BoundingBox beyond the head's half width (ArrowheadWidth x LineWidth / 100), both sides; resonance_x0.8: 0.67 / 0.67 (measure_refs.py --cdxml-scheme)
+  bracket_lip_size: 60              # bracket <graphic> LipSize; 60 in resonance_x1.0/x0.8/x0.6, whose drawn lips are 4.01 / 3.21 / 2.42 (not lip_length / LineWidth x 100) (measure_refs.py --cdxml-scheme)
+  h_above_rise: 6.74               # nh_x0.8: an H-above NH's <t> p.y (-3.87) is this above the usual first-line y (2.87) (measure_refs.py --nh)
+  tail_above_rise: 6.90            # abbrev_2_x0.8: ring NTs with Ts above N, <t> p.y (-4.03) this above the usual first-line y (2.87) (measure_refs.py --abbrev)

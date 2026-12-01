@@ -1,0 +1,12 @@
+# Two-step cycle (issues/inbox.md, 2026-11-30): a chemically fueled activation / deactivation
+# cycle, two species on opposite sides of the circle and two arcs (cycle.steps takes >= 2).
+preset: acs1996
+species:
+  acid:      {smiles: "CC(=O)O"}
+  anhydride: {smiles: "CC(=O)OC(C)=O"}
+numbers: {acid: 1, anhydride: 2}
+cycle:
+  start: acid
+  steps:
+    - {from: acid, to: anhydride, label: activation, in: EDC, out: EDU}
+    - {from: anhydride, to: acid, label: deactivation, arrow_type: equilibrium, in: H2O}

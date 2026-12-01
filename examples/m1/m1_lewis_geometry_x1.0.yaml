@@ -1,0 +1,21 @@
+# M1 Lewis geometries (lewis: true, geometry vsepr by default): each center in its VSEPR shape
+# on a 30° grid (user decisions 2026-11-30), with one shapes: override each at the end.
+preset: acs1996
+species:
+  nitrate: {smiles: "[O-][N+](=O)[O-]", lewis: true}
+  carbonate: {smiles: "[O-]C(=O)[O-]", lewis: true}
+  formaldehyde: {smiles: "C=O", lewis: true}
+  bf3: {smiles: "FB(F)F", lewis: true}
+  so2: {smiles: "O=S=O", lewis: true}
+  nitrite: {smiles: "[O-]N=O", lewis: true}
+  ozone: {smiles: "[O-][O+]=O", lewis: true}
+  no2: {smiles: "[O-][N+]=O", lewis: true}
+  pcl5: {smiles: "ClP(Cl)(Cl)(Cl)Cl", lewis: true}
+  sf4: {smiles: "FS(F)(F)F", lewis: true}
+  xef2: {smiles: "F[Xe]F", lewis: true}
+  triiodide: {smiles: "I[I-]I", lewis: true}
+  sf6: {smiles: "FS(F)(F)(F)(F)F", lewis: true}
+  xef4: {smiles: "F[Xe](F)(F)F", lewis: true}
+  water_bent: {smiles: "[OH2:1]", lewis: {shapes: {1: bent}}}
+  nitrite_linear: {smiles: "[O-][N:1]=O", lewis: {shapes: {1: linear}}}
+  ammonia_trigonal: {smiles: "[NH3:1]", lewis: {shapes: {1: trigonal}}}

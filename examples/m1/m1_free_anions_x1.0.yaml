@@ -1,0 +1,10 @@
+# M1 free charged leaving groups (style-spec.md §3.5, inbox 2026-11-25): one label per anion,
+# right-justified with the sign at the O (TfO⁻, AcO⁻, TsO⁻, MsO⁻). `abbreviate: [OTf]` and `[Tf]`
+# give the same label. Gate 4c (cdxml_gate.py --phase 4c): ChemDraw's form of a bond-less label
+# (§13.3: text Left, the node on its first glyph); TfO⁻'s lone pairs check the bound dots stay at the O.
+preset: acs1996
+species:
+  triflate: {smiles: "[O-:1]S(=O)(=O)C(F)(F)F", abbreviate: [OTf], show_lone_pairs: [1]}
+  acetate:  {smiles: "CC(=O)[O-]", abbreviate: [OAc]}
+  tosylate: {smiles: "Cc1ccc(S(=O)(=O)[O-])cc1", abbreviate: [Ts]}
+  mesylate: {smiles: "CS(=O)(=O)[O-]", abbreviate: [OMs]}

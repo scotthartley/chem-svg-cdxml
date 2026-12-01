@@ -1,0 +1,19 @@
+{
+  "name": "chem-svg-cdxml",
+  "version": "0.5.0",
+  "description": "Chemical structures, schemes, and mechanisms as SVG and CDXML in the ChemDraw ACS Document 1996 style (Claude Code skill)",
+  "author": {
+    "name": "Scott Hartley"
+  },
+  "homepage": "https://github.com/scotthartley/chem-svg-cdxml",
+  "repository": "https://github.com/scotthartley/chem-svg-cdxml",
+  "license": "MIT",
+  "keywords": [
+    "chemistry",
+    "chemdraw",
+    "cdxml",
+    "svg",
+    "mechanism",
+    "reaction-scheme"
+  ]
+}

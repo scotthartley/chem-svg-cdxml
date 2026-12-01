@@ -1,0 +1,10 @@
+# M1 salts and solvates (inbox 2026-12-01; style-spec.md §3.7): salt after the whole structure, or
+# inside one amine's label by atom-map number. Display only: the SMILES is the free base.
+preset: acs1996
+species:
+  penicillamine_hcl: {smiles: "CC(C)(S)[C@H](N)C(=O)O", salt: HCl}                   # structure·HCl
+  benzylamine_hcl: {smiles: "[NH2:1]Cc1ccccc1", salt: {atom: 1, text: HCl}}          # NH2·HCl
+  ester_hcl: {smiles: "[NH2:1]CC(=O)OC", salt: {atom: 1, text: HCl}}               # HCl·H2N: the bond leaves right
+  ethylenediamine_2hcl: {smiles: "NCCN", salt: 2HCl}                                 # ·2HCl, the 2 full size
+  dimethylamine_tfa: {smiles: "C[N:1](C)CCc1ccccc1", abbreviate: [NMe2], salt: {atom: 1, text: TFA}}
+  hydrate: {smiles: "OC(=O)c1ccccc1N", salt: "HCl·H2O"}                              # two adducts

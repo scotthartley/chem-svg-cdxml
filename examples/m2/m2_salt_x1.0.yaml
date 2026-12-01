@@ -1,0 +1,12 @@
+# A salt in a scheme (inbox 2026-12-01; style-spec.md §3.7): the HCl salt is a product, then a
+# reactant; the "+" and the arrow clear the salt text. Display only: the SMILES are free bases.
+preset: acs1996
+species:
+  boc:   {smiles: "CC(C)(C)OC(=O)NCC(=O)OC", abbreviate: [Boc]}
+  salt:  {smiles: "[NH2:1]CC(=O)OC", salt: {atom: 1, text: HCl}}
+  acid:  {smiles: "OC(=O)c1ccccc1"}
+  amide: {smiles: "O=C(NCC(=O)OC)c1ccccc1"}
+steps:
+  - {from: boc, to: salt, above: HCl, below: "1,4-dioxane"}
+  - {from: [salt, acid], to: amide, above: "EDC, HOBt", below: "Et3N, CH2Cl2"}
+numbers: {boc: 1, salt: 2, acid: 3, amide: 4}

@@ -1,0 +1,15 @@
+# Two species at one place on the circle (issues/inbox.md, 2026-12-01): a list in a cycle step's
+# from / to draws them with "+" between, stacked at 9 o'clock (cycle.start_at: left) and in a row
+# at 12 or 6. EDC-fueled anhydride formation from two methoxybenzoic acids.
+preset: acs1996
+species:
+  acid4:     {smiles: "COc1ccc(cc1)C(=O)O", abbreviate: [OMe]}
+  acid3:     {smiles: "COc1cccc(c1)C(=O)O", abbreviate: [OMe]}
+  anhydride: {smiles: "COc1ccc(cc1)C(=O)OC(=O)c1cccc(OC)c1", abbreviate: [OMe], align: false}
+numbers: {acid4: 1, acid3: 2, anhydride: 3}
+cycle:
+  start: acid4
+  start_at: left
+  steps:
+    - {from: [acid4, acid3], to: anhydride, label: activation, in: EDC, out: EDU}
+    - {from: anhydride, to: [acid4, acid3], label: deactivation, in: H2O}

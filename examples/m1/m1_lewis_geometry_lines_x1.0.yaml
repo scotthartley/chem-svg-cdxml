@@ -1,0 +1,21 @@
+# M1 Lewis geometries with bond lines (lewis: {bonds: lines}): each center in its VSEPR shape
+# on a 30° grid (user decisions 2026-11-30), with one shapes: override each at the end.
+preset: acs1996
+species:
+  nitrate: {smiles: "[O-][N+](=O)[O-]", lewis: {bonds: lines}}
+  carbonate: {smiles: "[O-]C(=O)[O-]", lewis: {bonds: lines}}
+  formaldehyde: {smiles: "C=O", lewis: {bonds: lines}}
+  bf3: {smiles: "FB(F)F", lewis: {bonds: lines}}
+  so2: {smiles: "O=S=O", lewis: {bonds: lines}}
+  nitrite: {smiles: "[O-]N=O", lewis: {bonds: lines}}
+  ozone: {smiles: "[O-][O+]=O", lewis: {bonds: lines}}
+  no2: {smiles: "[O-][N+]=O", lewis: {bonds: lines}}
+  pcl5: {smiles: "ClP(Cl)(Cl)(Cl)Cl", lewis: {bonds: lines}}
+  sf4: {smiles: "FS(F)(F)F", lewis: {bonds: lines}}
+  xef2: {smiles: "F[Xe]F", lewis: {bonds: lines}}
+  triiodide: {smiles: "I[I-]I", lewis: {bonds: lines}}
+  sf6: {smiles: "FS(F)(F)(F)(F)F", lewis: {bonds: lines}}
+  xef4: {smiles: "F[Xe](F)(F)F", lewis: {bonds: lines}}
+  water_bent: {smiles: "[OH2:1]", lewis: {bonds: lines, shapes: {1: bent}}}
+  nitrite_linear: {smiles: "[O-][N:1]=O", lewis: {bonds: lines, shapes: {1: linear}}}
+  ammonia_trigonal: {smiles: "[NH3:1]", lewis: {bonds: lines, shapes: {1: trigonal}}}
