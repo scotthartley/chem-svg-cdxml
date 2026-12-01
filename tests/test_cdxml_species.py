@@ -141,6 +141,29 @@ def test_lewis_objects():
     assert texts == sorted(["2\u2212"] * 3 + ["+"] * 6)  # CH3OH: C, O 2-, four H +; H2O: O 2-, two H +
 
 
+@pytest.mark.parametrize("form", ["m1_lewis_geometry_x1.0", "m1_lewis_geometry_lines_x1.0"])
+def test_lewis_geometry_objects(form):
+    """VSEPR Lewis structures (2026-12-01): each atom's bound LonePairs match its lone pairs,
+    each is its two dot centers (dot_spacing apart, so diagonal pairs keep their tilt), and
+    5- and 6-coordinate nodes keep every bond."""
+    spec = load_spec(mr.REPO / f"examples/m1/{form}.yaml")
+    spacing = load_preset(spec.preset).lone_pair.dot_spacing
+    frags = dict(zip(spec.species, _species_frags(exported(f"examples/m1/{form}.yaml"))))
+    want = {"nitrate": 8, "so2": 5, "xef2": 9, "xef4": 14, "sf6": 18, "pcl5": 15, "triiodide": 9,
+            "water_bent": 2, "nitrite_linear": 6, "ammonia_trigonal": 1}
+    for name, n in want.items():
+        f = frags[name]
+        bound = [g for g in _symbols(f, "LonePair") if g.find("represent") is not None]
+        assert len(bound) == n, name
+        for g in bound:
+            x0, y0, x1, y1 = _xy4(g.get("BoundingBox"))
+            assert math.dist((x0, y0), (x1, y1)) == pytest.approx(spacing, abs=0.02), name
+    tilted = [g for g in _symbols(frags["bf3"], "LonePair") if g.find("represent") is not None
+              and min(abs(a - b) for a, b in zip(_xy4(g.get("BoundingBox"))[:2], _xy4(g.get("BoundingBox"))[2:])) > 0.5]
+    assert tilted  # the F pairs on 30 degree bonds turn with them
+    assert len(frags["pcl5"].findall("b")) == 5 and len(frags["sf6"].findall("b")) == 6
+
+
 @needs_refs
 @pytest.mark.parametrize("scale", ["x1.0", "x0.8", "x0.6"])
 def test_charges_lewis_reference_keeps_our_lewis(scale, tmp_path):

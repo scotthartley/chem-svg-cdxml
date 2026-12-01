@@ -1,0 +1,5 @@
+# expect: shapes: tbp does not fit atom O (map 1)
+# A shape must fit the atom's electron domains: water's O has 2 bonds and 2 lone pairs (4 domains).
+preset: acs1996
+species:
+  water: {smiles: "[OH2:1]", lewis: {shapes: {1: tbp}}}

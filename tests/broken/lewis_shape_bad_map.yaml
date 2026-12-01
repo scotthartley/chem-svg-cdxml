@@ -1,0 +1,5 @@
+# expect: shapes: no atom has map number 5
+# shapes is keyed by atom-map number.
+preset: acs1996
+species:
+  water: {smiles: "[OH2:1]", lewis: {shapes: {5: bent}}}

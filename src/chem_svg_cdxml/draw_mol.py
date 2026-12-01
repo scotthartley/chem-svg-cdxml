@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass, field, replace
 
 from . import abbrev, richtext
-from .chem import ELECTRONEGATIVITY, Atom, Bond, Molecule
+from .chem import ELECTRONEGATIVITY, Atom, Bond, Molecule, lewis_shape_domains
 from .fontmetrics import FontFace, load_face
 from .geometry import (Point, add, angle_deg, dot, length, mul, perp, ray_box_exit, seg_point_dist, segment_box_dist,
                        segments_cross,
@@ -450,6 +450,7 @@ CHARGE_DOT_STEP_DEG = 5.0  # unmeasured: directions tried around the atom, this 
 CHARGE_DOT_STEP_PT = 0.5  # unmeasured: ... at the first position, then this much farther each round
 CHARGE_DOT_EXTRA_PT = 2.0  # unmeasured: ... up to this much beyond it
 ACS_BOND_LENGTH = 14.4  # acs1996's: _charge_room scales the clearance rule by the bond length past this
+LEWIS_SPREAD_STEP = 0.05  # pt: Drawer._spread moves clashing sets of a Lewis center out this much at a time
 
 
 @dataclass
@@ -1029,21 +1030,14 @@ class Drawer:
                        ((1.0, 1.0), (x1 + c.labeled_offset_x + ex, y1 - c.labeled_offset_y + ey)),  # nitro N⁺: a lower corner
                        ((-1.0, 1.0), (x0 - c.labeled_offset_x - ex, y1 - c.labeled_offset_y + ey))]
             chosen = None
-            # a Lewis lattice puts every bond 45° from each corner: the upper right, as the user
-            # placed every sign in charges_lewis_x* (user review 2026-10-28: consistent placement)
-            limits = (CHARGE_CORNER_MIN_DEG,) if self.mol.lewis else (CHARGE_CORNER_DEG, CHARGE_CORNER_MIN_DEG)
-            for limit in limits:
-                chosen = next(((d, p) for d, p in corners if spare(unit(d)) >= limit - 1e-9 and own(p)), None)
-                if chosen:
-                    break
 
-            def in_gap() -> tuple[Point, Point]:
+            def in_gap(d: Point | None = None) -> tuple[Point, Point]:
                 # no usable corner (nitro N⁺): on the largest gap's bisector, the center as far from
                 # the element ink box as at a corner, sign extent included (unmeasured rule,
                 # style-spec.md §2.2; user review 2026-10-29: measured along the ray, the ring
                 # nearly touched the N)
                 ctr = ((x0 + x1) / 2, (y0 + y1) / 2)
-                d = self._charge_gap_direction(i)
+                d = self._charge_gap_direction(i) if d is None else d
                 want = math.hypot(abs(c.labeled_offset_x) + ex, abs(c.labeled_offset_y) + ey)
 
                 def box_dist(q: Point) -> float:
@@ -1052,6 +1046,33 @@ class Drawer:
                 while box_dist(add(ctr, mul(d, t))) < want - 1e-9:
                     t += 0.01
                 return (d, add(ctr, mul(d, t)))
+            def ink_gap(q: Point) -> float:  # the sign's ink at center q to the element ink box
+                def box_dist(r: Point) -> float:
+                    return math.hypot(max(x0 - r[0], 0.0, r[0] - x1), max(y0 - r[1], 0.0, r[1] - y1))
+                return min(box_dist(add(s0, mul(sub(s1, s0), k / 10))) - hw
+                           for s0, s1, hw in sign.clash_segments(q) for k in range(11))
+
+            def off_lattice(d: Point) -> tuple[Point, Point]:
+                # out along d until the sign's ink is as far from the element ink box as at the
+                # upper right corner (a sign beside the label keeps the corner's room)
+                ctr = ((x0 + x1) / 2, (y0 + y1) / 2)
+                want = ink_gap(corners[0][1])
+                t = ray_box_exit(ctr, d, (x0, y0, x1, y1))
+                while ink_gap(add(ctr, mul(d, t))) < want - 1e-9:
+                    t += 0.01
+                return (d, add(ctr, mul(d, t)))
+            if self.mol.lewis:
+                # off the lattice (a VSEPR shape, or an outer atom's turned pairs): between two
+                # neighboring domains, as a lattice corner sits between two sides (user review
+                # 2026-12-01: the sign turns with the pairs, on the outside of the structure)
+                chosen = next((g for g in (off_lattice(d) for d in self._lewis_charge_dirs(i)) if own(g[1])), None)
+            # a Lewis lattice puts every bond 45° from each corner: the upper right, as the user
+            # placed every sign in charges_lewis_x* (user review 2026-10-28: consistent placement)
+            limits = (CHARGE_CORNER_MIN_DEG,) if self.mol.lewis else (CHARGE_CORNER_DEG, CHARGE_CORNER_MIN_DEG)
+            for limit in limits:
+                if chosen:
+                    break
+                chosen = next(((d, p) for d, p in corners if spare(unit(d)) >= limit - 1e-9 and own(p)), None)
             if chosen is None:
                 chosen = in_gap()
             d, p = chosen
@@ -1080,6 +1101,29 @@ class Drawer:
                 add(a.p, mul(d, c.unlabeled_distance + sign.extent(d) + k * CHARGE_DOT_STEP_PT)) for d in dirs])
         d = self._largest_gap_direction(i)
         return (a.x + c.unlabeled_distance * d[0], a.y + c.unlabeled_distance * d[1])
+
+    def _lewis_charge_dirs(self, i: int) -> list[Point]:
+        """Lewis structures: the bisectors between angularly neighboring domains of atom i (its
+        bonds and its drawn pairs and radical), when some domain is off the axes: first the one
+        nearest the direction away from the bonds (the outside of the structure; none on a
+        balanced center), then nearest straight up, then the right one (mirror images keep
+        mirrored signs); [] on the lattice (the measured corners stay) or with under two domains."""
+        a = self.mol.atoms[i]
+        doms = [unit(sub(self.mol.atoms[j].p, a.p)) for j, _ in self.mol.neighbors(i)]
+        doms += [unit(ds.direction) for ds in self.dot_sets().get(i, [])]
+        if len(doms) < 2 or all(min(abs(d[0]), abs(d[1])) < 1e-6 for d in doms):
+            return []
+        angs = sorted(math.atan2(d[1], d[0]) for d in doms)
+        out = []
+        for k, t in enumerate(angs):
+            g = (angs[(k + 1) % len(angs)] - t) % (2 * math.pi)
+            if g > math.radians(1.0):
+                out.append((math.cos(t + g / 2), math.sin(t + g / 2)))
+        bonds = doms[:len(self.mol.neighbors(i))]
+        sx, sy = -sum(b[0] for b in bonds), -sum(b[1] for b in bonds)
+        away = (sx / math.hypot(sx, sy), sy / math.hypot(sx, sy)) if math.hypot(sx, sy) > 1e-6 else None
+        return sorted(out, key=lambda d: (round(angle_deg(d, away)) if away else 0,
+                                          round(angle_deg(d, (0.0, -1.0)), 6), -d[0]))
 
     def _nearest_atom(self, p: Point) -> int:
         """The atom whose position is nearest p. ChemDraw binds a sign to it on open and resets
@@ -1210,18 +1254,38 @@ class Drawer:
         pairs take the free sides that keep the most clearance from bonds, then spread out,
         then top, right, bottom, left (O⁻ with its bond on the left: top, right, bottom, as in
         ChemDraw). Radicals take the next free sides (Cl·: left), a single dot at the side
-        center."""
+        center.
+
+        Lewis structures: a center with a shape (Atom.lewis_shape, 2 or more bonds) puts its
+        sets in the shape's free directions (lewis_pair_dirs); an outer atom whose bond is
+        off-axis turns its candidates with the bond: the bond direction +90 / +180 / +270
+        degrees (user decision 2026-12-01, over the sides: no clashes between 60 degree
+        neighbors). Off-axis sets sit as far out as a side's (_dot_mid)."""
         a, lab = self.mol.atoms[i], self.labels[i]
         lp = self.preset.lone_pair
-        blocked = [unit(sub(self.mol.atoms[j].p, a.p)) for j, _ in self.mol.neighbors(i)]
+        x0, y0, x1, y1 = box = lab.elem_ink_box()
+        shaped = self.lewis_pair_dirs(i)
+        if shaped is not None and len(shaped) >= pairs + radicals:
+            out = []
+            for kind, d in [("pair", d) for d in shaped[:pairs]] + [("radical", d) for d in shaped[pairs:pairs + radicals]]:
+                out.append(self._dot_set(i, kind, d, _side_name(d), box))
+            return self._spread(out)
+        cands = SIDES
+        nb = self.mol.neighbors(i)
+        if self.mol.lewis is not None and len(nb) == 1:
+            u = unit(sub(self.mol.atoms[nb[0][0]].p, a.p))
+            if min(abs(u[0]), abs(u[1])) > 1e-6:  # off-axis bond: the pairs turn with it
+                cands = {"bond+90": perp(u), "bond+180": mul(u, -1.0), "bond+270": mul(perp(u), -1.0)}
+        blocked = [unit(sub(self.mol.atoms[j].p, a.p)) for j, _ in nb]
         blocked += self.lewis_facing(i) + self.label_tail(i)
         if lab.num_h:
             blocked.append(SIDES[lab.h_side])
             if a.charge and lab.h_side == "right":
                 blocked.append(SIDES["top"])  # NH₃⁺: the sign sits above the element
-        clearance = {k: min((angle_deg(d, b) for b in blocked), default=180.0) for k, d in SIDES.items()}
-        free = [k for k in SIDES if clearance[k] > SIDE_BLOCK_DEG]
-        order = list(SIDES)
+        clearance = {k: min((angle_deg(d, b) for b in blocked), default=180.0) for k, d in cands.items()}
+        free = [k for k in cands if clearance[k] > SIDE_BLOCK_DEG]
+        order = list(cands)
+        slots = len(cands)
 
         def choose(n: int, avail: list[str]) -> list[str]:
             if n <= 0:
@@ -1230,7 +1294,7 @@ class Drawer:
                 avail = avail + sorted((k for k in order if k not in avail), key=lambda k: -clearance[k])[:n - len(avail)]
             best = max(itertools.combinations(avail, n), key=lambda ks: (
                 round(min(clearance[k] for k in ks)),
-                min((angle_deg(SIDES[x], SIDES[y]) for x, y in itertools.combinations(ks, 2)), default=0),
+                min((angle_deg(cands[x], cands[y]) for x, y in itertools.combinations(ks, 2)), default=0),
                 [-order.index(k) for k in sorted(ks, key=order.index)]))
             return sorted(best, key=order.index)
         # an arrow's tail set first: the free side facing its target (Br· abstracting an H to its right)
@@ -1239,29 +1303,105 @@ class Drawer:
             d = self.tails.get(i, {}).get(kind)
             avail = [k for k in free if k not in first.values()]
             if d is not None and n and avail:
-                first[kind] = max(avail, key=lambda k: dot(SIDES[k], d))
+                first[kind] = max(avail, key=lambda k: dot(cands[k], d))
         rest = [k for k in free if k not in first.values()]
-        pair_sides = ([first["pair"]] if "pair" in first else []) + choose(min(pairs, 4) - ("pair" in first), rest)
+        pair_sides = ([first["pair"]] if "pair" in first else []) + choose(min(pairs, slots) - ("pair" in first), rest)
         rest = [k for k in rest if k not in pair_sides]
         rad_sides = ([first["radical"]] if "radical" in first else []) + choose(
-            min(radicals, 4 - len(pair_sides)) - ("radical" in first), rest)
+            min(radicals, slots - len(pair_sides)) - ("radical" in first), rest)
         pair_sides.sort(key=order.index)
-        x0, y0, x1, y1 = lab.elem_ink_box()
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         out = []
-        off = lp.gap + lp.dot_radius
         for kind, sides in (("pair", pair_sides), ("radical", rad_sides)):
             for k in sides:
-                d = SIDES[k]
-                mid = {"top": (cx, y0 - off), "bottom": (cx, y1 + off),
-                       "left": (x0 - off, cy), "right": (x1 + off, cy)}[k]
-                along = perp(d)
-                if kind == "pair":
-                    mid = self._clear_of_bonds(i, mid, along, (x0, y0, x1, y1))
-                dots = ([add(mid, mul(along, lp.dot_spacing / 2)), add(mid, mul(along, -lp.dot_spacing / 2))]
-                        if kind == "pair" else [mid])
-                out.append(DotSet(i, kind, mid, d, k, dots))
+                out.append(self._dot_set(i, kind, cands[k], k if k in SIDES else _side_name(cands[k]), box))
         return out
+
+    def _spread(self, sets: list[DotSet]) -> list[DotSet]:
+        """Sets 60 degrees apart on a narrow label (I₃⁻'s equatorial pairs at 30 and 330 degrees)
+        can come closer than dot_spacing: both move out along their directions, LEWIS_SPREAD_STEP
+        at a time, until every two sets' dots are dot_spacing apart (unmeasured rule, 2026-11-30)."""
+        need = self.preset.lone_pair.dot_spacing
+        sets = list(sets)
+        for _ in range(400):
+            clash = {k for x, y in itertools.combinations(range(len(sets)), 2)
+                     if min(math.dist(p, q) for p in sets[x].dots for q in sets[y].dots) < need - 1e-9 for k in (x, y)}
+            if not clash:
+                break
+            for k in clash:
+                v = mul(sets[k].direction, LEWIS_SPREAD_STEP)
+                sets[k] = replace(sets[k], center=add(sets[k].center, v), dots=[add(p, v) for p in sets[k].dots])
+        return sets
+
+    def _dot_set(self, i: int, kind: str, d: Point, side: str, box: tuple) -> DotSet:
+        """A pair or radical of labeled atom i out along d (_dot_mid); a pair's dots run across d,
+        and slide along it clear of the bonds (_clear_of_bonds)."""
+        lp = self.preset.lone_pair
+        mid = self._dot_mid(box, d, kind)
+        along = perp(d)
+        if kind == "pair":
+            mid = self._clear_of_bonds(i, mid, along, box)
+        dots = ([add(mid, mul(along, lp.dot_spacing / 2)), add(mid, mul(along, -lp.dot_spacing / 2))]
+                if kind == "pair" else [mid])
+        return DotSet(i, kind, mid, d, side, dots)
+
+    def _dot_mid(self, box: tuple, d: Point, kind: str) -> Point:
+        """Where a set along unit d from the ink box center sits: on a side (d on an axis),
+        lone_pair.gap + dot_radius out from it, centered; otherwise slid out along d until the
+        nearer dot (a pair's two run across d, dot_spacing apart) is that far from the box."""
+        lp = self.preset.lone_pair
+        x0, y0, x1, y1 = box
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        off = lp.gap + lp.dot_radius
+        for k, sd in SIDES.items():
+            if abs(d[0] - sd[0]) < 1e-9 and abs(d[1] - sd[1]) < 1e-9:
+                return {"top": (cx, y0 - off), "bottom": (cx, y1 + off),
+                        "left": (x0 - off, cy), "right": (x1 + off, cy)}[k]
+        h = lp.dot_spacing / 2 if kind == "pair" else 0.0
+        along = perp(d)
+
+        def box_dist(q: Point) -> float:
+            return math.hypot(max(x0 - q[0], 0.0, q[0] - x1), max(y0 - q[1], 0.0, q[1] - y1))
+
+        def near(t: float) -> float:  # nondecreasing in t: the box is convex and holds the start
+            m = (cx + d[0] * t, cy + d[1] * t)
+            return min(box_dist(add(m, mul(along, s * h))) for s in (1, -1))
+        lo, hi = 0.0, math.hypot(x1 - x0, y1 - y0) + off + h + 1.0
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if near(mid) < off else (lo, mid)
+        t = (lo + hi) / 2
+        return (cx + d[0] * t, cy + d[1] * t)
+
+    def lewis_pair_dirs(self, i: int) -> list[Point] | None:
+        """Lewis structures: the directions (unit vectors, y down) of atom i's lone pairs and
+        radical, from its shape (Atom.lewis_shape; chem.lewis_shape_domains): the shape is fitted
+        to the atom's bond directions (12 turns of 30 degrees, mirrored or not, so rotate and
+        flip keep it), and its free domains are the pair directions, then any bond domains no
+        bond takes (square), up first. None for atoms without a shape or fewer than 2 bonds."""
+        a = self.mol.atoms[i]
+        nb = self.mol.neighbors(i)
+        if self.mol.lewis is None or a.lewis_shape is None or len(nb) < 2:
+            return None
+        free = a.lone_pairs + (1 if a.radicals else 0)
+        angs = [math.degrees(math.atan2(-(self.mol.atoms[j].y - a.y), self.mol.atoms[j].x - a.x)) % 360 for j, _ in nb]
+        try:
+            bond_dom, free_dom = lewis_shape_domains(a.lewis_shape, len(nb), free)
+        except KeyError:
+            return None
+
+        def diff(x: float, y: float) -> float:
+            return abs((x - y + 180.0) % 360.0 - 180.0)
+        for sgn in (1.0, -1.0):
+            for r in range(0, 360, 30):
+                dom = [(sgn * t + r) % 360 for t in bond_dom]
+                if not all(any(diff(x, t) < 0.5 for t in dom) for x in angs):
+                    continue
+                left = [t for t in dom if not any(diff(x, t) < 0.5 for x in angs)]
+                left.sort(key=lambda t: (round(-math.sin(math.radians(t)), 9), round(-math.cos(math.radians(t)), 9)))
+                dirs = [(sgn * t + r) % 360 for t in free_dom] + left
+                return [(round(math.cos(math.radians(t)), 12) + 0.0, -round(math.sin(math.radians(t)), 12) + 0.0)
+                        for t in dirs[:free]]
+        return None
 
     def label_tail(self, i: int) -> list[Point]:
         """The direction of an abbreviation label's text beyond its anchor (TfO⁻: left, toward
@@ -1278,15 +1418,16 @@ class Drawer:
         return [SIDES["left"] if lab.h_side == "left" else SIDES["right"]]
 
     def lewis_facing(self, i: int) -> list[Point]:
-        """Lewis structures: directions to atoms one bond length away that are not bonded to
-        atom i (chem.lewis_layout keeps these few). A lone pair between them would read as a
-        bond, so that side stays free."""
+        """Lewis structures: directions to atoms one bond length away (within 5%) that are not
+        bonded to atom i (chem.lewis_layout keeps these few; 60 degree neighbors round a tbp or
+        octahedral center). A lone pair between them would read as a bond, so any lone-pair
+        direction within 45 degrees of one stays free where the atom has a choice."""
         if self.mol.lewis is None:
             return []
         a, step = self.mol.atoms[i], self.preset.lewis.bond_length
         bonded = {j for j, _ in self.mol.neighbors(i)} | {i}
         return [unit(sub(o.p, a.p)) for o in self.mol.atoms
-                if o.idx not in bonded and abs(math.dist(o.p, a.p) - step) < 1e-6]
+                if o.idx not in bonded and abs(math.dist(o.p, a.p) - step) < 0.05 * step]
 
     # ---------------------------------------------------------------- Lewis bond electrons
 

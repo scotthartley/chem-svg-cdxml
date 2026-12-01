@@ -19,12 +19,13 @@ SHARED = ["ClC(Cl)(Cl)Cl", "CO", "O", "O=C=O", "C#N", "N#N", "[NH4+]", "[C-]#N",
           "[OH3+]", "[O-][N+](=O)[O-]"]
 
 
-def mol(smiles, mode="shared"):
-    return chem.from_smiles(smiles, "m", L, lewis=mode)
+def mol(smiles, mode="shared", geometry="vsepr", shapes=None, **kw):
+    return chem.from_smiles(smiles, "m", L, lewis=mode, lewis_geometry=geometry, lewis_shapes=shapes, **kw)
 
 
-def drawer(smiles, mode="shared", preset=PRESET):
-    return Drawer(chem.from_smiles(smiles, "m", preset.lewis.bond_length, lewis=mode), preset)
+def drawer(smiles, mode="shared", preset=PRESET, geometry="vsepr", shapes=None, **kw):
+    return Drawer(chem.from_smiles(smiles, "m", preset.lewis.bond_length, lewis=mode, lewis_geometry=geometry,
+                                   lewis_shapes=shapes, **kw), preset)
 
 
 # --------------------------------------------------------------------------- layout
@@ -32,7 +33,7 @@ def drawer(smiles, mode="shared", preset=PRESET):
 
 @pytest.mark.parametrize("smiles", SHARED)
 def test_bonds_on_the_lattice(smiles):
-    m = mol(smiles)
+    m = mol(smiles, geometry="lattice")
     for b in m.bonds:
         dx, dy = (abs(m.atoms[b.b].x - m.atoms[b.a].x), abs(m.atoms[b.b].y - m.atoms[b.a].y))
         assert min(dx, dy) == pytest.approx(0, abs=1e-6)
@@ -52,7 +53,7 @@ def test_no_unbonded_neighbors_where_avoidable(smiles):
 
 
 def test_acetic_acid_keeps_one_unavoidable_contact_and_its_lone_pairs_avoid_it():
-    m = mol("CC(=O)O")
+    m = mol("CC(=O)O", geometry="lattice")
     bonded = {frozenset((b.a, b.b)) for b in m.bonds}
     close = [(a.idx, o.idx) for a in m.atoms for o in m.atoms[a.idx + 1:]
              if abs(math.dist(a.p, o.p) - L) < 1e-6 and frozenset((a.idx, o.idx)) not in bonded]
@@ -86,11 +87,12 @@ def test_ccl4_is_a_cross():
         sorted([(round(L), 0), (-round(L), 0), (0, round(L)), (0, -round(L))])
 
 
-@pytest.mark.parametrize("smiles,msg", [("C1CC1", "rings are not supported"), ("ClP(Cl)(Cl)(Cl)Cl", "has 5 neighbors"),
-                                        ("CC(C)(C)C", "no square-lattice layout")])
-def test_layout_errors(smiles, msg):
+@pytest.mark.parametrize("smiles,msg,geometry", [
+    ("C1CC1", "rings are not supported", "vsepr"), ("ClP(Cl)(Cl)(Cl)Cl", "has 5 neighbors", "lattice"),
+    ("CC(C)(C)C", "no layout keeps every atom apart", "vsepr"), ("CC(C)(C)C", "no layout", "lattice")])
+def test_layout_errors(smiles, msg, geometry):
     with pytest.raises(ValueError, match=msg):
-        mol(smiles)
+        mol(smiles, geometry=geometry)
 
 
 # --------------------------------------------------------------------------- labels and lone pairs
@@ -298,3 +300,211 @@ def test_lines_need_shared_electrons():
     with pytest.raises(ValueError, match="bonds: lines"):
         Spec.model_validate(yaml.safe_load(
             'preset: acs1996\nspecies: {co2: {smiles: "O=C=O", lewis: {electrons: formal_charge, bonds: lines}}}'))
+
+
+# --------------------------------------------------------------------------- VSEPR geometry (2026-11-30)
+
+
+def _bond_angles(m, center):
+    """Directions (degrees, y up) from atom `center` to its neighbors, sorted."""
+    c = m.atoms[center]
+    return sorted(round(math.degrees(math.atan2(-(m.atoms[j].y - c.y), m.atoms[j].x - c.x)) % 360, 3)
+                  for j, _ in m.neighbors(center))
+
+
+def _pair_angles(d, i, kind="pair"):
+    return sorted(round(math.degrees(math.atan2(-ds.direction[1], ds.direction[0])) % 360, 3) % 360
+                  for ds in d.dot_sets().get(i, []) if ds.kind == kind)
+
+
+def _center(m, element):
+    return next(a.idx for a in m.atoms if a.element == element and m.degree(a.idx) >= 2)
+
+
+@pytest.mark.parametrize("smiles,element,shape,bonds", [
+    ("[O-][N+](=O)[O-]", "N", "trigonal", [90, 210, 330]),
+    ("C=O", "C", "trigonal", [90, 210, 330]),
+    ("FB(F)F", "B", "trigonal", [90, 210, 330]),
+    ("O=S=O", "S", "bent", [210, 330]),
+    ("ClP(Cl)(Cl)(Cl)Cl", "P", "tbp", [30, 90, 180, 270, 330]),
+    ("FS(F)(F)F", "S", "tbp", [30, 90, 270, 330]),
+    ("F[Xe]F", "Xe", "tbp", [90, 270]),
+    ("FS(F)(F)(F)(F)F", "S", "octahedral", [30, 90, 150, 210, 270, 330]),
+    ("F[Xe](F)(F)F", "Xe", "octahedral", [30, 150, 210, 330]),
+    ("O=C=O", "C", "linear", [0, 180]),
+    ("O", "O", "square", [0, 180]),
+])
+def test_default_shapes(smiles, element, shape, bonds):
+    m = mol(smiles)
+    i = _center(m, element)
+    assert m.atoms[i].lewis_shape == shape
+    assert _bond_angles(m, i) == bonds
+
+
+def test_formaldehyde_carbonyl_up():
+    m = mol("C=O")
+    c, o = m.atoms[0], m.atoms[1]
+    assert o.x == pytest.approx(c.x) and o.y < c.y
+
+
+@pytest.mark.parametrize("smiles,element,pairs", [
+    ("O=S=O", "S", [90]),  # on the bisector
+    ("F[Xe](F)(F)F", "Xe", [90, 270]),  # trans
+    ("F[Xe]F", "Xe", [0, 150, 210]),  # three equatorial (tbp equatorial 180 / 30 / 330 turned to fit)
+    ("FS(F)(F)F", "S", [180]),
+])
+def test_central_pairs_in_free_domains(smiles, element, pairs):
+    d = drawer(smiles)
+    i = _center(d.mol, element)
+    got = _pair_angles(d, i)
+    free = chem.lewis_shape_domains(d.mol.atoms[i].lewis_shape, d.mol.degree(i), len(got))[1]
+    assert len(got) == len(pairs) == len(free)
+    # the pairs are where no bond is, and on the shape's grid
+    for t in got:
+        assert all(min(abs(t - b), 360 - abs(t - b)) >= 29.9 for b in _bond_angles(d.mol, i))
+
+
+def test_xef2_pairs_equatorial():
+    d = drawer("F[Xe]F")
+    i = _center(d.mol, "Xe")
+    assert _bond_angles(d.mol, i) == [90, 270]
+    assert _pair_angles(d, i) == [30, 180, 330]
+
+
+def test_no2_radical_on_the_bisector():
+    d = drawer("[O-][N+]=O")
+    i = _center(d.mol, "N")
+    assert d.mol.atoms[i].lewis_shape == "bent"
+    assert _pair_angles(d, i, "radical") == [90]
+
+
+@pytest.mark.parametrize("smiles,shape,bonds,pairs", [
+    ("[OH2:1]", "bent", [210, 330], [50, 130]),
+    ("[O-][N:1]=O", "linear", [0, 180], [90]),
+    ("[NH3:1]", "trigonal", [0, 120, 240], [60]),
+])
+def test_shape_overrides(smiles, shape, bonds, pairs):
+    d = drawer(smiles, shapes={1: shape})
+    i = next(a.idx for a in d.mol.atoms if a.map == 1)
+    assert d.mol.atoms[i].lewis_shape == shape
+    assert _bond_angles(d.mol, i) == bonds
+    assert _pair_angles(d, i) == pairs
+
+
+@pytest.mark.parametrize("smiles,shapes,msg", [
+    ("[OH2:1]", {5: "bent"}, "no atom has map number 5"),
+    ("[OH2:1]", {1: "tbp"}, r"tbp does not fit atom O \(map 1\).*it can be linear, bent, square"),
+    ("[Cl:1]C", {1: "bent"}, "is terminal"),
+])
+def test_shape_errors(smiles, shapes, msg):
+    with pytest.raises(ValueError, match=msg):
+        mol(smiles, shapes=shapes)
+
+
+def test_spec_lewis_options():
+    sp = _spec(lewis={"shapes": {1: "bent"}}).species["x"]
+    assert sp.lewis.geometry == "vsepr" and sp.lewis.shapes == {1: "bent"}
+    with pytest.raises(ValueError):
+        _spec(lewis={"geometry": "hexagonal"})
+    with pytest.raises(ValueError):
+        _spec(lewis={"shapes": {1: "pyramid"}})
+
+
+@pytest.mark.parametrize("smiles", SHARED)
+def test_lattice_is_the_old_layout(smiles):
+    """geometry: lattice keeps every bond on the square lattice, and no atom gets a shape."""
+    m = mol(smiles, geometry="lattice")
+    assert all(a.lewis_shape is None for a in m.atoms)
+    for b in m.bonds:
+        dx, dy = abs(m.atoms[b.b].x - m.atoms[b.a].x), abs(m.atoms[b.b].y - m.atoms[b.a].y)
+        assert min(dx, dy) == pytest.approx(0, abs=1e-6)
+
+
+@pytest.mark.parametrize("smiles", ["ClC(Cl)(Cl)Cl", "CO", "O=C=O", "C#N", "[NH4+]", "[OH3+]", "N#N"])
+def test_vsepr_equals_lattice_on_axis_species(smiles):
+    """Species whose shapes are all linear or square draw exactly as on the lattice."""
+    a, b = drawer(smiles), drawer(smiles, geometry="lattice")
+    assert [x.p for x in a.mol.atoms] == [x.p for x in b.mol.atoms]
+    assert [(s.kind, s.dots) for v in a.dot_sets().values() for s in v] == \
+        [(s.kind, s.dots) for v in b.dot_sets().values() for s in v]
+
+
+def test_axis_dot_mid_matches_the_side_rule():
+    """_dot_mid's general slide, on an axis, lands where the side rule puts a set (to 1e-6)."""
+    from chem_svg_cdxml.draw_mol import SIDES
+    d = drawer("FB(F)F")
+    lab = d.labels[0]
+    box = lab.elem_ink_box()
+    for k, v in SIDES.items():
+        exact = d._dot_mid(box, v, "pair")
+        tilted = (v[0] + 1e-12, v[1] + 1e-12)
+        n = math.hypot(*tilted)
+        slid = d._dot_mid(box, (tilted[0] / n, tilted[1] / n), "pair")
+        assert math.dist(exact, slid) < 1e-6, k
+
+
+@pytest.mark.parametrize("orientation", [{"rotate_deg": 90}, {"flip_h": True}, {"flip_v": True},
+                                         {"rotate_deg": 270, "flip_h": True}])
+@pytest.mark.parametrize("smiles,element", [("O=S=O", "S"), ("FS(F)(F)F", "S"), ("F[Xe](F)(F)F", "Xe")])
+def test_rotate_and_flip_keep_the_pairs(smiles, element, orientation):
+    """The pair directions turn with the drawing: they stay where no bond is, on the shape."""
+    d0, d1 = drawer(smiles), drawer(smiles, **orientation)
+    i = _center(d0.mol, element)
+    rot = orientation.get("rotate_deg", 0)
+
+    def move(t):  # a y-up angle through the orientation (rotate ccw, then flips)
+        x, y = math.cos(math.radians(t + rot)), math.sin(math.radians(t + rot))
+        x = -x if orientation.get("flip_h") else x
+        y = -y if orientation.get("flip_v") else y
+        return round(math.degrees(math.atan2(y, x)) % 360, 3) % 360
+    assert sorted(move(t) for t in _pair_angles(d0, i)) == _pair_angles(d1, i)
+
+
+def test_outer_pairs_turn_with_an_off_axis_bond():
+    """User decision 2026-12-01: an outer atom on an off-axis bond takes its pairs at the bond
+    direction +90 / +180 / +270 degrees."""
+    d = drawer("FB(F)F")
+    for i, a in enumerate(d.mol.atoms):
+        if a.element != "F":
+            continue
+        (j, _), = d.mol.neighbors(i)
+        bond = round(math.degrees(math.atan2(-(d.mol.atoms[j].y - a.y), d.mol.atoms[j].x - a.x)) % 360, 3)
+        assert _pair_angles(d, i) == sorted(round((bond + k) % 360, 3) for k in (90, 180, 270))
+
+
+def test_narrow_label_pairs_spread_apart():
+    """I3-'s central I: the equatorial pairs at 30 and 330 degrees keep dot_spacing between them."""
+    d = drawer("I[I-]I")
+    sets = d.dot_sets()[1]
+    gap = min(math.dist(p, q) for x in sets for y in sets if x is not y for p in x.dots for q in y.dots)
+    assert gap >= PRESET.lone_pair.dot_spacing - 1e-6
+    assert check_lewis("triiodide", d) == []
+
+
+def _charge_angle(d, i):
+    a = d.mol.atoms[i]
+    p = d.charge_center(i)
+    return math.degrees(math.atan2(-(p[1] - a.y), p[0] - a.x)) % 360
+
+
+def test_charge_turns_with_the_pairs():
+    """User review 2026-12-01: off the lattice, a sign sits between two neighboring domains (bonds,
+    drawn pairs), as a lattice corner sits between two sides, on the outside of the structure:
+    nitrate's O⁻ signs between the pairs away from the N, mirror images of each other (of the two
+    gaps facing away, the upper one); the balanced N⁺ nearest up, to the right."""
+    d = drawer("[O-][N+](=O)[O-]")
+    ox = [i for i, a in enumerate(d.mol.atoms) if a.charge == -1]
+    angs = {i: _charge_angle(d, i) for i in ox}
+    left, right = sorted(ox, key=lambda i: d.mol.atoms[i].x)
+    assert abs(angs[left] - 165) < 5 and abs(angs[right] - 15) < 5
+    n = next(i for i, a in enumerate(d.mol.atoms) if a.charge == 1)
+    assert abs(_charge_angle(d, n) - 30) < 5  # trigonal N⁺: between the bonds at 90 and 330
+    assert check_lewis("nitrate", d) == []
+
+
+def test_lattice_charge_keeps_its_corner():
+    """Every domain on an axis: the measured upper-right corner, unchanged."""
+    for geometry in ("vsepr", "lattice"):
+        d = drawer("[NH4+]", geometry=geometry)
+        n = next(i for i, a in enumerate(d.mol.atoms) if a.element == "N")
+        assert d._lewis_charge_dirs(n) == []

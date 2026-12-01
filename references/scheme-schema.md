@@ -289,7 +289,7 @@ species:
 | `charges.circled` | bool (default false) | Draw every ±1 sign in a ring (⊕ / ⊖). Unmeasured ring size (`charge.circle_radius`). |
 | `species.<name>.circled_charges` | bool | Overrides `charges.circled` for this species. |
 | `species.<name>.charge_labels` | map: atom-map number → text | Draw this charge text instead of the formal charge: one sign before or after optional digits (`+3`, `2+`, `-`; `-` draws the minus bar). Display only: electron bookkeeping keeps the SMILES charge; a neutral atom draws it too (an oxidation state). Never circled. |
-| `species.<name>.lewis` | `true` \| `{electrons: shared \| formal_charge \| oxidation_state, bonds: dots \| lines}` | Draw a Lewis structure (below). `true` = `{electrons: shared, bonds: dots}`; `bonds: lines` needs `shared`. SMILES only, specs without `steps` only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs` (the last two are implied). `orientation.rotate` must be a multiple of 90; `flip_h` / `flip_v` are allowed. |
+| `species.<name>.lewis` | `true` \| `{electrons: shared \| formal_charge \| oxidation_state, bonds: dots \| lines, geometry: vsepr \| lattice, shapes: {<map>: <shape>}}` | Draw a Lewis structure (below). `true` = `{electrons: shared, bonds: dots, geometry: vsepr}`; `bonds: lines` needs `shared`. SMILES only, specs without `steps` only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs` (the last two are implied). `orientation.rotate` must be a multiple of 90; `flip_h` / `flip_v` are allowed. |
 | `species.<name>.chair` | `true` \| `{ring, flip, axial, equatorial, start}` | Draw the six-membered ring as a chair (below). SMILES only; not with `lewis`, `molfile` or `orientation`. Atoms are atom-map numbers. |
 | `species.<name>.front` | list of `"m-n"` (atom-map numbers of a bond) | Where two bonds cross at equal depth, draw these whole and cut the other (default: the later bond in the SMILES). A chair sets its own front/back from depth. |
 
@@ -373,18 +373,46 @@ species:
   co2:      {smiles: "O=C=O", lewis: {electrons: formal_charge}}
   methanol: {smiles: "CO", lewis: {electrons: oxidation_state}}
   hcn:      {smiles: "C#N", lewis: {bonds: lines}}
+  sf4:      {smiles: "FS(F)(F)F", lewis: true}                     # seesaw (tbp, pair equatorial)
+  water:    {smiles: "[OH2:1]", lewis: {shapes: {1: bent}}}         # 120°; the default is straight
+  nitrate:  {smiles: "[O-][N+](=O)[O-]", lewis: {geometry: lattice}}  # the old square lattice: a T
 ```
 
 - **Atoms:** every H becomes an atom and every atom is labeled with its bare element symbol
   (C included); every lone pair and radical is drawn. Charges come from the SMILES (±2 or
   more draws "2+"); `charges.circled`, `circled_charges` and `charge_labels` apply as for any
   species.
-- **Layout:** a square lattice, every bond `lewis.bond_length` long whatever its order. The
-  root is the heavy-atom tree center; its heavy neighbors go right, left, up, down. Each other
-  atom continues its largest heavy branch straight and puts the others up, then down; H atoms
-  fill what is left (CH₃OH: H–C–O–H with C's H's above and below; H₂O and CO₂ linear; CCl₄ a
-  cross). The search keeps non-bonded atoms off neighboring lattice points where it can; where
-  it can't (acetic acid's CH₃ beside C=O), the sides facing each other get no lone pairs.
+- **Layout** (`geometry: vsepr`, the default): every bond `lewis.bond_length` long whatever its
+  order, and every atom with 2 or more bonds in a VSEPR shape picked from its electron domains
+  (bonds + lone pairs + 1 if it has unpaired electrons). Every direction is on a 30° grid
+  (degrees counter-clockwise from the right):
+
+  | Domains | Default shape | Bond domains | Examples |
+  |---|---|---|---|
+  | 2 | `linear` | 0, 180 | CO₂, HCN |
+  | 3 | `trigonal` (3 bonds) / `bent` (2 bonds, the pair or radical in the third direction) | 120° apart | nitrate, BF₃, H₂C=O; SO₂, nitrite, ozone, NO₂· |
+  | 4 | `square`: a cross (AX₃E a T, AX₂E₂ straight) | 0, 90, 180, 270 | CCl₄, NH₃, H₂O |
+  | 5 | `tbp` (projection): axial 90 / 270, equatorial 180 / 30 / 330; pairs equatorial | | PCl₅, SF₄, XeF₂, I₃⁻ |
+  | 6 | `octahedral` (projection): 90, 270, 30, 150, 210, 330; two pairs trans | | SF₆, XeF₄ |
+
+  The root is the heavy-atom tree center; its heavy neighbors take its shape's bond domains in
+  order (a trigonal root puts a multiply bonded neighbor up: H₂C=O, nitrate). Each other atom's
+  shape turns so one bond points back at its parent; its largest heavy branch goes as straight
+  as the shape allows, the others up first; H atoms fill what is left (CH₃OH: H–C–O–H with C's
+  H's above and below; H₂O and CO₂ linear; CCl₄ a cross). The search keeps non-bonded atoms a
+  bond length apart from each other where it can; where it can't, the sides facing each other
+  get no lone pairs.
+- **Shapes** (`shapes: {<atom map>: <shape>}`) override the default where they fit the atom:
+  `linear` and `bent` (2 bonds, up to 2 pairs; bent's 2 pairs split the 240° gap: 50° and 130°
+  with the bonds pointing down), `trigonal` (3 bonds, or 3 bonds and a pair in a 120° gap:
+  ammonia drawn flat), `square` (2-4 bonds, at most 4 domains), `tbp` (5 domains, up to 3
+  pairs), `octahedral` (6 domains, up to 2 pairs). Any other shape is an error listing the
+  shapes the atom can take; terminal atoms have none.
+- **Lone pairs:** a center's go in its shape's free directions. An outer atom's go on the free
+  sides of its label; when its bond is off-axis (30° grid), they turn with it, at the bond
+  direction +90, +180 and +270°.
+- `geometry: lattice`: the earlier layout, every bond on a square lattice (nitrate a T,
+  acetic acid's CH₃ beside the C=O), at most 4 neighbors.
 - **Bonds as electrons**, between the two element ink boxes:
   - `shared`: one column per bond order (O : : C, N : : : N), each column two dots across the
     bond, centered in the gap and at least 2 × `lone_pair.gap` from each label, so a shared
@@ -397,8 +425,9 @@ species:
     (H `+`, C `2−` in CH₃OH); display only, like `charge_labels`, which override it by atom map.
 - **Bonds as lines** (`bonds: lines`, shared only): the same layout, labels and lone pairs, with
   each bond drawn as ordinary lines between the labels instead of shared-pair dots.
-- **Limits (errors):** rings; atoms with more than 4 neighbors (PCl₅); trees that don't fit
-  on the lattice (neopentane); salts written as one SMILES; Lewis species in schemes.
+- **Limits (errors):** rings; more than 6 electron domains, or 4 neighbors under `lattice`;
+  trees that don't fit (neopentane); salts written as one SMILES; Lewis species in schemes.
+  Interhalogens (ClF₃, BrF₅, IF₇) fail RDKit's valence check.
   `validate` reports a triple bond assigned to one atom in `oxidation_state` (its 3 columns
   cross the middle of the bond) and wide `labels:` symbols that crowd the shared pairs.
 - **SVG groups:** `species-<name>-labels`, `-lone-pairs`, `-radicals`, `-charges`, plus

@@ -70,7 +70,10 @@ now writes those).
 
 Phase 4b (--phase 4b, style-spec.md §13.4; files in build/cdxml_gate/phase4b/): render.py's
 CDXML output for m1_charges (circled signs, 2+ / 2-, +3, triplet CH2), m1_lewis,
-m1_lewis_lines and m1_lewis_assigned (oxidation states). By hand in ChemDraw, besides the
+m1_lewis_lines and m1_lewis_assigned (oxidation states). Round 2 (2026-12-01; round 1 is in
+resaves/phase4b_round1/, and the 2026-10-29 re-saves move from phase4b/ to phase4b_2026-10-29/) adds m1_lewis_geometry and
+m1_lewis_geometry_lines (VSEPR shapes): diagonal LonePair boxes, free shared pairs on 30 degree bonds,
+5- and 6-coordinate nodes (PCl5, SF6). By hand in ChemDraw, besides the
 re-saves (CDXML and SVG): note any warning, drag a Lewis atom and a charged atom (what follows?).
 --diff reports, besides phase 2's items:
 10. the symbols per type, bound or free, with the largest move, and the free digit texts; node
@@ -155,7 +158,9 @@ PHASE4A_SPECS = ["examples/m1/m1_abbrev_x1.0.yaml", "examples/m4/m4_resonance_x1
 PHASE4C_REFS = ["abbrev_2_x1.0", "ligands_x1.0"]
 PHASE4C_SPECS = ["examples/m1/m1_abbrev2_x1.0.yaml", "examples/m1/m1_free_anions_x1.0.yaml"]
 PHASE4B_SPECS = ["examples/m1/m1_charges_x1.0.yaml", "examples/m1/m1_lewis_x1.0.yaml", "examples/m1/m1_lewis_lines_x1.0.yaml",
-                 "examples/m1/m1_lewis_assigned_x1.0.yaml"]
+                 "examples/m1/m1_lewis_assigned_x1.0.yaml",
+                 # round 2 (2026-12-01): VSEPR shapes, diagonal LonePairs, 5- and 6-coordinate nodes
+                 "examples/m1/m1_lewis_geometry_x1.0.yaml", "examples/m1/m1_lewis_geometry_lines_x1.0.yaml"]
 PHASE5_REFS = ["chair_x1.0"]
 PHASE5_SPECS = ["examples/m1/m1_chair_x1.0.yaml"]
 PHASE6_SPECS = ["examples/m6/m6_suzuki_cycle_x1.0.yaml", "examples/m6/m6_enamine_cycle_x1.0.yaml"]
@@ -347,9 +352,9 @@ def lewis_draft(out: Path = OUT / "lewis_draft") -> list[Path]:
     rows_species = (
         ("charges", {k: f'smiles: "{v}"' + (", show_lone_pairs: [1]" if ":1]" in v else "")
                      for k, v in DRAFT_CHARGES.items()}),
-        ("shared", {k: f'smiles: "{v}", lewis: true' for k, v in LEWIS_SHARED.items()}),
-        ("lines", {k: f'smiles: "{v}", lewis: {{bonds: lines}}' for k, v in LEWIS_SHARED.items()}),
-        ("assigned", {k: f'smiles: "{v}", lewis: {{electrons: {m}}}' for k, (v, m) in LEWIS_ASSIGNED.items()}))
+        ("shared", {k: f'smiles: "{v}", lewis: {{geometry: lattice}}' for k, v in LEWIS_SHARED.items()}),
+        ("lines", {k: f'smiles: "{v}", lewis: {{bonds: lines, geometry: lattice}}' for k, v in LEWIS_SHARED.items()}),
+        ("assigned", {k: f'smiles: "{v}", lewis: {{electrons: {m}, geometry: lattice}}' for k, (v, m) in LEWIS_ASSIGNED.items()}))
     paths = []
     for scale, preset in LEWIS_PRESETS.items():
         species, charges, y = [], [], 0.0

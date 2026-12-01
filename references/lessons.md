@@ -1075,3 +1075,30 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   become rhombus clusters. Open questions: whether ChemDraw keeps a diagonal two-dot `LonePair`
   (needs a phase-4b re-save), `lewis_facing`'s exact-step test, and bent AX2E centers (nitrite,
   ozone, SO₂), which are drawn straight today.
+
+## 2026-12-01 (Lewis geometries beyond the square lattice; resolves the 2026-11-30 item)
+
+- **VSEPR shapes, chosen from electron domains** (bonds + lone pairs + 1 for any unpaired
+  electrons, from `chem.nonbonding`, so a singlet carbene's pair counts once), are the default
+  (`lewis: {geometry: vsepr}`); `geometry: lattice` is the earlier layout, kept bit for bit, and
+  the approved charges_lewis_x* draft pins it. Every direction stays on a 30° grid, so `rotate`
+  in multiples of 90 and the flips keep it there.
+- **Fit the shape to the drawn bonds, not the layout's record.** draw_mol finds the lone-pair
+  directions by fitting the shape's bond domains to the atom's actual bond directions (12 turns ×
+  mirror). Orientation changes after layout then need no bookkeeping.
+- **Root orientation is a look, not geometry.** Turning the root only turns the whole molecule
+  (no change in cost), so only the template's own orientation is tried; permutations cover the
+  rest. The template orientation decides the look: a trigonal root's multiple bond up (user
+  2026-12-01: formaldehyde's C=O), but a trigonal atom with a pair (flat ammonia) keeps its first
+  bond right, as approved.
+- **Narrow labels crowd 60° pairs.** I₃⁻'s equatorial pairs at 30° and 330° on the thin "I" came
+  out 1.6 pt apart (check wants `dot_spacing`, 3.75): clashing sets now move out together.
+- **Outer pairs turn with an off-axis bond** (user choice B over fixed sides from renders): with
+  fixed sides, F's 60° apart round SF₆ / XeF₄ face each other's pairs.
+- **The charge turns with the pairs** (user review 2026-12-01): a lattice corner is really "between
+  two domains", so off the lattice the sign takes that bisector, preferring the outside of the
+  structure (away from the atom's bonds; user: nitrate's O⁻ between the pairs farther from N), then
+  up, then right. A sign beside the label needs its distance measured on its ink, not its center:
+  the center-distance rule left a bar 15° off horizontal crowding the O.
+- **Follow-up:** interhalogens (ClF₃, BrF₅, IF₇) fail RDKit's valence check before layout; they
+  need a valence override to draw (shapes already allow 5- and 6-domain centers with 2 pairs).

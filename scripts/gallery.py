@@ -4,7 +4,8 @@ Cases:
 - <reference>.png: our drawing of each ChemDraw reference's templates, on ChemDraw's page
   (scheme references also with our arrows and captions at ChemDraw's positions).
 - m1_smiles_x<k>.png: examples/m1/m1_smiles_x<k>.yaml (RDKit layouts).
-- m1_lewis_x<k>.png, m1_lewis_lines_x<k>.png, m1_lewis_assigned_x1.0.png: examples/m1/m1_lewis_*.yaml
+- m1_lewis_x<k>.png, m1_lewis_lines_x<k>.png, m1_lewis_assigned_x1.0.png, m1_lewis_geometry_x<k>.png,
+  m1_lewis_geometry_lines_x<k>.png: examples/m1/m1_lewis_*.yaml
   (Lewis structures: shared pairs as dots, as bond lines, and assigned electrons).
 - m1_abbrev_x1.0.png: examples/m1/m1_abbrev_x1.0.yaml (abbreviations in both forms, from SMILES).
 - m1_carbenes_x1.0.png: examples/m1/m1_carbenes_x1.0.yaml (singlet carbene / nitrene pairs, a triplet).
@@ -30,7 +31,8 @@ Cases:
   cdxml/m3_carbonyl_addition_x1.0.cdxml, cdxml/m3_proton_transfer_x1.0.cdxml,
   cdxml/m1_abbrev_x1.0.cdxml, cdxml/m4_resonance_x1.0.cdxml, cdxml/m4_wrap_x1.0.cdxml,
   cdxml/m4_nitration_x1.0.cdxml, cdxml/m1_lewis_x1.0.cdxml, cdxml/m1_lewis_lines_x1.0.cdxml,
-  cdxml/m1_lewis_assigned_x1.0.cdxml, cdxml/m1_carbenes_x1.0.cdxml, cdxml/m1_chair_x1.0.cdxml,
+  cdxml/m1_lewis_assigned_x1.0.cdxml, cdxml/m1_lewis_geometry_x1.0.cdxml, cdxml/m1_lewis_geometry_lines_x1.0.cdxml,
+  cdxml/m1_carbenes_x1.0.cdxml, cdxml/m1_chair_x1.0.cdxml,
   cdxml/m6_suzuki_cycle_x1.0.cdxml, cdxml/m6_enamine_cycle_x1.0.cdxml, cdxml/m6_fueled_cycle_x1.0.cdxml,
   cdxml/m7_polymers_x1.0.cdxml,
   cdxml/m7_scheme_x1.0.cdxml, cdxml/m7_raft_x1.0.cdxml, cdxml/m1_free_anions_x1.0.cdxml: render.py's CDXML
@@ -72,6 +74,9 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          "examples/m1/m1_lewis_x1.0.yaml", "examples/m1/m1_lewis_x0.8.yaml", "examples/m1/m1_lewis_x0.6.yaml",
          "examples/m1/m1_lewis_lines_x1.0.yaml", "examples/m1/m1_lewis_lines_x0.8.yaml", "examples/m1/m1_lewis_lines_x0.6.yaml",
          "examples/m1/m1_lewis_assigned_x1.0.yaml",
+         "examples/m1/m1_lewis_geometry_x1.0.yaml", "examples/m1/m1_lewis_geometry_x0.8.yaml",
+         "examples/m1/m1_lewis_geometry_x0.6.yaml", "examples/m1/m1_lewis_geometry_lines_x1.0.yaml",
+         "examples/m1/m1_lewis_geometry_lines_x0.8.yaml", "examples/m1/m1_lewis_geometry_lines_x0.6.yaml",
          "examples/m1/m1_charges_x1.0.yaml", "examples/m1/m1_charges_x0.8.yaml", "examples/m1/m1_charges_x0.6.yaml",
          "examples/m1/m1_abbrev_x1.0.yaml", "examples/m1/m1_carbenes_x1.0.yaml", "examples/m1/m1_free_anions_x1.0.yaml",
          "examples/m1/m1_chair_x1.0.yaml", "examples/m1/m1_chair_x0.8.yaml", "examples/m1/m1_chair_x0.6.yaml",
@@ -101,7 +106,8 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m3/m3_carbonyl_addition_x1.0.yaml", "examples/m3/m3_proton_transfer_x1.0.yaml",
                "examples/m1/m1_abbrev_x1.0.yaml", "examples/m4/m4_resonance_x1.0.yaml", "examples/m4/m4_wrap_x1.0.yaml",
                "examples/m4/m4_nitration_x1.0.yaml", "examples/m1/m1_lewis_x1.0.yaml", "examples/m1/m1_lewis_lines_x1.0.yaml",
-               "examples/m1/m1_lewis_assigned_x1.0.yaml", "examples/m1/m1_chair_x1.0.yaml",
+               "examples/m1/m1_lewis_assigned_x1.0.yaml", "examples/m1/m1_lewis_geometry_x1.0.yaml",
+               "examples/m1/m1_lewis_geometry_lines_x1.0.yaml", "examples/m1/m1_chair_x1.0.yaml",
                "examples/m1/m1_carbenes_x1.0.yaml", "examples/m6/m6_suzuki_cycle_x1.0.yaml",
                "examples/m6/m6_enamine_cycle_x1.0.yaml", "examples/m6/m6_fueled_cycle_x1.0.yaml",
                "examples/m7/m7_polymers_x1.0.yaml",

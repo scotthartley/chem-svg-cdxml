@@ -665,7 +665,8 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
 17. **Lewis structures** (§12): ChemDraw has no Lewis tool, so no reference can measure them.
     The lattice layout, `lewis.bond_length` (also the bond-line form's) and the shared/assigned
     dot positions are user decisions (2026-10-26), approved unchanged in charges_lewis_x\*
-    (2026-10-28).
+    (2026-10-28). The VSEPR shapes and off-axis dot rules are user decisions (2026-11-30,
+    2026-12-01) from renders; the CDXML round trip of diagonal LonePairs is phase 4b round 2.
 
 18. **Charge clearance, circled signs, multiple charges** (§2.2): ~~no reference has a circled
     ⊕ / ⊖~~ **ring measured in charges_lewis_x\* (2026-10-28)**: `charge.circle_radius` is
@@ -855,14 +856,17 @@ Unmeasured user decisions (2026-10-26), round defaults on the 0.5 pt grid, **app
 
 | Rule | Value | Implementation |
 |---|---|---|
-| Layout: square lattice, one bond length at every order, tree center as root, largest branch straight, H last; non-bonded lattice neighbors avoided where possible | — | `chem.lewis_layout` |
+| Layout: square lattice, one bond length at every order, tree center as root, largest branch straight, H last; non-bonded lattice neighbors avoided where possible | — | `chem.lewis_layout` (`geometry: lattice` since 2026-11-30) |
+| Layout `geometry: vsepr` (default; user decisions 2026-11-30, unmeasured): each center in a VSEPR shape from its domains (bonds + pairs + 1 if radicals) on a 30° grid: linear, trigonal / bent, square (AX₂E₂ straight), tbp projection (axial 90 / 270, equatorial 180 / 30 / 330, pairs equatorial), octahedral projection (90, 270, 30, 150, 210, 330, pairs trans); `shapes:` per atom; a trigonal root's multiple bond up (user decision 2026-12-01) | — | `chem.lewis_layout`, `lewis_shape_domains`, `lewis_default_shape` |
 | `lewis.bond_length` (atom center to center) | 26.5 / 19.5 / 15.5: the smallest 0.5 pt value where 3 columns fit between two Cl or Br labels (first letter centered on both) with the inner dot edges ≥ 2 × `lone_pair.gap` from each element ink box (Br 26.31 / 19.18 / 15.35, Cl 25.50 / 18.53 / 14.86) | `presets/*.yaml` (`placement`, `nonlinear`); `tests/test_lewis.py` rederives it |
 | Shared pairs: `order` columns `dot_spacing` apart along the bond, centered in the gap between the ink boxes; each column two dots `dot_spacing` apart across it | lone_pair values | `draw_mol.Drawer.bond_dots` |
 | Bond lines (`bonds: lines`, shared only; user decision 2026-10-28) | the same lattice, labels and lone pairs; bonds drawn as in any labeled structure, no shared-pair dots | `chem.Molecule.lewis_lines`, `draw_mol.Drawer.draw` / `lewis_dot_sets` |
 | Assigned electrons (`formal_charge`, `oxidation_state`): columns from the owner's ink box, the first `lone_pair.gap` out, then every `dot_spacing`; an odd last electron on the axis | lone_pair values | `draw_mol.Drawer.bond_dots`; Pauling values in `chem.ELECTRONEGATIVITY` |
-| Lone pairs: every atom; sides facing a bond or a non-bonded lattice neighbor stay free | §4.2 rules | `draw_mol.Drawer.label_dots`, `lewis_facing` |
+| Lone pairs: every atom; sides facing a bond or a non-bonded neighbor one bond length (±5%) away stay free | §4.2 rules | `draw_mol.Drawer.label_dots`, `lewis_facing` |
+| Lone pairs of a center with a shape (vsepr): the shape's free directions, the shape fitted to the drawn bonds (so rotate / flip keep them); an off-axis set slides out from the ink box center until its nearer dot is `gap` + `dot_radius` from the box (on an axis: the side position); sets closer than `dot_spacing` (I₃⁻'s narrow I) both move out 0.05 pt at a time until clear (unmeasured, 2026-11-30) | lone_pair values | `draw_mol.Drawer.lewis_pair_dirs`, `_dot_mid`, `_spread` |
+| Lone pairs of an outer atom on an off-axis bond: at the bond direction +90 / +180 / +270° (user decision 2026-12-01, chosen over the fixed sides from renders: no clashes between 60° neighbors such as SF₆'s F's) | — | `draw_mol.Drawer.label_dots` |
 | Oxidation-state view: each atom's nonzero oxidation state drawn as a charge text (`+`, `2−`, `4+`), display only (formal charges stay in the chemistry); formal-charge view: the formal charges, as on any species | formal charge + Σ over bonds (+order to a more electronegative partner, −order to a less) | `chem.oxidation_states`, `chem.from_smiles` (user decision 2026-10-28, as the user drew them in charges_lewis_x\*) |
-| Charges on a Lewis atom: the upper right corner first (every lattice bond is 45° from each corner, so only the 45° limit applies), then the clearance search | — | `draw_mol.Drawer.charge_center` (user review 2026-10-28: the user put every sign at the upper right, "aim for consistency") |
+| Charges on a Lewis atom: on the lattice (every bond and drawn pair on an axis) the upper right corner first (every lattice bond is 45° from each corner, so only the 45° limit applies); off it (a VSEPR shape, an outer atom's turned pairs) the bisector between two neighboring domains (bonds, drawn pairs, radical): nearest the direction away from the bonds (the outside of the structure), then nearest straight up, then the right one; the sign's ink as far from the element ink box as at the upper right corner (nitrate's O⁻: 165° and 15°, between the pairs away from the N; trigonal N⁺, balanced: 30°). Then the clearance search along that direction | — | `draw_mol.Drawer.charge_center`, `_lewis_charge_dirs` (user review 2026-10-28: the user put every sign at the upper right, "aim for consistency"; user review 2026-12-01: the sign turns with the pairs, nestled between them, on the outside of the structure; unmeasured) |
 | Checks: shared dots ≥ 2 × gap from labels; assigned dots on the owner's half; dot sets ≥ `dot_spacing` apart | — | `geometry_checks.check_lewis` |
 
 ## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1; source: every reference's .cdxml)
@@ -1188,6 +1192,20 @@ fixed):**
   `charge_labels` text, an oxidation state on a formally charged atom) has no sign symbol, so
   ChemDraw drops its `Charge`. ChemDraw's own form, a superscript label run ("Fe" + "2+"), keeps
   the charge but sits lower than our placement, and a true minus in it ("O2−") loses the atom.
+
+**Gate, Lewis geometries (2026-12-01, the user's ChemDraw 26 re-saves of all six phase 4b files,
+m1_lewis_geometry and m1_lewis_geometry_lines added; the 2026-10-29 re-saves are in
+`resaves/phase4b_2026-10-29/`):**
+- Every LonePair box came back unchanged (0.00 pt), the diagonal ones on 30° and 60° directions
+  included: ChemDraw keeps a pair's BoundingBox as written, at any angle.
+- Free shared pairs: ChemDraw bound the off-center ones to the nearer atom, as in round 1
+  (m1_lewis_geometry 59 free → 14, m1_lewis 44 → 20; "unusual number of lone pairs" warnings
+  only). They stay where we put them, and the chemistry holds.
+- PCl₅, SF₄, SF₆, XeF₂, XeF₄ and I₃⁻ keep every bond (50 of 50 in both forms) and RDKit reads all
+  17 species unchanged from the re-saves, in both forms; the turned charge signs stay bound to
+  their atoms, unmoved.
+- m1_charges and m1_lewis_assigned repeat the open items above (Fe²⁺ / O²⁻ lose `Charge`, the
+  oxidation-state "+" beside H becomes H⁺); nothing new.
 
 ## 14. Chairs and crossings (source: chair_x1.0 / x0.8 / x0.6, ChemDraw 26.1.0.6801)
 

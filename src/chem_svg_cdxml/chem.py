@@ -22,7 +22,8 @@ The output is a plain `Molecule` in pt, y down, so drawing never touches RDKit.
 - Alignment (M2): a scheme product takes the coordinates of the atoms it shares with the
   species it is drawn from (atom maps, else the MCS), and only the rest is laid out.
 - Lewis structures (`lewis`): every H becomes an atom and every atom is labeled; lewis_layout
-  places the (acyclic) tree on a square lattice at the preset's lewis.bond_length.
+  places the (acyclic) tree at the preset's lewis.bond_length, each center in its VSEPR shape on
+  a 30 degree grid (or every bond on a square lattice: geometry lattice).
 """
 
 from __future__ import annotations
@@ -96,6 +97,7 @@ class Atom:
     seg: int | None = None  # polymers: 0 start side, k unit k, n + 1 end side (polymer.POLY_SEG)
     end: str | None = None  # a '*' drawn as a chain end: "dangling" (bare bond end) | "wavy" (polymer.POLY_END)
     generic: bool = False  # a spec `labels:` plain symbol (X, R, Z): `element` is the shown symbol, not chemistry
+    lewis_shape: str | None = None  # Lewis vsepr: the atom's shape (chem.LEWIS_SHAPES); draw_mol fits its lone pairs to it
 
     @property
     def p(self) -> Point:
@@ -525,7 +527,8 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         atoms.append(Atom(i, str(mp) if mp else str(i + 1), element, pts[i][0], pts[i][1],
                           a.GetFormalCharge(), 0 if key else a.GetTotalNumHs(includeNeighbors=False), mp,
                           show, key, info, rad, lp, singlet=not key and rad != a.GetNumRadicalElectrons(),
-                          z=(depth or {}).get(i, 0.0), seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None))
+                          z=(depth or {}).get(i, 0.0), seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None,
+                          lewis_shape=a.GetProp(LEWIS_SHAPE_PROP) if a.HasProp(LEWIS_SHAPE_PROP) else None))
     bonds = []
     for b in mol.GetBonds():
         order = _ORDER.get(b.GetBondType())
@@ -901,9 +904,11 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                 rotate_deg: float | str | None = "auto", flip_h: bool = False, flip_v: bool = False,
                 abbreviate: list[str] | None = None, lewis: str | None = None, lewis_lines: bool = False,
                 chair: ChairSpec | None = None, registry: abbrev.Registry | None = None,
-                chicken_foot: bool = True) -> Molecule:
+                chicken_foot: bool = True, lewis_geometry: str = "vsepr",
+                lewis_shapes: dict[int, str] | None = None) -> Molecule:
     """`lewis` (a LEWIS_MODES value): a Lewis structure with every H an atom and every atom
-    labeled, laid out by lewis_layout with `bond_length` as the lattice step (lewis.bond_length);
+    labeled, laid out by lewis_layout with `bond_length` as the bond length (lewis.bond_length),
+    `lewis_geometry` (vsepr | lattice) and `lewis_shapes` (atom map -> shape);
     `lewis_lines`: its bonds drawn as lines (shared only). `chair`: drawn as a chair (chair.py).
     `chicken_foot` false skips _chicken_feet."""
     if chair is not None:
@@ -912,7 +917,7 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
     if lewis is not None:
         mol = Chem.AddHs(parse_smiles(smiles))
         Chem.RemoveStereochemistry(mol)
-        lewis_layout(mol, bond_length, name)
+        lewis_layout(mol, bond_length, name, lewis_geometry, lewis_shapes)
         orient(mol, 0.0 if rotate_deg in (None, "auto") else rotate_deg, flip_h, flip_v)  # a multiple of 90
         _set_coords(mol, [(round(x, 6) + 0.0, round(y, 6) + 0.0) for x, y in _coords(mol)])
         m = to_molecule(mol, name, bond_length, scale=1.0)
@@ -952,8 +957,6 @@ def from_molfile(path_or_text: str | Path, name: str, bond_length: float, kekule
 
 # --------------------------------------------------------------------------- Lewis layout
 
-_RIGHT, _LEFT, _UP, _DOWN = (1, 0), (-1, 0), (0, -1), (0, 1)  # lattice steps, y down
-
 
 def _atom_name(a: Chem.Atom) -> str:
     return f"{a.GetSymbol()} (map {a.GetAtomMapNum()})" if a.GetAtomMapNum() else \
@@ -980,29 +983,139 @@ def oxidation_states(m: Molecule) -> list[int]:
     return out
 
 
-def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "") -> None:
-    """Lewis structure layout (user decision 2026-10-26): every bond on a square lattice at
-    `bond_length`, whatever its order. Acyclic molecules with at most 4 neighbors per atom.
+LEWIS_GEOMETRIES = ("vsepr", "lattice")
+LEWIS_SHAPES = ("linear", "bent", "trigonal", "square", "tbp", "octahedral")
+LEWIS_SHAPE_PROP = "lewis_shape"  # set on each Lewis atom with 2 or more bonds (vsepr): its shape
 
+
+def lewis_domains(a: Chem.Atom) -> tuple[int, int]:
+    """(bonds, free domains) of a Lewis atom: its neighbors, and its lone pairs plus one for any
+    unpaired electrons (nonbonding: a singlet carbene's two radicals are a pair)."""
+    lp, rad = nonbonding(a)
+    return a.GetDegree(), lp + (1 if rad else 0)
+
+
+def lewis_shape_fits(shape: str, bonds: int, free: int) -> bool:
+    """Whether `shape` can be drawn for an atom with `bonds` bonds and `free` free domains
+    (references/scheme-schema.md, Lewis shapes)."""
+    return {"linear": bonds == 2 and free <= 2,
+            "bent": bonds == 2 and free <= 2,
+            "trigonal": (bonds == 3 and free <= 1) or (bonds == 2 and free == 1),
+            "square": 2 <= bonds <= 4 and bonds + free <= 4,
+            "tbp": bonds >= 2 and bonds + free == 5 and free <= 3,
+            "octahedral": bonds >= 4 and bonds + free == 6}[shape]
+
+
+def lewis_default_shape(bonds: int, free: int) -> str | None:
+    """The VSEPR default (user decisions 2026-11-30): 2 domains linear, 3 trigonal (bent with a
+    free domain), 4 square (AX2E2 straight), 5 trigonal bipyramid, 6 octahedral (projections).
+    None for a terminal atom, or when no shape fits."""
+    if bonds < 2:
+        return None
+    shape = {2: "linear", 3: "trigonal" if bonds == 3 else "bent", 4: "square", 5: "tbp",
+             6: "octahedral"}.get(bonds + free)
+    return shape if shape and lewis_shape_fits(shape, bonds, free) else None
+
+
+def lewis_shape_domains(shape: str, bonds: int, free: int) -> tuple[list[float], list[float]]:
+    """(bond domains, free domains) of a shape in its own orientation (degrees, counter-clockwise
+    from the right, y up). Bonds take the bond domains (`square`: any `bonds` of them, the rest
+    free); free domains hold the lone pairs and radicals. Directions are on a 30 degree grid,
+    except bent's two pairs, which split the 240 degree gap evenly (50, 130)."""
+    if shape == "linear":
+        return [0.0, 180.0], [90.0, 270.0][:free]
+    if shape == "bent" or (shape == "trigonal" and bonds == 2):
+        return [210.0, 330.0], {0: [], 1: [90.0], 2: [50.0, 130.0]}[free]
+    if shape == "trigonal" and free:  # a pair beside three bonds (ammonia drawn flat): in a 120 degree gap
+        return [0.0, 120.0, 240.0], [60.0]
+    if shape == "trigonal":  # up first (formaldehyde's C=O; user decision 2026-12-01)
+        return [90.0, 210.0, 330.0], []
+    if shape == "square":
+        return [0.0, 180.0, 90.0, 270.0], []
+    if shape == "tbp":  # axial 90 / 270, equatorial 180 / 30 / 330; free domains equatorial
+        eq = {0: [], 1: [180.0], 2: [30.0, 330.0], 3: [180.0, 30.0, 330.0]}[free]
+        return [d for d in (90.0, 270.0, 180.0, 30.0, 330.0) if d not in eq], eq
+    eq = {0: [], 1: [90.0], 2: [90.0, 270.0]}[free]  # octahedral: free domains trans
+    return [d for d in (90.0, 270.0, 30.0, 150.0, 210.0, 330.0) if d not in eq], eq
+
+
+def _lewis_shape(a: Chem.Atom, geometry: str, overrides: dict[int, str], where: str) -> str | None:
+    """Atom a's Lewis shape: the per-atom override (by atom map), else the default for its
+    domains; None for terminal atoms and `lattice` (every atom a square cross)."""
+    bonds, free = lewis_domains(a)
+    shape = overrides.get(a.GetAtomMapNum()) if a.GetAtomMapNum() else None
+    if shape is not None:
+        if bonds < 2:
+            raise ValueError(f"{where}shapes: atom {_atom_name(a)} is terminal; only atoms with 2 or more "
+                             "bonds have a shape")
+        if not lewis_shape_fits(shape, bonds, free):
+            can = [s for s in LEWIS_SHAPES if lewis_shape_fits(s, bonds, free)]
+            raise ValueError(f"{where}shapes: {shape} does not fit atom {_atom_name(a)} ({bonds} bonds, "
+                             f"{free} lone pair{'s' if free != 1 else ''} or radical); it can be "
+                             f"{', '.join(can) if can else 'none of ' + ', '.join(LEWIS_SHAPES)}")
+        return shape
+    if geometry == "lattice" or bonds < 2:
+        return None
+    shape = lewis_default_shape(bonds, free)
+    if shape is None:
+        raise ValueError(f"{where}atom {_atom_name(a)} has {bonds} bonds and {free} lone pairs or radicals; "
+                         "a Lewis structure draws at most 6 electron domains (VSEPR shapes up to octahedral)")
+    return shape
+
+
+def _ccw_key(d: float) -> tuple[float, float]:
+    """Sort key: up first, then right (degrees, y up)."""
+    return round(-math.sin(math.radians(d)), 9), round(-math.cos(math.radians(d)), 9)
+
+
+def _ang_diff(a: float, b: float) -> float:
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+
+def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "", geometry: str = "vsepr",
+                 shapes: dict[int, str] | None = None) -> None:
+    """Lewis structure layout: every bond `bond_length` long, whatever its order. Acyclic
+    molecules only.
+
+    - geometry `lattice` (user decision 2026-10-26): every bond on a square lattice, at most 4
+      neighbors per atom.
+    - geometry `vsepr` (user decisions 2026-11-30): each atom with 2 or more bonds takes a shape
+      (lewis_default_shape from its domains, or `shapes`: atom map -> shape) and its bonds point
+      along that shape's bond domains (lewis_shape_domains); every direction is on a 30 degree
+      grid. The shape is stored on the atom (LEWIS_SHAPE_PROP) for draw_mol's lone pairs.
     - Root: the heavy-atom tree center (least eccentricity; ties: more neighbors, then lower
-      index). Its heavy neighbors go right, left, up, down; H atoms fill what is left.
-    - Each other atom: its largest heavy branch continues straight, the others go up then down
-      (right then left on a vertical bond); H atoms fill the remaining directions, straight first.
-    - Two atoms never share a lattice point. Non-bonded atoms one step apart would look bonded:
-      the search (preferred orders first, every order of an atom's heavy branches) keeps the
-      placement with the fewest such pairs; draw_mol keeps their facing sides free of lone pairs.
-      A methyl next to a three-way center (acetic acid) cannot avoid one.
+      index). Its heavy neighbors take the shape's bond domains in order (lattice: right, left,
+      up, down; trigonal: up first, to a multiply bonded neighbor, user decision 2026-12-01);
+      H atoms fill what is left.
+    - Each other atom: its shape turned so one bond domain points back at its parent (tbp: an
+      axial one first); its largest heavy branch continues as straight as the shape allows, the
+      others go up then down (right then left); H atoms fill the remaining directions.
+    - Two atoms never come within 0.6 bond lengths. Non-bonded atoms one step apart would look
+      bonded: the search (preferred orders first, every order of an atom's heavy branches) keeps
+      the placement with the fewest such pairs; draw_mol keeps their facing sides free of lone
+      pairs. A methyl next to a three-way lattice center cannot avoid one.
     Writes the conformer (pt, SVG frame flipped as _set_coords expects)."""
     where = f"lewis {name}: " if name else "lewis: "
+    if geometry not in LEWIS_GEOMETRIES:
+        raise ValueError(f"{where}geometry must be one of {', '.join(LEWIS_GEOMETRIES)} (got {geometry!r})")
+    shapes = dict(shapes or {})
+    maps = {a.GetAtomMapNum() for a in mol.GetAtoms()} - {0}
+    for m in sorted(set(shapes) - maps):
+        raise ValueError(f"{where}shapes: no atom has map number {m}")
+    for m, s in shapes.items():
+        if s not in LEWIS_SHAPES:
+            raise ValueError(f"{where}shapes: {m}: {s!r} is not a shape ({', '.join(LEWIS_SHAPES)})")
     if mol.GetRingInfo().NumRings():
         a = next(a for a in mol.GetAtoms() if a.IsInRing())
         raise ValueError(f"{where}rings are not supported (atom {_atom_name(a)} is in a ring); "
                          "Lewis structures are drawn for acyclic molecules only")
-    for a in mol.GetAtoms():
-        if a.GetDegree() > 4:
-            raise ValueError(f"{where}atom {_atom_name(a)} has {a.GetDegree()} neighbors; a Lewis structure "
-                             "places at most 4 (one per side)")
+    if geometry == "lattice":
+        for a in mol.GetAtoms():
+            if a.GetDegree() > 4 and a.GetAtomMapNum() not in shapes:
+                raise ValueError(f"{where}atom {_atom_name(a)} has {a.GetDegree()} neighbors; the square lattice "
+                                 "places at most 4 (one per side); geometry: vsepr places up to 6")
     n = mol.GetNumAtoms()
+    shape_of: dict[int, str | None] = {a.GetIdx(): _lewis_shape(a, geometry, shapes, where) for a in mol.GetAtoms()}
     nbrs = [[x.GetIdx() for x in a.GetNeighbors()] for a in mol.GetAtoms()]
     heavy = {a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() != 1} or set(range(n))
 
@@ -1036,22 +1149,56 @@ def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "") -> None:
             out[1] += 1
             stack += [k for k in nbrs[j] if parent.get(k) == j]
         return out[0], out[1]
+    def order_of(i: int, k: int) -> float:
+        return mol.GetBondBetweenAtoms(i, k).GetBondTypeAsDouble()
     kids = {i: sorted((k for k in nbrs[i] if parent[k] == i), key=lambda k: (k not in heavy, [-x for x in size(k)], k))
             for i in order}
+    if shape_of[root] == "trigonal":  # a trigonal root's multiple bond goes up (H2C=O, nitrate, acetic acid)
+        kids[root].sort(key=lambda k: (k not in heavy, -order_of(root, k)))
 
-    def options(i: int, into: tuple[int, int] | None):
+    def bond_domains(i: int) -> list[float]:
+        s = shape_of[i]
+        if s is None:  # lattice, or a terminal atom: today's square cross
+            return [0.0, 180.0, 90.0, 270.0]
+        return lewis_shape_domains(s, *lewis_domains(mol.GetAtomWithIdx(i)))[0]
+
+    def directions(i: int, into: float | None):
+        """Each set of directions atom i's children may take (degrees, y up), preferred first:
+        the shape turned (and mirrored) so a bond domain points back at the parent."""
+        dom = bond_domains(i)
+        if into is None:
+            yield dom
+            return
+        back, seen = (into + 180.0) % 360.0, set()
+        for k in range(len(dom)):
+            for sgn in (1.0, -1.0):
+                rot = back - sgn * dom[k]
+                rest = [(sgn * d + rot) % 360.0 for j, d in enumerate(dom) if j != k]
+                rest = [round(d, 6) % 360.0 for d in rest]
+                key = tuple(sorted(rest))
+                if key in seen:
+                    continue
+                seen.add(key)
+                yield sorted(rest, key=lambda d: (round(_ang_diff(d, into), 6), _ccw_key(d)))
+
+    def options(i: int, into: float | None):
         """Each way to give atom i's children directions: heavy children over every ordering
         (preferred first), H children in the remaining directions in order."""
-        dirs = [_RIGHT, _LEFT, _UP, _DOWN] if into is None else \
-            [into] + ([_UP, _DOWN] if into[1] == 0 else [_RIGHT, _LEFT])
         hv = [k for k in kids[i] if k in heavy]
         hs = [k for k in kids[i] if k not in heavy]
-        for perm in itertools.permutations(dirs, len(hv)):
-            rest = [d for d in dirs if d not in perm]
-            yield list(zip(hv, perm)) + list(zip(hs, rest))
+        for dirs in directions(i, into):
+            if len(dirs) < len(hv) + len(hs):
+                continue
+            for perm in itertools.permutations(dirs, len(hv)):
+                rest = [d for d in dirs if d not in perm]
+                yield list(zip(hv, perm)) + list(zip(hs, rest))
 
-    pos: dict[int, tuple[int, int]] = {root: (0, 0)}
-    occupied = {(0, 0): root}
+    def step(d: float) -> tuple[float, float]:
+        r = math.radians(d)
+        return round(math.cos(r), 12) + 0.0, round(math.sin(r), 12) + 0.0
+
+    pos: dict[int, tuple[float, float]] = {root: (0.0, 0.0)}  # y up
+    ang: dict[int, float | None] = {root: None}  # direction from the parent
     best: list = [None, None]  # (cost, positions)
     tried = [0]
 
@@ -1066,29 +1213,30 @@ def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "") -> None:
             return
         i = order[k]
         pi = pos[i]
-        into = None if parent[i] is None else tuple(a - b for a, b in zip(pi, pos[parent[i]]))
-        for opt in options(i, into):
-            new = {c: (pi[0] + d[0], pi[1] + d[1]) for c, d in opt}
-            if any(p in occupied for p in new.values()):
+        for opt in options(i, ang[i]):
+            new = {c: tuple(a + b for a, b in zip(pi, step(d))) for c, d in opt}
+            pts = list(new.values())
+            if any(math.dist(p, q) < 0.6 for p in pts for q in pos.values()) or \
+                    any(math.dist(p, q) < 0.6 for x, p in enumerate(pts) for q in pts[x + 1:]):
                 continue
-            added = 0
-            for c, p in new.items():
-                for d in (_RIGHT, _LEFT, _UP, _DOWN):
-                    j = occupied.get((p[0] + d[0], p[1] + d[1]))
-                    if j is not None and j != i:
-                        added += 1
-            for c, p in new.items():
-                pos[c], occupied[p] = p, c
+            added = sum(1 for p in pts for j, q in pos.items() if j != i and math.dist(p, q) < 1.05)
+            for c, d in opt:
+                pos[c], ang[c] = new[c], d
             search(k + 1, cost + added)
-            for c, p in new.items():
-                del pos[c], occupied[p]
+            for c, _ in opt:
+                del pos[c], ang[c]
     search(0, 0)
     if best[1] is None:
-        raise ValueError(f"{where}no square-lattice layout keeps every atom on its own point (too many branches "
-                         "around one center, as in neopentane); draw it with bond lines instead")
+        raise ValueError(f"{where}no layout keeps every atom apart (too many branches around one center, as in "
+                         "neopentane); draw it with bond lines instead")
     if mol.GetNumConformers() == 0:
         mol.AddConformer(Chem.Conformer(n), assignId=True)
-    _set_coords(mol, [(best[1][i][0] * bond_length, best[1][i][1] * bond_length) for i in range(n)])
+    _set_coords(mol, [(best[1][i][0] * bond_length, -best[1][i][1] * bond_length) for i in range(n)])
+    for a in mol.GetAtoms():
+        if shape_of[a.GetIdx()] is not None:
+            a.SetProp(LEWIS_SHAPE_PROP, shape_of[a.GetIdx()])
+        elif a.HasProp(LEWIS_SHAPE_PROP):
+            a.ClearProp(LEWIS_SHAPE_PROP)
 
 
 # --------------------------------------------------------------------------- scheme alignment (M2)

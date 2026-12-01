@@ -63,7 +63,7 @@ combine (and which raise an error): `references/feature-matrix.md`.
 | Reversible step | `arrow_type: equilibrium` (or `equilibrium_products` / `_reactants`) | Schemes |
 | CH₃ labels, Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | Single species |
 | Charges: circled, custom text | `charges: {circled: true}`; `charge_labels: {1: "+3"}` | Single species |
-| Lewis structure (every atom labeled) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` | Lewis structures |
+| Lewis structure (every atom labeled, VSEPR shapes) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` \| `{shapes: {1: bent}}` | Lewis structures |
 | Chair conformer | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` | Chairs |
 | Polymer, copolymer | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio}` | Polymers |
 | Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |
@@ -133,7 +133,7 @@ steps:
 ## Known limits (raise errors rather than guess)
 
 - Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text); aromatic circles.
-- Lewis structures: rings, more than 4 neighbors (PCl₅), Lewis species in schemes.
+- Lewis structures: rings, more than 6 electron domains, interhalogens (RDKit valence), Lewis species in schemes.
 - Chairs: fused or spiro rings (decalins, steroids), sp² ring atoms, boats.
 
 ## Rules

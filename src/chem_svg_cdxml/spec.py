@@ -66,12 +66,14 @@ atom-map number; the electron bookkeeping keeps the stand-in (Cl for a radical X
       hx:   {smiles: "[H:7][Cl:9]"}
     labels: {9: X}                       # drawn X, HX
 
-Lewis structures (M1 only): every atom labeled, bonds on a square lattice drawn as electrons.
+Lewis structures (M1 only): every atom labeled, bonds drawn as electrons, each center in its
+VSEPR shape (geometry: lattice puts every bond on a square lattice); shapes overrides one atom.
 
     species:
       ccl4: {smiles: "ClC(Cl)(Cl)Cl", lewis: true}                  # = {electrons: shared}
       co2:  {smiles: "O=C=O", lewis: {electrons: formal_charge}}     # or oxidation_state
       hcn:  {smiles: "C#N", lewis: {bonds: lines}}                   # bond lines, lone pairs as dots
+      water: {smiles: "[OH2:1]", lewis: {shapes: {1: bent}}}         # 120°; default straight
 
 Charges: a formal charge of ±1 draws a plain sign, ±2 or more "2+" / "2−". Circled signs (⊕ / ⊖,
 ±1 only) for the whole spec, with a per-species override; charge_labels draws a text instead
@@ -210,6 +212,10 @@ class LewisOptions(BaseModel):
     electrons: Literal["shared", "formal_charge", "oxidation_state"] = "shared"
     # dots: shared pairs as dots; lines: bond lines between the labels (shared only)
     bonds: Literal["dots", "lines"] = "dots"
+    # vsepr: each center in its VSEPR shape on a 30° grid; lattice: every bond on a square lattice
+    geometry: Literal["vsepr", "lattice"] = "vsepr"
+    # atom-map number -> shape, overriding the default (chem.lewis_shape_fits says which fit)
+    shapes: dict[int, Literal["linear", "bent", "trigonal", "square", "tbp", "octahedral"]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _lines_shared(self):
@@ -1119,7 +1125,8 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
             try:
                 mol = chem.from_smiles(sp.smiles, name, preset.lewis.bond_length, rotate_deg=o.rotate,
                                        flip_h=o.flip_h, flip_v=o.flip_v, lewis=sp.lewis_mode,
-                                       lewis_lines=sp.lewis.bonds == "lines")
+                                       lewis_lines=sp.lewis.bonds == "lines", lewis_geometry=sp.lewis.geometry,
+                                       lewis_shapes=sp.lewis.shapes)
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
             out.append(_for_display(spec, name, mol, lewis=True))

@@ -14,7 +14,7 @@ error. **?** = not tried: render it and inspect closely, and log anything odd to
 | `labels` (X, R, L, dppf) | ✓ m1_abbrev2 | ? | ✓ tests/specs/phenol_x_abstraction | ? | ✓ sonogashira_cycle |
 | `charges.circled` | ✓ m1_charges | ? | ? | ✓ p (acetate) | ✓ p |
 | `charge_labels` | ✓ m1_charges | ? | ? (display only: the bookkeeping uses the SMILES charge) | ? | ✓ p |
-| `lewis` | ✓ m1_lewis, m1_lewis_lines | ✗ | ✗ | ✗ | ✗ |
+| `lewis` | ✓ m1_lewis, m1_lewis_lines, m1_lewis_geometry, m1_lewis_geometry_lines | ✗ | ✗ | ✗ | ✗ |
 | `chair` | ✓ m1_chair | ✓ p (ketone reduction) | ✓ m3_e2_chair | ? | ? |
 | `polymer` | ✓ m7_polymers, m7_raft | ✓ m7_scheme; ✓ p with `new_row` | ? (`chain_ends` on a SMILES species instead: ✓ m7_propagation) | ? | ? |
 | `kekule` | ? | ? | ✓ tests/specs/phenol_x_abstraction | ? | ? |
