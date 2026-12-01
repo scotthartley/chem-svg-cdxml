@@ -27,7 +27,8 @@ COLLINEAR_DEG = 175.0  # a substituent this close to straight-through counts as 
 # §2.1: a bond this close to horizontal clips against the whole glyph outline, not the band.
 # Unmeasured threshold: the references have 0° (whole outline) and 30° (band) only.
 HORIZONTAL_CLIP_DEG = 15.0
-# centered_label (metals_x*; the user, 2026-10-30 / 2026-11-25): two bonds 165-195° apart, at any orientation
+# centered_label (metals_x*; the user, 2026-10-30 / 2026-11-25): two bonds 165-195° apart, at any orientation.
+# The centered_label_probe re-save (2026-12-01): 160° apart is not centered, 170° and 190° are.
 CENTER_PAIR_DEG = 165.0
 H_SIDE_TIE = 1e-3  # sum of bond unit-vector x below which h_side calls a tie (numerical, not a style value)
 # A lone atom with H drawn H-first: ChemDraw 26 re-justified our bondless OH2 to H2O (CDXML gate,
@@ -91,11 +92,16 @@ def h_side(mol: Molecule, i: int) -> str:
     """H goes opposite the mean bond direction in x; right on a tie (§2, H₂N vs NH₂), but left on
     a lone O (H₂O, LONE_H_LEFT) and a free anion's composed label (TfO⁻); "top" or "bottom" for an NH whose two bonds leave it open
     upward or downward (vertical_h, nh_x*). A tie is
-    within H_SIDE_TIE: RDKit layouts leave ~1e-4 on vertical bonds (alanine's OH), which ChemDraw,
+    within H_SIDE_TIE. A bare symbol of two or more letters (bare_symbol) with two or more bonds
+    is never right-justified: ChemDraw keeps its first letter on the atom, Left, even with both
+    bonds to the right (centered_label_probe re-save, 2026-12-01; a terminal -Cl is Right,
+    clearance_x*). RDKit layouts leave ~1e-4 on vertical bonds (alanine's OH), which ChemDraw,
     holding coordinates to 0.01 pt, reads as vertical and draws OH (CDXML re-save, 2026-10-28).
     Drawer.flip_crowded_labels then swaps a shown CH₃ to the other side when this side runs into
     another label or bond: a deviation from ChemDraw's rule (a hand-placement choice, unmeasured)."""
     a = mol.atoms[i]
+    if bare_symbol(a) and len(mol.neighbors(i)) >= 2:
+        return "right"  # Ru with bonds at 0° and 90°: first letter on the atom, Left (centered_label_probe)
     if not mol.neighbors(i) and a.element in LONE_H_LEFT:
         return "left"  # H2O
     if not mol.neighbors(i) and a.abbrev is not None and label_info(a).kind == "composed":
@@ -153,17 +159,26 @@ def element_outline(face: FontFace, element: str, size: float, x0: float, baseli
     return out
 
 
+def bare_symbol(a: Atom) -> bool:
+    """A label that is an element symbol of two or more letters and nothing else (Ru, Si, Cl):
+    no H, not an abbreviation."""
+    return len(a.element) >= 2 and a.abbrev is None and not a.num_h
+
+
 def centered_label(mol: Molecule, i: int) -> bool:
-    """ChemDraw centers a symbol of two or more letters (no H, not an abbreviation) on its atom
-    when two of its bonds are opposite each other, 165-195° apart (CENTER_PAIR_DEG): Pd in a
-    cross, Si in SiMe4 (metals_x*: advance center on the atom within 0.004 pt), a horizontal
-    P–Pd–P (the user, 2026-10-30). The references have the pair on an axis only; at any other
-    orientation (a chicken-foot SiMe3 on a tilted bond, chem._chicken_feet) it is the user's
-    rule (2026-11-25; unmeasured). Otherwise the first letter is centered (§2): a terminal Cl
-    below its bond, Pd with bonds at 90° and 210°."""
+    """ChemDraw centers a bare symbol of two or more letters (bare_symbol) on its atom when it has
+    three or more bonds, whatever their directions (Ru at 90/210/330°, 0/120/240°, a skewed
+    SiMe4 at 60/120/210/330°; abbrev_2_x1.0's Si at 30/120/180/270°), or two bonds opposite each
+    other, 165-195° apart (CENTER_PAIR_DEG): Pd in a cross, Si in SiMe4 (metals_x*: advance
+    center on the atom within 0.004 pt), a horizontal P–Pd–P (the user, 2026-10-30), at any
+    orientation (the user, 2026-11-25). Measured on the centered_label_probe re-save (2026-12-01:
+    20 Ru and Si stars, all as this rule). Otherwise the first letter is centered (§2): a terminal
+    Cl below its bond, Ru with bonds at 90° and 210°, or 100° and 260°."""
     a = mol.atoms[i]
-    if len(a.element) < 2 or a.abbrev is not None or a.num_h:
+    if not bare_symbol(a):
         return False
+    if len(mol.neighbors(i)) >= 3:
+        return True
     dirs = [unit(sub(mol.atoms[j].p, a.p)) for j, _ in mol.neighbors(i)]
     opposite = math.cos(math.radians(CENTER_PAIR_DEG))
     return any(dot(u, v) <= opposite for u, v in itertools.combinations(dirs, 2))

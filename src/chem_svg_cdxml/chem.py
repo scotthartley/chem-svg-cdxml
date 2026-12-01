@@ -409,8 +409,7 @@ def _chicken_feet(mol: Chem.Mol, laid: Chem.Mol | None = None, fixed=frozenset()
     """Redraw each acyclic four-coordinate atom with three terminal heavy-atom neighbours (tBu,
     SiMe3, CF3, CCl3, SnMe3, a drawn-out SO3H) as a "chicken foot": with the bond in at 0°, the
     three others at 120°, 180° and 240°, as tBu is usually drawn, at the median length of their
-    own bonds (not a metal drawn as a cross, _square_planar, nor a center with a drawn H). CoordGen skews them (in at 210°, out at 330/60/120°), so no two bonds are opposite
-    and a two-letter symbol is not centered (draw_mol.centered_label). The user's rule
+    own bonds (not a metal drawn as a cross, _square_planar, nor a center with a drawn H). CoordGen skews them (in at 210°, out at 330/60/120°). The user's rule
     (2026-11-25; unmeasured). `laid` is the molecule whose conformer is moved (default mol);
     a center with a terminal atom in `fixed` (pinned to a reference) is left alone, and so is
     one whose new foot overlays another atom (overlaid_atoms; CoordGen's positions kept)."""

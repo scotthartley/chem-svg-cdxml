@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 import pytest
+from rdkit import Chem
 
 import measure_refs as mr
 from chem_svg_cdxml import chem
@@ -134,13 +135,16 @@ def _star(element: str, dirs: list[float], length: float = 14.4) -> Molecule:
     ("Pd", [0, 180], True), ("Pd", [5, 190], True),  # horizontal P–Pd–P (the user, 2026-10-30)
     ("Pd", [30, 210], True),  # opposite at any orientation (the user, 2026-11-25; unmeasured)
     ("Si", [30, 120, 210, 300], True),  # a tilted chicken-foot SiMe3 (chem._chicken_feet)
-    ("Si", [60, 120, 210, 330], False),  # CoordGen's skewed SiMe3: no two bonds opposite
+    ("Si", [60, 120, 210, 330], True), ("Si", [30, 120, 180, 270], True),  # three or more bonds (probe; abbrev_2_x1.0)
+    ("Ru", [90, 210, 330], True), ("Ru", [0, 120, 240], True),  # Ru=CHPh in metathesis (probe)
     ("Pd", [90, 240], False), ("Cl", [90], False), ("Br", [270], False), ("Cl", [0], False),  # no opposite bond; terminal (clearance_x*)
+    ("Ru", [100, 260], False), ("Ru", [210, 330], False),  # 160° apart; bent (probe)
     ("P", [90, 270], False),  # one letter
 ])
 def test_centered_label_rule(element, dirs, centered):
-    """ChemDraw centers a two-letter symbol when two of its bonds are 165-195° apart (metals_x*;
-    the user, 2026-10-30; at any orientation, the user, 2026-11-25), else its first letter."""
+    """ChemDraw centers a two-letter symbol with three or more bonds, or two bonds 165-195° apart
+    (metals_x*; the user, 2026-10-30 / 2026-11-25; centered_label_probe re-save, 2026-12-01),
+    else its first letter."""
     d = Drawer(_star(element, dirs), P)
     assert (d.labels[0].h_side == "center") == centered
 
@@ -282,3 +286,43 @@ def test_pph3_vs_chemdraw(ref):
         if abs(d.end_clip(m.bonds[0], 0) - ends[0]) > TOL:
             bad.append(f"{a.id} {text}: bond end ours {d.end_clip(m.bonds[0], 0):.3f} ChemDraw {ends[0]:.3f}")
     assert forms == {"PPh3", "Ph3P"} and not bad, "\n".join(bad)
+
+
+PROBE = mr.REPO / "reference_renders/resaves/centered_label/centered_label_probe.cdxml"
+
+
+@pytest.mark.skipif(not PROBE.exists(), reason="the centered_label_probe re-save (reference_renders/) is local only")
+def test_label_justification_vs_probe_resave():
+    """ChemDraw's re-save of 20 Ru and Si stars (2026-12-01; written by to_cdxml with NeedsClean
+    labels, so ChemDraw placed each one itself): each label's
+    justification and its text p relative to the atom match ours. Bonds read from the file."""
+    from lxml import etree
+    from chem_svg_cdxml.cdxml_writer import to_cdxml
+    bad = []
+    for frag in etree.parse(str(PROBE)).getroot().iter("fragment"):
+        nodes = {n.get("id"): n for n in frag.findall("n")}
+        center = next(n for n in nodes.values() if n.get("Element") not in (None, "6"))
+        cid = center.get("id")
+        others = [nodes[b.get("E") if b.get("B") == cid else b.get("B")] for b in frag.findall("b")]
+        el = Chem.GetPeriodicTable().GetElementSymbol(int(center.get("Element")))
+        cx, cy = map(float, center.get("p").split())
+        dirs = [math.degrees(math.atan2(-(float(o.get("p").split()[1]) - cy), float(o.get("p").split()[0]) - cx))
+                for o in others]
+        m = _star(el, dirs)
+        root = etree.fromstring(to_cdxml([(m, Drawer(m, P), (0.0, 0.0))], "acs1996", warn=lambda msg: None).encode())
+        ours = next(n for n in root.iter("n") if n.get("Element") == center.get("Element")).find("t")
+        theirs = center.find("t")
+        dx = float(theirs.get("p").split()[0]) - cx
+        if (ours.get("LabelJustification") != theirs.get("LabelJustification")
+                or abs(float(ours.get("p").split()[0]) - dx) > 0.01):
+            bad.append((el, [round(t) for t in dirs], theirs.get("LabelJustification"), ours.get("LabelJustification")))
+    assert bad == []
+
+
+@pytest.mark.parametrize("dirs", [[0, 90], [95, 330], [30, 150]])
+def test_bent_two_bond_symbol_keeps_its_first_letter(dirs):
+    """centered_label_probe re-save: Ru with two bent bonds, even both to the right, has its
+    first letter on the atom (Left), not the u (a terminal -Cl is Right, clearance_x*)."""
+    d = Drawer(_star("Ru", dirs), P)
+    assert d.labels[0].h_side == "right"
+    assert d.labels[0].elem_origin[0] == pytest.approx(-d.face.advance("R", d.labels[0].size) / 2, abs=1e-9)
