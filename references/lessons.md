@@ -1117,3 +1117,23 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   tried; the one whose rebuilt stereo gives the same canonical SMILES wins). The other centers'
   marks must stay in place while judging, or a pair of related centers (cis / trans ring
   substituents) is undefined and neither kind matches.
+
+## 2026-12-01 (inbox: cycle start position, several species at one position)
+
+- **`cycle.start_at`** (top | left | bottom | right | degrees counter-clockwise from 3 o'clock)
+  replaces a use session's patch of `solve_thetas` (θ0 was hard-coded at 90°). Default top, so
+  every existing cycle is unchanged.
+- **A list in a cycle step's `from` / `to`** puts several species at one position with "+"
+  between (EDC-fueled anhydride: two different acids). Replaces the molfile workaround (two
+  acids in one molfile with an unbonded stand-in atom labeled "+" via top-level `labels:`), so
+  two sub-requests are dropped: a molfile alias naming a text abbreviation stays refused, and a
+  disconnected SMILES gets no vertical stacking (write the pieces as separate species in a list).
+- **Row or column by position**: a row (the scheme's plus rule) nearer 12 / 6 o'clock, a column
+  nearer 3 / 9, judged at the equal-box angles (θ0 + 2πk/n) so the choice doesn't feed back into
+  the solver. The user had asked for the acids stacked at 9 o'clock. On review the user also wanted
+  a row there as an option: `cycle.stack: auto | row | column` (one setting for every list position).
+- **`cycle.clear` stays 9** (user decision 2026-12-01). The use session raised the gap between
+  facing species to 50 pt so the anhydride didn't read as part of the "acid + acid" row; with a
+  real "+" position the row reads as one unit. Revisit if it comes back.
+- **Alignment**: a species after a list position aligns to the best match among its species
+  (`reference_for` gives "a|b", as for a scheme product with several reactants).

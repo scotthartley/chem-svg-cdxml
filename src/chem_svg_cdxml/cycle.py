@@ -5,12 +5,16 @@ ChemDraw has no cycle layout, so every rule here is ours (the presets' `cycle:` 
 unmeasured; user decision 2026-10-29 on the geometry spike, since retired). Only the arc
 arrows are measured (arrows.arc_arrow, §15.1).
 
-- Circle: centered at (0, 0); angles in radians counter-clockwise on screen from +x, so the
-  start species sits at 90° (12 o'clock) and a clockwise cycle runs the angles down.
+- Circle: centered at (0, 0); angles in radians counter-clockwise on screen from +x. The start
+  species sits at θ0, 90° (12 o'clock) unless `cycle.start_at` says otherwise, and a clockwise
+  cycle runs the angles down.
 - Species: each species' box (its ink, plus its compound number) is centered on the circle. The
   circle leaves the box `clear` (Euclidean) from its ink at θk ∓ αk, exactly (bisection). The θk
   make every free arc between neighbouring boxes the same length (a fixed-point loop from
-  θ0 = 90°), so a wide species takes more of the circle.
+  θ0), so a wide species takes more of the circle.
+- A position with several species (a list in a step's from / to) is one box: a scheme row with
+  '+' between (layout._anchor_y, layout._plus, plus_gap, numbers on one baseline) where it sits
+  nearer 12 or 6 o'clock at the equal-box angles, else a column (_position).
 - Radius: the smallest one where the free arc reaches the longest step's need
   (scheme.arrow_min_length, plus tail_room per tail on that step's busier side), the boxes keep
   `clear` from each other, and the step labels keep label_clear from the species and
@@ -30,7 +34,7 @@ arrows are measured (arrows.arc_arrow, §15.1).
   larger radius, other turns and nearby joins (_TRIES), in that order; if none is clear it keeps the default and is reported
   (TailLayout.clash; validate.py).
 
-Groups: species-<name>, numbers (number-<name>), cycle-arc-<n> (n from the start species round),
+Groups: species-<name>, numbers (number-<name>), cycle-arc-<n> (n from the start species round), cycle-plus-<i>,
 cycle-in-<n>-<i> / cycle-out-<n>-<i> (the tail, then its text runs or its species group),
 cycle-label-<n>, cycle-center.
 """
@@ -45,6 +49,7 @@ from . import richtext
 from .arrows import arc_arrow, arc_step_arrow
 from .geometry import Point, add, arc_point, arc_segments, cubic_point, mul, point_box_dist, union_box
 from .geometry_checks import check_labels
+from .layout import _anchor_y, _plus
 from .placed import Placed, number_line, place
 from .preset import Preset, load_preset
 from .scene import Group, Path, TextRun
@@ -99,6 +104,7 @@ class CycleLayout:
     labels: dict[int, list[TextRun]] = field(default_factory=dict)
     numbers: dict[str, list[TextRun]] = field(default_factory=dict)
     center_text: list[TextRun] = field(default_factory=list)
+    pluses: list[TextRun] = field(default_factory=list)  # between the species of one position
 
     @property
     def center(self) -> Point:
@@ -145,11 +151,11 @@ def _lead_trail(al: tuple[float, float], sign: float) -> tuple[float, float]:
     return (al[0], al[1]) if sign > 0 else (al[1], al[0])
 
 
-def solve_thetas(R: float, halves: list[Point], clear: float, sign: float):
-    """(θk with θ0 = 90° and equal free arcs, (α ccw, α cw) per box, free angle per step), or
-    None if a box swallows the circle or the boxes fill it."""
+def solve_thetas(R: float, halves: list[Point], clear: float, sign: float, theta0: float = math.pi / 2):
+    """(θk from θ0 (radians) with equal free arcs, (α ccw, α cw) per box, free angle per step),
+    or None if a box swallows the circle or the boxes fill it."""
     n = len(halves)
-    thetas = [math.pi / 2 + sign * 2 * math.pi * k / n for k in range(n)]
+    thetas = [theta0 + sign * 2 * math.pi * k / n for k in range(n)]
     new = thetas
     for _ in range(100):
         al = [half_angles(R, t, h, clear) for t, h in zip(thetas, halves)]
@@ -159,7 +165,7 @@ def solve_thetas(R: float, halves: list[Point], clear: float, sign: float):
         free = 2 * math.pi - sum(a + b for a, b in lt)
         if free <= 0:
             return None
-        new = [math.pi / 2]
+        new = [theta0]
         for k in range(1, n):
             new.append(new[-1] + sign * (lt[k - 1][0] + free / n + lt[k][1]))
         if max(abs(a - b) for a, b in zip(new, thetas)) < 1e-9:
@@ -221,12 +227,12 @@ def _label_line(text: str, R: float, a0: float, a1: float, preset: Preset, n: in
 
 
 def solve(halves: list[Point], need: float, preset: Preset, sign: float, labels: list[str | None],
-          center_box=None):
+          center_box=None, theta0: float = math.pi / 2):
     """The radius (module docstring) and its (θk, α per box, free angle)."""
     c = preset.cycle
 
     def ok(R: float) -> bool:
-        s = solve_thetas(R, halves, c.clear, sign)
+        s = solve_thetas(R, halves, c.clear, sign, theta0)
         if s is None or R * s[2] < need:
             return False
         boxes = [_box_at(h, arc_point(CENTER, R, t)) for t, h in zip(s[0], halves)]
@@ -246,7 +252,7 @@ def solve(halves: list[Point], need: float, preset: Preset, sign: float, labels:
     while hi - lo > 0.005:
         mid = (lo + hi) / 2
         lo, hi = (lo, mid) if ok(mid) else (mid, hi)
-    return hi, solve_thetas(hi, halves, c.clear, sign)
+    return hi, solve_thetas(hi, halves, c.clear, sign, theta0)
 
 
 # --------------------------------------------------------------------------- tails
@@ -303,23 +309,86 @@ def _number(spec: Spec, p: Placed, preset: Preset) -> list[TextRun]:
     return ln.runs
 
 
+def _stacked(theta: float) -> bool:
+    """A position nearer 3 or 9 o'clock than 12 or 6 stacks its species (a column); others make a row."""
+    return abs(math.cos(theta)) > abs(math.sin(theta)) + 1e-9
+
+
+def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: dict[str, list[TextRun]],
+              preset: Preset, stacked: bool, first_plus: int) -> tuple[list[TextRun], tuple]:
+    """Lay out one position's species (more than one) with '+' between, in their own frame: a row
+    as in a scheme (centers or rings on one axis, plus_gap to each '+', numbers on one baseline),
+    or a column (ink centered on x = 0, each number under its species, plus_gap above and below
+    each '+'). Fills `numbers`; returns the '+' runs and the box of it all."""
+    s = preset.scheme
+    pluses = []
+    if not stacked:
+        use_rings = all(placed[n].ring_centers for n in names)
+        x = 0.0
+        for i, n in enumerate(names):
+            p = placed[n]
+            b = p.group.ink_bbox()
+            p.translate(x - b[0], -_anchor_y(p, use_rings))
+            x += b[2] - b[0]
+            if i < len(names) - 1:
+                run, right = _plus(x + s.plus_gap, 0.0, preset, first_plus + len(pluses))
+                pluses.append(run)
+                x = right + s.plus_gap
+        low = max(placed[n].group.ink_bbox()[3] for n in names)
+        for n in names:
+            runs = _number(spec, placed[n], preset)
+            Group("", runs).translate(0.0, low - placed[n].group.ink_bbox()[3])
+            numbers[n] = runs
+    else:
+        y = 0.0
+        for i, n in enumerate(names):
+            p = placed[n]
+            numbers[n] = _number(spec, p, preset)
+            b = union_box([p.group.ink_bbox()] + [r.bbox() for r in numbers[n]])
+            dx, dy = -(b[0] + b[2]) / 2, y - b[1]
+            p.translate(dx, dy)
+            Group("", numbers[n]).translate(dx, dy)
+            y += b[3] - b[1]
+            if i < len(names) - 1:
+                run, _ = _plus(0.0, 0.0, preset, first_plus + len(pluses))
+                pb = run.bbox()  # a run's bbox is its ink
+                Group("", [run]).translate(-(pb[0] + pb[2]) / 2, y + s.plus_gap - pb[1])
+                pluses.append(run)
+                y += s.plus_gap + (pb[3] - pb[1]) + s.plus_gap
+    boxes = [placed[n].group.ink_bbox() for n in names] + [r.bbox() for n in names for r in numbers[n]]
+    boxes += [r.bbox() for r in pluses]
+    return pluses, union_box(boxes)
+
+
 def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CycleLayout:
     cyc = spec.cycle
     preset = load_preset(spec.preset)
     c = preset.cycle
     sign = -1.0 if cyc.direction == "clockwise" else 1.0
     placed = _drawers(spec, base_dir, preset)
-    members = cyc.members
+    positions = cyc.positions
     steps: list[CycleStep] = cyc.ordered_steps()
+    theta0 = math.radians(cyc.start_deg)
 
-    numbers = {n: _number(spec, placed[n], preset) for n in members}
+    numbers: dict[str, list[TextRun]] = {}
+    pluses: dict[int, list[TextRun]] = {}
     halves = []
-    for n in members:  # each member's box (ink and number) centered on the origin
-        p = placed[n]
-        b = union_box([p.group.ink_bbox()] + [r.bbox() for r in numbers[n]])
+    for k, names in enumerate(positions):  # each position's box (ink, numbers, '+') centered on the origin
+        if len(names) == 1:
+            p = placed[names[0]]
+            numbers[names[0]] = _number(spec, p, preset)
+            runs, b = [], union_box([p.group.ink_bbox()] + [r.bbox() for r in numbers[names[0]]])
+        else:  # cycle.stack, or (auto) by where the position would sit with equal boxes
+            stacked = (cyc.stack == "column" if cyc.stack != "auto"
+                       else _stacked(theta0 + sign * 2 * math.pi * k / len(positions)))
+            runs, b = _position(spec, names, placed, numbers, preset, stacked,
+                                1 + sum(len(r) for r in pluses.values()))
+        pluses[k] = runs
         dx, dy = -(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2
-        p.translate(dx, dy)
-        Group("", numbers[n]).translate(dx, dy)
+        for n in names:
+            placed[n].translate(dx, dy)
+            Group("", numbers[n]).translate(dx, dy)
+        Group("", runs).translate(dx, dy)
         halves.append(((b[2] - b[0]) / 2, (b[3] - b[1]) / 2))
 
     center_line = None
@@ -331,23 +400,29 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CycleLayou
     need = max(preset.scheme.arrow_min_length + c.tail_room * max(len(tail_items(st.in_)), len(tail_items(st.out)))
                for st in steps)
     R, (thetas, al, free) = solve(halves, need, preset, sign, [st.label for st in steps],
-                                  center_line.ink() if center_line else None)
+                                  center_line.ink() if center_line else None, theta0)
     out = CycleLayout(Group(name), preset, R, sign, R * free)
-    boxes = {}
-    for n, t in zip(members, thetas):
-        p = placed[n]
+    boxes = []
+    for k, (names, t) in enumerate(zip(positions, thetas)):
         x, y = arc_point(CENTER, R, t)
-        p.translate(x, y)
-        Group("", numbers[n]).translate(x, y)
-        out.species[n], out.theta[n] = p, t
-        out.root.children.append(p.group)
-        boxes[n] = union_box([p.group.ink_bbox()] + [r.bbox() for r in numbers[n]])
+        for n in names:
+            p = placed[n]
+            p.translate(x, y)
+            Group("", numbers[n]).translate(x, y)
+            out.species[n], out.theta[n] = p, t
+            out.root.children.append(p.group)
+        for run in pluses[k]:
+            Group("", [run]).translate(x, y)
+            out.pluses.append(run)
+            out.root.children.append(Group(f"cycle-plus-{len(out.pluses)}", [run]))
+        boxes.append(union_box([placed[n].group.ink_bbox() for n in names] + [r.bbox() for n in names for r in numbers[n]]
+                               + [r.bbox() for r in pluses[k]]))
 
     ends = arc_ends(thetas, al, sign)
     label_boxes = []
     for k, (st, (a0, a1)) in enumerate(zip(steps, ends), 1):
         g = arc_step_arrow(st.arrow_type, CENTER, R, a0, a1, preset, f"cycle-arc-{k}", spec.arrow_head)
-        out.arcs.append(ArcLayout(k, a0, a1, st.arrow_type, g, st.from_, st.to))
+        out.arcs.append(ArcLayout(k, a0, a1, st.arrow_type, g, " + ".join(st.sources), " + ".join(st.targets)))
         out.root.children.append(g)
         if st.label:
             ln = _label_line(st.label, R, a0, a1, preset, k)
@@ -359,7 +434,7 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CycleLayou
         out.root.children.append(Group("cycle-center", center_line.runs))
         label_boxes.append(center_line.ink())
 
-    obstacles = list(boxes.values()) + label_boxes
+    obstacles = boxes + label_boxes
     for k, (st, (a0, a1)) in enumerate(zip(steps, ends), 1):
         r_join = R + (preset.equilibrium.shaft_spacing / 2 if st.arrow_type != "forward" else 0.0)
         spacing = c.tail_room / (R * abs(a1 - a0))  # fraction of the arc between tails on one side

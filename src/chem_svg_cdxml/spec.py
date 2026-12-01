@@ -677,9 +677,10 @@ class CycleTail(BaseModel):
 
 
 class CycleStep(BaseModel):
+    """`from` / `to`: one species, or a list drawn at one place on the circle with "+" between."""
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
-    from_: str = Field(alias="from")
-    to: str
+    from_: str | list[str] = Field(alias="from")
+    to: str | list[str]
     label: str | None = None  # drawn inside the circle, by the arc
     in_: list[CycleTail] = Field(default_factory=list, alias="in")  # entering: a tail that joins the arc
     out: list[CycleTail] = Field(default_factory=list)  # leaving: a tail that branches off it, with a head
@@ -690,27 +691,52 @@ class CycleStep(BaseModel):
     def _listify(cls, v):
         return [v] if isinstance(v, (str, dict)) else v
 
+    @field_validator("from_", "to")
+    @classmethod
+    def _not_empty(cls, v):
+        if isinstance(v, list) and not v:
+            raise ValueError("a cycle step's from / to names at least one species")
+        return v
+
+    @property
+    def sources(self) -> list[str]:
+        return [self.from_] if isinstance(self.from_, str) else list(self.from_)
+
+    @property
+    def targets(self) -> list[str]:
+        return [self.to] if isinstance(self.to, str) else list(self.to)
+
 
 class Cycle(BaseModel):
     """A catalytic cycle (references/scheme-schema.md, style-spec.md §15): species on a circle,
-    `start` at 12 o'clock, the steps in order round it, the last back to the first."""
+    `start` at 12 o'clock (or `start_at`), the steps in order round it, the last back to the first."""
     model_config = ConfigDict(extra="forbid")
-    start: str | None = None  # default: the first step's `from`
+    start: str | None = None  # default: the first step's `from` (a species of it, when that is a list)
+    start_at: Literal["top", "left", "bottom", "right"] | float = "top"  # or degrees counter-clockwise from 3 o'clock
     direction: Literal["clockwise", "counterclockwise"] = "clockwise"
+    stack: Literal["auto", "row", "column"] = "auto"  # list positions: auto = column near 3/9 o'clock, else row
     center: str | None = None  # text in the middle
     steps: list[CycleStep] = Field(min_length=2)
 
+    def ordered_steps(self) -> list[CycleStep]:
+        """The steps from `start` on (step k leaves positions[k])."""
+        k = next((i for i, st in enumerate(self.steps) if self.start in st.sources), 0)
+        return self.steps[k:] + self.steps[:k]
+
+    @property
+    def positions(self) -> list[list[str]]:
+        """The species at each place round the circle, from `start` in the direction of travel."""
+        return [st.sources for st in self.ordered_steps()]
+
     @property
     def members(self) -> list[str]:
-        """The species round the circle, from `start` in the direction of travel."""
-        names = [st.from_ for st in self.steps]
-        k = names.index(self.start) if self.start in names else 0
-        return names[k:] + names[:k]
+        """Every species on the circle, position by position."""
+        return [n for pos in self.positions for n in pos]
 
-    def ordered_steps(self) -> list[CycleStep]:
-        """The steps from `start` on (step k leaves members[k])."""
-        k = [st.from_ for st in self.steps].index(self.members[0])
-        return self.steps[k:] + self.steps[:k]
+    @property
+    def start_deg(self) -> float:
+        """Where the start species sits: degrees counter-clockwise from 3 o'clock."""
+        return {"top": 90.0, "left": 180.0, "bottom": 270.0, "right": 0.0}.get(self.start_at, self.start_at)
 
     @property
     def tail_species(self) -> list[str]:
@@ -720,11 +746,11 @@ class Cycle(BaseModel):
     def _closed(self):
         for k, st in enumerate(self.steps):
             nxt = self.steps[(k + 1) % len(self.steps)]
-            if st.to != nxt.from_:
+            if st.targets != nxt.sources:
                 last = k == len(self.steps) - 1
                 raise ValueError(f"cycle step {k + 1}: `to` {st.to!r} must be the `from` of "
                                  f"{'the first step (the cycle closes)' if last else f'step {k + 2}'} ({nxt.from_!r})")
-        names = [st.from_ for st in self.steps]
+        names = [n for st in self.steps for n in st.sources]
         dup = sorted({n for n in names if names.count(n) > 1})
         if dup:
             raise ValueError(f"cycle: {', '.join(dup)} appear{'s' if len(dup) == 1 else ''} twice round the circle; "
@@ -951,7 +977,7 @@ class Spec(BaseModel):
         if self.overrides.arrows:
             raise ValueError("overrides.arrows need steps with arrows; a cycle has no curved arrows")
         for k, st in enumerate(c.steps, 1):
-            for n in (st.from_, st.to):
+            for n in st.sources + st.targets:
                 if n not in names:
                     raise ValueError(f"cycle step {k}: unknown species {n!r}")
             for t in st.in_ + st.out:
@@ -1271,9 +1297,10 @@ def reference_for(spec: Spec, name: str) -> str | None:
     sp = spec.species[name]
     if sp.align_to:
         return sp.align_to
-    if spec.cycle is not None:  # each species round the circle after the start: the one before it
-        m = spec.cycle.members
-        return m[m.index(name) - 1] if spec.align is not False and sp.align and name in m[1:] else None
+    if spec.cycle is not None:  # each species round the circle after the start: the one(s) before it
+        pos = spec.cycle.positions
+        k = next((i for i, p in enumerate(pos) if name in p), 0)
+        return "|".join(pos[k - 1]) if spec.align is not False and sp.align and k > 0 else None
     if spec.align is False or not sp.align or not spec.steps:
         return None
     for st in spec.steps:

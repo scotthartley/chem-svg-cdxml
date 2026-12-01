@@ -36,7 +36,7 @@ def test_examples_equal_free_arcs_start_on_top_and_clear(path):
     lengths = [lay.radius * abs(a.a1 - a.a0) for a in lay.arcs]
     assert max(lengths) - min(lengths) < 0.05
     assert lay.free == pytest.approx(lengths[0], abs=0.05)
-    assert math.degrees(lay.theta[spec.cycle.members[0]]) == pytest.approx(90.0, abs=1e-6)
+    assert math.degrees(lay.theta[spec.cycle.members[0]]) == pytest.approx(spec.cycle.start_deg, abs=1e-6)
     c = P.cycle.clear
     for a in lay.arcs:  # no species within `clear` of any arc (its own ends sit exactly at `clear`)
         for j in range(101):
@@ -237,3 +237,115 @@ def test_cycle_and_steps_are_exclusive():
     with pytest.raises(ValidationError, match="either steps"):
         Spec.model_validate({"species": {n: {"smiles": "C"} for n in "abc"},
                              "steps": [{"from": "a", "to": "b"}], "cycle": {"steps": _ring("a", "b", "c")}})
+
+
+# --------------------------------------------------------------------------- inbox 2026-12-01
+
+PLUS = ROOT / "examples" / "m6" / "m6_anhydride_cycle_x1.0.yaml"  # two acids at 9 o'clock
+
+
+@pytest.mark.parametrize("start_at, deg", [("top", 90.0), ("left", 180.0), ("bottom", 270.0), ("right", 0.0),
+                                            (45, 45.0)])
+def test_start_at(start_at, deg):
+    """cycle.start_at puts the start species where asked (solve_thetas' θ0); the default is 12 o'clock."""
+    spec = _cycle(_ring("a", "b", "c"), start_at=start_at)
+    assert spec.cycle.start_deg == deg
+    lay = build_cycle(spec, ROOT)
+    assert math.degrees(lay.theta["a"]) % 360 == pytest.approx(deg % 360, abs=1e-6)
+    lengths = [lay.radius * abs(a.a1 - a.a0) for a in lay.arcs]
+    assert max(lengths) - min(lengths) < 0.05
+
+
+def test_start_at_refused():
+    with pytest.raises(ValidationError, match="start_at"):
+        _cycle(_ring("a", "b"), start_at="left side")
+
+
+def _plus_spec(start_at: str, **kw) -> Spec:
+    sp = {"a1": {"smiles": "c1ccccc1C(=O)O"}, "a2": {"smiles": "CCC(=O)O"}, "b": {"smiles": "CCC(=O)OC(=O)c1ccccc1"}}
+    steps = [{"from": ["a1", "a2"], "to": "b", "in": "EDC"}, {"from": "b", "to": ["a1", "a2"]}]
+    return Spec.model_validate({"species": sp, "numbers": {"a1": 1, "a2": 2, "b": 3},
+                                "cycle": {"steps": steps, "start_at": start_at, **kw}})
+
+
+def test_position_schema():
+    spec = _plus_spec("top", start="a2")
+    assert spec.cycle.positions == [["a1", "a2"], ["b"]]
+    assert spec.cycle.members == ["a1", "a2", "b"]
+    sp = {n: {"smiles": "C"} for n in ("a1", "a2", "b")}
+    with pytest.raises(ValidationError, match="must be the `from` of the first step"):
+        Spec.model_validate({"species": sp, "cycle": {"steps": [{"from": ["a1", "a2"], "to": "b"},
+                                                                 {"from": "b", "to": ["a2", "a1"]}]}})
+    with pytest.raises(ValidationError, match="appears twice round the circle"):
+        Spec.model_validate({"species": sp, "cycle": {"steps": [{"from": ["a1", "a2"], "to": ["b", "a1"]},
+                                                                 {"from": ["b", "a1"], "to": ["a1", "a2"]}]}})
+    with pytest.raises(ValidationError, match="at least one species"):
+        Spec.model_validate({"species": sp, "cycle": {"steps": [{"from": [], "to": "b"}, {"from": "b", "to": []}]}})
+
+
+def test_position_aligns_to_every_species_before_it():
+    from chem_svg_cdxml.spec import reference_for
+    spec = _plus_spec("top")
+    assert reference_for(spec, "b") == "a1|a2"
+    assert reference_for(spec, "a1") is None and reference_for(spec, "a2") is None  # the start position
+
+
+def _sp_ink(p):
+    return p.group.ink_bbox()
+
+
+def test_position_row_at_top():
+    """At 12 or 6 o'clock a position is a scheme row: '+' plus_gap from each neighbour's ink, its
+    ink center on the axis the species' centers (or rings) share, numbers on one baseline."""
+    lay = build_cycle(_plus_spec("top"), ROOT)
+    a1, a2 = lay.species["a1"], lay.species["a2"]
+    assert lay.theta["a1"] == lay.theta["a2"] == pytest.approx(math.pi / 2)
+    plus, = lay.pluses
+    pb = plus.bbox()
+    s = P.scheme
+    assert pb[0] - _sp_ink(a1)[2] == pytest.approx(s.plus_gap, abs=1e-6)
+    assert _sp_ink(a2)[0] - pb[2] == pytest.approx(s.plus_gap, abs=1e-6)
+    tops = [min(r.bbox()[1] for r in lay.numbers[n]) for n in ("a1", "a2")]
+    assert tops[0] == pytest.approx(tops[1], abs=1e-6)
+    assert check_cycle(lay) == []
+
+
+def test_position_stacked_at_nine_oclock():
+    """At 3 or 9 o'clock the species stack, ink centered on one vertical, each number under its own
+    species and the '+' plus_gap below the number above and above the species below."""
+    lay = build_cycle(_plus_spec("left"), ROOT)
+    a1, a2 = lay.species["a1"], lay.species["a2"]
+    assert lay.theta["a1"] == lay.theta["a2"] == pytest.approx(math.pi)
+    c1, c2 = ((_sp_ink(a1)[0] + _sp_ink(a1)[2]) / 2), ((_sp_ink(a2)[0] + _sp_ink(a2)[2]) / 2)
+    assert c1 == pytest.approx(c2, abs=1e-6)
+    plus, = lay.pluses
+    pb = plus.bbox()
+    assert (pb[0] + pb[2]) / 2 == pytest.approx(c1, abs=1e-6)
+    above = max(r.bbox()[3] for r in lay.numbers["a1"])
+    assert pb[1] - above == pytest.approx(P.scheme.plus_gap, abs=1e-6)
+    assert _sp_ink(a2)[1] - pb[3] == pytest.approx(P.scheme.plus_gap, abs=1e-6)
+    assert check_cycle(lay) == []
+
+
+@pytest.mark.parametrize("start_at, stack, column", [("left", "row", False), ("top", "column", True),
+                                                     ("left", "auto", True), ("top", "auto", False)])
+def test_stack_override(start_at, stack, column):
+    """cycle.stack: row / column sets a list position's layout wherever it sits; auto judges by angle."""
+    lay = build_cycle(_plus_spec(start_at, stack=stack), ROOT)
+    a1, a2 = _sp_ink(lay.species["a1"]), _sp_ink(lay.species["a2"])
+    if column:
+        assert (a1[0] + a1[2]) / 2 == pytest.approx((a2[0] + a2[2]) / 2, abs=1e-6) and a2[1] > a1[3]
+    else:
+        assert a2[0] > a1[2]
+    assert check_cycle(lay) == []
+
+
+def test_stack_refused():
+    with pytest.raises(ValidationError, match="stack"):
+        _plus_spec("top", stack="diagonal")
+
+
+def test_plus_example_groups():
+    root = render_spec(PLUS)
+    ids = {g.id for g in root.children}
+    assert {"cycle-plus-1", "cycle-arc-1", "cycle-arc-2", "species-acid4", "species-acid3"} <= ids

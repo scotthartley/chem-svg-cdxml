@@ -48,7 +48,8 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   by ↔.
 - **Catalytic cycles:** species around a circle joined by arc arrows (reaction or equilibrium),
   with reagents and products entering and leaving on tails, step labels and center text.
-  Two-step cycles (such as fueled activation and deactivation) work too.
+  Two-step cycles (such as fueled activation and deactivation) work too, the start can sit at any
+  clock position, and one position can hold several species joined by "+".
 
   ![Suzuki coupling as a catalytic cycle: oxidative addition, transmetalation and reductive elimination around Pd(0)](docs/images/suzuki_cycle.png)
 - **Polymers:** repeat units in brackets with a subscript (n, x, 10, n−1), end groups or bare

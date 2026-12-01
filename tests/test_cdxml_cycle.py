@@ -203,13 +203,14 @@ def test_cycle_steps_and_captions(spec):
         assert all(graphics[i].get("GraphicType") == "Arc" for i in arcs)
         ins = [t.species for t in st.in_ if t.species]
         outs = [t.species for t in st.out if t.species]
-        assert [names[frags[i]] for i in el.get("ReactionStepReactants").split()] == [st.from_] + ins
-        assert [names[frags[i]] for i in el.get("ReactionStepProducts").split()] == [st.to] + outs
+        assert [names[frags[i]] for i in el.get("ReactionStepReactants").split()] == st.sources + ins
+        assert [names[frags[i]] for i in el.get("ReactionStepProducts").split()] == st.targets + outs
     texts = sorted("".join(x.text for x in t.iter("s")) for t in page.findall("t"))
     want = [st.label for st in steps if st.label]
     want += [txt for st in steps for side in (st.in_, st.out) for txt, _ in tail_items(side) if txt]
     want += [s.cycle.center] if s.cycle.center else []
     want += [str(v) for v in (s.numbers or {}).values()]
+    want += ["+"] * sum(len(p) - 1 for p in s.cycle.positions)  # between the species of one position
     assert texts == sorted("".join(r.text for r in richtext.parse(w)) for w in want)  # Br– is set as Br−
 
 

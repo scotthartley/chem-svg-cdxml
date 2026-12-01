@@ -1228,6 +1228,8 @@ def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) 
     numbers, and one <scheme> with a <step> per arrow."""
     names = list(cyc.species)
     out = species_records(list(cyc.species.values()), svg_offset)
+    for run in cyc.pluses:
+        out.texts.append(CdxText([_line([run], [richtext.Run("+")])]))
     steps = spec.cycle.ordered_steps()
     out.schemes.append([])
     for st, arc in zip(steps, cyc.arcs):
@@ -1248,7 +1250,7 @@ def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) 
                 runs = [r for r in t.group.children[1:] if isinstance(r, TextRun)]
                 out.texts.append(CdxText([_line(runs, richtext.parse(t.text))]))
                 above.append(len(out.texts) - 1)
-        src, dst = [names.index(st.from_)] + ins, [names.index(st.to)] + outs
+        src, dst = [names.index(n) for n in st.sources] + ins, [names.index(n) for n in st.targets] + outs
         if arc.kind == "equilibrium_reactants":  # Head3D at the start: ChemDraw reads the step backwards
             src, dst = dst, src
         out.schemes[-1].append(CdxStep(src, dst, None, above, arcs=main))

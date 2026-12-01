@@ -1356,7 +1356,8 @@ free arcs, labels inside the circle, tails as tangent arcs). Values at x1.0; x0.
 
 | Rule | Key (x1.0) |
 |---|---|
-| Species box = its ink plus its compound number, centered on the circle; the first at 12 o'clock, then round in `direction` (two steps or more: with two, the second sits at 6 o'clock) | — |
+| Species box = its ink plus its compound number, centered on the circle; the first at 12 o'clock (or `cycle.start_at`: left, bottom, right or degrees; inbox 2026-12-01), then round in `direction` (two steps or more: with two, the second sits opposite) | — |
+| Several species at one position (a list in `from` / `to`; inbox 2026-12-01) make one box with "+" between: a scheme row (centers or rings on one axis, `plus_gap` each side of the '+', numbers on one baseline) at a position nearer 12 / 6 o'clock, a column (ink centered, each number under its species, `plus_gap` above and below the '+') nearer 3 / 9, judged at the equal-box angles; `cycle.stack: row` / `column` sets every list position (user request 2026-12-01) | `scheme.plus_gap` |
 | The arc arrows end `clear` from a species' ink (Euclidean, so a box corner is rounded); boxes keep `clear` from each other | `cycle.clear` 9.0 |
 | Equal free arcs: each θk is set so every arrow is the same length (a wide species takes more of the circle) | — |
 | Radius: the smallest one where the arrow length ≥ `scheme.arrow_min_length` + `tail_room` × (tails on the step's busier side), for the most demanding step | `cycle.tail_room` 24.0 |

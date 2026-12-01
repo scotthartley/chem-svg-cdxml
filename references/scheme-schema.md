@@ -215,7 +215,9 @@ species:
   biaryl: {smiles: "Cc1ccc(cc1)-c1ccccc1"}
 numbers: {pd0: I, oxadd: II, trans: III}
 cycle:
-  start: pd0                       # at 12 o'clock; default: the first step's `from`
+  start: pd0                       # default: the first step's `from`
+  start_at: top                    # where start sits: top (default), left, bottom, right, or degrees ccw from 3 o'clock
+  stack: auto                      # list positions: auto (column near 3/9 o'clock, else row), row, column
   direction: clockwise             # or counterclockwise
   center: "Pd(0)"                  # optional text in the middle
   steps:                           # in order round the circle; the last returns to the first
@@ -228,10 +230,11 @@ cycle:
 |---|---|---|
 | `cycle` | — | A catalytic cycle, in place of `steps` (not both). Example: `examples/m6/m6_suzuki_cycle_x1.0.yaml`, `examples/m6/m6_enamine_cycle_x1.0.yaml`. |
 | `cycle.steps` | list of ≥ 2 | Each `to` is the next step's `from`, and the last `to` is the first `from`. Each species appears once round the circle (a second copy needs its own name). |
+| `cycle.steps[].from` / `to` | name, or a list of names | A list puts those species at one place on the circle with "+" between (`from: [acid1, acid2]`; the matching `to` repeats the list in the same order): a row at 12 or 6 o'clock, a column at 3 or 9 (`cycle.stack: auto`, the default; `row` or `column` sets every list position). A species after it aligns to the best match among them. Example: `examples/m6/m6_anhydride_cycle_x1.0.yaml`. |
 | `cycle.steps[].label` | text | Drawn inside the circle by the step's arrow (richtext). The radius grows until every label clears the species, the other labels and the center text. |
 | `cycle.steps[].in` / `out` | text, `{text: ...}`, `{species: name}`, or a list of them | Entering tails join the arc in its first half; leaving tails branch off in its second half and end in a head. Consecutive texts on one side share one tail ("PhCHO, H+"); each species gets its own tail and is drawn as a structure. A tail species must not be one of the cycle's species. |
 | `cycle.steps[].arrow_type` | as `steps[].arrow_type` | `equilibrium` and the unbalanced forms draw ChemDraw's arc equilibrium arrow (style-spec.md §15.1); tails join the outer shaft. |
-| `cycle.start` / `direction` / `center` | name / `clockwise` \| `counterclockwise` / text | See the example. Steps are numbered from `start` round (groups `cycle-arc-<n>`). |
+| `cycle.start` / `start_at` / `direction` / `center` | name / `top` \| `left` \| `bottom` \| `right` \| degrees / `clockwise` \| `counterclockwise` / text | See the example. `start` may be any species of a list position. Steps are numbered from `start` round (groups `cycle-arc-<n>`; the '+' signs `cycle-plus-<i>`). |
 | `numbers` | as for schemes | Bold, under each cycle species; counted in its box on the circle. |
 
 Every species is aligned to the one before it round the circle (`align: false` or `align_to`
@@ -253,7 +256,7 @@ drawn as a "chicken foot": with the bond in at 0°, the other three at 120°, 18
 (`chicken_foot: false` on the species turns it off). `validate.py` reports a layout that lays one group over another (atoms on one spot,
 bonds crossing in a flat species): try `orientation`, `align: false`, `flip_about` or a molfile.
 
-Drawing (style-spec.md §15): species centered on a circle, the first at 12 o'clock, spaced so
+Drawing (style-spec.md §15): species centered on a circle, the first at `start_at` (12 o'clock), spaced so
 every arrow between neighbours is the same length; arc arrows with the measured head on the
 chord; tails as small arcs tangent to the circle from outside. A tail that would touch
 something tries other shapes, never moving the species; one still crowded is a `validate.py`
