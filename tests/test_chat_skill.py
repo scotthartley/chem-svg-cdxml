@@ -181,3 +181,16 @@ def test_plugin_renders_read_only(plugin, tmp_path):
         assert f'CreationProgram="{NAME} {chat_skill.project()["version"]}"' in (work / "out" / "sn2.cdxml").read_text()
     finally:
         chat_skill.writable(skill)
+
+
+def test_check_ignores_only_the_font_folder():
+    """Without system Helvetica the SVG names the bundled font by path: the repo's or the build's."""
+    def svg(folder, width="10"):
+        return (f'<svg width="{width}">\n  <!-- chem-svg-cdxml: text measured with TeXGyreHeros Regular '
+                f'({folder}/fonts/texgyreheros-regular.otf) [FALLBACK]; TeXGyreHeros Bold '
+                f'({folder}/fonts/texgyreheros-bold.otf) [FALLBACK] -->\n</svg>')
+    same = chat_skill.comparable_svg
+    assert same(svg("/home/runner/repo")) == same(svg("/tmp/x/skill/chem-svg-cdxml"))
+    assert same(svg("/a")) != same(svg("/a", width="11"))
+    helvetica = "<!-- chem-svg-cdxml: text measured with Helvetica Regular (/System/Library/Fonts/Helvetica.ttc) -->"
+    assert same(helvetica) == helvetica

@@ -313,6 +313,13 @@ def run_plugin(skill: Path, data: Path, script: str, args: list[str], cwd: Path)
     return subprocess.run([*argv, *args], cwd=cwd, env=env, capture_output=True, text=True)
 
 
+def comparable_svg(svg: str) -> str:
+    """The SVG without the folder of the font files in its "text measured with" comment. Without
+    system Helvetica (Linux) that names the bundled fonts/, which is the repo's in one render and
+    the build's in the other; everything else must match."""
+    return re.sub(r"\([^()]*/(fonts/[^()/]+)\)", r"(\1)", svg)
+
+
 def check(build_path: Path, target: str = "chat") -> int:
     sys.path.insert(0, str(ROOT / "scripts"))
     import render  # the repo's own render, for the comparison
@@ -343,7 +350,7 @@ def check(build_path: Path, target: str = "chat") -> int:
                     continue
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     repo_svg = render.render(spec, work / "repo", with_cdxml=False)[0]
-                if repo_svg.read_text() != ours.read_text():
+                if comparable_svg(repo_svg.read_text()) != comparable_svg(ours.read_text()):
                     failures += 1
                     print(f"DIFF {spec.relative_to(skill)}: SVG differs from the repo's render")
             print(f"{len(specs)} example specs rendered from the {target} build, {failures} failed or differed")
