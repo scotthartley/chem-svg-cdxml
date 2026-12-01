@@ -1102,3 +1102,18 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   the center-distance rule left a bar 15° off horizontal crowding the O.
 - **Follow-up:** interhalogens (ClF₃, BrF₅, IF₇) fail RDKit's valence check before layout; they
   need a valence override to draw (shapes already allow 5- and 6-domain centers with 2 pairs).
+
+## 2026-12-01 (layout edits: flip_about and wedge_on)
+
+- **The 2026-10-27 `flip_ring` candidate shipped as `flip_about: ["m-n"]`.** It names a bond, not a
+  ring, so it also turns over an acyclic side group; the smaller side of the (acyclic) bond moves.
+- **Local edits run on the RDKit mol, before to_molecule** (chem.prepare), not on the drawn
+  Molecule as `bond_lengths` does: a product aligned to a flipped reactant then takes the flipped
+  positions (done on the drawing, the ring flipped back across the arrow), and wedges are worked
+  out again from the chiral tags, so a mirrored part can't carry a wrong wedge. A molfile's stored
+  wedges become chiral tags first (`_wedges_to_tags`).
+- **`wedge_on: ["c-n"]` picks the wedged bond** (inbox 2026-12-01, penicillin thiazolidine: ring
+  C2's mark on the ring C2–NH bond). The spec never states wedge or hash: RDKit judges it (both
+  tried; the one whose rebuilt stereo gives the same canonical SMILES wins). The other centers'
+  marks must stay in place while judging, or a pair of related centers (cis / trans ring
+  substituents) is undefined and neither kind matches.

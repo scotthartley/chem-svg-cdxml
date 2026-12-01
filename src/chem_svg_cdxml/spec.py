@@ -375,6 +375,8 @@ class Species(BaseModel):
     polymer: Polymer | None = None  # in place of smiles / molfile: repeat units in brackets (style-spec.md §17)
     chain_ends: list[int] = Field(default_factory=list)  # atom maps of [*:k] atoms drawn as wavy chain ends
     bond_lengths: dict[str, float] = Field(default_factory=dict)  # "m-n" (atom maps) -> x bond_length (acyclic bonds)
+    flip_about: list[str] = Field(default_factory=list)  # "m-n" (atom maps): mirror the smaller side of acyclic bond m-n, in order
+    wedge_on: list[str] = Field(default_factory=list)  # "c-n" (atom maps): stereocenter c's wedge or hash on its bond to n
     orientation: Orientation | None = None
     kekule: list[str] | None = None  # "m=n" atom-map pairs that are double bonds
     # explicit labels on terminal carbons (CH3): atom ids are atom-map numbers if set, else 1-based atom indices.
@@ -429,6 +431,31 @@ class Species(BaseModel):
             if not 0.5 <= k <= 5:
                 raise ValueError(f"bond_lengths {p}: {k} is not a factor of the bond length between 0.5 and 5")
         return v
+
+    @field_validator("flip_about", "wedge_on")
+    @classmethod
+    def _map_pairs(cls, v, info):
+        for p in v:
+            parts = str(p).split("-")
+            if len(parts) != 2 or not all(x.strip().isdigit() for x in parts):
+                raise ValueError(f"{info.field_name} entry {p!r} must look like '1-2' (the atom-map numbers of a bond)")
+        return v
+
+    @model_validator(mode="after")
+    def _layout_edits(self):
+        for key, on, kinds in (("flip_about", self.flip_about, ("lewis", "chair", "polymer")),
+                               ("wedge_on", self.wedge_on, ("lewis",))):
+            if not on:
+                continue
+            clash = [k for k, set_ in (("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                       ("polymer", self.polymer is not None)) if set_ and k in kinds]
+            if clash:
+                raise ValueError(f"{key} can't be combined with {', '.join(clash)}")
+        return self
+
+    def map_pairs(self, key: str) -> list[tuple[int, int]]:
+        """flip_about / wedge_on as (m, n) atom-map pairs."""
+        return [tuple(int(x) for x in str(p).split("-")) for p in getattr(self, key)]
 
     @model_validator(mode="after")
     def _lewis(self):
@@ -1212,7 +1239,8 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
             mol, _ = _parsed(sp, base_dir, name)  # chain ends marked on the parsed atoms
             try:
                 mol = chem.prepare(mol, name, bl, sp.abbreviate, False, "auto" if o.rotate is None else o.rotate,
-                                   o.flip_h, o.flip_v, registry=spec.registry, chicken_foot=sp.chicken_foot).molecule()
+                                   o.flip_h, o.flip_v, registry=spec.registry, chicken_foot=sp.chicken_foot,
+                                   flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on")).molecule()
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         elif sp.smiles is not None:
@@ -1220,13 +1248,18 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
             try:
                 mol = chem.from_smiles(sp.smiles, name, bl, sp.kekule, rot, o.flip_h, o.flip_v, sp.abbreviate,
                                        chair=chair_spec(sp, preset), registry=spec.registry,
-                                       chicken_foot=sp.chicken_foot)
+                                       chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
+                                       wedge_on=sp.map_pairs("wedge_on"))
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         else:
             rot = 0.0 if o.rotate is None else o.rotate
-            mol = chem.from_molfile(resolve_molfile(sp.molfile, base_dir), name, bl, sp.kekule,
-                                    rot, o.flip_h, o.flip_v, sp.abbreviate, registry=spec.registry)
+            try:
+                mol = chem.from_molfile(resolve_molfile(sp.molfile, base_dir), name, bl, sp.kekule,
+                                        rot, o.flip_h, o.flip_v, sp.abbreviate, registry=spec.registry,
+                                        flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"))
+            except ValueError as e:
+                raise ValueError(f"species {name}: {e}") from None
         out.append(_for_display(spec, name, mol))
     check_maps(spec, base_dir)
     return out
@@ -1272,7 +1305,8 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
         try:
             built[name] = chem.prepare(mol, name, bl, sp.abbreviate, from_file, o.rotate, o.flip_h, o.flip_v, cands,
                                        chair=chair_spec(sp, preset), registry=spec.registry,
-                                       chicken_foot=sp.chicken_foot)
+                                       chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
+                                       wedge_on=sp.map_pairs("wedge_on"))
         except ValueError as e:
             raise ValueError(f"species {name}: {e}") from None
     return built

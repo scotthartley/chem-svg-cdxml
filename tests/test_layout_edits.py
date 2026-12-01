@@ -1,0 +1,248 @@
+"""Per-species layout edits (references/scheme-schema.md): `flip_about` mirrors one side of an
+acyclic bond, `wedge_on` picks the bond that carries a stereocenter's wedge or hash. Both act on
+the RDKit mol before to_molecule (chem.prepare / from_smiles / from_molfile)."""
+
+import math
+from pathlib import Path
+
+import pytest
+from lxml import etree
+from rdkit import Chem
+from rdkit.Chem import rdDepictor
+
+from chem_svg_cdxml import chem
+from chem_svg_cdxml.figure import spec_cdxml
+from chem_svg_cdxml.geometry import reflect
+from chem_svg_cdxml.spec import Spec, molecules, scheme_molecules
+
+BIARYL = "c1ccccc1[c:1]1[cH:2]c[c:4]([CH2:5][CH3:6])cc1"
+ALANINE = "[CH3:1][C@@:2]([H:9])([NH2:3])[C:4](=O)[OH:5]"
+PENICILLIN = "CC1(C)S[C@H:2]([C@H:3](N2C(=O)c3ccccc3C2=O)C(=O)OC(C)(C)C)[NH:4][C@H:5]1C(=O)O"
+
+
+def _spec(species: dict, **extra) -> Spec:
+    return Spec.model_validate({"species": species, **extra})
+
+
+def _one(species: dict, base: Path = Path(".")) -> chem.Molecule:
+    m, = molecules(_spec({"x": species}), base)
+    return m
+
+
+def _by_map(m: chem.Molecule) -> dict[int, chem.Atom]:
+    return {a.map: a for a in m.atoms if a.map}
+
+
+def _drawn_smiles(mol: Chem.Mol, m: chem.Molecule) -> str:
+    """The stereo the drawing shows: `mol` (same atom order as m) with m's coordinates and wedges,
+    its chiral tags rebuilt from them (as chem._wedge_kind judges)."""
+    w = Chem.RWMol(mol)
+    for b in w.GetBonds():
+        b.SetBondDir(Chem.BondDir.NONE)
+        b.ClearProp("_MolFileBondStereo")
+    conf = Chem.Conformer(w.GetNumAtoms())
+    for a in m.atoms:
+        conf.SetAtomPosition(a.idx, (a.x, -a.y, 0.0))
+    w.RemoveAllConformers()
+    w.AddConformer(conf)
+    for b in m.bonds:
+        if not b.stereo:
+            continue
+        rb = w.GetBondBetweenAtoms(b.a, b.b)
+        if rb.GetBeginAtomIdx() != b.a:
+            bt = rb.GetBondType()
+            w.RemoveBond(b.a, b.b)
+            w.AddBond(b.a, b.b, bt)
+            rb = w.GetBondBetweenAtoms(b.a, b.b)
+        rb.SetBondDir({"wedge": Chem.BondDir.BEGINWEDGE, "hash": Chem.BondDir.BEGINDASH}[b.stereo])
+    t = w.GetMol()
+    t.UpdatePropertyCache(strict=False)
+    for a in t.GetAtoms():
+        a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+    Chem.AssignChiralTypesFromBondDirs(t)
+    Chem.AssignStereochemistry(t, cleanIt=True, force=True)
+    return Chem.MolToSmiles(t)
+
+
+def _want(mol: Chem.Mol) -> str:
+    ref = Chem.Mol(mol)
+    Chem.AssignStereochemistry(ref, cleanIt=True, force=True)
+    return Chem.MolToSmiles(ref)
+
+
+# --------------------------------------------------------------------------- flip_about
+
+
+def test_flip_mirrors_the_smaller_side():
+    m0, m1 = _one({"smiles": BIARYL}), _one({"smiles": BIARYL, "flip_about": ["4-5"]})
+    by0, by1 = _by_map(m0), _by_map(m1)
+    a, b = by0[4].p, by0[5].p
+    moved = {by0[5].idx, by0[6].idx}  # the ethyl (2 atoms) moves, not the biaryl (12)
+    for p, q in zip(m0.atoms, m1.atoms):
+        want = reflect(p.p, a, b) if p.idx in moved else p.p
+        assert q.p == pytest.approx(want, abs=1e-6)
+    assert by1[6].p != pytest.approx(by0[6].p, abs=0.5)  # the CH3 did move
+    for b0, b1 in zip(m0.bonds, m1.bonds):
+        assert math.dist(m1.atoms[b1.a].p, m1.atoms[b1.b].p) == \
+            pytest.approx(math.dist(m0.atoms[b0.a].p, m0.atoms[b0.b].p), abs=1e-6)
+
+
+def test_flip_moves_a_ring():
+    """The pyrazine case: the moved side may hold a ring."""
+    s = "CCCC[CH2:1][CH2:2][CH2:3][c:4]1[cH:5]n[cH:6][cH:7]n1"  # chain 7 atoms, ring 6
+    m0, m1 = _one({"smiles": s}), _one({"smiles": s, "flip_about": ["3-4"]})
+    by0, by1 = _by_map(m0), _by_map(m1)
+    a, b = by0[3].p, by0[4].p
+    for k in (5, 6, 7):
+        assert by1[k].p == pytest.approx(reflect(by0[k].p, a, b), abs=1e-6)
+    for k in (1, 2, 3, 4):
+        assert by1[k].p == pytest.approx(by0[k].p, abs=1e-6)
+
+
+def test_two_flips_apply_in_order():
+    s = "[CH3:1][CH2:2][CH2:3][CH2:4][CH2:5][CH2:6][CH2:7][CH3:8]"
+    m0 = _one({"smiles": s, "orientation": {"rotate": 0}})
+    m2 = _one({"smiles": s, "orientation": {"rotate": 0}, "flip_about": ["2-3", "6-7"]})
+    by0, by2 = _by_map(m0), _by_map(m2)
+    assert by2[1].p == pytest.approx(reflect(by0[1].p, by0[2].p, by0[3].p), abs=1e-6)
+    assert by2[8].p == pytest.approx(reflect(by0[8].p, by0[6].p, by0[7].p), abs=1e-6)
+    for k in range(2, 8):
+        assert by2[k].p == pytest.approx(by0[k].p, abs=1e-6)
+
+
+@pytest.mark.parametrize("key, msg", [("1-2", "flip_about 1-2: a ring bond"),
+                                      ("4-99", "no atom has map number 99"),
+                                      ("2-4", "atoms 2 and 4 are not bonded"),
+                                      ("4_5", "must look like '1-2'")])
+def test_flip_refused(key, msg):
+    with pytest.raises(ValueError, match=msg):
+        _one({"smiles": BIARYL, "flip_about": [key]})
+
+
+@pytest.mark.parametrize("extra", [{"lewis": True}, {"chair": True}])
+def test_flip_clashes(extra):
+    with pytest.raises(ValueError, match="flip_about can't be combined with"):
+        _spec({"x": {"smiles": "C1CCCCC1", "flip_about": ["1-2"], **extra}})
+
+
+def test_flip_keeps_stereo():
+    s = "c1ccccc1[CH2:1][C@@H:2]([NH2:3])[C:4](=O)[OH:5]"
+    for flip in ("1-2", "2-3", "2-4"):
+        m = _one({"smiles": s, "flip_about": [flip]})
+        assert any(b.stereo for b in m.bonds)
+        mol = chem.parse_smiles(s)
+        assert _drawn_smiles(mol, m) == _want(mol), flip
+
+
+def test_flip_keeps_a_molfiles_stereo(tmp_path):
+    """Stored molfile wedges on the moved side become chiral tags first (chem._wedges_to_tags)."""
+    src = Chem.MolFromSmiles("c1ccccc1[CH2:1][C@@H:2]([NH2:3])[C:4](=O)[OH:5]")
+    rdDepictor.Compute2DCoords(src)
+    Chem.WedgeMolBonds(src, src.GetConformer())
+    (tmp_path / "x.mol").write_text(Chem.MolToMolBlock(src))
+    mol = chem.parse_molfile((tmp_path / "x.mol").read_text())
+    assert any(b.HasProp("_MolFileBondStereo") for b in mol.GetBonds())
+    for flip in ("1-2", "2-4"):
+        m = _one({"molfile": "x.mol", "flip_about": [flip]}, tmp_path)
+        assert _drawn_smiles(mol, m) == _want(mol), flip
+
+
+def test_flip_carries_into_an_aligned_product():
+    a_smi = "[CH3:10][CH2:11][CH2:12][CH2:1][CH2:2][CH2:3][c:4]1[cH:5]n[cH:6][cH:7]n1"
+    spec = _spec({"a": {"smiles": a_smi, "flip_about": ["3-4"]},
+                  "b": {"smiles": "[CH3:10][CH2:11][CH2:12][CH:1]([OH:8])[CH2:2][CH2:3][c:4]1[cH:5]n[cH:6][cH:7]n1"}},
+                 steps=[{"from": "a", "to": "b"}])
+    plain = _spec({"a": {"smiles": a_smi}})
+    mols = scheme_molecules(spec, Path("."))
+    p0, = molecules(plain, Path("."))
+    a, b = _by_map(mols["a"]), _by_map(mols["b"])
+    assert a[5].p != pytest.approx(_by_map(p0)[5].p, abs=0.5)  # the reactant's ring was flipped
+    for k in range(2, 8):
+        assert b[k].p == pytest.approx(a[k].p, abs=1e-3), k
+
+
+# --------------------------------------------------------------------------- wedge_on
+
+
+def _marks_at(m: chem.Molecule, c: int) -> list[chem.Bond]:
+    return [b for b in m.bonds if b.stereo and b.a == _by_map(m)[c].idx]
+
+
+@pytest.mark.parametrize("n", [1, 3, 4, 9])
+def test_wedge_on_a_neighbor(n):
+    m = _one({"smiles": ALANINE, "wedge_on": [f"2-{n}"]})
+    by = _by_map(m)
+    marks = [b for b in m.bonds if b.stereo]
+    assert len(marks) == 1
+    assert (marks[0].a, marks[0].b) == (by[2].idx, by[n].idx)
+    mol = chem.parse_smiles(ALANINE)
+    assert _drawn_smiles(mol, m) == _want(mol)
+
+
+def test_wedge_on_moves_the_penicillin_wedge_off_the_ring():
+    """inbox 2026-12-01: ring C2's mark sat on the ring C2-NH bond."""
+    plain = _one({"smiles": PENICILLIN})
+    by = _by_map(plain)
+    assert [(b.a, b.b) for b in _marks_at(plain, 2)] == [(by[2].idx, by[4].idx)]  # the issue as reported
+    m = _one({"smiles": PENICILLIN, "wedge_on": ["2-3"]})
+    by = _by_map(m)
+    assert [(b.a, b.b) for b in _marks_at(m, 2)] == [(by[2].idx, by[3].idx)]
+    assert len(_marks_at(m, 3)) == 1 and len(_marks_at(m, 5)) == 1  # the other centers keep theirs
+    mol = chem.parse_smiles(PENICILLIN)
+    assert _drawn_smiles(mol, m) == _want(mol)
+
+
+def test_wedge_on_a_molfile_keeps_its_stereo(tmp_path):
+    src = Chem.MolFromSmiles(ALANINE)
+    rdDepictor.Compute2DCoords(src)
+    Chem.WedgeMolBonds(src, src.GetConformer())
+    (tmp_path / "x.mol").write_text(Chem.MolToMolBlock(src))
+    mol = chem.parse_molfile((tmp_path / "x.mol").read_text())
+    for n in (1, 3, 4):
+        m = _one({"molfile": "x.mol", "wedge_on": [f"2-{n}"]}, tmp_path)
+        assert [b.b for b in m.bonds if b.stereo] == [_by_map(m)[n].idx]
+        assert _drawn_smiles(mol, m) == _want(mol)
+
+
+@pytest.mark.parametrize("species, msg", [
+    ({"smiles": ALANINE, "wedge_on": ["4-5"]}, "wedge_on 4-5: atom 4 is not a stereocenter"),
+    ({"smiles": ALANINE, "wedge_on": ["2-5"]}, "wedge_on 2-5: atoms 2 and 5 are not bonded"),
+    ({"smiles": ALANINE, "wedge_on": ["2-7"]}, "no atom has map number 7"),
+    ({"smiles": "[CH3:1][C@H:2]1CC[C@@H:3]([OH:4])CC1", "chair": True, "wedge_on": ["2-1"]},
+     "atom 2 is in the chair ring"),
+])
+def test_wedge_on_refused(species, msg):
+    with pytest.raises(ValueError, match=msg):
+        _one(species)
+
+
+def test_wedge_on_lewis_refused():
+    with pytest.raises(ValueError, match="wedge_on can't be combined with lewis"):
+        _spec({"x": {"smiles": "[CH4:1]", "lewis": True, "wedge_on": ["1-2"]}})
+
+
+def test_wedge_on_a_bond_with_another_centers_mark():
+    mol = chem.parse_smiles("[CH3:1][C@@H:2]([F:5])[C@@H:3]([Cl:4])[Br:6]")
+    rdDepictor.Compute2DCoords(mol)
+    b23 = mol.GetBondBetweenAtoms(1, 3).GetIdx()
+    marks = {b23: ("wedge", 1)}  # center 2's mark on 2-3
+    with pytest.raises(ValueError, match="carries stereocenter 2's mark"):
+        chem._wedge_on(mol, marks, [(3, 2)])
+
+
+# --------------------------------------------------------------------------- CDXML
+
+
+def test_wedge_on_in_cdxml(tmp_path):
+    spec = tmp_path / "w.yaml"
+    spec.write_text(f'species:\n  ala: {{smiles: "{ALANINE}", wedge_on: ["2-3"]}}\n')
+    m = _one({"smiles": ALANINE, "wedge_on": ["2-3"]})
+    kind, = [b.stereo for b in m.bonds if b.stereo]
+    root = etree.fromstring(spec_cdxml(spec, warn=lambda s: None).encode())
+    nodes = {n.get("id"): n for n in root.iter("n")}
+    shown = [b for b in root.iter("b") if b.get("Display")]
+    assert len(shown) == 1
+    b, = shown
+    assert b.get("Display") == {"wedge": "WedgeBegin", "hash": "WedgedHashBegin"}[kind]
+    assert nodes[b.get("B")].get("Element") is None  # the narrow end is the carbon (C has no Element)
+    assert nodes[b.get("E")].get("Element") == "7"

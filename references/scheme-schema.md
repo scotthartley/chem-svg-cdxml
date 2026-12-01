@@ -251,7 +251,7 @@ orientation (a cross, a linear P–Pd–P, a tilted SiMe₃); otherwise its firs
 center with three terminal heavy atoms and no drawn H (tBu, SiMe₃, CF₃, CCl₃, a drawn-out SO₃H) is
 drawn as a "chicken foot": with the bond in at 0°, the other three at 120°, 180° and 240°
 (`chicken_foot: false` on the species turns it off). `validate.py` reports a layout that lays one group over another (atoms on one spot,
-bonds crossing in a flat species): try `orientation`, `align: false` or a molfile.
+bonds crossing in a flat species): try `orientation`, `align: false`, `flip_about` or a molfile.
 
 Drawing (style-spec.md §15): species centered on a circle, the first at 12 o'clock, spaced so
 every arrow between neighbours is the same length; arc arrows with the measured head on the
@@ -296,6 +296,8 @@ species:
 | `species.<name>.polymer` | `{units, start, end, kind, label, ratio}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below). |
 | `species.<name>.chain_ends` | list of atom-map numbers | Draw these `[*:k]` atoms (one bond each) as wavy chain ends: a squiggle across the bond's end (style-spec.md §17). Electron bookkeeping treats `*` as R. |
 | `species.<name>.bond_lengths` | map `"m-n"` → factor | Make that acyclic bond factor x the bond length (0.5–5), along its own direction; the side with fewer atoms moves. A ring bond is an error. |
+| `species.<name>.flip_about` | list of `"m-n"` (atom maps) | Mirror the side of acyclic bond m–n with fewer atoms (n's on a tie) across the line through m and n: a terminal ring or side chain turned over (`["5-6"]`). Lengths and the angles at m and n are kept; applied in list order, after alignment, and a product aligned to this species takes the flipped positions. Wedges are worked out again, so the stereo stays right. A ring bond, a missing map or unbonded atoms are errors. Not with `lewis`, `chair` or `polymer`. |
+| `species.<name>.wedge_on` | list of `"c-n"` (atom maps) | Draw stereocenter c's wedge or hash on its bond to n, narrow end at c (instead of RDKit's choice, e.g. a ring bond). The kind is worked out from the SMILES or molfile stereo; c's other marks go, other centers keep theirs. To wedge an H, write it as an atom: `[C@@H:2]` → `[C@@:2]([H:9])`, then `wedge_on: ["2-9"]`. Errors: c not a stereocenter, no such bond, a bond already carrying another center's mark (name that center too), c in a chair ring. Not with `lewis`. |
 | `species.<name>.salt` | string \| `{text, atom}` | A salt or solvate drawn after a middle dot (below). Display only: the SMILES is the free base, and the bookkeeping ignores it. Not with `lewis`, `chair` or `polymer`. |
 
 Give exactly one of `smiles`, `molfile` or `polymer`. Without `steps`, several species are placed left to

@@ -49,6 +49,13 @@ def rotate(p, deg, about=(0.0, 0.0)):
     return add(about, (c * x + s * y, -s * x + c * y))
 
 
+def reflect(p, a, b):
+    """p mirrored across the line through a and b."""
+    d = unit(sub(b, a))
+    v = sub(p, a)
+    return add(a, sub(mul(d, 2 * dot(v, d)), v))
+
+
 def angle_deg(a, b):
     """Unsigned angle between vectors a and b in degrees."""
     c = dot(a, b) / (length(a) * length(b))

@@ -12,6 +12,10 @@ The output is a plain `Molecule` in pt, y down, so drawing never touches RDKit.
   two-coordinate one with two separate ligands (Pd(PMe3)2, L-Au-Cl) is drawn straight. Either way the median
   bond is scaled to the preset bond length and y is flipped to the SVG frame.
 - Wedges come from the molfile when present, otherwise from RDKit's WedgeMolBonds.
+  `wedge_on` (center, neighbor atom maps) moves a center's mark to the bond it names, wedge or
+  hash as the stereo needs (_wedge_on).
+- Layout edits: `flip_about` mirrors the smaller side of an acyclic bond across it, on the final
+  layout before wedges are assigned (prepare), so an aligned product takes the flipped positions.
 - Carbons are unlabeled unless asked for (ChemDraw's ShowTerminalCarbonLabels is off): a
   molfile atom alias on a carbon (CH3, H3C, CH2, ..., as ChemDraw imports it), or
   `show_carbons` ("terminal" or atom ids). Only terminal (degree <= 1) carbons can be
@@ -40,7 +44,7 @@ from rdkit import Chem, rdBase, Geometry
 from rdkit.Chem import rdAbbreviations, rdCoordGen, rdDepictor, rdFMCS
 
 from . import abbrev
-from .geometry import Point, add, rotate, segments_cross
+from .geometry import Point, add, reflect, rotate, segments_cross
 
 _SANITIZE = Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_SETAROMATICITY
 # a dative bond (P->[Pd]) is drawn as a single bond; bond_order_sum gives its pair to the donor
@@ -49,6 +53,7 @@ _MOLFILE_STEREO = {1: "wedge", 6: "hash"}
 _CARBON_ALIAS = re.compile(r"C(H\d?)?|H\d?C")  # CH3, H3C, CH2, CH, C
 STANDARD_BOND = 1.5  # A; molfile bond length that maps exactly onto the preset bond length
 _RDKIT_DIR = {Chem.BondDir.BEGINWEDGE: "wedge", Chem.BondDir.BEGINDASH: "hash"}
+_DIR_FOR = {v: k for k, v in _RDKIT_DIR.items()}
 # Abbreviations come from the registry (abbrev.py, data/abbreviations.yaml): label -> group
 # SMILES (* = attachment) for groups and formulas, and the right-justified text by the reversal
 # rule (OMe -> MeO, CO2Me -> MeO2C, TMS unchanged; style-spec.md §3.5). Views of abbrev.default().
@@ -464,11 +469,156 @@ def orient(mol: Chem.Mol, rotate_deg: float | str | None = None, flip_h: bool = 
     _set_coords(mol, pts)
 
 
+def _idx_by_map(mol: Chem.Mol, mp: int) -> int:
+    for a in mol.GetAtoms():
+        if a.GetAtomMapNum() == mp:
+            return a.GetIdx()
+    raise ValueError(f"no atom has map number {mp}")
+
+
+def _side(mol: Chem.Mol, start: int, other: int) -> set[int]:
+    """Atoms reached from `start` without crossing bond start-other (`other` among them if the
+    bond is in a ring)."""
+    seen, stack = {start}, [start]
+    while stack:
+        u = stack.pop()
+        for nb in mol.GetAtomWithIdx(u).GetNeighbors():
+            w = nb.GetIdx()
+            if (u, w) != (start, other) and w not in seen:
+                seen.add(w)
+                stack.append(w)
+    return seen
+
+
+def _wedges_to_tags(mol: Chem.Mol) -> None:
+    """A molfile's stored wedges become chiral tags (for the current coordinates), and the stored
+    marks are dropped, so _stereo works the wedges out again (WedgeMolBonds). Needed before the
+    drawing is mirrored, in whole or in part."""
+    if not any(b.HasProp("_MolFileBondStereo") for b in mol.GetBonds()):
+        return
+    Chem.ReapplyMolBlockWedging(mol)
+    Chem.AssignChiralTypesFromBondDirs(mol)
+    for b in mol.GetBonds():
+        b.SetBondDir(Chem.BondDir.NONE)
+        b.ClearProp("_MolFileBondStereo")
+
+
+def flip_about(mol: Chem.Mol, m: int, n: int) -> None:
+    """Mirror the side of acyclic bond m-n (atom maps) with fewer atoms (n's side on a tie) across
+    the line through m and n, in place: lengths and angles at m and n are kept. Run before wedges
+    are assigned (_stereo works them out from the chiral tags)."""
+    key = f"flip_about {m}-{n}"
+    try:
+        i, j = _idx_by_map(mol, m), _idx_by_map(mol, n)
+    except ValueError as e:
+        raise ValueError(f"{key}: {e}") from None
+    if mol.GetBondBetweenAtoms(i, j) is None:
+        raise ValueError(f"{key}: atoms {m} and {n} are not bonded")
+    side_i = _side(mol, i, j)
+    if j in side_i:
+        raise ValueError(f"{key}: a ring bond (only an acyclic bond splits the molecule in two)")
+    side_j = _side(mol, j, i)
+    move = side_i if len(side_i) < len(side_j) else side_j
+    pts = _coords(mol)
+    a, b = pts[i], pts[j]
+    _set_coords(mol, [reflect(p, a, b) if k in move else p for k, p in enumerate(pts)])
+
+
 # --------------------------------------------------------------------------- output
 
 
-def _stereo(mol: Chem.Mol) -> dict[int, tuple[str, int]]:
-    """bond idx -> (kind, narrow-end atom idx)."""
+def _wedge_kind(mol: Chem.Mol, marks: dict[int, tuple[str, int]], c: int, n: int) -> str | None:
+    """"wedge" or "hash" for a mark on bond c-n with its narrow end at c, the one whose stereo
+    (with the other `marks` and the coordinates) gives back mol's chiral tags; None if neither
+    does (c isn't a stereocenter, or its stereo needs a mark that's missing)."""
+    ref = Chem.Mol(mol)
+    Chem.AssignStereochemistry(ref, cleanIt=True, force=True)
+    if ref.GetAtomWithIdx(c).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED:
+        return None
+    want = Chem.MolToSmiles(ref)
+    target = mol.GetBondBetweenAtoms(c, n).GetIdx()
+    for d, kind in ((Chem.BondDir.BEGINWEDGE, "wedge"), (Chem.BondDir.BEGINDASH, "hash")):
+        w = Chem.RWMol(mol)
+        for b in w.GetBonds():
+            b.SetBondDir(Chem.BondDir.NONE)
+            b.ClearProp("_MolFileBondStereo")
+        for bi, (k, narrow) in marks.items():
+            if bi != target:  # every mark's narrow end is its bond's begin atom (_stereo)
+                w.GetBondWithIdx(bi).SetBondDir(_DIR_FOR[k])
+        bond = w.GetBondBetweenAtoms(c, n)
+        if bond.GetBeginAtomIdx() != c:  # RDKit bonds can't be reversed in place
+            bt, arom = bond.GetBondType(), bond.GetIsAromatic()
+            w.RemoveBond(c, n)
+            w.AddBond(c, n, bt)
+            bond = w.GetBondBetweenAtoms(c, n)
+            bond.SetIsAromatic(arom)
+        bond.SetBondDir(d)
+        t = w.GetMol()
+        t.UpdatePropertyCache(strict=False)
+        for a in t.GetAtoms():
+            a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+        Chem.AssignChiralTypesFromBondDirs(t)
+        Chem.AssignStereochemistry(t, cleanIt=True, force=True)
+        if Chem.MolToSmiles(t) == want:
+            return kind
+    return None
+
+
+def _wedge_on(mol: Chem.Mol, marks: dict[int, tuple[str, int]], wedge_on, flat=()) -> dict[int, tuple[str, int]]:
+    """`marks` with each (c, n) of `wedge_on` (atom maps) drawn on bond c-n, narrow end at c, wedge
+    or hash as the stereo needs; c's other marks are dropped. A named center still waiting for its
+    turn keeps its old marks, so a center whose stereo is defined by another one can be judged."""
+    def name(i):
+        return mol.GetAtomWithIdx(i).GetAtomMapNum()
+    todo = []
+    for c_map, n_map in wedge_on:
+        key = f"wedge_on {c_map}-{n_map}"
+        try:
+            c, n = _idx_by_map(mol, c_map), _idx_by_map(mol, n_map)
+        except ValueError as e:
+            raise ValueError(f"{key}: {e}") from None
+        bond = mol.GetBondBetweenAtoms(c, n)
+        if bond is None:
+            raise ValueError(f"{key}: atoms {c_map} and {n_map} are not bonded")
+        if c in flat:
+            raise ValueError(f"{key}: atom {c_map} is in the chair ring, whose drawing already shows its stereo")
+        todo.append((key, c, n, bond.GetIdx()))
+    centers = {c for _, c, _, _ in todo}
+    chosen = {bi for *_, bi in todo}
+    for key, c, n, bi in todo:
+        st = marks.get(bi)
+        if st and st[1] != c and st[1] not in centers:
+            raise ValueError(f"{key}: the bond carries stereocenter {name(st[1])}'s mark; give that center a "
+                             f"wedge_on of its own (both centers named)")
+    out = {bi: st for bi, st in marks.items() if bi not in chosen}
+    pending = list(todo)
+    for _ in range(2):  # a second pass for a center judged before the one that defines it
+        left = []
+        for key, c, n, bi in pending:
+            trial = {b: st for b, st in out.items() if st[1] != c}
+            kind = _wedge_kind(mol, trial, c, n)
+            if kind is None:
+                left.append((key, c, n, bi))
+                continue
+            out = trial | {bi: (kind, c)}
+        pending = left
+        if not pending:
+            break
+    if pending:
+        key, c, *_ = pending[0]
+        raise ValueError(f"{key}: atom {name(c)} is not a stereocenter (no wedge or hash on that bond "
+                         "draws the SMILES's stereo)")
+    return out
+
+
+def _stereo(mol: Chem.Mol, wedge_on=None, flat=()) -> dict[int, tuple[str, int]]:
+    """bond idx -> (kind, narrow-end atom idx). `flat`: atoms no mark starts at (a chair's ring).
+    `wedge_on`: (center, neighbor) atom-map pairs (_wedge_on)."""
+    out = {bi: st for bi, st in _marks(mol).items() if st[1] not in flat}
+    return _wedge_on(mol, out, wedge_on, set(flat)) if wedge_on else out
+
+
+def _marks(mol: Chem.Mol) -> dict[int, tuple[str, int]]:
     out = {}
     for b in mol.GetBonds():
         props = b.GetPropsAsDict(includePrivate=True, includeComputed=False)
@@ -500,14 +650,15 @@ def layout_scale(mol: Chem.Mol, bond_length: float) -> float:
 
 
 def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | None = None,
-                depth: dict[int, float] | None = None, flat: set[int] | None = None) -> Molecule:
+                depth: dict[int, float] | None = None, flat: set[int] | None = None,
+                wedge_on: list[tuple[int, int]] | None = None) -> Molecule:
     """`scale` (pt per layout unit) defaults to layout_scale(); aligned species pass their
     reference's, so shared atoms land on the same pt coordinates. `depth`: atom idx -> Atom.z
     (chairs). `flat`: atoms whose stereo the drawing already shows (a chair's ring): no wedge
-    starts there."""
+    starts there. `wedge_on`: (center, neighbor) atom maps whose bond carries the center's mark."""
     k = layout_scale(mol, bond_length) if scale is None else scale
     pts = [(x * k, y * k) for x, y in _coords(mol)]
-    stereo = {bi: st for bi, st in _stereo(mol).items() if st[1] not in (flat or ())}
+    stereo = _stereo(mol, wedge_on, flat or ())
     atoms = []
     for a in mol.GetAtoms():
         i = a.GetIdx()
@@ -890,15 +1041,20 @@ def _composed_smiles(element: str, n_h: int, groups: list[str], n_outer: int, ch
     return Chem.MolToSmiles(m)
 
 
+def apply_flips(mol: Chem.Mol, flips) -> None:
+    """flip_about for each (m, n) atom-map pair, in order; a molfile's stored wedges become chiral
+    tags first (_wedges_to_tags)."""
+    if flips:
+        _wedges_to_tags(mol)
+    for m, n in flips or ():
+        flip_about(mol, m, n)
+
+
 def _orient_molfile(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool) -> None:
     if rotate_deg or flip_h or flip_v:
         # mirror images of wedged drawings invert stereo, so wedges must be re-derived
-        if (flip_h ^ flip_v) and any(b.HasProp("_MolFileBondStereo") for b in mol.GetBonds()):
-            Chem.ReapplyMolBlockWedging(mol)
-            Chem.AssignChiralTypesFromBondDirs(mol)
-            for b in mol.GetBonds():
-                b.SetBondDir(Chem.BondDir.NONE)
-                b.ClearProp("_MolFileBondStereo")
+        if flip_h ^ flip_v:
+            _wedges_to_tags(mol)
         orient(mol, rotate_deg, flip_h, flip_v)
 
 
@@ -907,14 +1063,16 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                 abbreviate: list[str] | None = None, lewis: str | None = None, lewis_lines: bool = False,
                 chair: ChairSpec | None = None, registry: abbrev.Registry | None = None,
                 chicken_foot: bool = True, lewis_geometry: str = "vsepr",
-                lewis_shapes: dict[int, str] | None = None) -> Molecule:
+                lewis_shapes: dict[int, str] | None = None, flips=(), wedge_on=()) -> Molecule:
     """`lewis` (a LEWIS_MODES value): a Lewis structure with every H an atom and every atom
     labeled, laid out by lewis_layout with `bond_length` as the bond length (lewis.bond_length),
     `lewis_geometry` (vsepr | lattice) and `lewis_shapes` (atom map -> shape);
     `lewis_lines`: its bonds drawn as lines (shared only). `chair`: drawn as a chair (chair.py).
-    `chicken_foot` false skips _chicken_feet."""
+    `chicken_foot` false skips _chicken_feet. `flips`: (m, n) atom maps for flip_about, in order;
+    `wedge_on`: (center, neighbor) atom maps for the wedges (_wedge_on)."""
     if chair is not None:
-        p = prepare(parse_smiles(smiles, kekule), name, bond_length, abbreviate, chair=chair, registry=registry)
+        p = prepare(parse_smiles(smiles, kekule), name, bond_length, abbreviate, chair=chair, registry=registry,
+                    flips=flips, wedge_on=wedge_on)
         return p.molecule()
     if lewis is not None:
         mol = Chem.AddHs(parse_smiles(smiles))
@@ -934,7 +1092,8 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
     mol = condense(parse_smiles(smiles, kekule), abbreviate, name, registry)
     layout_2d(mol, chicken_foot)
     orient(mol, rotate_deg, flip_h, flip_v)
-    return to_molecule(mol, name, bond_length)
+    apply_flips(mol, flips)
+    return to_molecule(mol, name, bond_length, wedge_on=list(wedge_on))
 
 
 @dataclass
@@ -950,11 +1109,13 @@ class ChairSpec:
 
 def from_molfile(path_or_text: str | Path, name: str, bond_length: float, kekule: list[str] | None = None,
                  rotate_deg: float | str | None = None, flip_h: bool = False, flip_v: bool = False,
-                 abbreviate: list[str] | None = None, registry: abbrev.Registry | None = None) -> Molecule:
+                 abbreviate: list[str] | None = None, registry: abbrev.Registry | None = None,
+                 flips=(), wedge_on=()) -> Molecule:
     text = Path(path_or_text).read_text() if isinstance(path_or_text, Path) else path_or_text
     mol = condense(parse_molfile(text, kekule), abbreviate, name, registry)
     _orient_molfile(mol, rotate_deg, flip_h, flip_v)
-    return to_molecule(mol, name, bond_length)
+    apply_flips(mol, flips)
+    return to_molecule(mol, name, bond_length, wedge_on=list(wedge_on))
 
 
 # --------------------------------------------------------------------------- Lewis layout
@@ -1256,10 +1417,11 @@ class Prepared:
     depth: dict[int, float] | None = None  # chairs: atom idx -> Atom.z
     chair_ring: list[int] | None = None  # chairs: the ring, whose stereo the geometry shows
     chair_summary: str | None = None  # chairs: chair.summary (axial / equatorial substituents)
+    wedge_on: list[tuple[int, int]] = field(default_factory=list)  # (center, neighbor) atom maps (_wedge_on)
 
     def molecule(self) -> Molecule:
         m = to_molecule(self.mol, self.name, self.bond_length, self.scale, self.depth,
-                        set(self.chair_ring or ()))
+                        set(self.chair_ring or ()), self.wedge_on)
         m.chair_summary = self.chair_summary
         return m
 
@@ -1598,6 +1760,23 @@ def orient_to(mol: Chem.Mol, ref: Chem.Mol, pairs: list[tuple[int, int]], relayo
 
 
 def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] | None = None,
+            from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
+            flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
+            registry: abbrev.Registry | None = None, chicken_foot: bool = True, flips=(),
+            wedge_on=()) -> Prepared:
+    """_layout, then the species' local edits on the final layout: `flips` ((m, n) atom maps,
+    flip_about in order; a product aligned to this species takes the flipped coordinates) and
+    `wedge_on` ((center, neighbor) atom maps, kept for to_molecule)."""
+    p = _layout(mol, name, bond_length, abbreviate, from_file, rotate_deg, flip_h, flip_v, refs, chair,
+                registry, chicken_foot)
+    apply_flips(p.mol, flips)
+    p.wedge_on = list(wedge_on)
+    if p.wedge_on:  # its errors now, where the caller names the species
+        _stereo(Chem.Mol(p.mol), p.wedge_on, set(p.chair_ring or ()))
+    return p
+
+
+def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] | None = None,
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
             registry: abbrev.Registry | None = None, chicken_foot: bool = True) -> Prepared:
