@@ -112,6 +112,30 @@ To update, `git -C ~/tools/chem-svg-cdxml pull`.
 Don't link the skill into the repository itself (a link back to the repo makes test
 collection loop); development sessions there don't need it.
 
+### In claude.ai chat
+
+The skill also runs in an ordinary chat on claude.ai (web, desktop or mobile app), in Claude's
+code-execution sandbox. It is uploaded as a zip, built from a clone of the repository:
+
+```bash
+uv run --project ~/tools/chem-svg-cdxml python ~/tools/chem-svg-cdxml/scripts/chat_skill.py
+```
+
+This writes `build/chat_skill/chem-svg-cdxml-<version>.zip` in the repository. The zip holds the
+renderer and a version of `SKILL.md` written for chat: Claude installs the dependencies with pip at
+the start of each conversation, works in a temporary folder and hands back the `.svg`, `.png`,
+`.cdxml` and `.yaml` as downloads.
+
+1. In claude.ai, turn on code execution (Settings > Capabilities), with network access that
+   allows package installs from PyPI.
+2. Upload the zip as a skill (Settings > Capabilities > Skills).
+3. Ask for a drawing in a new chat. The first request in each chat takes a little longer while
+   RDKit installs.
+
+The chat version reports problems at the end of its reply rather than in `issues/inbox.md`; it
+has no project folder for your own styles or groups (`references/extending.md`). To update it,
+rebuild the zip and upload it again.
+
 **Fonts.** On macOS, text is measured with the system Helvetica. Elsewhere the bundled TeX
 Gyre Heros (a Helvetica clone, `fonts/`) is used, and Claude tells you so; the SVG still asks
 for Helvetica, so it looks right on a machine that has it.
