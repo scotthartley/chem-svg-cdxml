@@ -77,7 +77,26 @@ it does not check that the mechanism is the right one. Review research-level mec
 
 ## Installation
 
-The usual setup is one copy of the repository shared by any number of project folders, each
+### As a Claude Code plugin
+
+The quickest way. It needs [Claude Code](https://code.claude.com) and
+[uv](https://docs.astral.sh/uv/) (which installs Python 3.12+ and the dependencies, including
+RDKit). In Claude Code:
+
+```
+/plugin marketplace add scotthartley/chem-svg-cdxml
+/plugin install chem-svg-cdxml@chem-svg-cdxml
+```
+
+The skill is then available in every project. The first drawing takes a minute or two longer
+while uv installs the packages. `/plugin` shows updates when a new version is released.
+
+The plugin is a build of the latest release (the repository's `plugin` branch). It reports
+problems at the end of Claude's reply rather than in `issues/inbox.md`.
+
+### From a clone, linked into project folders
+
+Use this to follow `main` between releases, or to work on the skill. The usual setup is one copy of the repository shared by any number of project folders, each
 of which links to it. The skill is then available to every Claude Code session started in
 those folders, and updating the repository updates all of them.
 
@@ -116,13 +135,14 @@ collection loop); development sessions there don't need it.
 ### In claude.ai chat
 
 The skill also runs in an ordinary chat on claude.ai (web, desktop or mobile app), in Claude's
-code-execution sandbox. It is uploaded as a zip, built from a clone of the repository:
+code-execution sandbox. It is uploaded as a zip: download `chem-svg-cdxml-<version>.zip` from the
+latest [release](https://github.com/scotthartley/chem-svg-cdxml/releases), or build it from a clone:
 
 ```bash
 uv run --project ~/tools/chem-svg-cdxml python ~/tools/chem-svg-cdxml/scripts/chat_skill.py
 ```
 
-This writes `build/chat_skill/chem-svg-cdxml-<version>.zip` in the repository. The zip holds the
+which writes `build/chat_skill/chem-svg-cdxml-<version>.zip` in the repository. The zip holds the
 renderer and a version of `SKILL.md` written for chat: Claude installs the dependencies with pip at
 the start of each conversation, works in a temporary folder and hands back the `.svg`, `.png`,
 `.cdxml` and `.yaml` as downloads.
@@ -137,7 +157,7 @@ the start of each conversation, works in a temporary folder and hands back the `
 
 The chat version reports problems at the end of its reply rather than in `issues/inbox.md`; it
 has no project folder for your own styles or groups (`references/extending.md`). To update it,
-rebuild the zip and upload it again.
+download or rebuild the zip and upload it again.
 
 **Fonts.** On macOS, text is measured with the system Helvetica. Elsewhere the bundled TeX
 Gyre Heros (a Helvetica clone, `fonts/`) is used, and Claude tells you so; the SVG still asks

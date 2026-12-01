@@ -1,5 +1,6 @@
-"""scripts/chat_skill.py: the claude.ai chat zip builds, carries what a use session needs, and runs unpacked."""
+"""scripts/chat_skill.py: the claude.ai chat zip and the Claude Code plugin build carry what a use session needs and run."""
 
+import json
 import re
 import zipfile
 
@@ -43,7 +44,7 @@ def test_chat_skill_md(zip_path):
     text = read(zip_path, "SKILL.md")
     repo = (chat_skill.ROOT / "SKILL.md").read_text()
     assert text.split("---")[1] == repo.split("---")[1]  # same name and description
-    for left in chat_skill.NO_LEFTOVERS:
+    for left in chat_skill.CHAT_LEFTOVERS:
         assert left not in text
     assert "pip install -q -r <skill>/requirements.txt" in text
     assert "PYTHONPATH=<skill>/src" in text
@@ -86,3 +87,97 @@ def test_renders_unpacked(zip_path, tmp_path):
     finally:
         for p in [skill, *skill.rglob("*")]:
             p.chmod(p.stat().st_mode | 0o200)
+
+
+# --- the Claude Code plugin build (--target plugin) ---
+
+@pytest.fixture(scope="module")
+def plugin(tmp_path_factory):
+    return chat_skill.build_plugin(tmp_path_factory.mktemp("plugin") / NAME)
+
+
+def plugin_files(plugin):
+    return {p.relative_to(plugin).as_posix() for p in plugin.rglob("*") if p.is_file()}
+
+
+def test_plugin_layout(plugin, zip_path):
+    rel = plugin_files(plugin)
+    for needed in (".claude-plugin/plugin.json", "SKILL.md", "README.md", "LICENSE", "pyproject.toml", "uv.lock",
+                   "scripts/render.py", "scripts/validate.py", "src/chem_svg_cdxml/__init__.py",
+                   "presets/acs1996.yaml", "fonts/texgyreheros-regular.otf"):
+        assert needed in rel, needed
+    assert not any(f.startswith(("tests/", "templates/", "reference_renders/", "build/", "docs/", "skills/"))
+                   for f in rel)
+    assert "requirements.txt" not in rel and not any(".dist-info" in f for f in rel)  # chat only
+    shared = {f[len(NAME) + 1:] for f in names(zip_path)} - {"SKILL.md", "requirements.txt", "references/workflow.md"}
+    shared = {f for f in shared if ".dist-info" not in f}
+    assert shared <= rel  # the same runtime files as the zip
+
+
+def test_plugin_manifest(plugin):
+    manifest = json.loads((plugin / ".claude-plugin" / "plugin.json").read_text())
+    assert manifest["name"] == NAME
+    assert manifest["version"] == chat_skill.project()["version"]
+    assert not manifest["name"].startswith(("claude-", "anthropic-"))  # reserved prefixes
+
+
+def test_plugin_skill_md(plugin):
+    text = (plugin / "SKILL.md").read_text()
+    repo = (chat_skill.ROOT / "SKILL.md").read_text()
+    assert text.split("---")[1] == repo.split("---")[1]
+    for left in chat_skill.PLUGIN_LEFTOVERS:
+        assert left not in text
+    assert chat_skill.UV_RUN in text and "${CLAUDE_PLUGIN_ROOT}" in text
+    for ref in set(re.findall(r"references/[\w-]+\.md", text)):
+        assert (plugin / ref).exists(), ref
+
+
+def test_stale_plugin_edit_stops_the_build(tmp_path, monkeypatch):
+    monkeypatch.setattr(chat_skill, "PLUGIN_EDITS", [*chat_skill.PLUGIN_EDITS, ("SKILL.md", "no such text", "x")])
+    with pytest.raises(chat_skill.BuildError, match="update PLUGIN_EDITS"):
+        chat_skill.build_plugin(tmp_path / NAME)
+
+
+def test_plugin_rebuild_keeps_git_and_drops_stale_files(plugin, tmp_path):
+    out = chat_skill.build_plugin(tmp_path / NAME)
+    (out / ".git").write_text("gitdir: elsewhere\n")  # a worktree's .git file
+    (out / "examples" / "gone.yaml").write_text("x")
+    chat_skill.build_plugin(out)
+    assert (out / ".git").read_text() == "gitdir: elsewhere\n"
+    assert not (out / "examples" / "gone.yaml").exists()
+    assert plugin_files(out) - {".git"} == plugin_files(plugin)
+    for f in plugin_files(plugin):
+        assert (out / f).read_bytes() == (plugin / f).read_bytes(), f
+
+
+def test_plugin_build_refuses_a_foreign_folder(tmp_path):
+    (tmp_path / "notes.txt").write_text("mine")
+    with pytest.raises(chat_skill.BuildError, match="not clearing"):
+        chat_skill.build_plugin(tmp_path)
+    assert (tmp_path / "notes.txt").read_text() == "mine"
+
+
+def test_marketplace_points_at_the_plugin_branch():
+    market = json.loads((chat_skill.ROOT / ".claude-plugin" / "marketplace.json").read_text())
+    [entry] = market["plugins"]
+    assert entry["name"] == NAME
+    assert entry["source"] == {"source": "github", "repo": chat_skill.REPO, "ref": chat_skill.PLUGIN_BRANCH}
+
+
+def test_plugin_renders_read_only(plugin, tmp_path):
+    """SKILL.md's uv command from a read-only copy, the environment in a separate data folder."""
+    skill = chat_skill.copy_read_only(plugin, tmp_path / "skill")
+    try:
+        work = tmp_path / "work"
+        work.mkdir()
+        (work / "sn2.yaml").write_text((skill / "examples" / "m3" / "m3_sn2_x1.0.yaml").read_text())
+        data = tmp_path / "data"
+        where = chat_skill.run_plugin(skill, data, "validate.py", ["sn2.yaml"], work)
+        assert where.returncode == 0, where.stderr
+        result = chat_skill.run_plugin(skill, data, "render.py", ["sn2.yaml", "--out", "out"], work)
+        assert result.returncode == 0, result.stderr
+        assert [p.suffix for p in sorted((work / "out").iterdir())] == [".cdxml", ".png", ".svg"]
+        assert (data / "venv").is_dir()
+        assert f'CreationProgram="{NAME} {chat_skill.project()["version"]}"' in (work / "out" / "sn2.cdxml").read_text()
+    finally:
+        chat_skill.writable(skill)

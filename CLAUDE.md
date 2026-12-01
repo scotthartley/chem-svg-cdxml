@@ -65,11 +65,15 @@ they disagree, `style-spec.md` (the ChemDraw references) wins.
 - `uv run python scripts/measure_refs.py --abbrev` prints the abbreviation label parameters per preset, both forms, for abbrev_x\*, abbrev_2_x\*, ligands_x\* and metals_x\* (ring NTs's tail line too; style-spec.md §3.5).
 - `uv run python scripts/measure_refs.py --equilibrium` prints the equilibrium arrows and arrowhead variants per preset, incl. arrows_large_x1.0 (style-spec.md §3.1, §3.6).
 - `uv run python scripts/cdxml_to_molfile.py` regenerates `templates/m1/` … `templates/m4/`, `templates/abbrev/` (abbrev_x\*, abbrev_2_x\*, ligands_x\*; `.ids.json` for CDXML ids above 999) and `templates/chair/` (with `.front.json` front bonds) from the reference CDXMLs.
-- `uv run python scripts/chat_skill.py [--check]` builds the claude.ai chat zip `build/chat_skill/chem-svg-cdxml-<version>.zip`
-  (README "In claude.ai chat"): SKILL.md with the chat edits in its `CHAT_EDITS` (pip setup, PYTHONPATH, /tmp, outputs folder),
-  requirements from pyproject.toml, runtime files only. When a SKILL.md edit breaks one of `CHAT_EDITS`, the build stops; update
-  the edit. `--check` renders every shipped example from the unpacked, read-only zip and compares the SVGs with the repo's
-  (`tests/test_chat_skill.py` runs one).
+- `uv run python scripts/chat_skill.py [--target chat|plugin] [--out PATH] [--check]` builds the claude.ai chat zip
+  `build/chat_skill/chem-svg-cdxml-<version>.zip` (README "In claude.ai chat"; `CHAT_EDITS`: pip setup, PYTHONPATH, /tmp,
+  outputs folder) or the Claude Code plugin `build/plugin/chem-svg-cdxml/` (`PLUGIN_EDITS`: `uv run --frozen` from
+  `${CLAUDE_PLUGIN_ROOT}` with the venv in `${CLAUDE_PLUGIN_DATA}`; plugin.json from pyproject.toml), runtime files only.
+  When a SKILL.md edit breaks one of the edits, the build stops; update the edit. `--check` renders every shipped example
+  from a read-only copy of the build and compares the SVGs with the repo's (`tests/test_chat_skill.py` runs one per target).
+- Releases: bump `version` in pyproject.toml, commit, push a tag `v<version>` on main. `.github/workflows/release.yml`
+  runs pytest (reference and gallery tests skip there), checks both builds, commits the plugin to the `plugin` branch
+  (tag `plugin-v<version>`; `.claude-plugin/marketplace.json` on main points at it) and attaches the zip to a GitHub release.
 - `uv run python scripts/readme_images.py` re-renders the README's example images (`docs/images/`).
 - `uv run python scripts/new_preset.py probe [--out DIR]` writes the style probe for ChemDraw; `... build --name X --probe <saved>.cdxml [--dry-run]` measures the re-saved file and writes `presets/X.yaml` and its CDXML templates, with a report of each value's source (style-spec.md §16). The hold-out test is `tests/test_preset_derivation.py`; real probes of the ACS settings go in `reference_renders/probes/style_probe_x<k>.cdxml`, other styles' in `style_probe_<name>.cdxml` (§16 "After the build" lists the checks for a new style).
 - `uv run python scripts/compare.py <ref>...` renders a reference's templates and prints ours vs

@@ -1,0 +1,17 @@
+{
+  "name": "chem-svg-cdxml",
+  "owner": {
+    "name": "Scott Hartley"
+  },
+  "plugins": [
+    {
+      "name": "chem-svg-cdxml",
+      "description": "Chemical structures, schemes, and mechanisms as SVG and CDXML in the ChemDraw ACS Document 1996 style",
+      "source": {
+        "source": "github",
+        "repo": "scotthartley/chem-svg-cdxml",
+        "ref": "plugin"
+      }
+    }
+  ]
+}
