@@ -437,6 +437,21 @@ one notch at each end.
 Exact check: `tests/test_equilibrium_vs_chemdraw.py` (our arrows on ChemDraw's, every shaft and
 half head within 0.1 pt at all three presets, and arrows_large_x1.0's forward and ↔ heads).
 
+### 3.7 Salts and solvates (no reference: unmeasured; user decisions 2026-12-01)
+
+A species' `salt:` (scheme-schema.md, inbox 2026-12-01) draws the salt or solvate after a middle dot.
+There is no ChemDraw reference: every row is our rule (Open 38).
+
+| Item | Rule | Class |
+|---|---|---|
+| Glyph | "·" (U+00B7, the label font), no space on either side: "·HCl", "NH2·HCl" | unmeasured (user decision) |
+| Text | richtext at the label size: H₂O subscripted, a leading count full size (·2HCl) | unmeasured |
+| After the structure: gap | structure ink → "·" ink: `salt.gap` 2.5 / 2.0 / 1.5 (×1.0 / ×0.8 / ×0.6), presentation_x1.0 5.0 (derived) | unmeasured, placement |
+| After the structure: vertical | the salt line's ink centered on the structure's ink box | unmeasured |
+| In a label | on the end away from the bonds: appended to a left-justified label (NH₂·HCl, NMe₂·TFA), prepended to a right-justified one (HCl·H₂N); the element stays on the atom and the bond clip uses its outline only | unmeasured |
+| CDXML, in a label | the node's label `<t>` text, Element and NumHydrogens unchanged: Left "NH2·HCl"; a Right formula label stored as drawn, "HCl·H2N" (ChemDraw reverses "NH2" but shows "NH2·HCl" as stored: phase 8 gate, 2026-12-01); a Right nickname in CDXML order, "NMe2·TFA" (ChemDraw shows TFA·Me2N) | gate (user, 2026-12-01) |
+| CDXML, after the structure | a free caption `<t>` ("·HCl") at the drawn place, after the fragments | unmeasured (phase 8 gate) |
+
 ## 4. Mechanisms and resonance (source: mech_basic_x1.0 / x0.8 / x0.6, resonance_x1.0 / x0.8 / x0.6)
 
 Method: `uv run python scripts/measure_refs.py --mech` (per preset). Dots are ChemDraw's
@@ -749,6 +764,11 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
 37. **Generic labels other than "A"** (§13, inbox 2026-11-25): equilibrium_x1.0 shows only "A" as a
     `GenericNickname` node. Whether ChemDraw keeps Z, X, R, Nu, R' (and a generic label with H, HX) as
     GenericNickname, rather than re-reading them, needs a ChemDraw re-save of an export with those labels.
+38. **Salts** (§3.7, inbox 2026-12-01): no ChemDraw reference for "amine·HCl". The gap after a structure,
+    its vertical place and the in-label order are our rules. A drawing of a few salts in ChemDraw (after a
+    structure and in an NH2 label, both justifications) would measure them. Phase 8 gate (2026-12-01):
+    ChemDraw doesn't reverse a Right "NH2·HCl" (now stored as drawn, HCl·H2N) but does reverse the
+    nickname "NMe2·TFA"; a 2HCl inside a label is not yet checked.
 ## 7. Design-brief (docs/design.md) discrepancies (references win)
 
 1. **Bond drawing.** design.md §3.3 says "stroked line, butt caps". ChemDraw draws filled polygons

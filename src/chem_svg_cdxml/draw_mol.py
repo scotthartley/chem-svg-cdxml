@@ -64,6 +64,7 @@ class Label:
     # its kerned advance (+0.55 at x1.0), N3's subscript 3 centered as drawn (-0.70); elem_origin and
     # outline are at ChemDraw's own place, the runs where it draws them (layout_abbreviation, §3.5)
     internal_dx: float = 0.0
+    salt: str | None = None  # Atom.salt, drawn at the label's free end (add_salt); the CDXML label text ends "·HCl"
 
     def elem_ink_box(self):
         b = self.face.text_ink_bounds(self.element, self.size)
@@ -180,8 +181,12 @@ def layout_label(mol: Molecule, i: int, preset: Preset, face: FontFace, side: st
     sub_base = base + r.subscript_drop_per_size * size
     side = side or ("center" if centered_label(mol, i) else h_side(mol, i))
     src = f"atom:{atom.id}"
+    if atom.salt is not None and side not in ("left", "right"):
+        how = {"center": "centered between two bonds", "top": "with its H above", "bottom": "with its H below"}[side]
+        raise ValueError(f"species {mol.name}: salt: atom {atom.id}'s label is drawn {how}, so it has no end for '·{atom.salt}'; "
+                         f"write salt: {atom.salt} for the salt after the whole structure")
     if atom.abbrev is not None:
-        return layout_abbreviation(mol, i, preset, face, side, base)
+        return add_salt(layout_abbreviation(mol, i, preset, face, side, base), atom, preset)
     ex = atom.x + element_x(face, atom.element, size, side)
     pieces = [(atom.element, size, base)]  # (text, size, baseline), in reading order
     if side in ("top", "bottom"):  # vertical_h: N, then H on the line above / below, same origin x (nh_x*)
@@ -214,7 +219,31 @@ def layout_label(mol: Molecule, i: int, preset: Preset, face: FontFace, side: st
         else:
             runs.append(TextRun(x0, b, sz, text, face, source=src))
     outline = element_outline(face, atom.element, size, ex - atom.x, base - atom.y)
-    return Label(i, atom.element, atom.num_h, side, runs, (ex, base), size, face, outline)
+    return add_salt(Label(i, atom.element, atom.num_h, side, runs, (ex, base), size, face, outline), atom, preset)
+
+
+def add_salt(lab: Label, atom: Atom, preset: Preset) -> Label:
+    """Atom.salt in the label, on the end away from the bonds (style-spec.md §3.7, unmeasured):
+    "·HCl" after the text read left to right (NH2·HCl, NMe2·TFA), "HCl·" before right-justified
+    text (HCl·H2N). Set as richtext on the label baseline with no space, full size like the label
+    (a leading 2 of 2HCl too). The element stays on the atom; the outline (bond clip) is the
+    element's alone, so the bonds don't change."""
+    if atom.salt is None:
+        return lab
+    size = preset.text.label_size
+    base = atom.y + preset.ratios.label_baseline_per_size * size
+    src = f"atom:{atom.id}"
+    if lab.h_side == "right":
+        last = max(lab.runs, key=lambda r: r.x + r.advance())
+        line = richtext.layout_line("·" + atom.salt, last.x + last.advance(), base, size, preset, source=src)
+        lab.runs = lab.runs + line.runs
+    else:
+        first = min(lab.runs, key=lambda r: r.x)
+        line = richtext.layout_line(atom.salt + "·", 0.0, base, size, preset, source=src)
+        line.shift(first.x - line.advance)
+        lab.runs = line.runs + lab.runs
+    lab.salt = atom.salt
+    return lab
 
 
 def anchor_symbol(text: str, element: str, side: str = "right") -> str:
@@ -495,6 +524,7 @@ class Drawer:
         self.tails = tails or {}
         self._dots: dict[int, list[DotSet]] | None = None
         self._bond_dots: list[DotSet] | None = None
+        self.salt_line: richtext.Line | None = None  # Molecule.salt as placed by the last draw() (place_salt)
 
     def label_hits(self, i: int, label: Label) -> bool:
         """Does atom i's label overlap another atom's label, or a bond not on atom i (its
@@ -1405,9 +1435,12 @@ class Drawer:
 
     def label_tail(self, i: int) -> list[Point]:
         """The direction of an abbreviation label's text beyond its anchor (TfO⁻: left, toward
-        "Tf"), blocked for a charge corner and lone pairs as a bond is; [] for other atoms."""
+        "Tf"), or of a label's salt (NH2·HCl: right), blocked for a charge corner and lone pairs as
+        a bond is; [] for other atoms."""
         a = self.mol.atoms[i]
         lab = self.labels.get(i)
+        if a.salt is not None and lab is not None:  # NH2·HCl: the salt's side, as a tail
+            return [SIDES[lab.h_side]]
         if a.abbrev is None or lab is None or label_info(a).kind == "text":
             return []
         if lab.h_side in ("top", "bottom"):
@@ -1619,7 +1652,23 @@ class Drawer:
         if self.mol.polymer is not None:  # brackets, subscripts, slashes (polymer.py)
             from .polymer import draw_marks
             extra.append(draw_marks(self.mol, self.preset, name))
-        return Group(f"species-{name}", [g for g in (bonds, labels, charges, *dots, *extra) if g.children])
+        groups = [g for g in (bonds, labels, charges, *dots, *extra) if g.children]
+        self.salt_line = self.place_salt(Group("ink", groups).ink_bbox())
+        if self.salt_line is not None:
+            groups.append(Group(f"species-{name}-salt", [replace(r) for r in self.salt_line.runs]))
+        return Group(f"species-{name}", groups)
+
+    def place_salt(self, box) -> richtext.Line | None:
+        """Molecule.salt as "·" + its text right of the structure (style-spec.md §3.7, unmeasured):
+        label size, its ink left edge salt.gap right of the structure's ink box (`box`), its ink
+        centered on the box's vertical center. In molecule coordinates (the CDXML caption)."""
+        if self.mol.salt is None or box is None:
+            return None
+        line = richtext.layout_line("·" + self.mol.salt, 0.0, 0.0, self.preset.text.label_size, self.preset,
+                                    source="salt")
+        ink = line.ink()
+        line.shift(box[2] + self.preset.salt.gap - ink[0], (box[1] + box[3]) / 2 - (ink[1] + ink[3]) / 2)
+        return line
 
 
 CHARGE_TEXT = re.compile(r"^([+−-]?)(\d*)([+−-]?)$")

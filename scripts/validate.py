@@ -11,7 +11,9 @@ step with arrows, passing or not.
 In a mechanism of two or more steps with curved arrows, it also prints a `note:` (not a problem)
 for each extra product of a mechanism step that is drawn and never used again (not a radical: a
 chain mechanism's carrier stays): a chemist omits it (omit: [...]) and, if the loss matters, writes it on the arrow ("−H2O"). It also notes a loss
-("−X") written below an equilibrium arrow, where it reads as the reverse direction.
+("−X") written below an equilibrium arrow, where it reads as the reverse direction, and a SMILES
+with a small extra fragment (".Cl", ".O": a salt or solvate drawn wherever the layout puts it),
+pointing to `salt:`.
 
 Usage: uv run python scripts/validate.py [--suggest] spec.yaml [...]
 """
@@ -79,7 +81,7 @@ def notes(spec: Spec, base_dir: Path | None = None) -> list[str]:
     one-step mechanism's leaving group stays), and not a radical: a chain's carrier (Br· in a
     radical bromination) is the point of the drawing. `base_dir` resolves molfile species."""
     steps = spec.steps or []
-    out = []
+    out = salt_notes(spec)
     for i, st in enumerate(steps, 1):
         if isinstance(st, ResonanceStep) or st.arrow_type == "forward":
             continue
@@ -100,6 +102,31 @@ def notes(spec: Spec, base_dir: Path | None = None) -> list[str]:
             if n.split("~")[0] not in later and not _radical(spec, n, base_dir or Path(".")):
                 out.append(f"note: step {i}: {n} is drawn and never used again; omit it (omit: [{n}]) and, if the "
                            f"loss matters, write it on the arrow ({side}: \"−<formula>\", e.g. \"−H2O\")")
+    return out
+
+
+SALT_FRAGMENT_HEAVY = 3  # a disconnected fragment this small (HCl, H2O, TFA's 7 is not) reads as a salt or solvate
+
+
+def salt_notes(spec: Spec) -> list[str]:
+    """A species SMILES with a disconnected fragment of SALT_FRAGMENT_HEAVY heavy atoms or fewer
+    (".Cl", ".O", "[Na+]"): the layout puts it anywhere (inbox 2026-12-01); `salt:` draws it."""
+    from rdkit import Chem
+    out = []
+    for name, sp in (spec.species or {}).items():
+        if not sp.smiles or "." not in sp.smiles:
+            continue
+        mol = Chem.MolFromSmiles(sp.smiles)
+        if mol is None:
+            continue
+        frags = Chem.GetMolFrags(mol, asMols=True)
+        small = [f for f in frags if f.GetNumHeavyAtoms() <= SALT_FRAGMENT_HEAVY]
+        if len(frags) < 2 or not small or len(small) == len(frags):
+            continue
+        bits = ", ".join(Chem.MolToSmiles(f) for f in small)
+        out.append(f"note: species {name}: {bits} is a separate fragment, drawn wherever the layout puts it; for a "
+                   "salt or solvate write the free base and salt: (salt: HCl after the structure, or "
+                   "salt: {atom: <map>, text: HCl} in an amine's label)")
     return out
 
 

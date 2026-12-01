@@ -296,9 +296,34 @@ species:
 | `species.<name>.polymer` | `{units, start, end, kind, label, ratio}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below). |
 | `species.<name>.chain_ends` | list of atom-map numbers | Draw these `[*:k]` atoms (one bond each) as wavy chain ends: a squiggle across the bond's end (style-spec.md §17). Electron bookkeeping treats `*` as R. |
 | `species.<name>.bond_lengths` | map `"m-n"` → factor | Make that acyclic bond factor x the bond length (0.5–5), along its own direction; the side with fewer atoms moves. A ring bond is an error. |
+| `species.<name>.salt` | string \| `{text, atom}` | A salt or solvate drawn after a middle dot (below). Display only: the SMILES is the free base, and the bookkeeping ignores it. Not with `lewis`, `chair` or `polymer`. |
 
 Give exactly one of `smiles`, `molfile` or `polymer`. Without `steps`, several species are placed left to
 right with `scheme.plus_gap` between their ink boxes.
+
+### Salts and solvates (`salt`)
+
+```yaml
+species:
+  pen:  {smiles: "CC(C)(S)[C@H](N)C(=O)O", salt: HCl}               # structure ·HCl
+  bnam: {smiles: "[NH2:1]Cc1ccccc1", salt: {atom: 1, text: HCl}}     # NH2·HCl
+  gly:  {smiles: "[NH2:1]CC(=O)OC", salt: {atom: 1, text: HCl}}      # HCl·H2N (its bond leaves right)
+  dia:  {smiles: "NCCN", salt: 2HCl}                                  # ·2HCl (the 2 full size)
+  hyd:  {smiles: "OC(=O)c1ccccc1N", salt: "HCl·H2O"}                  # two adducts
+```
+
+- Write the free base, not `.Cl` or `[NH3+]…[Cl-]`: a second fragment is placed wherever the layout puts
+  it (validate prints a `note:` for a small one).
+- `text`: label markup (H2O subscripts, `*p*-TsOH` italic), without the leading dot: the `·` (U+00B7) is
+  drawn, with no space.
+- Without `atom`: `·` + text right of the whole structure, at the label size, `salt.gap` from its ink and
+  centered on it vertically. Pluses, arrows and the compound number clear it.
+- `atom`: a map number on one uncharged, labeled atom (an amine N, or an abbreviation such as NMe₂) whose
+  label runs horizontally: the salt goes on the label's free end (NH₂·HCl; HCl·H₂N when the bond leaves
+  to the right). A label centered between two bonds or a ring NH with its H above / below is an error.
+  Use the whole-structure form for those.
+- CDXML: a salt in a label is part of the node's label text ("NH2·HCl"); a salt after the structure is a
+  free caption beside the fragment.
 
 ### Polymers (`polymer`)
 
@@ -426,7 +451,8 @@ species:
 - **Bonds as lines** (`bonds: lines`, shared only): the same layout, labels and lone pairs, with
   each bond drawn as ordinary lines between the labels instead of shared-pair dots.
 - **Limits (errors):** rings; more than 6 electron domains, or 4 neighbors under `lattice`;
-  trees that don't fit (neopentane); salts written as one SMILES; Lewis species in schemes.
+  trees that don't fit (neopentane); salts written as one SMILES (`salt:`, above, is for drawn
+  structures, not Lewis ones); Lewis species in schemes.
   Interhalogens (ClF₃, BrF₅, IF₇) fail RDKit's valence check.
   `validate` reports a triple bond assigned to one atom in `oxidation_state` (its 3 columns
   cross the middle of the bond) and wide `labels:` symbols that crowd the shared pairs.

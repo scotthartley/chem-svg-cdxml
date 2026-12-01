@@ -59,6 +59,7 @@ placement:
   - polymer.slash_length
   - polymer.slash_angle
   - polymer.coefficient_gap
+  - salt.gap
 derived:
   - bracket.gap_above
   - bracket.gap_below
@@ -89,11 +90,11 @@ derived:
   - cycle.label_clear
   - cycle.label_gap
   - cycle.label_pair_clear
+  - cycle.tail_join_clear
   - cycle.tail_join_in
   - cycle.tail_join_out
   - cycle.tail_radius
   - cycle.tail_room
-  - cycle.tail_join_clear
   - cycle.tail_text_gap
   - cycle.tail_turn
   - lengths.label_outline_offset_x
@@ -132,16 +133,17 @@ derived:
   - ratios.wedge_end_per_bold
   - resonance.arrow_gap
   - resonance.arrow_length
+  - salt.gap
   - scheme.arrow_gap
   - scheme.arrow_min_length
   - scheme.center_above_axis
   - scheme.conditions_above_baseline
   - scheme.conditions_below_baseline
   - scheme.conditions_pad
+  - scheme.meeting_plus_gap
   - scheme.multistep_indent
   - scheme.number_gap
   - scheme.plus_gap
-  - scheme.meeting_plus_gap
   - scheme.row_gap
   - text.line_pitch_extra
   - text.line_pitch_sub_lower
@@ -274,6 +276,9 @@ polymer:
   wave_length: 33.469  # derived: derived from acs1996 x 1.969, unmeasured
   wave_half_period: 1.914  # derived: derived from acs1996 x 1.969, unmeasured
   wave_amplitude: 0.984  # derived: derived from acs1996 x 1.969, unmeasured
+
+salt:
+  gap: 5.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 
 scheme:
   arrow_min_length: 79.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured

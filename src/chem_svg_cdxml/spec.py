@@ -83,6 +83,13 @@ Charges: a formal charge of ±1 draws a plain sign, ±2 or more "2+" / "2−". C
     species:
       nitro: {smiles: "C[N+](=O)[O-]", circled_charges: false}
       iron:  {smiles: "[Fe+2:1]", charge_labels: {1: "+3"}}
+
+Salts and solvates (display only; the SMILES is the free base): after the whole structure, or
+inside one amine's label by atom-map number.
+
+    species:
+      pen:  {smiles: "CC(C)(S)[C@H](N)C(=O)O", salt: HCl}             # structure·HCl
+      bnam: {smiles: "[NH2:1]Cc1ccccc1", salt: {atom: 1, text: HCl}}   # NH2·HCl (HCl·H2N facing left)
 """
 
 from __future__ import annotations
@@ -98,8 +105,8 @@ from pydantic import (BaseModel, ConfigDict, Discriminator, Field, Tag, Validati
                       model_validator)
 from rdkit import Chem
 
-from . import abbrev, chem, polymer
-from .draw_mol import parse_charge_text
+from . import abbrev, chem, polymer, richtext
+from .draw_mol import is_labeled, parse_charge_text
 from .preset import available, is_path, load_preset
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -332,6 +339,35 @@ class Polymer(BaseModel):
         return [str(u.label) if u.label is not None else default[k] for k, u in enumerate(blocks)]
 
 
+SALT_DOTS = "·•⋅"  # U+00B7 (drawn), U+2022, U+22C5: a salt text starting with one is an error
+
+
+class Salt(BaseModel):
+    """A species' salt or solvate, drawn after a middle dot (inbox 2026-12-01; style-spec.md §3.7,
+    unmeasured): after the whole structure (atom None: "structure·HCl"), or inside the label of
+    the atom with map number `atom` (NH2·HCl, HCl·H2N). Display only: the bookkeeping sees the
+    free-base SMILES."""
+    model_config = ConfigDict(extra="forbid")
+    text: str  # richtext (HCl, 2HCl, H2O, TFA, *p*-TsOH); the "·" is drawn, not written
+    atom: int | None = None  # a map number on one labeled atom of the species
+
+    @model_validator(mode="before")
+    @classmethod
+    def _short(cls, data):
+        return {"text": str(data)} if isinstance(data, (str, int, float)) else data
+
+    @field_validator("text")
+    @classmethod
+    def _text(cls, v):
+        v = v.strip()
+        if not v:
+            raise ValueError("salt: the text is empty (salt: HCl)")
+        if v[0] in SALT_DOTS:
+            raise ValueError(f"salt: {v!r}: write it without the dot (salt: {v[1:].strip()}); the '·' is drawn")
+        richtext.check_glyphs(richtext.parse(v), v, "salt")
+        return v
+
+
 class Species(BaseModel):
     model_config = ConfigDict(extra="forbid")
     smiles: str | None = None
@@ -357,6 +393,18 @@ class Species(BaseModel):
     # carbenes / nitrenes ([C], [CH2], [N]) kept as two unpaired electrons; others are singlets (a lone pair).
     # Atom ids as in show_carbons.
     triplet: list[int | str] = Field(default_factory=list)
+    # display only, like coefficients: "HCl" (after the structure) or {atom: <map>, text: HCl} (in that label)
+    salt: Salt | None = None
+
+    @model_validator(mode="after")
+    def _salt(self):
+        if self.salt is None:
+            return self
+        clash = [k for k, on in (("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                 ("polymer", self.polymer is not None)) if on]
+        if clash:
+            raise ValueError(f"salt can't be combined with {', '.join(clash)}")
+        return self
 
     @model_validator(mode="after")
     def _one_source(self):
@@ -1034,6 +1082,17 @@ def check_maps(spec: Spec, base_dir: Path) -> None:
         unknown = sorted(set(spec.species[name].charge_labels) - {a.GetAtomMapNum() for a in mol.GetAtoms()})
         if unknown:
             raise ValueError(f"species {name}: charge_labels: no atom has map number {', '.join(map(str, unknown))}")
+        salt = spec.species[name].salt
+        if salt is not None and salt.atom is not None:
+            on = [a for a in mol.GetAtoms() if a.GetAtomMapNum() == salt.atom]
+            if len(on) != 1:
+                raise ValueError(f"species {name}: salt: atom {salt.atom}: "
+                                 f"{'no atom has' if not on else f'{len(on)} atoms have'} that map number; "
+                                 f"give the map on the amine ([NH2:{salt.atom}]), or write salt: {salt.text} "
+                                 "for the salt after the whole structure")
+            if on[0].GetFormalCharge():
+                raise ValueError(f"species {name}: salt: atom {salt.atom} is charged; a salt is drawn on the free base "
+                                 f"([NH2:{salt.atom}], not [NH3+:{salt.atom}]) with salt: {{atom: {salt.atom}, text: ...}}")
         bare = [_atom_id(a) for a in mol.GetAtoms()
                 if a.GetAtomicNum() == 0 and not a.HasProp(chem.POLY_END) and a.GetAtomMapNum() not in spec.labels
                 and not a.HasProp("atomLabel") and not a.HasProp("molFileAlias")]
@@ -1051,6 +1110,24 @@ def with_charges(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
     circled = spec.charges.circled if sp.circled_charges is None else sp.circled_charges
     atoms = [replace(a, charge_label=sp.charge_labels[a.map]) if a.map in sp.charge_labels else a for a in mol.atoms]
     return replace(mol, atoms=atoms, circled_charges=circled)
+
+
+def with_salt(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
+    """The species' salt (Species.salt): on the molecule (drawn after the structure) or on the
+    atom with its map number (drawn in that label, draw_mol.layout_label). Display only."""
+    salt = spec.species[name].salt
+    if salt is None:
+        return mol
+    if salt.atom is None:
+        return replace(mol, salt=salt.text)
+    on = [a for a in mol.atoms if a.map == salt.atom]
+    hint = f"; write salt: {salt.text} for the salt after the whole structure"
+    if not on:
+        raise ValueError(f"species {name}: salt: atom {salt.atom}: no drawn atom has that map number "
+                         f"(not in the SMILES, or inside an abbreviation){hint}")
+    if not is_labeled(mol, on[0].idx):
+        raise ValueError(f"species {name}: salt: atom {salt.atom} has no label to put it in{hint}")
+    return replace(mol, atoms=[replace(a, salt=salt.text) if a.map == salt.atom else a for a in mol.atoms])
 
 
 def with_spin(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
@@ -1087,8 +1164,8 @@ def _for_display(spec: Spec, name: str, mol: chem.Molecule, lewis: bool = False)
     if lewis:
         return with_spin(spec, name, with_charges(spec, name, relabel(spec, mol)))
     sp = spec.species[name]
-    return with_geometry(spec, name, with_front(name, sp, with_spin(spec, name, with_charges(
-        spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons))))))
+    return with_salt(spec, name, with_geometry(spec, name, with_front(name, sp, with_spin(spec, name, with_charges(
+        spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons)))))))
 
 
 def with_geometry(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:

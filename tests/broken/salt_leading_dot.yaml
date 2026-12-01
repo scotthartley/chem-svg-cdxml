@@ -1,0 +1,3 @@
+# expect: write it without the dot (salt: HCl)
+species:
+  a: {smiles: "NCc1ccccc1", salt: "·HCl"}

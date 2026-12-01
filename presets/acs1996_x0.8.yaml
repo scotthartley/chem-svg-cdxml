@@ -122,6 +122,7 @@ placement:
   - polymer.slash_length
   - polymer.slash_angle
   - polymer.coefficient_gap
+  - salt.gap
 
 # No polymer_x0.8 / x0.6 reference: the polymer keys are acs1996's x k (style-spec.md §17).
 derived:
@@ -272,6 +273,9 @@ polymer:                            # polymer_x1.0 (measure_refs.py --polymer); 
   wave_length: 13.6                 # derived x 0.8 from acs1996 17.0
   wave_half_period: 0.778           # derived x 0.8 from acs1996 0.972
   wave_amplitude: 0.4               # derived x 0.8 from acs1996 0.5
+
+salt:                               # a species' salt after the structure (spec salt: HCl; style-spec.md §3.7); no ChemDraw reference
+  gap: 2.0                           # unmeasured (user decision 2026-12-01): structure ink -> '·' ink
 
 scheme:                             # hand-placed in the references (measure_refs.py --scheme); round defaults, see `placement`
   arrow_min_length: 31.5            # placement default (user decision 2026-10-24); measured scheme_multi_x0.8 shortest arrow (PCC / CH2Cl2) 31.6

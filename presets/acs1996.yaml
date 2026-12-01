@@ -122,6 +122,7 @@ placement:
   - polymer.slash_length
   - polymer.slash_angle
   - polymer.coefficient_gap
+  - salt.gap
 
 lengths:
   bond_length: 14.40                # m1_set_x1.0: CDXML atom distances, median 14.399 (n=32)
@@ -252,6 +253,9 @@ polymer:                            # polymer_x1.0 (measure_refs.py --polymer); 
   wave_length: 17.0                 # polymer_x1.0: a wavy chain end, ChemDraw's (ExternalConnectionType Wavy): squiggle across the bond end, centered on it, 17.01 long
   wave_half_period: 0.972           # polymer_x1.0: alternate half-circles, 0.972 apart along the squiggle (n=17)
   wave_amplitude: 0.5               # polymer_x1.0: the half-circles' height, 0.50
+
+salt:                               # a species' salt after the structure (spec salt: HCl; style-spec.md §3.7); no ChemDraw reference
+  gap: 2.5                           # unmeasured (user decision 2026-12-01): structure ink -> '·' ink
 
 scheme:                             # hand-placed in the references (measure_refs.py --scheme); round defaults, see `placement`
   arrow_min_length: 40.0            # placement default (user decision 2026-10-24); measured scheme_multi_x1.0 shortest arrow (PCC / CH2Cl2) 39.5; range 39.5-112.5

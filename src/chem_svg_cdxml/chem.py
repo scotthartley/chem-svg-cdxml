@@ -98,6 +98,7 @@ class Atom:
     end: str | None = None  # a '*' drawn as a chain end: "dangling" (bare bond end) | "wavy" (polymer.POLY_END)
     generic: bool = False  # a spec `labels:` plain symbol (X, R, Z): `element` is the shown symbol, not chemistry
     lewis_shape: str | None = None  # Lewis vsepr: the atom's shape (chem.LEWIS_SHAPES); draw_mol fits its lone pairs to it
+    salt: str | None = None  # spec salt {atom: k, text}: richtext drawn in the label after a "·" (NH2·HCl, HCl·H2N); display only
 
     @property
     def p(self) -> Point:
@@ -133,6 +134,7 @@ class Molecule:
     front: list[int] = field(default_factory=list)  # bond indices drawn whole where they cross a bond at equal depth (spec front)
     polymer: object | None = None  # polymer.PolymerMarks: brackets, subscripts, slashes (polymer.finish)
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
+    salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only
 
     def neighbors(self, i: int) -> list[tuple[int, Bond]]:
         return [(b.other(i), b) for b in self.bonds if i in (b.a, b.b)]

@@ -1,0 +1,4 @@
+# expect: salt: atom 2: no drawn atom has that map number
+# the salt's atom names a map number the SMILES doesn't have
+species:
+  a: {smiles: "[NH2:1]Cc1ccccc1", salt: {atom: 2, text: HCl}}

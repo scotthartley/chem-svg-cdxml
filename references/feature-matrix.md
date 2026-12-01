@@ -20,6 +20,7 @@ error. **?** = not tried: render it and inspect closely, and log anything odd to
 | `kekule` | ? | ? | ✓ tests/specs/phenol_x_abstraction | ? | ? |
 | `molfile` | ✓ | ✓ m2_scheme_basic, m4_wrap | ? | ? | ? |
 | `triplet` / carbenes | ✓ m1_carbenes | ? | ? | ? | ? |
+| `salt` (after the structure, or `{atom}` in a label) | ✓ m1_salts | ✓ m2_salt | ? | ? | ✓ p (both forms, 2026-12-01) |
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
 
 ## Exclusions on one species
@@ -28,6 +29,8 @@ error. **?** = not tried: render it and inspect closely, and log anything odd to
   (the last two are implied); `orientation.rotate` a multiple of 90.
 - `chair`: SMILES only; not with `lewis`, `molfile` or `orientation`.
 - `polymer`: not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`; it aligns to nothing.
+- `salt`: not with `lewis`, `chair` or `polymer`; `{atom}` needs an uncharged labeled atom whose label
+  runs horizontally (not a centered label or a ring NH with its H above / below).
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
 
 ## Known rough edges

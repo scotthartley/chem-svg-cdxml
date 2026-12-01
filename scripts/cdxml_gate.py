@@ -116,6 +116,17 @@ has it, does ChemDraw treat the pair as one bracketed group (select one bracket,
 is the 10 a repeat count (Analysis / formula), and is the wavy end drawn as ours? --diff reports
 phase 2's items and the bracket objects (polymer_diff).
 
+Phase 8 (--phase 8, style-spec.md §3.7; files in build/cdxml_gate/phase8/): render.py's CDXML output
+for salts (m1_salts_x1.0, m2_salt_x1.0). A salt in a label is part of the node's label text: "NH2·HCl";
+a Right formula label as drawn, "HCl·H2N" (ChemDraw doesn't reverse a label with a "·": round 1,
+2026-12-01, showed a stored "NH2·HCl" unreversed); a Right nickname in CDXML order, "NMe2·TFA"
+(shown TFA·Me2N). A salt after the structure is a free caption ("·HCl") beside the fragment. By hand
+in ChemDraw, besides the re-saves (CDXML and SVG): do both glycine esters read HCl·H2N, does the
+nickname NMe2·TFA keep its NMe2 fragment or turn Unspecified, and does Analysis give the free base's
+formula? If a label comes back mangled, the
+fallback is the plain label plus a free <t InterpretChemically="no"> (as charge digits). --diff
+reports phase 2's items.
+
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -166,7 +177,8 @@ PHASE5_SPECS = ["examples/m1/m1_chair_x1.0.yaml"]
 PHASE6_SPECS = ["examples/m6/m6_suzuki_cycle_x1.0.yaml", "examples/m6/m6_enamine_cycle_x1.0.yaml"]
 PHASE7_SPECS = ["examples/m7/m7_polymers_x1.0.yaml", "examples/m7/m7_chain_end_x1.0.yaml",
                 "examples/m7/m7_scheme_x1.0.yaml", "examples/m7/m7_propagation_x1.0.yaml"]
-PHASES = {"7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE8_SPECS = ["examples/m1/m1_salts_x1.0.yaml", "examples/m2/m2_salt_x1.0.yaml"]
+PHASES = {"8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1054,10 +1066,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
-                         "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers")
+                         "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts")
     args = ap.parse_args(argv)
     if args.lewis_draft:
         for p in lewis_draft():

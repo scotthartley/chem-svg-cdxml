@@ -1,0 +1,3 @@
+# expect: salt: atom 1 is charged; a salt is drawn on the free base
+species:
+  a: {smiles: "[NH3+:1]Cc1ccccc1", salt: {atom: 1, text: HCl}}

@@ -164,6 +164,11 @@ class Polymer(_Section):
     wave_amplitude: float
 
 
+class Salt(_Section):
+    """A species' salt after the structure (spec salt: HCl; style-spec.md §3.7). Unmeasured: no ChemDraw reference."""
+    gap: float  # structure ink -> the "·" ink
+
+
 class Resonance(_Section):
     arrow_length: float
     arrow_gap: float
@@ -247,6 +252,7 @@ class Preset(_Section):
     bracket: Bracket
     resonance: Resonance
     polymer: Polymer
+    salt: Salt
     scheme: Scheme
     cycle: Cycle
     chair: Chair

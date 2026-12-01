@@ -198,6 +198,7 @@ class CdxText:
     """A caption: laid-out lines (richtext.Line with its parts and runs) and its justification."""
     lines: list[richtext.Line]
     justify: str = "Left"  # Left | Center
+    size: float | None = None  # font size; None: the preset's caption_size (a salt: label_size)
 
 
 @dataclass
@@ -537,7 +538,13 @@ class _Writer:
                 attrs["NeedsClean"] = "yes"
             n = etree.SubElement(frag, "n", attrs)
             if lab is not None:
-                label_boxes.append(self.label(n, lab, label_text(a.element, a.num_h), off))
+                if lab.salt is not None and lab.h_side == "left":
+                    # ChemDraw reverses a Right formula label (NH2 -> H2N) but not one with a "·" in it:
+                    # "NH2·HCl" stays as stored (phase 8 gate, 2026-12-01), so store the drawn order
+                    shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
+                    label_boxes.append(self.label(n, replace(lab, salt=None), shown, off))
+                else:
+                    label_boxes.append(self.label(n, lab, label_text(a.element, a.num_h), off))
         zs = [self.ids.next_z() for _ in mol.bonds]
         rank = z_order(mol, d)
         bond_ids = {}
@@ -720,7 +727,12 @@ class _Writer:
               markup: str | None = None) -> tuple:
         """A label's <t>: `text` is the CDXML text (NH2, or an abbreviation's key, OMe, in both
         forms); `markup` its richtext form when it has italics or letter subscripts (*t*-Bu,
-        L_*n*: label_runs)."""
+        L_*n*: label_runs). A salt (Label.salt) follows in CDXML order: "NH2·HCl", and on a Right
+        nickname "NMe2·TFA" (ChemDraw shows TFA·Me2N; a plain Right label is stored as drawn,
+        HCl·H2N, by the caller: phase 8 gate, style-spec.md §3.7)."""
+        if lab.salt is not None:
+            markup = f"{markup or text}·{lab.salt}"
+            text = f"{text}·{abbrev.plain(lab.salt)}"
         # bonds to the right: right-justified (H2N, HO, -Cl, MeO); one glyph (-F, -H) stays Left
         right = lab.h_side == "left" and len(text) > 1
         center = lab.h_side == "center"  # draw_mol.centered_label (metals_x*: Center x3, p.x on the atom)
@@ -765,7 +777,7 @@ class _Writer:
     def _runs(self, text: CdxText) -> list[tuple[dict, str]]:
         """(<s> attributes, text) per run, line breaks on the last run of each line, adjacent
         runs with the same attributes merged."""
-        size = f"{self.preset.text.caption_size:g}"
+        size = f"{text.size or self.preset.text.caption_size:g}"
         out: list[tuple[dict, str]] = []
         for k, ln in enumerate(text.lines):
             for j, part in enumerate(ln.parts):
@@ -1073,10 +1085,12 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
     page = root.find("page")
     page.set("id", w.ids.new())
     frag_ids, boxes = [], []
-    polymer_graphics, bracketed = [], []
+    polymer_graphics, bracketed, salts = [], [], []
     for mol, d, off in scheme.species:
         boxes.append(w.fragment(page, mol, d, off))
         frag_ids.append(page[-1].get("id"))
+        if d.salt_line is not None:  # Molecule.salt: a free caption beside the fragment, as a number is
+            salts.append((d.salt_line, off))
         if mol.polymer is not None:  # brackets after the fragments and captions, as polymer_x1.0 has them
             holder = etree.Element("holder")
             b, groups = w.polymer(holder, mol, off)
@@ -1084,6 +1098,8 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
             polymer_graphics += list(holder)
             bracketed += groups
     page.extend(w.digit_texts)
+    for line, off in salts:  # after every fragment: the references keep <t>s after the fragments
+        boxes += [b for _, b in w.captions(page, CdxText([line], size=w.preset.text.label_size), off)]
     page.extend(el for el in polymer_graphics if el.tag == "t")  # ratio captions
     polymer_graphics = [el for el in polymer_graphics if el.tag != "t"]
     text_ids = []  # per CdxText, its <t> ids

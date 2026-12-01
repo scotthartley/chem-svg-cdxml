@@ -1,0 +1,3 @@
+# expect: salt can't be combined with lewis
+species:
+  a: {smiles: "CN", lewis: true, salt: HCl}
