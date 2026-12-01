@@ -2,7 +2,7 @@
 
 A [Claude Code](https://code.claude.com) skill that draws chemical structures, reaction
 schemes, arrow-pushing mechanisms, and catalytic cycles in the style of ChemDraw's *ACS Document 1996*
-setting as editable **SVG**, with a **CDXML** copy to open in ChemDraw. (Not affiliated with or
+setting (or a larger style for slides) as editable **SVG**, with a **CDXML** copy to open in ChemDraw. (Not affiliated with or
 endorsed by the American Chemical Society; "ACS Document 1996" is the name of a ChemDraw style.)
 
 Ask in plain language:
@@ -57,9 +57,9 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   chain ends, random copolymers (slashed bond, ratio) and block copolymers (with bracketless
   linking units between blocks, as in a RAFT adduct), wavy chain ends, and
   "n monomer" coefficients in schemes; exported to ChemDraw as bracketed groups.
-- **Three sizes:** the ACS 1996 preset at 100 %, 80 % and 60 %. Bond lengths, line widths,
-  double-bond spacing and label clearance are measured from ChemDraw exports and match them
-  within 0.1 pt.
+- **Four styles:** ACS Document 1996 at 100 %, 80 % and 60 %, and a presentation style for
+  slides (thicker lines, 18 pt labels, rows wrapped at 900 pt). Bond lengths, line widths,
+  double-bond spacing and label clearance are measured from ChemDraw files.
 
 The SVG has real, editable text (Helvetica) and named groups, so it opens cleanly in a vector editor
 (checked in Inkscape) for final touches. Arrowheads are SVG markers, so a head follows its arrow
@@ -77,9 +77,37 @@ it does not check that the mechanism is the right one. Review research-level mec
 
 ## Installation
 
+### In claude.ai chat
+
+The skill runs in an ordinary chat on claude.ai (web, desktop or mobile app), in Claude's
+code-execution sandbox. It is uploaded as a zip: download `chem-svg-cdxml-<version>.zip` from the
+latest [release](https://github.com/scotthartley/chem-svg-cdxml/releases), or build it from a clone (set up as
+[below](#from-a-clone-linked-into-project-folders)):
+
+```bash
+uv run --project ~/tools/chem-svg-cdxml python ~/tools/chem-svg-cdxml/scripts/chat_skill.py
+```
+
+which writes `build/chat_skill/chem-svg-cdxml-<version>.zip` in the repository. The zip holds the
+renderer and a version of `SKILL.md` written for chat: Claude installs the dependencies with pip at
+the start of each conversation, works in a temporary folder and hands back the `.svg`, `.png`,
+`.cdxml` and `.yaml` as downloads.
+
+1. Skills need code execution: in Settings > Capabilities, turn on "Code execution and file
+   creation" ("Create and edit files" in newer layouts). The skill installs its packages from
+   PyPI, which individual plans allow by default; on a Team or Enterprise plan, an owner must
+   allow network egress to package managers (Organization settings > Capabilities).
+2. Upload the zip: Settings > Plugins, "Browse plugins", "Add/Upload plugin".
+3. Ask for a drawing in a new chat. The first request in each chat takes a little longer while
+   RDKit installs.
+
+The chat version reports problems at the end of its reply rather than in `issues/inbox.md`; it
+has no project folder for your own styles or groups (`references/extending.md`). To update it,
+download or rebuild the zip and upload it again.
+
 ### As a Claude Code plugin
 
-The quickest way. It needs [Claude Code](https://code.claude.com) and
+The quickest way in Claude Code. It needs [Claude Code](https://code.claude.com) and
 [uv](https://docs.astral.sh/uv/) (which installs Python 3.12+ and the dependencies, including
 RDKit). In Claude Code:
 
@@ -132,42 +160,15 @@ To update, `git -C ~/tools/chem-svg-cdxml pull`.
 Don't link the skill into the repository itself (a link back to the repo makes test
 collection loop); development sessions there don't need it.
 
-### In claude.ai chat
-
-The skill also runs in an ordinary chat on claude.ai (web, desktop or mobile app), in Claude's
-code-execution sandbox. It is uploaded as a zip: download `chem-svg-cdxml-<version>.zip` from the
-latest [release](https://github.com/scotthartley/chem-svg-cdxml/releases), or build it from a clone:
-
-```bash
-uv run --project ~/tools/chem-svg-cdxml python ~/tools/chem-svg-cdxml/scripts/chat_skill.py
-```
-
-which writes `build/chat_skill/chem-svg-cdxml-<version>.zip` in the repository. The zip holds the
-renderer and a version of `SKILL.md` written for chat: Claude installs the dependencies with pip at
-the start of each conversation, works in a temporary folder and hands back the `.svg`, `.png`,
-`.cdxml` and `.yaml` as downloads.
-
-1. Skills need code execution: in Settings > Capabilities, turn on "Code execution and file
-   creation" ("Create and edit files" in newer layouts). The skill installs its packages from
-   PyPI, which individual plans allow by default; on a Team or Enterprise plan, an owner must
-   allow network egress to package managers (Organization settings > Capabilities).
-2. Upload the zip: Customize > Skills, "+", "Create skill", "Upload a skill".
-3. Ask for a drawing in a new chat. The first request in each chat takes a little longer while
-   RDKit installs.
-
-The chat version reports problems at the end of its reply rather than in `issues/inbox.md`; it
-has no project folder for your own styles or groups (`references/extending.md`). To update it,
-download or rebuild the zip and upload it again.
-
 **Fonts.** On macOS, text is measured with the system Helvetica. Elsewhere the bundled TeX
 Gyre Heros (a Helvetica clone, `fonts/`) is used, and Claude tells you so; the SVG still asks
 for Helvetica, so it looks right on a machine that has it.
 
 ## Using it
 
-Ask for what you want as you would ask a colleague. Name the preset if you want a smaller
-one ("at 80 %", "at 60 %"), and give the conditions you want on the arrows; Claude uses only
-the conditions you name. Some starting points:
+Ask for what you want as you would ask a colleague. Name the style if you want something
+other than ACS at full size ("at 80 %", "at 60 %", "in the presentation style"), and give the
+conditions you want on the arrows; Claude uses only the conditions you name. Some starting points:
 
 - "Draw the SN2 mechanism for hydroxide reacting with bromomethane, with curved arrows."
 - "Draw the radical bromination of isobutane with Br2 and light: initiation and both
@@ -189,7 +190,7 @@ When something goes wrong, Claude appends a note to `issues/inbox.md` in the rep
 ## Adding a style
 
 The ACS presets (`acs1996`, `acs1996_x0.8`, `acs1996_x0.6`) are measured from full sets of ChemDraw references. Another style needs only
-one ChemDraw file:
+one ChemDraw file; the presentation style (`presentation_x1.0`) was made this way:
 
 ```bash
 uv run python scripts/new_preset.py probe     # writes build/style_probe/style_probe.cdxml
@@ -201,7 +202,7 @@ uv run python scripts/new_preset.py build --name mystyle --probe path/to/style_p
 
 Settings and specimens are measured; placement defaults and drawing rules are carried over from ACS, and abbreviations use generated
 fragments. So a generated preset is a close starting point, not the 0.1 pt match the ACS presets meet. The preset's comments say where each
-value came from, and the build's report shows how far each is from ACS. It works with Helvetica only so far. One generated style ships: `presentation_x1.0` (LineWidth 2.16, 18 pt labels, wrapping at 900 pt).
+value came from, and the build's report shows how far each is from ACS. It works with Helvetica only so far.
 See [`references/style-spec.md`](references/style-spec.md) §16, which also lists the checks for a new style after the build.
 
 ## Your own resources in a project
