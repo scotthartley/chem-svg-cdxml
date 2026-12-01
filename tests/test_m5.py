@@ -61,7 +61,11 @@ def test_validate_prints_nothing_on_stderr():
     # r0 trials read fontTools' parse notes as the fallback-font warning
     import subprocess
     import sys
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "validate.py"), str(ROOT / "examples" / "m3" / "m3_sn2_x1.0.yaml")],
+    from chem_svg_cdxml import fontmetrics
+    # without system Helvetica (Linux CI) the fallback-font warning is expected; anything else still fails
+    quiet = [] if fontmetrics.SYSTEM_HELVETICA.exists() else ["-W", "ignore:System Helvetica unavailable:UserWarning"]
+    r = subprocess.run([sys.executable, *quiet, str(ROOT / "scripts" / "validate.py"),
+                        str(ROOT / "examples" / "m3" / "m3_sn2_x1.0.yaml")],
                        capture_output=True, text=True)
     assert r.returncode == 0 and r.stderr == ""
 
