@@ -449,7 +449,8 @@ There is no ChemDraw reference: every row is our rule (Open 38).
 | After the structure: gap | structure ink → "·" ink: `salt.gap` 2.5 / 2.0 / 1.5 (×1.0 / ×0.8 / ×0.6), presentation_x1.0 5.0 (derived) | unmeasured, placement |
 | After the structure: vertical | the salt line's ink centered on the structure's ink box | unmeasured |
 | In a label | on the end away from the bonds: appended to a left-justified label (NH₂·HCl, NMe₂·TFA), prepended to a right-justified one (HCl·H₂N); the element stays on the atom and the bond clip uses its outline only | unmeasured |
-| CDXML, in a label | the node's label `<t>` text, Element and NumHydrogens unchanged: Left "NH2·HCl"; a Right formula label stored as drawn, "HCl·H2N" (ChemDraw reverses "NH2" but shows "NH2·HCl" as stored: phase 8 gate, 2026-12-01); a Right nickname in CDXML order, "NMe2·TFA" (ChemDraw shows TFA·Me2N) | gate (user, 2026-12-01) |
+| CDXML, in a label | the node's label `<t>` text, Element and NumHydrogens unchanged: Left "NH2·HCl"; a Right formula label stored as drawn, "HCl·H2N" (ChemDraw reverses "NH2" but shows "NH2·HCl" as stored: phase 8 gate, 2026-12-01); a Right nickname in CDXML order, "NMe2·TFA" (ChemDraw shows TFA·Me2N). ChemDraw keeps the text as drawn but makes a plain-element node Unspecified ("can't interpret this label": no Element or NumHydrogens, so its formula lacks that NH2), as for Bpin (§13.3); the nickname keeps its fragment | gate (re-save 2026-12-01) |
+| CDXML, fragment box | the structure's ink and labels only; the whole-structure salt caption has its own `<t>` box | gate (re-save 2026-12-01, within 0.01) |
 | CDXML, after the structure | a free caption `<t>` ("·HCl") at the drawn place, after the fragments | unmeasured (phase 8 gate) |
 
 ## 4. Mechanisms and resonance (source: mech_basic_x1.0 / x0.8 / x0.6, resonance_x1.0 / x0.8 / x0.6)
@@ -768,7 +769,8 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
     its vertical place and the in-label order are our rules. A drawing of a few salts in ChemDraw (after a
     structure and in an NH2 label, both justifications) would measure them. Phase 8 gate (2026-12-01):
     ChemDraw doesn't reverse a Right "NH2·HCl" (now stored as drawn, HCl·H2N) but does reverse the
-    nickname "NMe2·TFA"; a 2HCl inside a label is not yet checked.
+    nickname "NMe2·TFA"; re-save (2026-12-01): both labels display as drawn, the NH2 nodes become
+    Unspecified (accepted: display first). A 2HCl inside a label is not yet checked.
 ## 7. Design-brief (docs/design.md) discrepancies (references win)
 
 1. **Bond drawing.** design.md §3.3 says "stroked line, butt caps". ChemDraw draws filled polygons

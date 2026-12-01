@@ -151,3 +151,14 @@ def test_examples_validate():
     assert problems(example("m1_salts_x1.0")) == []
     assert problems(example("m2_salt_x1.0")) == []
     assert yaml.safe_load(example("m1_salts_x1.0").read_text())["species"]["ethylenediamine_2hcl"]["salt"] == "2HCl"
+
+
+def test_cdxml_fragment_box_leaves_out_the_salt_caption():
+    """The fragment's BoundingBox is the structure's; the "·HCl" caption has its own (phase 8 gate:
+    ChemDraw's re-save ended penicillamine's fragment at its OH, ours at the caption)."""
+    from lxml import etree
+    root = etree.fromstring(spec_cdxml(example("m1_salts_x1.0")).encode())
+    page = root.find("page")
+    frag = page.findall("fragment")[0]
+    cap = next(t for t in page.findall("t") if "".join(t.itertext()).strip() == "·HCl")
+    assert float(frag.get("BoundingBox").split()[2]) < float(cap.get("BoundingBox").split()[0])

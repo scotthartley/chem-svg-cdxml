@@ -17,7 +17,7 @@
     <font id="310" charset="x-mac-roman" name="Helvetica Bold"/>
   </fonttable>
   <page id="1" BoundingBox="0 0 1080 720" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="2">
-    <fragment id="2" BoundingBox="2.45 3.06 83.38 48.63" Z="18">
+    <fragment id="2" BoundingBox="2.45 3.06 62.85 48.63" Z="18">
       <n id="3" p="2.60 13.94" Z="1"/>
       <n id="4" p="15.07 21.14" Z="2"/>
       <n id="5" p="2.60 28.34" Z="3"/>
@@ -99,7 +99,7 @@
       <b id="47" Z="45" B="40" E="42"/>
       <b id="48" Z="46" B="42" E="43"/>
     </fragment>
-    <fragment id="49" BoundingBox="281.48 17.46 373.90 34.13" Z="55">
+    <fragment id="49" BoundingBox="281.48 17.46 347.80 34.13" Z="55">
       <n id="50" p="333.11 21.04" Z="48" Element="7" NumHydrogens="2" NeedsClean="yes">
         <t p="329.50 24.63" BoundingBox="330.26 17.46 347.80 26.93" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">NH2</s>
@@ -149,7 +149,7 @@
       <b id="82" Z="72" B="73" E="74" Order="2"/>
       <b id="83" Z="73" B="74" E="69"/>
     </fragment>
-    <fragment id="84" BoundingBox="499.78 2.10 603.09 49.33" Z="95">
+    <fragment id="84" BoundingBox="499.78 2.10 560.33 49.33" Z="95">
       <n id="85" p="549.96 27.38" Z="75" Element="8" NumHydrogens="1" NeedsClean="yes">
         <t p="546.07 31.07" BoundingBox="546.46 23.70 560.33 31.28" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">OH</s>

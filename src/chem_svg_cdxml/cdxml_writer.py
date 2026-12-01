@@ -574,7 +574,7 @@ class _Writer:
         # boxes, and each dot center plus cdxml.*_box_reach
         drawn = Group("ink", [g for g in d.draw(mol.name).children
                               if not g.id.endswith(("-labels", "-lone-pairs", "-radicals", "-bonding-pairs", "-bond-electrons",
-                                                    "-polymer"))])
+                                                    "-polymer", "-salt"))])  # a salt: its own caption
         b = drawn.ink_bbox()
         box = union_box(([shift_box(b, off)] if b else [])
                         + label_boxes + dot_boxes)
