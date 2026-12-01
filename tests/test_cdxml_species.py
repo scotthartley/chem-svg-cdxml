@@ -68,12 +68,13 @@ def test_round_trip_sees_wedges():
     assert flipped == _canonical("C[C@H](N)C(=O)O")
 
 
-def test_only_atom_maps_warn():
-    """Since phase 4b every drawn charge, dot and Lewis bond is written; only atom maps warn."""
+def test_species_export_is_silent():
+    """Since phase 4b every drawn charge, dot and Lewis bond is written, and atom maps are neither
+    written nor reported (user decision 2026-12-01)."""
     for spec in ("examples/m1/m1_charges_x1.0.yaml", "examples/m1/m1_lewis_assigned_x1.0.yaml"):
         msgs = []
         spec_cdxml(mr.REPO / spec, warn=msgs.append)
-        assert all(m.endswith("atom maps not written") for m in msgs), msgs
+        assert msgs == [], msgs
 
 
 def _species_frags(text: str) -> list:
@@ -313,3 +314,16 @@ def test_generic_label_in_a_mechanism_exports():
     nodes = _generic_nodes(spec_cdxml(mr.REPO / "tests/specs/phenol_x_abstraction.yaml", warn=lambda m: None))
     assert [n.get("GenericNickname") for n in nodes] == ["X", "X"]
     assert [n.get("Radical") for n in nodes] == ["Doublet", None]
+
+
+def test_carbon_on_a_metal_is_written_with_its_label(tmp_path):
+    """Inbox 2026-12-01: Ru=CH2's carbon is labeled without show_carbons, and the CDXML node
+    carries its CH2 text (with the metal's other ligands unlabeled carbons stay bare)."""
+    path = tmp_path / "ru.yaml"
+    path.write_text("species:\n  ru: {smiles: 'Cl[Ru](Cl)=C'}\n")
+    msgs = []
+    root = etree.fromstring(spec_cdxml(path, warn=msgs.append).encode(), PARSER)
+    carbons = [n for n in root.iter("n") if n.get("Element") in (None, "6")]
+    assert msgs == [] and len(carbons) == 1
+    assert "".join(s.text for s in carbons[0].iter("s")) in ("CH2", "H2C")
+    assert carbons[0].get("NumHydrogens") == "2"

@@ -272,6 +272,17 @@ def test_crowded_abbreviation_flips_on_a_vertical_bond():
     assert not any(d.label_hits(j, lab) for j, lab in d.labels.items())
 
 
+@pytest.mark.parametrize("smiles, labeled", [
+    ("Cl[Ru](Cl)=C", {"4"}), ("C[Pd]Br", {"1"}), ("C[Li]", {"1"}), ("C[Mg]Br", {"1"}),
+    ("CC", set()), ("CO", set()), ("[Ru]=CC", set())])
+def test_carbon_on_a_metal_is_labeled(smiles, labeled):
+    """Inbox 2026-12-01 (olefin metathesis): a terminal =C on Ru drew as a bare double-bond stub.
+    A carbon whose only neighbour is a metal is labeled without show_carbons; one with another
+    neighbour (Ru=CHCH3's CH) and a terminal carbon off the metal (its CH3) are not."""
+    m = chem.show_carbons(chem.from_smiles(smiles, "m", P.lengths.bond_length), None)
+    assert {a.id for a in m.atoms if a.element == "C" and a.show_label} == labeled
+
+
 def test_show_carbons_rejects_unknown_ids():
     m = chem.from_smiles("CCO", "ethanol", P.lengths.bond_length)
     with pytest.raises(ValueError, match="no carbon with id 3"):

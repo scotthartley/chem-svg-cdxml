@@ -61,7 +61,7 @@ combine (and which raise an error): `references/feature-matrix.md`.
 | Abbreviated groups (OTf, Boc, *t*-Bu, TBS, …) | `abbreviate: [OTf, t-Bu]`; own groups under `abbreviations:` | Schemes (`abbreviate`) |
 | Generic atoms, ligand text (X, R, L, Lₙ, dppf) | stand-in atom `[Cl:9]` / `[*:1]` + top-level `labels: {9: X}` | Schemes (`labels`) |
 | Reversible step | `arrow_type: equilibrium` (or `equilibrium_products` / `_reactants`) | Schemes |
-| CH₃ labels, Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | Single species |
+| CH₃ labels (automatic on a metal: Ru=CH₂), Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | Single species |
 | Charges: circled, custom text | `charges: {circled: true}`; `charge_labels: {1: "+3"}` | Single species |
 | Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | Single species (`salt`) |
 | Lewis structure (every atom labeled, VSEPR shapes) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` \| `{shapes: {1: bent}}` | Lewis structures |

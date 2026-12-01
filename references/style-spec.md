@@ -925,7 +925,8 @@ reference then fails on only two attributes the DTD doesn't declare: `ShowPrimeL
 
 **Not written in phase 1:** abbreviations (written since phase 4a, §13.3) and Lewis structures (refused), lone-pair and radical
 dots (the node keeps `Radical`; written since phase 3, §13.2), circled signs and `charge_labels` texts (a plain Plus/Minus with
-the formal charge), atom maps (no `AtomID`). Each is reported on stderr.
+the formal charge). Each is reported on stderr. Atom maps are not written (no `AtomID`) and not
+reported: the figure never shows them (user decision 2026-12-01).
 
 **Gate (2026-10-28, `scripts/cdxml_gate.py --diff` on the user's ChemDraw 26 re-saves of all
 seven gate files):** ChemDraw opens them without warnings (apart from the page size, now fixed)

@@ -18,9 +18,10 @@ The output is a plain `Molecule` in pt, y down, so drawing never touches RDKit.
   layout before wedges are assigned (prepare), so an aligned product takes the flipped positions.
 - Carbons are unlabeled unless asked for (ChemDraw's ShowTerminalCarbonLabels is off): a
   molfile atom alias on a carbon (CH3, H3C, CH2, ..., as ChemDraw imports it), or
-  `show_carbons` ("terminal" or atom ids). Only terminal (degree <= 1) carbons can be
-  labeled: where ChemDraw puts the H of a CH2/CH with bonds on both sides is unmeasured
-  (style-spec.md §6 Open 8).
+  `show_carbons` ("terminal" or atom ids). A carbon whose only neighbour is a metal (Ru=CH2,
+  Pd-CH3, CH3Li) is always labeled: bare, it reads as a bond stub (user decision 2026-12-01).
+  Only terminal (degree <= 1) carbons can be labeled: where ChemDraw puts the H of a CH2/CH with
+  bonds on both sides is unmeasured (style-spec.md §6 Open 8).
 - Abbreviations (M2): named groups (OMe, OBn, ...) collapse to one labeled atom at the
   attachment atom's position (RDKit rdAbbreviations). A molfile alias that names one does the same.
 - Alignment (M2): a scheme product takes the coordinates of the atoms it shares with the
@@ -75,6 +76,10 @@ ELECTRONEGATIVITY = {
 LEWIS_MODES = ("shared", "formal_charge", "oxidation_state")
 LEWIS_SEARCH_LIMIT = 20000  # lewis_layout: placements tried before settling for the best found
 _D_BLOCK = set(range(21, 31)) | set(range(39, 49)) | {57} | set(range(72, 81))  # Sc-Zn, Y-Cd, La, Hf-Hg
+_METALS = (_D_BLOCK | set(range(57, 72)) | set(range(89, 104))  # + lanthanides, actinides
+           | {3, 11, 19, 37, 55, 87} | {4, 12, 20, 38, 56, 88}  # alkali, alkaline-earth
+           | {13, 31, 49, 81, 50, 82, 83})  # Al, Ga, In, Tl, Sn, Pb, Bi
+_METAL_SYMBOLS = {Chem.GetPeriodicTable().GetElementSymbol(z) for z in _METALS}  # show_carbons: matched by symbol
 _SP_ORDER = {1: (0, 1, 2, 3), 2: (0, 2, 1, 3), 3: (0, 1, 3, 2)}  # @SP1-3: bond order round the square
 _ARM_STEP = {4: 90.0, 2: 180.0}  # _square_planar: degrees between a d-block metal's arms, by its degree (user decision 2026-10-30 for 2)
 CROSS_CROWDED_PER_BOND = 0.6  # _square_planar: atoms of two ligands nearer than this x bond length crowd (a choice, as chair.CROWDED_PER_BOND)
@@ -829,7 +834,14 @@ def label_info(a: Chem.Atom) -> abbrev.LabelInfo:
 
 def show_carbons(m: Molecule, which: str | list[str | int] | None) -> Molecule:
     """Label carbons: "terminal" (degree <= 1) or a list of atom ids (the atom-map number if
-    set, else the 1-based atom index) of terminal carbons. None / "none" leaves them as they are."""
+    set, else the 1-based atom index) of terminal carbons. None / "none" leaves the rest as they are:
+    a carbon whose only neighbour is a metal (_METALS: Ru=CH2, Pd-CH3) is labeled whatever `which`
+    says (user decision 2026-12-01)."""
+    for a in m.atoms:
+        if a.element == "C" and not a.abbrev and not a.generic and m.degree(a.idx) == 1:
+            j = m.neighbors(a.idx)[0][0]
+            if m.atoms[j].element in _METAL_SYMBOLS:
+                a.show_label = True
     if which in (None, "none"):
         return m
     ids = None if isinstance(which, str) else {str(x) for x in which}

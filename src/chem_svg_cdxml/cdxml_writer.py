@@ -123,8 +123,7 @@ Scheme objects (phase 2), from the neutral records CdxScheme / CdxArrow / CdxTex
 Page order as in the references: fragments, captions, graphics (arrows, arcs, then brackets),
 curves, schemes, arrows.
 
-Not written: atom maps. They warn, except in a mechanism (CdxScheme.warn_maps): its arrows
-need them, and the figure never shows them.
+Not written: atom maps (never drawn, so the file matches the figure; user decision 2026-12-01).
 
 Fragment BoundingBox: the drawn ink box (Drawer.draw: stroke widths, second lines, charge signs)
 with the stored label boxes and each dot center plus cdxml.lone_pair_box_reach /
@@ -260,7 +259,6 @@ class CdxScheme:
     brackets: list[CdxBracket] = field(default_factory=list)
     arcs: list[CdxArc] = field(default_factory=list)
     offset: Point = (0.0, 0.0)  # added to the arrows, arcs, captions, curves and brackets
-    warn_maps: bool = True  # False for a mechanism: every species is mapped (user decision 2026-10-28)
 
 
 def f2(v: float) -> str:
@@ -446,8 +444,6 @@ class _Writer:
         self.root = header.getroot()
         self.preset = load_preset(preset_name)
         self.warn = warn
-        self.warn_maps = True
-        self.maps_warned: set[str] = set()
         self.ids = Ids()
         font_name = self.preset.font_family
         font = next((f for f in self.root.iter("font") if f.get("name") == font_name), None)
@@ -462,14 +458,7 @@ class _Writer:
         self.preset_name = preset_name
         self.digit_texts: list[etree._Element] = []  # charge digits' <t>s, written after the fragments
 
-    def check(self, mol: Molecule) -> None:
-        msg = f"{mol.name.split('~')[0]}: atom maps not written"
-        if self.warn_maps and msg not in self.maps_warned and any(a.map for a in mol.atoms):
-            self.maps_warned.add(msg)  # once per species, not per drawn copy
-            self.warn(msg)
-
     def fragment(self, page, mol: Molecule, d: Drawer, off: Point) -> tuple:
-        self.check(mol)
         frag = etree.SubElement(page, "fragment", {"id": self.ids.new()})
         node_ids, label_boxes = {}, []
         outer_nodes = []  # (node, atom idx): labels with two or more bonds get BondOrdering
@@ -1080,7 +1069,6 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
         scheme = CdxScheme(list(scheme))
     header = load_header(preset_name)
     w = _Writer(header, preset_name, warn)
-    w.warn_maps = scheme.warn_maps
     root = w.root
     page = root.find("page")
     page.set("id", w.ids.new())
@@ -1217,7 +1205,6 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
                                        above_species=[names.index(n) for n in over if n in lay.species]))
     out.texts += [_number_text(runs, spec, n) for n, runs in lay.numbers.items()]
     out.curves = [CdxCurve(m.p0, m.c1, m.c2, m.p3, m.spec.type) for m in lay.curved]
-    out.warn_maps = not lay.curved
     return out
 
 
