@@ -1,0 +1,3 @@
+# expect: species a: highlight: atom 5: no drawn atom has that map number
+species:
+  a: {smiles: "[OH:1][CH3:2]", highlight: {atoms: [5]}}

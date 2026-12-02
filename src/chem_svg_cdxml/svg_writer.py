@@ -62,8 +62,13 @@ def _markers(node, affinity: bool) -> str:
                    (("start", node.marker_start), ("end", node.marker_end)) if m is not None)
 
 
-def _stroke(width: float, closed: bool) -> str:
-    return (f'stroke="#000" stroke-width="{num(width)}" stroke-linejoin="miter"'
+def _ink(node) -> str:
+    """The node's paint: its highlight colour, else black."""
+    return getattr(node, "color", None) or "#000"
+
+
+def _stroke(width: float, closed: bool, ink: str = "#000") -> str:
+    return (f'stroke="{ink}" stroke-width="{num(width)}" stroke-linejoin="miter"'
             + ('' if closed else ' stroke-linecap="butt"'))
 
 
@@ -77,20 +82,20 @@ def _element(node, dx: float, dy: float, indent: str, affinity: bool = False) ->
         line for h in node.head_leaves() for line in _element(h, dx, dy, indent, affinity)]
     if isinstance(node, Polyline):
         d = "M" + _pts(node.points, dx, dy) + (" Z" if node.closed else "")
-        return [f'{indent}<path d="{d}" fill="none" stroke="#000" stroke-width="{num(node.width)}" '
+        return [f'{indent}<path d="{d}" fill="none" stroke="{_ink(node)}" stroke-width="{num(node.width)}" '
                 f'stroke-linecap="{node.cap}" stroke-linejoin="{node.join}"{_markers(node, affinity)}/>'] + heads
     if isinstance(node, Path):
-        fill = "#000" if node.fill else "none"
-        stroke = _stroke(node.stroke, node.closed) if node.stroke else 'stroke="none"'
+        fill = _ink(node) if node.fill else "none"
+        stroke = _stroke(node.stroke, node.closed, _ink(node)) if node.stroke else 'stroke="none"'
         return [f'{indent}<path d="{_d(node.segments, dx, dy, node.closed)}" fill="{fill}" {stroke}'
                 f'{_markers(node, affinity)}/>'] + heads
     if isinstance(node, Circle):
         x, y = node.center
-        paint = (f'fill="none" stroke="#000" stroke-width="{num(node.stroke)}"' if node.stroke
-                 else 'fill="#000" stroke="none"')
+        paint = (f'fill="none" stroke="{_ink(node)}" stroke-width="{num(node.stroke)}"' if node.stroke
+                 else f'fill="{_ink(node)}" stroke="none"')
         return [f'{indent}<circle cx="{num(x + dx)}" cy="{num(y + dy)}" r="{num(node.r)}" {paint}/>']
     if isinstance(node, Polygon):
-        return [f'{indent}<path d="M{_pts(node.points, dx, dy)} Z" fill="#000" stroke="none"/>']
+        return [f'{indent}<path d="M{_pts(node.points, dx, dy)} Z" fill="{_ink(node)}" stroke="none"/>']
     if isinstance(node, TextRun):
         style = ' font-style="italic"' if node.style == "italic" else ""
         if node.text != node.text.strip(" ") or "  " in node.text:  # a run after a subscript: " (5 mol %)"
@@ -98,7 +103,7 @@ def _element(node, dx: float, dy: float, indent: str, affinity: bool = False) ->
         family = FACE_FAMILIES["italic" if node.style == "italic" else node.weight] if affinity and (
             node.style == "italic" or node.weight == "bold") else FONT_FAMILY
         return [f'{indent}<text x="{num(node.x + dx)}" y="{num(node.y + dy)}" font-family="{family}" '
-                f'font-size="{num(node.size)}" font-weight="{node.weight}"{style} fill="#000">{escape(node.text)}</text>']
+                f'font-size="{num(node.size)}" font-weight="{node.weight}"{style} fill="{_ink(node)}">{escape(node.text)}</text>']
     raise TypeError(f"cannot write {type(node).__name__}")
 
 
@@ -119,8 +124,8 @@ def _marker_def(m: Marker, indent: str) -> list[str]:
     x0, y0 = min(q[0] for q in pts) - MARKER_MARGIN, min(q[1] for q in pts) - MARKER_MARGIN
     w = max(q[0] for q in pts) + MARKER_MARGIN - x0
     h = max(q[1] for q in pts) + MARKER_MARGIN - y0
-    fill = "#000" if m.fill else "none"
-    stroke = _stroke(m.stroke, True) if m.stroke else 'stroke="none"'
+    fill = _ink(m) if m.fill else "none"
+    stroke = _stroke(m.stroke, True, _ink(m)) if m.stroke else 'stroke="none"'
     return [f'{indent}<marker id="{safe_id(m.id)}" markerUnits="userSpaceOnUse" orient="auto" '
             f'viewBox="0 0 {num(w)} {num(h)}" markerWidth="{num(w)}" markerHeight="{num(h)}" '
             f'refX="{num(-x0)}" refY="{num(-y0)}">',

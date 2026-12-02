@@ -70,6 +70,7 @@ combine (and which raise an error): `references/feature-matrix.md`.
 | Polymer, copolymer | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio}` | Polymers |
 | Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |
 | Catalytic cycle | `cycle:` in place of `steps:` | Catalytic cycles |
+| Coloured atoms, bonds, curved arrows | `highlight: {atoms: [1], bonds: ["1-2"], color: blue}`; arrow `color:` | Single species (`highlight`) |
 | Curved arrows | `arrows:` on a step | Mechanisms (and below) |
 | Resonance, more rows | `resonance:`, `new_row: true` | Resonance, sequences, rows |
 

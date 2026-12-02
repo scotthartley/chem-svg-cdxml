@@ -1,0 +1,4 @@
+# expect: unknown colour 'redish'
+# a colour that is neither a palette name, a CSS name nor '#RRGGBB' (style-spec.md §18)
+species:
+  a: {smiles: "[OH:1]C", highlight: {atoms: [1], color: redish}}

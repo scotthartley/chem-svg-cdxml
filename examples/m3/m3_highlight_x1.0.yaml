@@ -1,0 +1,29 @@
+# Highlighting in a mechanism (style-spec.md §18): carbonyl addition of cyanide. The spec-wide
+# highlight colours the nucleophile's carbon (and its lone pair) and the new C-C bond in every
+# species that has them; acetone's own highlight colours the C=O bond that breaks. Each curved
+# arrow takes the colour of what it moves.
+preset: acs1996
+highlight:
+  - {atoms: [1], color: blue}
+  - {bonds: ["1-4"], color: blue}
+species:
+  cyanide:     {smiles: "[C-:1]#[N:2]", show_carbons: terminal, orientation: {flip_h: true}}
+  acetone:
+    smiles: "[CH3:3][C:4](=[O:5])[CH3:6]"
+    highlight: {bonds: ["4-5"]}                  # default colour: vermillion
+  alkoxide:    {smiles: "[N:2]#[C:1][C:4]([CH3:3])([O-:5])[CH3:6]", show_lone_pairs: [5],
+                highlight: {atoms: [5]}}
+  water:       {smiles: "[H:7][O:8][H]", orientation: {rotate: 180}}
+  cyanohydrin: {smiles: "[N:2]#[C:1][C:4]([CH3:3])([O:5][H:7])[CH3:6]"}
+  hydroxide:   {smiles: "[O-:8][H]"}
+steps:
+  - from: [cyanide, acetone]
+    to: alkoxide
+    arrows:
+      - {from: "lp(1)", to: "between(1,4)", color: blue}
+      - {from: "bond(4=5)", to: "atom(5)", color: vermillion}
+  - from: [alkoxide, water]
+    to: [cyanohydrin, hydroxide]
+    arrows:
+      - {from: "lp(5)", to: "between(5,7)", color: vermillion}
+      - {from: "bond(7-8)", to: "atom(8)"}

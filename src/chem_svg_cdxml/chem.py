@@ -109,6 +109,7 @@ class Atom:
     generic: bool = False  # a spec `labels:` plain symbol (X, R, Z): `element` is the shown symbol, not chemistry
     lewis_shape: str | None = None  # Lewis vsepr: the atom's shape (chem.LEWIS_SHAPES); draw_mol fits its lone pairs to it
     salt: str | None = None  # spec salt {atom: k, text}: richtext drawn in the label after a "·" (NH2·HCl, HCl·H2N); display only
+    color: str | None = None  # spec highlight: "#RRGGBB" ink of the label, its H's, charge and dots (None: black); display only
 
     @property
     def p(self) -> Point:
@@ -123,6 +124,7 @@ class Bond:
     order: int = 1
     stereo: str | None = None  # "wedge" | "hash"
     ring: bool = False
+    color: str | None = None  # spec highlight: "#RRGGBB" ink of all its lines (None: black); display only
 
     @property
     def id(self) -> str:

@@ -1,0 +1,7 @@
+# expect: highlight: color is empty; a hex colour must be quoted in YAML
+# unquoted, #D55E00 is a YAML comment
+species:
+  a: {smiles: "[OH:1]C"}
+highlight:
+  atoms: [1]
+  color: #D55E00

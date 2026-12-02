@@ -545,6 +545,7 @@ class Drawer:
         self._dots: dict[int, list[DotSet]] | None = None
         self._bond_dots: list[DotSet] | None = None
         self.salt_line: richtext.Line | None = None  # Molecule.salt as placed by the last draw() (place_salt)
+        self.color_joins: list[tuple] = []  # set by main_segments
 
     def label_hits(self, i: int, label: Label) -> bool:
         """Does atom i's label overlap another atom's label, or a bond not on atom i (its
@@ -954,17 +955,48 @@ class Drawer:
                 if joins and i not in self.labels:
                     ends.setdefault(i, []).append((si, which))
         partner: dict[tuple[int, int], tuple[int, int]] = {}
+        self.color_joins = []  # (atom, end, end): two lines of different colours meeting at an atom
+        ink = {e: self.mol.bonds[segs[e[0]][0]].color for lst in ends.values() for e in lst}
         for i, lst in ends.items():
             pi = self.mol.atoms[i].p
             dirs = {e: unit(sub(self.mol.atoms[self.mol.bonds[segs[e[0]][0]].other(i)].p, pi)) for e in lst}
             free = list(lst)
-            while len(free) >= 2:
-                e1, e2 = max(((x, y) for k, x in enumerate(free) for y in free[k + 1:]),
-                             key=lambda xy: angle_deg(dirs[xy[0]], dirs[xy[1]]))
+            while len(free) >= 2:  # a highlighted line joins only lines of its own colour
+                same = [(x, y) for k, x in enumerate(free) for y in free[k + 1:] if ink[x] == ink[y]]
+                if not same:
+                    break
+                e1, e2 = max(same, key=lambda xy: angle_deg(dirs[xy[0]], dirs[xy[1]]))
                 partner[e1], partner[e2] = e2, e1
                 free.remove(e1)
                 free.remove(e2)
+            if len(lst) == 2 and len(free) == 2:
+                self.color_joins.append((i, *free))
         return segs, partner
+
+    def color_join_polygons(self, geoms: dict[int, BondGeometry]) -> list[Polygon]:
+        """Where two lines of different colours meet at an atom (a highlighted bond beside a plain
+        one), each ends at the atom, and its half of the miter join (between its outer corner, the
+        miter tip and the atom) is a polygon in its colour, as ChemDraw splits a coloured join
+        (highlight_x1.0)."""
+        h = self.preset.lengths.line_width / 2
+        segs, _ = self.main_segments(geoms)
+        out = []
+        for i, e1, e2 in self.color_joins:
+            v = self.mol.atoms[i].p
+            bonds = [self.mol.bonds[segs[e[0]][0]] for e in (e1, e2)]
+            d1, d2 = (unit(sub(self.mol.atoms[b.other(i)].p, v)) for b in bonds)
+            inner = add(d1, d2)
+            if length(inner) < 1e-9:  # collinear: the butt ends meet flush
+                continue
+            b = unit(inner)
+            half = math.acos(max(-1.0, min(1.0, dot(d1, d2)))) / 2
+            tip = sub(v, mul(b, h / math.sin(half)))
+            for bond, d in zip(bonds, (d1, d2)):
+                n = perp(d)
+                if dot(n, b) > 0:
+                    n = mul(n, -1)
+                out.append(Polygon([v, add(v, mul(n, h)), tip], source=f"bond:{bond.id}", color=bond.color))
+        return out
 
     @staticmethod
     def _loose(segs, partner, si) -> bool:
@@ -1786,37 +1818,47 @@ class Drawer:
         geoms = {} if self.mol.lewis and not self.mol.lewis_lines else {b.idx: self.bond_geometry(b) for b in self.mol.bonds}
         self.apply_crossings(geoms)
         bonds = Group(f"species-{name}-bonds")
+        ink = [b.color for b in self.mol.bonds]  # spec highlight (None: black)
+        atom_ink = [a.color for a in self.mol.atoms]
         for line, closed, bis in self.chains(geoms):
             src = "bond:" + ",".join(self.mol.bonds[bi].id for bi in bis)
-            bonds.children.append(Polyline(line, lw, closed=closed, source=src))
+            bonds.children.append(Polyline(line, lw, closed=closed, source=src, color=ink[bis[0]]))
         if any(g.cuts for g in geoms.values()):
-            bonds.children += [Polygon(poly, source=f"bond:{self.mol.bonds[bi].id}")
+            bonds.children += [Polygon(poly, source=f"bond:{self.mol.bonds[bi].id}", color=ink[bi])
                                for bi, poly in self.cut_polygons(geoms)]
+        if self.color_joins:
+            bonds.children += self.color_join_polygons(geoms)
         for bi, g in geoms.items():
             src = f"bond:{self.mol.bonds[bi].id}"
             for v, u0, u1 in g.lines:
                 for pc in cut_pieces(g.frame, v, u0, u1, g.cuts, lw):
                     if pc.cap0 is None and pc.cap1 is None:
-                        bonds.children.append(Polyline([g.frame.at(pc.u0, v), g.frame.at(pc.u1, v)], lw, source=src))
+                        bonds.children.append(Polyline([g.frame.at(pc.u0, v), g.frame.at(pc.u1, v)], lw, source=src,
+                                                       color=ink[bi]))
             if g.polygon:
-                bonds.children += [Polygon(p, source=src) for p in (self.cut_polygon(g) if g.cuts else [g.polygon])]
+                bonds.children += [Polygon(p, source=src, color=ink[bi])
+                                   for p in (self.cut_polygon(g) if g.cuts else [g.polygon])]
             for uc, hl in (self.cut_hashes(g) if g.cuts else g.hashes):
                 bonds.children.append(Polyline([g.frame.at(uc, hl), g.frame.at(uc, -hl)],
-                                                self.preset.lengths.hash_line_width, source=src))
+                                                self.preset.lengths.hash_line_width, source=src, color=ink[bi]))
         # copies, so moving the group (layout) leaves self.labels in molecule coordinates
-        labels = Group(f"species-{name}-labels", [replace(r) for i in sorted(self.labels) for r in self.labels[i].runs])
-        charges = Group(f"species-{name}-charges", [p for i in range(len(self.mol.atoms)) if self.charge_sign(i)
-                                                    for p in self.charge_parts(i)])
+        labels = Group(f"species-{name}-labels", [replace(r, color=atom_ink[i]) for i in sorted(self.labels)
+                                                  for r in self.labels[i].runs])
+        charges = Group(f"species-{name}-charges", [replace(p, color=atom_ink[i]) for i in range(len(self.mol.atoms))
+                                                    if self.charge_sign(i) for p in self.charge_parts(i)])
         r = self.preset.lone_pair.dot_radius
         sets = [ds for i in sorted(self.dot_sets()) for ds in self.dot_sets()[i]]
-        dots = [Group(f"species-{name}-{kind}", [Circle(p, r, source=f"atom:{self.mol.atoms[ds.atom].id}")
+        dots = [Group(f"species-{name}-{kind}", [Circle(p, r, source=f"atom:{self.mol.atoms[ds.atom].id}",
+                                                        color=atom_ink[ds.atom])
                                                  for ds in sets if ds.kind == k for p in ds.dots])
                 for k, kind in (("pair", "lone-pairs"), ("radical", "radicals"))]
         lewis = self.lewis_dot_sets()
-        dots += [Group(f"species-{name}-{kind}", [Circle(p, r, source=src(ds)) for ds in lewis if ds.kind == k
-                                                  for p in ds.dots])
-                 for k, kind, src in (("shared", "bonding-pairs", lambda ds: f"bond:{self.mol.bonds[ds.bond].id}"),
-                                      ("assigned", "bond-electrons", lambda ds: f"atom:{self.mol.atoms[ds.atom].id}"))]
+        dots += [Group(f"species-{name}-{kind}", [Circle(p, r, source=src(ds), color=paint(ds))
+                                                  for ds in lewis if ds.kind == k for p in ds.dots])
+                 for k, kind, src, paint in (
+                     ("shared", "bonding-pairs", lambda ds: f"bond:{self.mol.bonds[ds.bond].id}", lambda ds: ink[ds.bond]),
+                     ("assigned", "bond-electrons", lambda ds: f"atom:{self.mol.atoms[ds.atom].id}",
+                      lambda ds: atom_ink[ds.atom]))]
         if any(a.end == "wavy" for a in self.mol.atoms):  # wavy chain ends (polymer_x1.0, style-spec.md §17)
             from .polymer import wavy_ends
             bonds.children += wavy_ends(self.mol, self.preset)
