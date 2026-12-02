@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `validate.py` prints each species' molecular formula (a polymer's repeat unit), and an optional
+  `formula:` on a species (`C9H8O4`, `C2H3O2-`, `CH5N·HCl`) is checked against its SMILES or molfile:
+  a mismatch names the species, both formulas and the elements that differ. Refused on species with
+  generic atoms (X, R, `*`) and on copolymers.
 - README "Limits" and SKILL.md "Known limits" list every combination that raises an error and the
   per-species exclusions of `references/feature-matrix.md` (a test keeps README in step with it).
 - Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or

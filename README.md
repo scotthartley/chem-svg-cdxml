@@ -72,7 +72,9 @@ which takes priority over ChemDraw's chemical reading of the labels: for example
 IPr as iodopropyl and drops a charge written as text (2+, +3). Check formulas and masses before
 relying on them.
 
-Validation checks that every step's curved arrows turn its reactants into its products exactly;
+Validation prints each species' molecular formula, so a SMILES written wrong shows up against the
+named compound (an optional `formula:` on a species is checked against it). It checks that every
+step's curved arrows turn its reactants into its products exactly;
 it does not check that the mechanism is the right one. Review research-level mechanisms yourself.
 
 ## Installation
@@ -263,6 +265,7 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 - `salt`: not with `lewis`, `chair` or `polymer`; `{atom}` needs an uncharged labeled atom whose
   label runs horizontally.
 - `kekule`: the pairs must give every aromatic ring its double bonds.
+- `formula`: not on a species with generic atoms (X, R, `*`) or on a random or block copolymer.
 - `cycle`: at least 2 steps.
 - Not yet supported: explicit CH₂/CH labels on internal carbons, condensed labels that aren't
   abbreviations (CH₃Cl as text), and aromatic circles.

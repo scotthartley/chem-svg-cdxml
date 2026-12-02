@@ -3,7 +3,7 @@
 preset: acs1996
 species:
   boc:   {smiles: "CC(C)(C)OC(=O)NCC(=O)OC", abbreviate: [Boc]}
-  salt:  {smiles: "[NH2:1]CC(=O)OC", salt: {atom: 1, text: HCl}}
+  salt:  {smiles: "[NH2:1]CC(=O)OC", salt: {atom: 1, text: HCl}, formula: C3H7NO2}
   acid:  {smiles: "OC(=O)c1ccccc1"}
   amide: {smiles: "O=C(NCC(=O)OC)c1ccccc1"}
 steps:

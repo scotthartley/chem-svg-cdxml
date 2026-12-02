@@ -1,0 +1,4 @@
+# expect: formula: species aspirin: formula C9H8O4 given, the structure is C9H8O3
+# aspirin written from memory without the ester oxygen: the SMILES is 2-acetylbenzoic acid
+species:
+  aspirin: {smiles: "CC(=O)c1ccccc1C(=O)O", formula: C9H8O4}

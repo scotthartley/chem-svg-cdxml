@@ -106,6 +106,7 @@ from pydantic import (BaseModel, ConfigDict, Discriminator, Field, Tag, Validati
 from rdkit import Chem
 
 from . import abbrev, chem, polymer, richtext
+from . import formula as formulas
 from .draw_mol import is_labeled, parse_charge_text
 from .preset import available, is_path, load_preset
 
@@ -397,6 +398,27 @@ class Species(BaseModel):
     triplet: list[int | str] = Field(default_factory=list)
     # display only, like coefficients: "HCl" (after the structure) or {atom: <map>, text: HCl} (in that label)
     salt: Salt | None = None
+    # the molecular formula the structure should have (C8H8O2, C2H3O2-); checked by validate.py (formula.py)
+    formula: str | None = None
+
+    @field_validator("formula", mode="before")
+    @classmethod
+    def _formula_text(cls, v):
+        if v is None:
+            return v
+        v = str(v).strip()
+        try:
+            formulas.parse(v)
+        except ValueError as e:
+            raise ValueError(str(e)) from None
+        return v
+
+    @model_validator(mode="after")
+    def _formula_polymer(self):
+        if self.formula is not None and self.polymer is not None and self.polymer.kind != "homo":
+            raise ValueError(f"formula: a {self.polymer.kind} copolymer has no single repeat unit to check (on a "
+                             "polymer, formula is the repeat unit's, kind homo only); leave formula out")
+        return self
 
     @model_validator(mode="after")
     def _salt(self):
@@ -948,6 +970,25 @@ class Spec(BaseModel):
         return self
 
     @model_validator(mode="after")
+    def _formulas(self, info: ValidationInfo):
+        """A `formula:` on a species with generic atoms (`*`, an R group, a `labels:` atom) can't be
+        checked: refuse it. A species that doesn't parse is skipped (validation reports it)."""
+        base = Path((info.context or {}).get("base_dir", "."))
+        for name, sp in self.species.items():
+            if sp.formula is None or "~" in name:
+                continue
+            try:
+                mols = formula_mols(sp, base, name)
+            except (ValueError, FileNotFoundError, RuntimeError):
+                continue
+            generic = sum(formulas.count(m, set(self.labels))[2] for m in mols) - (2 * len(mols) if sp.polymer else 0)
+            if generic:
+                raise ValueError(f"species {name}: formula can't be checked: the structure has {generic} generic "
+                                 "atom(s) (*, an R group, or an atom drawn as a labels: text), which a formula "
+                                 "doesn't count; leave formula out")
+        return self
+
+    @model_validator(mode="after")
     def _scheme(self):
         names = set(self.species)
         for key, n in [("numbers", k) for k in self.numbers or {}] + [
@@ -1175,6 +1216,17 @@ def _parsed(sp: Species, base_dir: Path, name: str = ""):
     except ValueError as e:
         raise ValueError(f"species {name}: {e}" if name else str(e)) from None
     return mol, from_file
+
+
+def formula_mols(sp: Species, base_dir: Path, name: str = "") -> list[Chem.Mol]:
+    """What a species' formula counts (formula.py): the parsed species, or a polymer's repeat units
+    (each with its two unmapped `*`, which the caller discounts)."""
+    if sp.polymer is not None:
+        try:
+            return [chem.parse_smiles(u.smiles) for u in sp.polymer.units]
+        except ValueError as e:
+            raise ValueError(f"species {name}: {e}") from None
+    return [_parsed(sp, base_dir, name)[0]]
 
 
 def _atom_id(a) -> str:

@@ -15,6 +15,10 @@ chain mechanism's carrier stays): a chemist omits it (omit: [...]) and, if the l
 with a small extra fragment (".Cl", ".O": a salt or solvate drawn wherever the layout puts it),
 pointing to `salt:`.
 
+Each species' molecular formula (formula.py: the structure as drawn from its SMILES or molfile; a
+polymer's repeat unit) is printed as a `formula: <name>: C8H8O2` line, for comparing with the
+named compound. A species' `formula:` that the structure doesn't match is a problem.
+
 A deprecated key (spec.DEPRECATED_KEYS) is accepted as its new key and printed as a
 `deprecated: <old> → use <new>` line, whether or not the spec passes.
 
@@ -25,17 +29,19 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections import Counter
 from pathlib import Path
 
 import yaml
 from pydantic import ValidationError
 
+from chem_svg_cdxml import formula as formulas
 from chem_svg_cdxml.cycle import build_cycle, check_cycle
 from chem_svg_cdxml.electrons import StepCheck, check_spec
 from chem_svg_cdxml.geometry_checks import (check_labels, check_lewis, check_line_end_dots, check_mechanism,
                                           check_scheme)
 from chem_svg_cdxml.layout import SchemeLayout, build_scheme, m1_drawers
-from chem_svg_cdxml.spec import ResonanceStep, Spec, _parsed, load_spec, upgrade_keys
+from chem_svg_cdxml.spec import ResonanceStep, Spec, _parsed, formula_mols, load_spec, upgrade_keys
 
 
 def validate(path: Path) -> list[str]:
@@ -57,6 +63,11 @@ def checked_layout(path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout
         return [f"schema: {err['loc']}: {err['msg']}" for err in e.errors()], [], None
     except (OSError, ValueError) as e:
         return [f"schema: {e}"], [], None
+    problems, checks, lay = _checked_layout(spec, path)
+    return formula_problems(spec, path.parent) + problems, checks, lay
+
+
+def _checked_layout(spec: Spec, path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout | None]:
     if spec.cycle is not None:
         try:
             lay = build_cycle(spec, path.parent, path.stem)
@@ -77,6 +88,69 @@ def checked_layout(path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout
     except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
         return electrons + [f"chemistry/layout: {e}"], checks, None
     return electrons + [f"geometry: {p}" for p in check_scheme(lay) + check_mechanism(lay)], checks, lay
+
+
+def _formula(spec: Spec, name: str, base_dir: Path):
+    """(counts, charge, generic atoms, per-unit or per-fragment formulas) of species `name`: a
+    polymer's repeat units summed (their `*` not generic), else the parsed species."""
+    sp = spec.species[name]
+    mols = formula_mols(sp, base_dir, name)
+    labels = set(spec.labels)
+    counts, charge, generic = Counter(), 0, 0
+    parts = []
+    for m in mols:
+        c, q, g = formulas.count(m, labels)
+        counts.update(c)
+        charge += q
+        generic += g - (2 if sp.polymer else 0)
+        parts += [formulas.hill(c, q)] if sp.polymer else formulas.fragments(m, labels)
+    return counts, charge, generic, parts
+
+
+def formula_lines(spec: Spec, base_dir: Path) -> list[str]:
+    """`formula: <name>: C8H8O2` per species (not its clones), for comparing with the named compound.
+    A species that doesn't parse gets none: checked() reports it."""
+    out = []
+    for name, sp in spec.species.items():
+        if "~" in name:
+            continue
+        try:
+            counts, charge, generic, parts = _formula(spec, name, base_dir)
+        except (ValueError, FileNotFoundError, RuntimeError):
+            continue
+        if sp.polymer is not None:
+            text = f"repeat unit{'s' if len(parts) > 1 else ''} {', '.join(parts)}"
+        else:
+            text = formulas.hill(counts, charge)
+            if len(parts) > 1:
+                text += f" (fragments {', '.join(parts)})"
+        if generic:
+            text += f" + {generic} generic atom{'s' if generic > 1 else ''} (*, R or a labels: atom; not counted)"
+        if sp.salt is not None:
+            text += f" + salt: {sp.salt.text} (display text; not counted)"
+        if sp.formula is not None and formulas.compare(sp.formula, counts, charge) is None:
+            text += " (matches formula:)"
+        out.append(f"formula: {name}: {text}")
+    return out
+
+
+def formula_problems(spec: Spec, base_dir: Path) -> list[str]:
+    """A species' `formula:` that its structure doesn't have (element counts; the charge only if
+    the formula states one)."""
+    out = []
+    for name, sp in spec.species.items():
+        if sp.formula is None or "~" in name:
+            continue
+        try:
+            counts, charge, _, _ = _formula(spec, name, base_dir)
+        except (ValueError, FileNotFoundError, RuntimeError):
+            continue  # reported by the chemistry checks
+        why = formulas.compare(sp.formula, counts, charge)
+        if why:
+            what = "repeat unit" if sp.polymer is not None else "structure"
+            out.append(f"formula: species {name}: formula {sp.formula} given, the {what} is "
+                       f"{formulas.hill(counts, charge)} ({why}); fix the SMILES (or the formula)")
+    return out
 
 
 def deprecations(path: Path) -> list[str]:
@@ -184,8 +258,14 @@ def main(argv=None) -> int:
         print(f"{p}: {'OK' if not problems else f'{len(problems)} problem(s)'}")
         for msg in deprecations(p) + problems:
             print(f"  {msg}")
+        try:
+            spec = load_spec(p)
+        except (ValidationError, OSError, ValueError):
+            spec = None
+        for line in formula_lines(spec, p.parent) if spec is not None else []:
+            print(f"  {line}")
         if not problems:
-            for msg in notes(load_spec(p), p.parent):
+            for msg in notes(spec, p.parent):
                 print(f"  {msg}")
         for line in suggestions(checks, args.suggest):
             print(f"  {line}")

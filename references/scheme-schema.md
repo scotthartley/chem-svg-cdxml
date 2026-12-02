@@ -337,6 +337,7 @@ species:
 | `species.<name>.flip_about` | list of `"m-n"` (atom maps) | Mirror the side of acyclic bond m–n with fewer atoms (n's on a tie) across the line through m and n: a terminal ring or side chain turned over (`["5-6"]`). Lengths and the angles at m and n are kept; applied in list order, after alignment, and a product aligned to this species takes the flipped positions. Wedges are worked out again, so the stereo stays right. A ring bond, a missing map or unbonded atoms are errors. Not with `lewis`, `chair` or `polymer`. |
 | `species.<name>.wedge_on` | list of `"c-n"` (atom maps) | Draw stereocenter c's wedge or hash on its bond to n, narrow end at c (instead of RDKit's choice, e.g. a ring bond). The kind is worked out from the SMILES or molfile stereo; c's other marks go, other centers keep theirs. To wedge an H, write it as an atom: `[C@@H:2]` → `[C@@:2]([H:9])`, then `wedge_on: ["2-9"]`. Errors: c not a stereocenter, no such bond, a bond already carrying another center's mark (name that center too), c in a chair ring. Not with `lewis`. |
 | `species.<name>.salt` | string \| `{text, atom}` | A salt or solvate drawn after a middle dot (below). Display only: the SMILES is the free base, and the bookkeeping ignores it. Not with `lewis`, `chair` or `polymer`. |
+| `species.<name>.formula` | string | The molecular formula the structure should have (`C8H8O2`, `C2H3O2-`): `validate.py` checks it against the SMILES / molfile (below). Never drawn. |
 
 Give exactly one of `smiles`, `molfile` or `polymer`. Without `steps`, several species are placed left to
 right with `scheme.plus_gap` between their ink boxes.
@@ -364,6 +365,37 @@ species:
   Use the whole-structure form for those.
 - CDXML: a salt in a label is part of the node's label text ("NH2·HCl"); a salt after the structure is a
   free caption beside the fragment.
+
+### Formula check (`formula`)
+
+```yaml
+species:
+  aspirin: {smiles: "CC(=O)Oc1ccccc1C(=O)O", formula: C9H8O4}
+  acetate: {smiles: "CC(=O)[O-]", formula: C2H3O2-}     # charge compared because it is stated
+  mehcl:   {smiles: "C[NH3+].[Cl-]", formula: CH5N·HCl} # components are summed
+  ps:      {polymer: {units: ["*CC(*)c1ccccc1"]}, formula: C8H8}   # the repeat unit
+```
+
+`validate.py` prints every species' formula as an info line (`formula: aspirin: C9H8O4`), with or
+without the key: compare it with the compound the user named. A `formula:` the structure doesn't
+match is a problem naming the species, the formula given, the structure's, and each element that
+differs.
+
+- Counted: every atom of the structure as drawn from its SMILES or molfile, with its H's
+  (isotopes as their element: `[2H]` is H). Display-only text is not: `salt:` (write the formula of the
+  free base; validate notes the salt as not counted), `charge_labels`, `labels:` text.
+- Syntax: element symbols with counts and parentheses (`Pd(C6H5)2`); components separated by `·` or `.`,
+  each with an optional leading count (`CuSO4·5H2O`), are summed. A charge goes at the end: `+`, `-`
+  or `−`, with its count after the sign (`C2O4-2`) or before it after `^` or a space (`C2O4^2-`,
+  `C2O4 2-`). The charge (the sum of the formal charges) is compared only when the formula states one.
+- A multi-fragment SMILES (a salt written into it) counts every fragment; validate also prints each
+  fragment's formula.
+- A polymer: the formula is its repeat unit's, without the two `*` and the end groups (kind `homo`
+  only; validate prints each unit's for a copolymer). On a `random` or `block` copolymer `formula:` is
+  a schema error.
+- Generic atoms (`*`, `[*:1]`, an atom drawn as a `labels:` text such as X or L) can't be counted: validate
+  prints the formula of the rest plus the number of generic atoms, and `formula:` on such a species is a
+  schema error.
 
 ### Polymers (`polymer`)
 
