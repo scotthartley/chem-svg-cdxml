@@ -533,7 +533,8 @@ class _Writer:
                 # a lone atom drawn H first (HO-): ChemDraw re-lays a Right label with no bonds left to
                 # right (OH), whatever LabelDisplay says. Stored as ChemDraw stores its own HO- (user's
                 # reference, gate 2026-12-02): the drawn text "HO", Left, the node on the first glyph's
-                # center (the H), the <t> at its origin; the charge symbol keeps its drawn place
+                # center (the H), the <t> at its origin; the charge symbol keeps its drawn place. The <t>'s
+                # y as any label's (the re-save keeps 3.68 below the node for HO in the formula face)
                 first = min(lab.runs, key=lambda r: r.x)
                 h0 = first.x
                 hx = h0 + lab.face.advance(first.text[0], lab.size) / 2
@@ -544,19 +545,7 @@ class _Writer:
                     shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
                     head = replace(lab, element=first.text[0], h_side="right", elem_origin=(h0, lab.elem_origin[1]),
                                    internal_dx=0.0)
-                    box = self.label(n, head, shown, off)
-                    # ChemDraw's y: half the first glyph's ink top below the center line (3.59 for H, not
-                    # the O's 3.68: the user's reference)
-                    t = n.find("t")
-                    tx, ty = (float(v) for v in t.get("p").split())
-                    size = self.preset.text.label_size
-                    mid = lab.elem_origin[1] - self.preset.ratios.label_baseline_per_size * size + off[1]
-                    want = mid + lab.face.text_ink_bounds(first.text[0], size)[3] / 2
-                    dy = want - ty
-                    box = (box[0], box[1] + dy, box[2], box[3] + dy)
-                    t.set("p", pts(tx, want))
-                    t.set("BoundingBox", pts(*box))
-                    label_boxes.append(box)
+                    label_boxes.append(self.label(n, head, shown, off))  # y as any label (3.68 for HO: re-save)
                 elif lab.salt is not None and lab.h_side == "left":
                     # ChemDraw reverses a Right formula label (NH2 -> H2N) but not one with a "·" in it:
                     # "NH2·HCl" stays as stored (phase 8 gate, 2026-12-01), so store the drawn order

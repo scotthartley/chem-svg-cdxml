@@ -332,7 +332,7 @@ def test_carbon_on_a_metal_is_written_with_its_label(tmp_path):
 def test_lone_h_first_label_is_stored_as_chemdraw_does(tmp_path):
     """A lone HO- (or H2O) drawn H first is stored as ChemDraw stores its own HO- (gate 2026-12-02; the
     user's reference): the drawn text, Left, the node on the H's center 3.61 right of the <t>'s origin,
-    the <t> 3.59 below it. Stored Right ("OH" on the O) ChemDraw re-laid it as OH, LabelDisplay or not.
+    the <t> 3.68 below it (as ChemDraw's re-save keeps it). Stored Right ("OH" on the O) ChemDraw re-laid it as OH, LabelDisplay or not.
     A one-letter label (O2-) and bonded atoms keep the usual form."""
     from lxml import etree
     from chem_svg_cdxml.figure import spec_cdxml
@@ -351,5 +351,5 @@ def test_lone_h_first_label_is_stored_as_chemdraw_does(tmp_path):
         n, t = lone[text]
         assert t.get("LabelJustification") == "Left" and n.get("LabelDisplay") is None
         (nx, ny), (tx, ty) = ([float(v) for v in e.get("p").split()] for e in (n, t))
-        assert nx - tx == pytest.approx(3.61, abs=0.01) and ty - ny == pytest.approx(3.59, abs=0.01)
+        assert nx - tx == pytest.approx(3.61, abs=0.01) and ty - ny == pytest.approx(3.68, abs=0.02)
     assert lone["O"][0].get("LabelDisplay") is None and lone["O"][1].get("LabelJustification") == "Left"
