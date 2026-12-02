@@ -1,7 +1,8 @@
 # Benzophenone-sensitized decomposition of diphenyldiazomethane as a two-step cycle
 # (feature-matrix.md: molfile and triplet in a cycle): benzophenone (a molfile) is excited and
 # crosses to its triplet, drawn as the n,π* biradical; energy transfer to the diazo compound
-# returns benzophenone and gives N2 and triplet diphenylcarbene (triplet: its two dots).
+# returns benzophenone and gives triplet diphenylcarbene (triplet: its two dots) and N2, on one
+# leaving tail (a tail species with text: structure + N2).
 preset: acs1996
 species:
   bp:      {molfile: m6_sensitizer_benzophenone.mol}
@@ -12,4 +13,4 @@ cycle:
   start: bp
   steps:
     - {from: bp, to: bp_t, label: "hν, ISC"}
-    - {from: bp_t, to: bp, label: energy transfer, in: {species: diazo}, out: [N2, {species: carbene}]}
+    - {from: bp_t, to: bp, label: energy transfer, in: {species: diazo}, out: {species: carbene, text: N2}}

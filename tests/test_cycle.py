@@ -11,6 +11,7 @@ from chem_svg_cdxml.cycle import TailLayout, _box_at, _gap, _join_clash, arc_end
 from chem_svg_cdxml.geometry import arc_point, length, point_box_dist, sub
 from chem_svg_cdxml.figure import render_spec
 from chem_svg_cdxml.preset import load_preset
+from chem_svg_cdxml.scene import TextRun
 from chem_svg_cdxml.spec import CycleTail, Spec, load_spec
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -177,6 +178,27 @@ def test_arc_equilibrium_forward_shaft_left_of_travel(a1, outer):
 def test_tail_items_merge_text_keep_species():
     tails = [CycleTail(text="PhCHO"), CycleTail(text="H+"), CycleTail(species="s"), CycleTail(text="base")]
     assert tail_items(tails) == [("PhCHO, H+", None), (None, "s"), ("base", None)]
+    both = [CycleTail(species="s", text="N2"), CycleTail(text="base")]
+    assert tail_items(both) == [("N2", "s"), ("base", None)]
+
+
+def test_species_tail_with_text_draws_structure_plus_text():
+    """{species: carbene, text: N2}: one leaving tail ending at the structure, "+" and N₂ to its
+    right on the structure's axis (user review 2026-12-02: m6_sensitizer_cycle drew N₂ and the
+    carbene on two arrows)."""
+    path = Path(__file__).parents[1] / "examples" / "m6" / "m6_sensitizer_cycle_x1.0.yaml"
+    lay = build_cycle(load_spec(path), path.parent)
+    (t,) = [t for t in lay.tails if t.side == "out"]
+    assert (t.species, t.text) == ("carbene", "N2")
+    runs = [r for r in t.group.children if isinstance(r, TextRun)]
+    plus = [r for r in runs if r.source.startswith("plus:")]
+    text = [r for r in runs if not r.source.startswith("plus:")]
+    assert len(plus) == 1 and "".join(r.text for r in text) == "N2"
+    sb = lay.species["carbene"].group.ink_bbox()
+    pb, tb = plus[0].bbox(), text[0].bbox()
+    assert sb[2] < pb[0] < pb[2] < tb[0]
+    assert plus[0] in lay.pluses
+    assert check_cycle(lay) == []
 
 
 def test_start_and_direction(tmp_path):
@@ -197,8 +219,8 @@ def test_start_and_direction(tmp_path):
     ({"steps": [{"from": "a", "to": "b", "in": {"species": "c"}}, {"from": "b", "to": "c"}, {"from": "c", "to": "a"}]},
      None, "on the circle"),
     ({"steps": _ring("a", "b", "c")}, {"a": {}, "b": {}, "c": {}, "d": {}}, "not used in the cycle: d"),
-    ({"steps": [{"from": "a", "to": "b", "in": {"text": "x", "species": "d"}}, {"from": "b", "to": "c"},
-                {"from": "c", "to": "a"}]}, None, "exactly one of text or species"),
+    ({"steps": [{"from": "a", "to": "b", "in": {}}, {"from": "b", "to": "c"},
+                {"from": "c", "to": "a"}]}, None, "text, species, or both"),
 ])
 def test_cycle_schema_errors(cycle, species, message):
     names = species or ({"a", "b", "c", "d"} if "'d'" in str(cycle) else {"a", "b", "c"})

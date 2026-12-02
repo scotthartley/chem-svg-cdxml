@@ -79,6 +79,7 @@ species named again is drawn again as a copy (see "repeated names" under Resonan
 | `K2CO3`, `Pd(PPh3)4`, `CH2Cl2`, `C12H25` | digits after a letter or `)` are subscripts |
 | `H3O+`, `Cl−` (U+2212) | a trailing `+` / `−` after a formula is a superscript; a `-` or `–` there (`Br-`, `Br–`) is an error: type `−` (or `'Br\-'` for a dash) |
 | `*n*-BuLi` | `*…*` is italic |
+| `hν`, `hν, ISC` (ν is Greek nu, U+03BD) | light is always italic, with no markup (`'\hν'` keeps it upright) |
 | `'SN\2'`, `'\*'` (YAML single quotes) | `\` escapes the next character (set plain) |
 | `0 °C`, `−78 °C`, `(4:1)`, `1,4-dioxane`, `12 h`, `n-BuLi` | unchanged (ASCII `-` is a hyphen) |
 
@@ -266,7 +267,7 @@ cycle:
 | `cycle.steps` | list of ≥ 2 | Each `to` is the next step's `from`, and the last `to` is the first `from`. Each species appears once round the circle (a second copy needs its own name). |
 | `cycle.steps[].from` / `to` | name, or a list of names | A list puts those species at one place on the circle with "+" between (`from: [acid1, acid2]`; the matching `to` repeats the list in the same order): a row at 12 or 6 o'clock, a column at 3 or 9 (`cycle.stack: auto`, the default; `row` or `column` sets every list position). A species after it aligns to the best match among them. Example: `examples/m6/m6_anhydride_cycle_x1.0.yaml`. |
 | `cycle.steps[].label` | text | Drawn inside the circle by the step's arrow (richtext). The radius grows until every label clears the species, the other labels and the center text. |
-| `cycle.steps[].in` / `out` | text, `{text: ...}`, `{species: name}`, or a list of them | Entering tails join the arc in its first half; leaving tails branch off in its second half and end in a head. Consecutive texts on one side share one tail ("PhCHO, H+"); each species gets its own tail and is drawn as a structure. A tail species must not be one of the cycle's species. |
+| `cycle.steps[].in` / `out` | text, `{text: ...}`, `{species: name}`, or a list of them | Entering tails join the arc in its first half; leaving tails branch off in its second half and end in a head. Consecutive texts on one side share one tail ("PhCHO, H+"); each species gets its own tail and is drawn as a structure. `{species: carbene, text: N2}` draws both on one tail: the structure, "+" and the text (one arrow to diphenylcarbene + N₂, `examples/m6/m6_sensitizer_cycle_x1.0.yaml`). A tail species must not be one of the cycle's species. |
 | `cycle.steps[].arrow_type` | as `steps[].arrow_type` | `equilibrium` and the unbalanced forms draw ChemDraw's arc equilibrium arrow (style-spec.md §15.1); tails join the outer shaft. |
 | `cycle.start` / `start_at` / `direction` / `center` | name / `top` \| `left` \| `bottom` \| `right` \| degrees / `clockwise` \| `counterclockwise` / text | See the example. `start` may be any species of a list position. Steps are numbered from `start` round (groups `cycle-arc-<n>`; the '+' signs `cycle-plus-<i>`). |
 | `numbers` | as for schemes | Bold, under each cycle species; counted in its box on the circle. |

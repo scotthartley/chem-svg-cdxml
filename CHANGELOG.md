@@ -6,6 +6,21 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or
+  2+ on a labeled atom) goes top right first, then top left, then below, whichever is clear of
+  bonds and labels; a bond straight up no longer sends it to the lower right (Mn=O, O–Ag). A
+  plain or circled sign that would land on an H run or another label moves to the first clear
+  spot of the same ranking (style-spec.md §2.2). `validate.py` reports a charge drawn over a label
+  or another atom's bond.
+- `hν` in conditions, cycle labels and tails is set italic without markup, in the SVG and the
+  CDXML (`\hν` keeps it upright).
+- A product whose mapped atom only loses a neighbor and keeps its other two bonds at a bent angle
+  keeps the reactant's atom positions (diphenyldiazomethane to diphenylcarbene).
+- Curved arrows: `electron(n)` onto a bond of n is a hook that leaves along its dot, like `lp(n)`;
+  an arrow whose stroke grazes the label of an atom it leaves counts as a clash, and `validate.py`
+  reports it.
+- Cycles: a tail may give both `species` and `text` (`{species: carbene, text: N2}`): one arrow to
+  the structure + the text.
 - New errors for combinations that can't be drawn right: a `chair` or `polymer` species as a
   resonance contributor, and a `polymer` species in a step with curved arrows (use a SMILES
   species with `chain_ends`, as `examples/m7/m7_propagation_x1.0.yaml`).

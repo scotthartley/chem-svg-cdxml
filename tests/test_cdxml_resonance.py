@@ -130,11 +130,16 @@ def test_all_spec_round_trips(spec):
 @pytest.mark.parametrize("spec", ALL_SPECS)
 def test_signs_sit_nearest_their_atom(spec):
     """ChemDraw binds each sign symbol to the nearest atom on open and resets its charge from it
-    (phase 4b gate), so every drawn charge is nearer its own atom than any other."""
+    (phase 4b gate), so every drawn sign symbol is nearer its own atom than any other. Digits
+    (+1, 2+) are free text there and exempt; so is a sign whose rule place ran into a label and
+    that has no clear spot nearest its own atom (Drawer.charge_center: visual first)."""
     from chem_svg_cdxml.spec import molecules
     sp = load_spec(mr.REPO / spec)
     for mol in molecules(sp, (mr.REPO / spec).parent):
         d = Drawer(mol, load_preset(sp.preset))
         for a in mol.atoms:
-            if d.charge_sign(a.idx) is not None:
-                assert d._nearest_atom(d.charge_center(a.idx)) == a.idx, (mol.name, a.id)
+            sign = d.charge_sign(a.idx)
+            if sign is None or sign.digits:
+                continue
+            if d._nearest_atom(d.charge_center(a.idx)) != a.idx:
+                assert a.idx in d.labels and d._ranked_charge_spot(a.idx, sign, need_own=True) is None, (mol.name, a.id)

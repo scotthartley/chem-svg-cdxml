@@ -1236,7 +1236,11 @@ def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) 
             out.arcs.append(CdxArc(o, t.radius, b0, b1, "none" if t.side == "in" else "forward", spec.arrow_head))
             if t.species:
                 (ins if t.side == "in" else outs).append(names.index(t.species))
-            else:
+            if t.species and t.text:  # "+ N2" after the structure: the plus is among cyc.pluses
+                runs = [r for r in t.group.children[2:] if isinstance(r, TextRun) and not r.source.startswith("plus:")]
+                out.texts.append(CdxText([_line(runs, richtext.parse(t.text))]))
+                above.append(len(out.texts) - 1)
+            elif not t.species:
                 runs = [r for r in t.group.children[1:] if isinstance(r, TextRun)]
                 out.texts.append(CdxText([_line(runs, richtext.parse(t.text))]))
                 above.append(len(out.texts) - 1)

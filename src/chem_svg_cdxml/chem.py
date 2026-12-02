@@ -1617,7 +1617,8 @@ def stable_core(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> l
     complex becoming sp2 in nitrobenzene) and what hangs off it are laid out afresh, so their
     bonds get proper angles. None if that leaves fewer than 3 atoms (prepare then orients
     the species' own layout instead of pinning it)."""
-    keep = {m: r for r, m in pairs if ref.GetAtomWithIdx(r).GetDegree() == mol.GetAtomWithIdx(m).GetDegree()}
+    keep = {m: r for r, m in pairs if ref.GetAtomWithIdx(r).GetDegree() == mol.GetAtomWithIdx(m).GetDegree()
+            or _bent_by_loss(ref, mol, r, m, pairs)}
     if len(keep) == len(pairs):
         return pairs if len(pairs) >= 3 else []
     groups, seen = [], set()
@@ -1637,6 +1638,30 @@ def stable_core(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> l
     if len(best) < 3:
         return []
     return [(r, m) for r, m in pairs if m in best]
+
+
+BENT_KEEP_DEG = (100.0, 140.0)  # unmeasured: a trigonal atom left with two bonds this far apart keeps them (_bent_by_loss)
+
+
+def _bent_by_loss(ref: Chem.Mol, mol: Chem.Mol, r: int, m: int, pairs: list[tuple[int, int]]) -> bool:
+    """Reference atom r, trigonal and atom-mapped to m, that only loses a neighbor and keeps the
+    other two bonds at a bent angle (BENT_KEEP_DEG) in the reference: diphenyldiazomethane's C turning
+    diphenylcarbene's. Its two bonds already have the angle of a bent two-coordinate atom, so it
+    stays pinned with what hangs off it (user review 2026-12-02: m4_carbene's carbene kept the
+    reactant's horizontal diphenylmethylene)."""
+    a, b = ref.GetAtomWithIdx(r), mol.GetAtomWithIdx(m)
+    if a.GetDegree() != 3 or b.GetDegree() != 2 or not a.GetAtomMapNum() or a.GetAtomMapNum() != b.GetAtomMapNum():
+        return False  # mapped atoms only: the spec says they are the same atom
+    to_ref = dict((mm, rr) for rr, mm in pairs)
+    nbs = [to_ref.get(n.GetIdx()) for n in b.GetNeighbors()]
+    if None in nbs or any(ref.GetBondBetweenAtoms(r, n) is None for n in nbs):
+        return False
+    pts = _coords(ref)
+    p, q, t = pts[r], pts[nbs[0]], pts[nbs[1]]
+    v, w = (q[0] - p[0], q[1] - p[1]), (t[0] - p[0], t[1] - p[1])
+    cos = (v[0] * w[0] + v[1] * w[1]) / max(math.hypot(*v) * math.hypot(*w), 1e-12)
+    ang = math.degrees(math.acos(max(-1.0, min(1.0, cos))))
+    return BENT_KEEP_DEG[0] <= ang <= BENT_KEEP_DEG[1]
 
 
 def terminal_extension(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]],

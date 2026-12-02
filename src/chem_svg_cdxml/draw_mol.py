@@ -490,6 +490,7 @@ SIDE_BLOCK_DEG = 45.0  # a bond (or the H run) within this angle of a side's dir
 CHARGE_CORNER_DEG = 60.0  # a bond within this angle of a corner's diagonal moves a labeled charge on: upper right, upper left, lower right, lower left
 CHARGE_CORNER_MIN_DEG = 45.0  # ... unless every corner has one: then the first corner with none within this (m1_set_x*: N⁺ with bonds at 0° and 180° keeps the upper right), else the largest gap
 CHARGE_DOT_CLEARANCE = 1.0  # unmeasured rule: a charge beside dots (or a circled / 2+ sign on an unlabeled atom) keeps its ink this far (pt) from the dots and bonds
+CHARGE_INK_CLEARANCE = 0.5  # unmeasured rule (user review 2026-12-02): a plain sign on a ranked spot keeps its ink this far (pt) from other labels and other atoms' bonds; digits (+1) keep CHARGE_DOT_CLEARANCE
 CHARGE_DOT_STEP_DEG = 5.0  # unmeasured: directions tried around the atom, this far apart
 CHARGE_DOT_STEP_PT = 0.5  # unmeasured: ... at the first position, then this much farther each round
 CHARGE_DOT_EXTRA_PT = 2.0  # unmeasured: ... up to this much beyond it
@@ -1045,7 +1046,107 @@ class Drawer:
                           self.mol.circled_charges and not digits, c, self.face, size)
 
     def charge_center(self, i: int) -> Point:
-        """Center of atom i's charge (§2.2): a free corner of a label; on an unlabeled atom,
+        """Center of atom i's charge (§2.2). On a labeled atom outside a Lewis structure, a sign
+        with digits (a charge_labels text such as +1, an oxidation state, 2+) takes the first
+        clear place of the ranked superscript-like spots (_ranked_charge_spot: upper right, then
+        upper left, then below); a plain or circled sign keeps the corner rules of
+        _rule_charge_center unless its ink runs into a label (an H run beside the element,
+        another atom's label) or another atom's bond, when it takes the ranked spots too (user
+        review 2026-12-02: m2_rows' Mn⁺², m3_silver_sn1's oxonium ⊕)."""
+        sign = self.charge_sign(i)
+        if i not in self.labels or self.mol.lewis:
+            return self._rule_charge_center(i)
+        if sign.digits:
+            p = self._ranked_charge_spot(i, sign, need_own=False)
+            if p is not None:
+                return p
+            return self._rule_charge_center(i)
+        p = self._rule_charge_center(i)
+        if self._charge_ink_gap(i, sign, p) < 0.0:
+            # nearest its own atom if any spot allows it; else visual first (m3_silver_sn1's
+            # oxonium ⊕: the H, the H run and two methyls leave the O no clear spot of its own,
+            # and ChemDraw then binds the sign to a neighbor: the drawing stays, the charge moves)
+            q = self._ranked_charge_spot(i, sign, need_own=True) or self._ranked_charge_spot(i, sign, need_own=False)
+            if q is not None:
+                return q
+        return p
+
+    def _label_charge_spots(self, i: int, sign: ChargeSign) -> list[tuple[Point, Point]]:
+        """(outward direction, starting center) of a labeled atom's ranked charge spots: the
+        upper right and upper left corners (the §2.2 corner offsets from the element ink box, the
+        sign's extra extent beyond a plain ±1 added), then centered below the element, then the
+        lower right and lower left corners (user rule 2026-12-02; placement defaults, unmeasured)."""
+        c = self.preset.charge
+        ex, ey = sign.extent((1.0, 0.0)), sign.extent((0.0, 1.0))
+        x0, y0, x1, y1 = self.labels[i].elem_ink_box()
+        return [((1.0, -1.0), (x1 + c.labeled_offset_x + ex, y0 + c.labeled_offset_y - ey)),
+                ((-1.0, -1.0), (x0 - c.labeled_offset_x - ex, y0 + c.labeled_offset_y - ey)),
+                ((0.0, 1.0), ((x0 + x1) / 2, y1 - c.labeled_offset_y + ey)),
+                ((1.0, 1.0), (x1 + c.labeled_offset_x + ex, y1 - c.labeled_offset_y + ey)),
+                ((-1.0, 1.0), (x0 - c.labeled_offset_x - ex, y1 - c.labeled_offset_y + ey))]
+
+    def _ranked_charge_spot(self, i: int, sign: ChargeSign, need_own: bool) -> Point | None:
+        """The first of _label_charge_spots, each moved out along its direction in
+        CHARGE_DOT_STEP_PT steps up to CHARGE_DOT_EXTRA_PT before the next is tried, where the
+        sign's ink clears atom i's dots and bonds (charge_clearance) by CHARGE_DOT_CLEARANCE and
+        every other label and bond (_charge_ink_gap) by CHARGE_INK_CLEARANCE (a sign with
+        digits: CHARGE_DOT_CLEARANCE, text needs the room); with need_own, only where the sign stays
+        nearest atom i (a symbol ChemDraw binds, _nearest_atom; digits are free text there).
+        None when no spot clears (unmeasured rule, user review 2026-12-02: a multi-character
+        charge reads as a superscript, so the upper right comes first)."""
+        clear = CHARGE_DOT_CLEARANCE * self._charge_room()
+        ink = (CHARGE_DOT_CLEARANCE if sign.digits else CHARGE_INK_CLEARANCE) * self._charge_room()
+        steps = round(CHARGE_DOT_EXTRA_PT * self._charge_room() / CHARGE_DOT_STEP_PT)
+        for d, p in self._label_charge_spots(i, sign):
+            d = unit(d)
+            for k in range(steps + 1):
+                q = add(p, mul(d, k * CHARGE_DOT_STEP_PT))
+                if need_own and self._nearest_atom(q) != i:
+                    continue
+                segs = sign.clash_segments(q)
+                if (self.charge_clearance(i, segs) >= clear - 1e-9
+                        and self._charge_ink_gap(i, sign, q) >= ink - 1e-9):
+                    return q
+        return None
+
+    def _charge_ink_gap(self, i: int, sign: ChargeSign, p: Point) -> float:
+        """Least gap (pt) between atom i's sign centered at p and the ink it must not touch
+        besides its own bonds and dots: every other atom's label, the parts of atom i's own label
+        beyond its element symbol (an H run, a count, a tail), and the bonds of other atoms
+        (negative: overlap)."""
+        boxes = []
+        for j, lab in self.labels.items():
+            if j == i:
+                ex0, _, ex1, _ = lab.elem_ink_box()
+            for run in lab.runs:
+                b = run.bbox()
+                if b is None:
+                    continue
+                if j != i:
+                    boxes.append(b)
+                    continue
+                if b[0] < ex0 - 0.5:
+                    boxes.append((b[0], b[1], min(b[2], ex0 - 0.5), b[3]))
+                if b[2] > ex1 + 0.5:
+                    boxes.append((max(b[0], ex1 + 0.5), b[1], b[2], b[3]))
+        lines = [ln for b in self.mol.bonds if i not in (b.a, b.b) for ln in self._bond_lines(b)]
+        segs = sign.clash_segments(p)
+        gaps = [self._box_gap(s, e, box) - hw for s, e, hw in segs for box in boxes]
+        gaps += [segment_distance(s, e, a, b) - w - hw for a, b, w in lines for s, e, hw in segs]
+        return min(gaps, default=math.inf)
+
+    @staticmethod
+    def _box_gap(s: Point, e: Point, box) -> float:
+        """Distance from segment se to a box, negative (the depth) when the segment's middle is
+        inside it."""
+        d = segment_box_dist(s, e, box)
+        if d > 0.0:
+            return d
+        m = mul(add(s, e), 0.5)
+        return -max(0.0, min(m[0] - box[0], box[2] - m[0], m[1] - box[1], box[3] - m[1]))
+
+    def _rule_charge_center(self, i: int) -> Point:
+        """Center of atom i's charge by the §2.2 corner rules: a free corner of a label; on an unlabeled atom,
         the largest gap's bisector at unlabeled_distance. A sign bigger than a plain ±1
         (ChargeSign.extent: circled, 2+) starts that much farther out. With dots or a bigger sign,
         a labeled atom then moves its sign out along the corner's diagonal (straight up above
@@ -1224,19 +1325,22 @@ class Drawer:
     def bond_lines(self, i: int) -> list[tuple[Point, Point, float]]:
         """(a, b, half width) of the lines drawn for atom i's bonds (none in a Lewis structure
         with dots for bonds)."""
+        return [ln for _, b in self.mol.neighbors(i) for ln in self._bond_lines(b)]
+
+    def _bond_lines(self, b: Bond) -> list[tuple[Point, Point, float]]:
+        """(a, b, half width) of the lines drawn for bond b (bond_lines)."""
         if self.mol.lewis and not self.mol.lewis_lines:
             return []
         lw, out = self.preset.lengths.line_width, []
-        for _, b in self.mol.neighbors(i):
-            g = self.bond_geometry(b)
-            if g.main:
-                out.append((g.frame.at(g.main[0], 0), g.frame.at(g.main[1], 0), lw / 2))
-            out += [(g.frame.at(u0, v), g.frame.at(u1, v), lw / 2) for v, u0, u1 in g.lines]
-            if g.polygon:
-                pts = g.polygon + g.polygon[:1]
-                out += [(p, q, 0.0) for p, q in zip(pts, pts[1:])]
-            out += [(g.frame.at(uc, hl), g.frame.at(uc, -hl), self.preset.lengths.hash_line_width / 2)
-                    for uc, hl in g.hashes]
+        g = self.bond_geometry(b)
+        if g.main:
+            out.append((g.frame.at(g.main[0], 0), g.frame.at(g.main[1], 0), lw / 2))
+        out += [(g.frame.at(u0, v), g.frame.at(u1, v), lw / 2) for v, u0, u1 in g.lines]
+        if g.polygon:
+            pts = g.polygon + g.polygon[:1]
+            out += [(p, q, 0.0) for p, q in zip(pts, pts[1:])]
+        out += [(g.frame.at(uc, hl), g.frame.at(uc, -hl), self.preset.lengths.hash_line_width / 2)
+                for uc, hl in g.hashes]
         return out
 
     def _largest_gap_direction(self, i: int) -> Point:

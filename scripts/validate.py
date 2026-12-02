@@ -66,7 +66,7 @@ def checked_layout(path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout
     try:
         if not spec.steps:
             return [f"geometry: {p}" for d in m1_drawers(spec, path.parent)
-                    for p in check_labels(d.mol.name, d.draw(d.mol.name), d.mol) + check_lewis(d.mol.name, d)
+                    for p in check_labels(d.mol.name, d.draw(d.mol.name), d.mol, d) + check_lewis(d.mol.name, d)
                     + check_line_end_dots(d.mol.name, d)], [], None
         checks = check_spec(spec, path.parent)
         electrons = [f"electrons: {p}" for c in checks for p in c.problems]

@@ -1,6 +1,7 @@
 """Charges (style-spec.md §2.2): clearance from lone pairs, circled signs, 2+ / override texts.
 All placements here are unmeasured rules (user decision 2026-10-26)."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -142,3 +143,63 @@ def test_d_block_metal_draws_no_radical_dot():
     assert (cu.radicals, cu.singlet) == (0, False)
     (br,) = chem.from_smiles("[Br]", "br", 14.4).atoms
     assert br.radicals == 1
+
+
+def label_drawer(smiles, rotate=0, circled=False, **species):
+    sp = {"smiles": smiles, "orientation": {"rotate": rotate}, **species}
+    s = Spec.model_validate({"species": {"x": sp}, "charges": {"circled": circled}})
+    return Drawer(molecules(s, HERE)[0], load_preset("acs1996"))
+
+
+@pytest.mark.parametrize("smiles, rotate", [("[Mn:4]=O", 90), ("[Mn:4]=O", -90), ("O[Ag:4]", 90), ("O[Ag:4]", -90),
+                                            ("O=[Mn:4]=O", 90)])
+def test_charge_label_goes_top_right_first(smiles, rotate):
+    """A charge_labels text (+2) reads as a superscript: the upper right whenever it is clear,
+    whatever bonds sit within the corner rules' 60° (user review 2026-12-02: m2_rows' MnO ⁺² sat
+    lower right below a bond straight up)."""
+    d = label_drawer(smiles, rotate, charge_labels={4: "+2"})
+    i = next(a.idx for a in d.mol.atoms if a.map == 4)
+    x0, y0, x1, y1 = d.labels[i].elem_ink_box()
+    cx, cy = d.charge_center(i)
+    assert cx > x1 and cy < y0
+
+
+@pytest.mark.parametrize("dy, where", [(-7.2, "below"), (7.2, "upper right")])
+def test_charge_label_goes_below_when_both_upper_corners_are_taken(dy, where):
+    """Ranked spots (user rule 2026-12-02): upper right, then upper left, then below. C–Fe–C
+    with both bonds 30° up from the Fe: both upper corners cross a bond and the 3+ goes
+    centered below; with both bonds down, it takes the upper right."""
+    mol = chem.from_smiles("C[Fe+3]C", "m", 14.4)
+    fe = next(a.idx for a in mol.atoms if a.element == "Fe")
+    others = [a.idx for a in mol.atoms if a.idx != fe]
+    mol.atoms[fe] = replace(mol.atoms[fe], x=0.0, y=0.0)
+    for k, sx in zip(others, (-12.47, 12.47)):
+        mol.atoms[k] = replace(mol.atoms[k], x=sx, y=dy)
+    d = Drawer(mol, load_preset("acs1996"))
+    x0, y0, x1, y1 = d.labels[fe].elem_ink_box()
+    cx, cy = d.charge_center(fe)
+    if where == "below":
+        assert cy > y1 and x0 < cx < x1
+    else:
+        assert cx > x1 and cy < y0
+
+
+def test_charge_never_lands_on_an_h_run():
+    """m3_silver_sn1's oxonium (H–O(H)⁺–tBu, HO drawn with the H on the left): the corner rules
+    put the ⊕ on the H run; it moves to a clear ranked spot (user review 2026-12-02)."""
+    from layouts import example, scheme
+    d = scheme(example("m3_silver_sn1_x1.0")).species["oxonium"].drawer
+    i = next(a.idx for a in d.mol.atoms if a.map == 4)
+    sign = d.charge_sign(i)
+    assert d._charge_ink_gap(i, sign, d.charge_center(i)) >= 0.5 - 1e-6
+    assert d._charge_ink_gap(i, sign, d._rule_charge_center(i)) < 0  # the case this covers
+
+
+def test_validate_flags_a_charge_on_a_label(monkeypatch):
+    """geometry_checks.check_labels, given the Drawer, reports a sign drawn over another label."""
+    from chem_svg_cdxml.geometry_checks import check_labels
+    d = label_drawer("C[N+](C)(C)Br")
+    br = next(a.idx for a in d.mol.atoms if a.element == "Br")
+    assert check_labels("x", d.draw("x"), d.mol, d) == []
+    monkeypatch.setattr(Drawer, "charge_center", lambda self, i: self.mol.atoms[br].p)
+    assert any("charge overlaps" in p for p in check_labels("x", d.draw("x"), d.mol, d))

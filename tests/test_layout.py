@@ -140,6 +140,26 @@ def test_alignment_holds_matched_atoms():
         "ester": None, "bnbr": None, "ether": "ester", "alcohol": "ether", "aldehyde": "alcohol"}
 
 
+def test_carbene_keeps_its_diazo_precursors_atoms():
+    """Diphenyldiazomethane -> diphenylcarbene (m4_carbene): the mapped C loses its N but keeps
+    two bonds at 120°, so it stays pinned with both phenyls (chem._bent_by_loss): the carbene is the
+    reactant's horizontal diphenylmethylene, and its resonance contributor follows (user review
+    2026-12-02). Unmapped, a C that loses a neighbor is still laid out afresh (stable_core)."""
+    path = Path(__file__).parents[1] / "examples" / "m4" / "m4_carbene_x1.0.yaml"
+    prepared = scheme_prepared(load_spec(path), path.parent)
+    diazo, carbene = prepared["diazo"].molecule(), prepared["carbene"]
+    assert carbene.aligned_to == "diazo" and len(carbene.matched) == 13  # C1 and both phenyls
+    m = carbene.molecule()
+    for ri, mi in carbene.matched:
+        assert math.dist(diazo.atoms[ri].p, m.atoms[mi].p) < 0.01
+    assert len(prepared["deloc"].matched) == 13
+    ref = chem.parse_smiles("[N-]=[N+]=C(c1ccccc1)c1ccccc1")
+    mol = chem.parse_smiles("c1ccc(cc1)[C]c1ccccc1")
+    chem.layout_2d(ref, True)
+    pairs = chem.correspondence(ref, mol)
+    assert len(chem.stable_core(ref, mol, pairs)) == 6  # no maps: one phenyl only
+
+
 def _bonds_on_grid(mol) -> bool:
     return all(chem._off(a, 30) < 0.5 for a in chem._bond_angles(mol, chem._coords(mol)))
 

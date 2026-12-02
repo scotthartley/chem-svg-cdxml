@@ -94,14 +94,21 @@ def check_scheme(lay: SchemeLayout) -> list[str]:
                 if ink[0] < st.tail[0] or ink[2] > st.head[0]:
                     problems.append(f"conditions-step-{st.n}-{side}-{k} ({ln.text!r}) is wider than its arrow")
     for n, p in lay.species.items():
-        problems += check_labels(n, p.group, p.mol)
+        problems += check_labels(n, p.group, p.mol, p.drawer)
     return problems
 
 
-def check_labels(name: str, group: Group, mol: Molecule) -> list[str]:
-    """Labels of one drawn species that overlap another atom's label, or a bond not on their atom."""
+def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None) -> list[str]:
+    """Labels of one drawn species that overlap another atom's label, or a bond not on their atom;
+    with its Drawer, also charges whose ink runs into a label (another atom's, or the H run of
+    their own) or another atom's bond (Drawer._charge_ink_gap)."""
     pt = species_parts(group)
     problems = []
+    if d is not None:
+        for a in mol.atoms:
+            sign = d.charge_sign(a.idx)
+            if sign is not None and d._charge_ink_gap(a.idx, sign, d.charge_center(a.idx)) < -LABEL_TOL:
+                problems.append(f"species-{name}: atom:{a.id} charge overlaps a label or a bond")
     for k, (box, _, src) in enumerate(pt.labels):
         atom_id = src.split(":", 1)[-1]
         i = next((a.idx for a in mol.atoms if a.id == atom_id), None)

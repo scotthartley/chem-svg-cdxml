@@ -212,6 +212,7 @@ def test_cycle_steps_and_captions(spec):
     want += [s.cycle.center] if s.cycle.center else []
     want += [str(v) for v in (s.numbers or {}).values()]
     want += ["+"] * sum(len(p) - 1 for p in s.cycle.positions)  # between the species of one position
+    want += ["+"] * sum(1 for st in steps for t in (*st.in_, *st.out) if t.species and t.text)  # structure + text tails
     want += [t for sp in s.species.values() for t in sp.charge_labels.values()]  # free <t> (cdxml_writer)
     want += ["·" + sp.salt.text for sp in s.species.values() if sp.salt is not None and sp.salt.atom is None]
     assert texts == sorted("".join(r.text for r in richtext.parse(w)) for w in want)  # Br– is set as Br−

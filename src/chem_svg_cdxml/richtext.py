@@ -8,6 +8,7 @@
   charge typed with the wrong character; `\\-` keeps it); elsewhere `-` is a hyphen (n-BuLi,
   1,4-dioxane) and `–` a dash (2–4 h);
 - `*…*` is italic (*n*-BuLi);
+- `hν` (Greek nu) standing alone is always italic, as the convention sets it (`\\hν` keeps it upright);
 - `_` makes the next character a subscript (L_*n*: Lₙ with an italic n);
 - `\\` escapes the next character, which is then set plain (SN\\2, a literal \\*).
 Everything else is untouched: °C, −78, (4:1), 1,4-, 12 h.
@@ -68,6 +69,12 @@ def parse(s: str, style: str = "regular") -> list[Run]:
             i += 1
             continue
         nxt = s[i + 1] if i + 1 < len(s) else ""
+        if (not italic and not sub_next and s.startswith("hν", i) and not (i and s[i - 1].isalpha())
+                and not s[i + 2:i + 3].isalpha()):
+            chars += [("h", "italic", "base"), ("ν", "italic", "base")]  # light: hν, always italic
+            prev_kind = ""
+            i += 2
+            continue
         if sub_next:
             chars.append((ch, st, "sub"))
             prev_kind = "sub"

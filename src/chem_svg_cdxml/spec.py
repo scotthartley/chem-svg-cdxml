@@ -669,7 +669,9 @@ AnyStep = Annotated[Union[Annotated[Step, Tag("reaction")], Annotated[ResonanceS
 
 
 class CycleTail(BaseModel):
-    """A species entering or leaving a cycle step: drawn text, or a species drawn as a structure."""
+    """A species entering or leaving a cycle step: drawn text, or a species drawn as a structure;
+    both on one tail draw the structure, "+" and the text ({species: carbene, text: N2}: one
+    arrow to diphenylcarbene + N₂)."""
     model_config = ConfigDict(extra="forbid")
     text: str | None = None
     species: str | None = None
@@ -681,8 +683,8 @@ class CycleTail(BaseModel):
 
     @model_validator(mode="after")
     def _one(self):
-        if (self.text is None) == (self.species is None):
-            raise ValueError("a tail gives exactly one of text or species")
+        if self.text is None and self.species is None:
+            raise ValueError("a tail gives text, species, or both (the species + the text on one tail)")
         return self
 
 

@@ -702,3 +702,30 @@ def test_bond_name_resolves_chain_sources():
         name = pt.bond_name(src, at[m.atoms[b.a].id], at[m.atoms[b.b].id])
         assert name == f"{m.atoms[b.a].element}{m.atoms[b.a].id}-{m.atoms[b.b].element}{m.atoms[b.b].id}"
     assert species_parts(Drawer(m, P).draw("x")).bond_name(src, (0, 0), (1, 1)) == src
+
+
+def test_electron_onto_its_own_bond_is_a_hook_leaving_along_the_dot():
+    """electron(n) -> between(n, m) on a bond of n is a hook, like lp(n): it leaves along the dot's
+    direction, straight out from the atom (user review 2026-12-02: m4_carbene's fishhook left
+    its electron nearly sideways)."""
+    lay = scheme("m4_carbene_x1.0")
+    a = _curved("m4_carbene_x1.0", 2, 0)
+    assert a.spec.source.kind == "electron"
+    p = lay.species["carbene"]
+    (atom,) = [x for x in p.mol.atoms if x.map == 1]
+    d = min(p.drawer.dot_sets()[atom.idx], key=lambda s: length(sub(a.p0, add(s.center, p.offset))))
+    assert angle_deg(sub(a.c1, a.p0), d.direction) < 15.0
+
+
+def test_an_arrow_grazing_the_label_it_leaves_is_a_clash(tmp_path):
+    """m4_carbene's toluene as first written (rotate 300): the fishhook from the C–H bond to the C
+    dipped onto the H label, 0.1 pt from its ink; the planner counts it (mechanism.LABEL_GRAZE) and
+    validate reports it. The example now turns the abstracted H toward the carbene."""
+    import yaml
+    raw = yaml.safe_load((EX / "m4" / "m4_carbene_x1.0.yaml").read_text())
+    raw["species"]["toluene"]["orientation"] = {"rotate": 300, "flip_h": False}
+    spec = tmp_path / "carbene_300.yaml"
+    spec.write_text(yaml.safe_dump(raw, allow_unicode=True))
+    problems = checked_layout(spec)[0]
+    assert any("step-3-2 passes" in p and "label 'H'" in p for p in problems), problems
+    assert checked_layout(EX / "m4" / "m4_carbene_x1.0.yaml")[0] == []

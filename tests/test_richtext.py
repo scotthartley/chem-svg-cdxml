@@ -51,6 +51,30 @@ def test_escapes():
     assert runs("NH\\4+") == [("NH4+", "regular", "base")]
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("hν", [("hν", "italic", "base")]),
+    ("hν, ISC", [("hν", "italic", "base"), (", ISC", "regular", "base")]),
+    ("*hν*", [("hν", "italic", "base")]),
+    ("\\hν", [("hν", "regular", "base")]),
+    ("Chν", [("Chν", "regular", "base")]),
+    ("hνx", [("hνx", "regular", "base")]),
+])
+def test_h_nu_is_always_italic(text, expected):
+    """Light, hν, is set italic by convention without markup (user review 2026-12-02)."""
+    assert runs(text) == expected
+
+
+def test_h_nu_is_italic_in_svg_and_cdxml():
+    """m4_carbene's "hν" above its arrow: an oblique run in the SVG, face 2 in the CDXML."""
+    from pathlib import Path
+
+    from chem_svg_cdxml import build_figure, to_svg
+    fig = build_figure(Path(__file__).parents[1] / "examples" / "m4" / "m4_carbene_x1.0.yaml")
+    svg, off = to_svg(fig.root)
+    assert re.search(r'font-style="italic"[^>]*>hν<', svg) or re.search(r'<tspan[^>]*italic[^>]*>hν', svg)
+    assert re.search(r'<s [^>]*face="2"[^>]*>hν</s>', fig.cdxml(off))
+
+
 def test_unclosed_italic():
     with pytest.raises(ValueError, match="unclosed"):
         richtext.parse("*n-BuLi")
