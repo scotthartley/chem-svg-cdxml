@@ -10,7 +10,7 @@ species:
   cation:   {smiles: "C[C+:1](C)C"}
   agbr:     {smiles: "[Br:2][Ag:3]", charge_labels: {3: "+1"}}
   water:    {smiles: "[H:5][OH:4]"}
-  oxonium:  {smiles: "C[C:1](C)(C)[OH+:4][H:5]"}
+  oxonium:  {smiles: "C[C:1](C)(C)[OH+:4][H:5]", formula: C4H11O+}
   alcohol:  {smiles: "C[C:1](C)(C)[OH:4]"}
 steps:
   - from: [tbubr, silver]
