@@ -445,25 +445,31 @@ def _expand_aliases(m: Chem.Mol) -> Chem.Mol:
     return m
 
 
-def _generic_maps(spec) -> set[int]:
-    """Atom maps drawn as a plain `labels:` symbol (Z, X, R): written as ChemDraw GenericNickname
-    nodes, which RDKit reads back as a carbon with no H (spec.relabel; a text label has no chemistry)."""
+RDKIT_GENERICS = {"A", "Q", "R", "X"}  # GenericNickname names RDKit's CDXML reader turns into '*' (R′ too)
+
+
+def _generic_maps(spec) -> dict[int, str]:
+    """Atom map -> symbol of each plain `labels:` symbol (Z, X, R): written as ChemDraw
+    GenericNickname nodes, which RDKit reads back as a carbon with no H, or as '*' for the generics
+    it knows (RDKIT_GENERICS) (spec.relabel; a text label has no chemistry)."""
     reg = spec.registry
-    return {k for k, t in spec.labels.items() if not (reg.get(t) is not None and reg.get(t).kind == "text")}
+    return {k: t for k, t in spec.labels.items() if not (reg.get(t) is not None and reg.get(t).kind == "text")}
 
 
-def _as_generic(m, generic: set[int]) -> None:
+def _as_generic(m, generic: dict[int, str]) -> None:
     for a in m.GetAtoms():
         if a.GetAtomMapNum() in generic:
-            a.SetAtomicNum(6)
+            star = generic[a.GetAtomMapNum()].rstrip("'0123456789") in RDKIT_GENERICS
+            a.SetAtomicNum(0 if star else 6)
             a.SetNoImplicit(True)
             a.SetNumExplicitHs(0)
 
 
-def _ends_as_written(sp, generic: set[int] = frozenset()) -> str:
+def _ends_as_written(sp, generic: dict[int, str] | None = None) -> str:
     """A polymer or chain-end species as its CDXML reads back: a bare chain end is a carbon (as
     polymer_x1.0's), and RDKit reads a wavy ExternalConnectionPoint as one too (style-spec.md §17)."""
     from chem_svg_cdxml import polymer
+    generic = generic or {}
     m = Chem.RWMol(polymer.assemble(sp.polymer) if sp.polymer is not None else Chem.MolFromSmiles(sp.smiles))
     for a in m.GetAtoms():
         if a.GetAtomicNum() == 0 and a.GetAtomMapNum() not in generic:

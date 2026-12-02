@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from rdkit import Chem
 
 from chem_svg_cdxml import chem, electrons
 from chem_svg_cdxml.spec import CurvedArrow, load_spec, parsed_species
@@ -169,3 +170,23 @@ def test_odd_fishhooks_say_which_arrow_is_missing():
     assert any("add a fishhook from bond(1-2) to atom(1) or atom(2)" in p for p in c.problems), c.problems
     c = step(["[Br:1]", "[Br:2]"], ["[Br:1][Br:2]"], [{"type": "fishhook", "from": "electron(1)", "to": "between(1,2)"}])
     assert any("to between(1,2)" in p for p in c.problems), c.problems
+
+
+def test_d_block_target_draws_no_lone_pairs():
+    """Ag+ taking bromide's pair (between(2,3)) is an arrow target, but its d electrons are not
+    lone pairs to draw (B1: four pairs of dots round Ag); bromide's lp tail still is."""
+    c = step(["C[C:1](C)(C)[Br:2]", "[Ag+:3]"], ["C[C+:1](C)C", "[Br:2][Ag:3]"],
+             [{"from": "lp(2)", "to": "between(2,3)"}, {"from": "bond(1-2)", "to": "atom(2)"}])
+    assert c.problems == []
+    assert 3 not in c.targets and 2 in c.lp_tails
+
+
+def test_molfile_r_atoms_are_bookkept_as_star():
+    """A molfile's R atom (atomic number 0, RDKit symbol 'R') counts as a SMILES '*' (B1: the
+    check failed with RDKit's "Element 'R' not found")."""
+    ketone = chem.parse_molfile(Chem.MolToMolBlock(Chem.MolFromSmiles("[*:5][C:1](=[O:2])[*:6]")))
+    assert "R" in {a.GetSymbol() for a in ketone.GetAtoms()}
+    c = electrons.check_step(1, {"k": ketone, "b": chem.parse_smiles("F[B:3](F)F")},
+                             {"p": chem.parse_smiles("[*:5][C:1](=[O+:2][B-:3](F)(F)F)[*:6]")},
+                             [CurvedArrow.model_validate({"from": "lp(2)", "to": "between(2,3)"})])
+    assert c.problems == []

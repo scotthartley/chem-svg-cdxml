@@ -976,6 +976,16 @@ class Spec(BaseModel):
                 for n in st.resonance:
                     if n not in names:
                         raise ValueError(f"step {i}: unknown species {n!r}")
+                for n in st.resonance:
+                    sp = self.species[n]
+                    if sp.chair is not None:
+                        raise ValueError(f"step {i}: chair species {n!r} can't be a resonance contributor: contributors "
+                                         "are aligned to each other, and a chair aligns to nothing (draw the "
+                                         "contributors without chair)")
+                    if sp.polymer is not None:
+                        raise ValueError(f"step {i}: polymer species {n!r} can't be a resonance contributor: contributors "
+                                         "are aligned to each other, and a polymer aligns to nothing (this may come "
+                                         "in a later version; draw a SMILES species with chain_ends instead)")
                 if prev and prev[0] != st.resonance[0]:
                     raise ValueError(f"step {i}: the first contributor {st.resonance[0]!r} must be the previous step's "
                                      f"first product (it has {prev}); the bracket opens with it and the other "
@@ -993,6 +1003,12 @@ class Spec(BaseModel):
             for n in src + st.products:
                 if n not in names:
                     raise ValueError(f"step {i}: unknown species {n!r}")
+            if st.arrows:
+                poly = [n for n in src + st.products if self.species[n].polymer is not None]
+                if poly:
+                    raise ValueError(f"step {i}: polymer species {poly[0]!r} can't be in a step with curved arrows (its "
+                                     "atoms are inside repeat-unit brackets); draw the chain as a SMILES species with "
+                                     "chain_ends ([*:1]... with chain_ends: [1]), as in examples/m7/m7_propagation_x1.0.yaml")
             kept = 0 if st.new_row or not prev else kept_products(src, prev)
             if prev and not st.new_row and not kept:
                 raise ValueError(f"step {i}: `from` {src} must start with the previous step's first product "
@@ -1156,7 +1172,9 @@ def mark_triplets(mol: Chem.Mol, ids: list[int | str]) -> None:
     want = {str(x) for x in ids}
     if not want:
         return
-    by_id = {_atom_id(a): a for a in mol.GetAtoms()}
+    # an atom-map number wins over an unmapped atom's index that happens to equal it
+    # (c1ccc(cc1)[C:10]c1ccccc1: the ring atom at index 10 is not atom 10)
+    by_id = {_atom_id(a): a for a in sorted(mol.GetAtoms(), key=lambda a: a.GetAtomMapNum() > 0)}
     for x in sorted(want, key=lambda t: (len(t), t)):
         a = by_id.get(x)
         if a is None:

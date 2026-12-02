@@ -1,0 +1,16 @@
+# ATRP of methyl methacrylate as an activation / deactivation cycle (feature-matrix.md: polymers
+# and charge_labels in a cycle): the dormant PMMA–Br chain end gives its Br to Cu(I) and becomes
+# the propagating radical, which adds monomer and takes Br back from Cu(II). The copper species
+# carry their oxidation states (charge_labels: display only), L is the ligand (a text label).
+preset: acs1996
+species:
+  dormant: {polymer: {start: "COC(=O)C(C)(C)*", units: ["*CC(C)(*)C(=O)OC"], end: "*CC(C)(Br)C(=O)OC"}}
+  active:  {polymer: {start: "COC(=O)C(C)(C)*", units: ["*CC(C)(*)C(=O)OC"], end: "*C[C](C)C(=O)OC"}}
+  cu1:     {smiles: "[*:1]->[Cu:2]Br", charge_labels: {2: "+1"}}
+  cu2:     {smiles: "[*:3]->[Cu:4](Br)Br", orientation: {rotate: 30}, charge_labels: {4: "+2"}}
+labels: {1: L, 3: L}
+cycle:
+  start: dormant
+  steps:
+    - {from: dormant, to: active, label: activation, arrow_type: equilibrium, in: {species: cu1}, out: {species: cu2}}
+    - {from: active, to: dormant, label: "propagation, deactivation", in: "MMA, CuBr2/L", out: "CuBr/L"}

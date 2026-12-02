@@ -203,6 +203,10 @@ steps:
 Bookkeeping: contributors keep the first one's atom maps, connectivity (bonds ignoring order,
 H counts) and total charge; each arrow list must turn contributor k into k + 1.
 
+Not in a resonance step (schema errors): a `chair` species or a `polymer` species. Contributors
+are aligned to each other, and a chair or a polymer aligns to nothing (polymer contributors may
+come in a later version; draw the chain as a SMILES species with `chain_ends` meanwhile).
+
 Drawing (style-spec.md §3.4, §4.3):
 - **Brackets** enclose every contributor's ink, including its dots and curved arrows; the ↔
   arrows are `resonance.arrow_length` long, `resonance.arrow_gap` from the contributors (their
@@ -305,7 +309,7 @@ species:
 | `preset` | string | Preset name in `presets/`, or a path to a project's own `.yaml` preset (relative to the spec; its CDXML header in `cdxml/` beside it, `references/extending.md`). All lengths and sizes come from it. |
 | `species.<name>.smiles` | string | SMILES. Kekulé bonds are kept as written. Aromatic input is kekulized by RDKit unless `kekule` is given. Explicit `[H]` atoms are kept and drawn. Stereo becomes wedges via RDKit. |
 | `species.<name>.molfile` | path | V2000/V3000 molfile, relative to the spec file or the repo root. Its layout is kept and scaled so the median bond is the preset bond length (a 1.5 Å layout maps exactly). Its wedges are kept. An atom alias naming an abbreviation (OMe on an O) draws that label. |
-| `species.<name>.kekule` | list of `"m=n"` | Atom-map pairs that are double bonds. Every other aromatic bond becomes single. |
+| `species.<name>.kekule` | list of `"m=n"` | Atom-map pairs that are double bonds. Every other aromatic bond becomes single. An aromatic ring the pairs leave without its double bonds (another, unmapped phenyl) is an error, not a saturated ring: list its pairs too, or write it in Kekulé form (`C1=CC=CC=C1`). |
 | `species.<name>.orientation.rotate` | number \| `auto` | Degrees, counter-clockwise on screen, applied to the raw CoordGen layout. SMILES default `auto` (bonds at ±30°, rings with vertical sides, linear molecules horizontal). Molfile default 0. |
 | `species.<name>.orientation.flip_h` / `flip_v` | bool | Mirror. Wedges are re-derived so the stereo stays correct. |
 | `species.<name>.show_carbons` | `none` (default), `terminal`, or a list of atom ids | Explicit labels on terminal carbons (CH₃, H₃C, =CH₂). Internal CH₂/CH raise an error until measured (style-spec.md §6 Open 8). Atom ids are atom-map numbers if set, else 1-based atom indices. A molfile atom alias on a carbon (`A` line: CH3, H3C, …) also shows its label. Terminal carbons bonded only to a metal (Ru=CH₂, Pd–CH₃) are always labeled. |
@@ -386,6 +390,9 @@ steps:
   along their longest chain (a long end group stays on the zigzag); crossing bonds are stretched where a
   bracket would crowd the unit (style-spec.md §17). Not with `kekule`, `orientation`, `lewis`, `chair`,
   `align_to`; a polymer aligns to nothing. Example: `examples/m7/`.
+- Not in a step with curved `arrows` or a resonance step (schema errors): its atoms sit inside the
+  repeat-unit brackets. For a mechanism on a chain, draw it as a SMILES species with `chain_ends`
+  (`[*:1][CH2:2][CH:3]c1ccccc1`, `chain_ends: [1]`), as `examples/m7/m7_propagation_x1.0.yaml` does.
 
 ### Chairs (`chair`)
 
@@ -414,6 +421,7 @@ species:
   (§14.2). The CDXML export orders the bonds so ChemDraw cuts the same ones, but carries no ring
   stereo (ChemDraw's own chairs carry none).
 - Nothing aligns to a chair, and a chair aligns to nothing: in a scheme it keeps its own layout.
+  So a chair can't be a resonance contributor (a schema error): draw the contributors flat.
 
 ### Lewis structures (`lewis`)
 

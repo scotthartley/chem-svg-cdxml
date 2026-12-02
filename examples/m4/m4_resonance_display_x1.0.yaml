@@ -1,0 +1,23 @@
+# Display-only species features in resonance (feature-matrix.md): the amide resonance of
+# glycinamide, written as its hydrochloride (salt: the SMILES is the free base, and the
+# bookkeeping ignores the HCl); then, on a new row, acetic acid gives silver acetate, whose
+# carboxylate resonance leaves silver Ag(I) (charge_labels: display only, the Ag atoms are
+# neutral in the SMILES). Formal charges circled.
+preset: acs1996
+charges: {circled: true}
+species:
+  amide_a:  {smiles: "NC[C:2](=[O:3])[NH2:1]", salt: HCl}
+  amide_b:  {smiles: "NC[C:2]([O-:3])=[NH2+:1]", salt: HCl}
+  acid:     {smiles: "C[C:5](=[O:6])[OH:7]"}
+  agoac_a:  {smiles: "C[C:5](=[O:6])[O:7][Ag:4]", charge_labels: {4: "+1"}}
+  agoac_b:  {smiles: "C/[C:5]([O-:6])=[O+:7]\\[Ag:4]", charge_labels: {4: "+1"}}
+steps:
+  - resonance: [amide_a, amide_b]
+    arrows:
+      - - {from: "lp(1)", to: "between(1,2)"}
+        - {from: "bond(2=3)", to: "atom(3)"}
+  - {new_row: true, from: acid, to: agoac_a, above: Ag2O, below: H2O}
+  - resonance: [agoac_a, agoac_b]
+    arrows:
+      - - {from: "lp(7)", to: "between(7,5)"}
+        - {from: "bond(5=6)", to: "atom(6)"}

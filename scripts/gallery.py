@@ -26,6 +26,9 @@ Cases:
   equilibria, tails entering and leaving, square-planar Pd; m6_fueled_cycle: two steps;
   m6_anhydride_cycle: start at 9 o'clock, two species with "+" at one position).
 
+- m1_kekule_x1.0, m2_rows_x1.0, m3_silver_sn1_x1.0, m3_bf3_x1.0, m4_carbene_x1.0,
+  m4_resonance_display_x1.0, m6_dmap_cycle_x1.0, m6_atrp_cycle_x1.0, m6_sensitizer_cycle_x1.0: species
+  features in each context of references/feature-matrix.md (release-1.0.md B1; PENDING until approved).
 - m7_*.png: examples/m7/m7_*.yaml polymers (style-spec.md §17: brackets, a random and a block
   copolymer, subscripts, a wavy chain end, n styrene, radical propagation).
 - cdxml/m1_smiles_x1.0.cdxml, cdxml/m1_charges_x1.0.cdxml, cdxml/m2_scheme_basic_x1.0.cdxml,
@@ -102,7 +105,17 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          "examples/m6/m6_fueled_cycle_x1.0.yaml", "examples/m6/m6_anhydride_cycle_x1.0.yaml",
          "examples/m7/m7_polymers_x1.0.yaml", "examples/m7/m7_chain_end_x1.0.yaml", "examples/m7/m7_scheme_x1.0.yaml",
          "examples/m7/m7_propagation_x1.0.yaml", "examples/m7/m7_raft_x1.0.yaml",
-         "examples/benchmarks/nitration_accepted.yaml"]
+         "examples/benchmarks/nitration_accepted.yaml",
+         # feature-matrix.md combinations (docs/release-1.0.md B1)
+         "examples/m1/m1_kekule_x1.0.yaml", "examples/m2/m2_rows_x1.0.yaml", "examples/m3/m3_silver_sn1_x1.0.yaml",
+         "examples/m3/m3_bf3_x1.0.yaml", "examples/m4/m4_carbene_x1.0.yaml", "examples/m4/m4_resonance_display_x1.0.yaml",
+         "examples/m6/m6_dmap_cycle_x1.0.yaml", "examples/m6/m6_atrp_cycle_x1.0.yaml",
+         "examples/m6/m6_sensitizer_cycle_x1.0.yaml"]
+
+# New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
+# it has no approved PNG. After approval (--update), take it off this list.
+PENDING = {"m1_kekule_x1.0", "m2_rows_x1.0", "m3_silver_sn1_x1.0", "m3_bf3_x1.0", "m4_carbene_x1.0",
+           "m4_resonance_display_x1.0", "m6_dmap_cycle_x1.0", "m6_atrp_cycle_x1.0", "m6_sensitizer_cycle_x1.0"}
 
 
 CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.yaml", "examples/m2/m2_scheme_basic_x1.0.yaml",

@@ -1,0 +1,7 @@
+# expect: chair species 'enolate_a' can't be a resonance contributor
+preset: acs1996
+species:
+  enolate_a: {smiles: "[O:1]=[C:2]([CH3:5])[C-:3]1CCCCC1", chair: true}
+  enolate_b: {smiles: "[O-:1][C:2]([CH3:5])=[C:3]1CCCCC1"}
+steps:
+  - resonance: [enolate_a, enolate_b]

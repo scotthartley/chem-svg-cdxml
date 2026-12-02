@@ -33,6 +33,10 @@ New drawing features are optional for 1.0 (Phase C). Phases A, B and D are the r
 
 ### B1. Close every `?` in the feature matrix
 
+**Done 2026-12-01, except the approval:** the matrix has no `?` or `✓ p` cells. Refused (user
+decision): chair and polymer in resonance, polymer in a mechanism. Nine new gallery cases are in
+`scripts/gallery.py` `PENDING` until the user approves their renders (`gallery.py --review`).
+
 There are 25 `?` cells and 7 `✓ p` cells (tried, not covered). Each one gets an example or gallery
 case (✓) or a schema error (✗). Gallery additions need the user to approve the renders, so batch them
 into one or two review rounds (`scripts/gallery.py --review`).
@@ -86,7 +90,7 @@ numbers come from measurement only). Ask for all the references at once.
 | C5 | **Transition states:** partial bonds (dashed), δ+/δ−, ‡ bracket | `ts_x1.0/x0.8/x0.6` (SN2 TS, E2 TS) | Large: needs new bond kinds and bookkeeping rules | 1.1 |
 
 Leave for after 1.0 (already refused with errors): fused and spiro chairs, boats, Lewis species in
-schemes, aromatic circles, internal CH₂/CH labels.
+schemes, aromatic circles, internal CH₂/CH labels, polymers in resonance (B1).
 
 Each feature that goes in follows the usual path: reference → `measure_refs.py` method →
 style-spec section → preset keys → schema section → feature-matrix row (no `?`) → gallery case

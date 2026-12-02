@@ -1,0 +1,23 @@
+# DMAP-catalyzed acetylation of menthol (Steglich) as a cycle (feature-matrix.md: species
+# features in a cycle): DMAP drawn in a chosen Kekulé structure (kekule), the N-acetylpyridinium
+# acetate ion pair with circled charges, menthol and menthyl acetate as chair tails; Et3N takes the
+# proton from DMAP-H+ and leaves as triethylammonium acetate, written as a salt (Et3N·HOAc:
+# display only).
+preset: acs1996
+charges: {circled: true}
+species:
+  dmap:     {smiles: "CN(C)[c:1]1[cH:2][cH:3][n:4][cH:5][cH:6]1", kekule: ["1=2", "3=4", "5=6"]}
+  acylpyr:  {smiles: "CN(C)[c:1]1[cH:2][cH:3][n+:4]([cH:5][cH:6]1)C(C)=O", kekule: ["1=2", "3=4", "5=6"]}
+  acetate:  {smiles: "CC(=O)[O-]"}
+  dmaph:    {smiles: "CN(C)[c:1]1[cH:2][cH:3][nH+:4][cH:5][cH:6]1", kekule: ["1=2", "3=4", "5=6"]}
+  acetate_2: {smiles: "CC(=O)[O-]"}
+  menthol:  {smiles: "CC(C)[C@@H]1CC[C@@H](C)C[C@H]1O", chair: true}
+  ester:    {smiles: "CC(C)[C@@H]1CC[C@@H](C)C[C@H]1OC(C)=O", chair: true}
+  et3n:     {smiles: "CCN(CC)CC", abbreviate: [Et], salt: HOAc}
+cycle:
+  start: dmap
+  steps:
+    - {from: dmap, to: [acylpyr, acetate], label: acylation, in: Ac2O}
+    - {from: [acylpyr, acetate], to: [dmaph, acetate_2], label: acyl transfer, in: {species: menthol},
+       out: {species: ester}}
+    - {from: [dmaph, acetate_2], to: dmap, label: deprotonation, in: Et3N, out: {species: et3n}}

@@ -1,0 +1,7 @@
+# expect: polymer species 'pvac_a' can't be a resonance contributor
+preset: acs1996
+species:
+  pvac_a: {polymer: {units: ["*CC(*)OC(C)=O"]}}
+  pvac_b: {polymer: {units: ["*CC(*)[O+]=C(C)[O-]"]}}
+steps:
+  - resonance: [pvac_a, pvac_b]

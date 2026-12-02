@@ -217,3 +217,12 @@ def test_cdxml_singlet_and_triplet():
     assert n.get("Radical") == "Singlet" and not symbols(frags["diphenylcarbene_t"], "LonePair")
     assert [g.find("represent").get("object") for g in symbols(frags["diphenylcarbene_t"], "Electron")] == [n.get("id")] * 2
 
+
+def test_triplet_map_wins_over_an_equal_atom_index():
+    """triplet: [10] names the atom mapped 10, not the unmapped ring atom at 1-based index 10
+    (B1: 'atom 10 (C) has 0 unpaired electrons')."""
+    mol = chem.parse_smiles("c1ccc(cc1)[C:10]c1ccccc1")
+    mark_triplets(mol, [10])
+    (a,) = [a for a in mol.GetAtoms() if a.HasProp(chem.TRIPLET_PROP)]
+    assert a.GetAtomMapNum() == 10
+

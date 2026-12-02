@@ -1,0 +1,30 @@
+# Triplet diphenylcarbene (feature-matrix.md: triplet in a scheme step, resonance and a mechanism):
+# photolysis of diphenyldiazomethane gives the triplet (two dots), one of whose electrons is spread
+# into a ring (fishhooks on a Kekulé ring, kekule:); on a new row the triplet, its phenyls
+# abbreviated, abstracts a benzylic H from toluene (fishhooks) to give two radicals.
+preset: acs1996
+species:
+  diazo:     {smiles: "[N-:9]=[N+:8]=[C:1](C8=CC=CC=C8)[c:2]1[cH:3][cH:4][cH:5][cH:6][cH:7]1",
+              kekule: ["2=3", "4=5", "6=7"]}
+  carbene:   {smiles: "[C:1](C8=CC=CC=C8)[c:2]1[cH:3][cH:4][cH:5][cH:6][cH:7]1", triplet: [1],
+              kekule: ["2=3", "4=5", "6=7"]}
+  n2:        {smiles: "[N:8]#[N:9]"}
+  deloc:     {smiles: "[C:1](/C8=CC=CC=C8)=[C:2]1/[CH:3][CH:4]=[CH:5][CH:6]=[CH:7]1"}
+  carbene_b: {smiles: "c1ccc(cc1)[C:10]c1ccccc1", triplet: [10], abbreviate: [Ph]}
+  toluene:   {smiles: "[H:12][CH2:11]c1ccccc1", orientation: {rotate: 300, flip_h: false}}
+  ph2ch:     {smiles: "c1ccc(cc1)[C:10]([H:12])c1ccccc1", abbreviate: [Ph]}
+  benzyl:    {smiles: "[CH2:11]c1ccccc1", show_carbons: [11]}
+steps:
+  - {from: diazo, to: [carbene, n2], omit: [n2], above: "hν", below: "−N2"}
+  - resonance: [carbene, deloc]
+    arrows:
+      - - {type: fishhook, from: "electron(1)", to: "between(1,2)"}
+        - {type: fishhook, from: "bond(2=3)", to: "between(1,2)"}
+        - {type: fishhook, from: "bond(2=3)", to: "atom(3)"}
+  - new_row: true
+    from: [carbene_b, toluene]
+    to: [ph2ch, benzyl]
+    arrows:
+      - {type: fishhook, from: "electron(10)", to: "between(10,12)"}
+      - {type: fishhook, from: "bond(11-12)", to: "between(10,12)"}
+      - {type: fishhook, from: "bond(11-12)", to: "atom(11)"}
