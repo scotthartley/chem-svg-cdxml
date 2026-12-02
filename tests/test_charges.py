@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from chem_svg_cdxml import chem
-from chem_svg_cdxml.draw_mol import CHARGE_DOT_CLEARANCE, Drawer, parse_charge_text
+from chem_svg_cdxml.draw_mol import CHARGE_DOT_CLEARANCE, CHARGE_SUP_GAP, Drawer, parse_charge_text
 from chem_svg_cdxml.geometry import segment_box_dist
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Circle, Polyline, TextRun
@@ -159,16 +159,31 @@ def test_charge_label_goes_top_right_first(smiles, rotate):
     lower right below a bond straight up)."""
     d = label_drawer(smiles, rotate, charge_labels={4: "+2"})
     i = next(a.idx for a in d.mol.atoms if a.map == 4)
+    assert_superscript(d, i)
+
+
+def sign_ink(d, i):
+    segs = d.charge_sign(i).clash_segments(d.charge_center(i))
+    return (min(min(a[0], b[0]) - hw for a, b, hw in segs), min(min(a[1], b[1]) - hw for a, b, hw in segs),
+            max(max(a[0], b[0]) + hw for a, b, hw in segs), max(max(a[1], b[1]) + hw for a, b, hw in segs))
+
+
+def assert_superscript(d, i):
+    """Snug at the upper right, as a superscript (user review 2026-12-02, round 2): the ink
+    CHARGE_SUP_GAP after the symbol's, raised but overlapping the symbol's height, and nearer its
+    own symbol than any other label."""
     x0, y0, x1, y1 = d.labels[i].elem_ink_box()
-    cx, cy = d.charge_center(i)
-    assert cx > x1 and cy < y0
+    sx0, sy0, sx1, sy1 = sign_ink(d, i)
+    assert sx0 == pytest.approx(x1 + CHARGE_SUP_GAP, abs=0.01)
+    assert sy0 < y0 < sy1 < d.labels[i].elem_origin[1]
+    assert d.charge_label_owner(i, d.charge_sign(i), d.charge_center(i)) == i
 
 
-@pytest.mark.parametrize("dy, where", [(-7.2, "below"), (7.2, "upper right")])
-def test_charge_label_goes_below_when_both_upper_corners_are_taken(dy, where):
+@pytest.mark.parametrize("dy, where", [(-7.2, "over"), (7.2, "upper right")])
+def test_charge_label_goes_over_the_symbol_when_both_upper_corners_are_taken(dy, where):
     """Ranked spots (user rule 2026-12-02): upper right, then upper left, then below. C–Fe–C
-    with both bonds 30° up from the Fe: both upper corners cross a bond and the 3+ goes
-    centered below; with both bonds down, it takes the upper right."""
+    with both bonds 30° up from the Fe: both superscript places cross a bond and the 3+ goes just
+    over the symbol's right half; with both bonds down, it is a superscript."""
     mol = chem.from_smiles("C[Fe+3]C", "m", 14.4)
     fe = next(a.idx for a in mol.atoms if a.element == "Fe")
     others = [a.idx for a in mol.atoms if a.idx != fe]
@@ -178,10 +193,12 @@ def test_charge_label_goes_below_when_both_upper_corners_are_taken(dy, where):
     d = Drawer(mol, load_preset("acs1996"))
     x0, y0, x1, y1 = d.labels[fe].elem_ink_box()
     cx, cy = d.charge_center(fe)
-    if where == "below":
-        assert cy > y1 and x0 < cx < x1
+    if where == "over":
+        sx0, sy0, sx1, sy1 = sign_ink(d, fe)
+        assert y0 - 3.0 < sy1 < y0 and x0 < sx0 < x1
+        assert d.charge_label_owner(fe, d.charge_sign(fe), (cx, cy)) == fe
     else:
-        assert cx > x1 and cy < y0
+        assert_superscript(d, fe)
 
 
 def test_charge_never_lands_on_an_h_run():
@@ -203,3 +220,31 @@ def test_validate_flags_a_charge_on_a_label(monkeypatch):
     assert check_labels("x", d.draw("x"), d.mol, d) == []
     monkeypatch.setattr(Drawer, "charge_center", lambda self, i: self.mol.atoms[br].p)
     assert any("charge overlaps" in p for p in check_labels("x", d.draw("x"), d.mol, d))
+
+
+def test_charge_label_beside_a_near_label_reads_as_its_own():
+    """m6_atrp_cycle's Br–Cu–L: L's label leaves no superscript room right of Cu, and the +1 had
+    stepped out until it sat between Cu and L, looking like the neighbor's (user review 2026-12-02,
+    round 2). It now sits just over Cu's right half, nearer Cu's symbol than any other label, and
+    validate reports a digit charge nearer another atom's label."""
+    from layouts import example
+    from validate import validate
+    from chem_svg_cdxml.cycle import build_cycle
+    from chem_svg_cdxml.geometry_checks import check_labels
+    from chem_svg_cdxml.spec import load_spec
+    path = example("m6_atrp_cycle_x1.0")
+    lay = build_cycle(load_spec(path), path.parent)
+    for name in ("cu1", "cu2"):
+        d = lay.species[name].drawer
+        (i,) = [a.idx for a in d.mol.atoms if a.charge_label]
+        x0, y0, x1, y1 = d.labels[i].elem_ink_box()
+        sx0, sy0, sx1, sy1 = sign_ink(d, i)
+        assert sx0 < x1 + CHARGE_SUP_GAP + 0.01 and sy1 < y0 + 0.01
+        assert d.charge_label_owner(i, d.charge_sign(i), d.charge_center(i)) == i
+    assert validate(path) == []
+    d = lay.species["cu1"].drawer
+    (i,) = [a.idx for a in d.mol.atoms if a.charge_label]
+    (l,) = [j for j, lab in d.labels.items() if lab.element == "L" or "L" in "".join(r.text for r in lab.runs)]
+    lb = d.labels[l].elem_ink_box()
+    d.charge_center = lambda k: ((lb[0] + lb[2]) / 2 + 3.0, lb[1] - 4.0) if k == i else Drawer.charge_center(d, k)
+    assert any("nearer the label" in p for p in check_labels("cu1", d.draw("cu1"), d.mol, d))

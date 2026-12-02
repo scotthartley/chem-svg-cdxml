@@ -491,6 +491,10 @@ CHARGE_CORNER_DEG = 60.0  # a bond within this angle of a corner's diagonal move
 CHARGE_CORNER_MIN_DEG = 45.0  # ... unless every corner has one: then the first corner with none within this (m1_set_x*: N⁺ with bonds at 0° and 180° keeps the upper right), else the largest gap
 CHARGE_DOT_CLEARANCE = 1.0  # unmeasured rule: a charge beside dots (or a circled / 2+ sign on an unlabeled atom) keeps its ink this far (pt) from the dots and bonds
 CHARGE_INK_CLEARANCE = 0.5  # unmeasured rule (user review 2026-12-02): a plain sign on a ranked spot keeps its ink this far (pt) from other labels and other atoms' bonds; digits (+1) keep CHARGE_DOT_CLEARANCE
+CHARGE_SUP_GAP = 0.5  # unmeasured rule (user review 2026-12-02, round 2): a digit charge's ink starts this far (pt) beyond the element symbol's ink, as a superscript
+CHARGE_SUP_STEP_PT = 0.25  # unmeasured: ... raised this much at a time while a bond or a label is in the way
+CHARGE_SUP_EXTRA_PT = 4.0  # unmeasured: ... up to this much above the superscript height
+CHARGE_SUP_CLEARANCE = 0.5  # unmeasured: ... its ink this far from the atom's own bonds and dots and from other ink
 CHARGE_DOT_STEP_DEG = 5.0  # unmeasured: directions tried around the atom, this far apart
 CHARGE_DOT_STEP_PT = 0.5  # unmeasured: ... at the first position, then this much farther each round
 CHARGE_DOT_EXTRA_PT = 2.0  # unmeasured: ... up to this much beyond it
@@ -1075,10 +1079,30 @@ class Drawer:
         """(outward direction, starting center) of a labeled atom's ranked charge spots: the
         upper right and upper left corners (the §2.2 corner offsets from the element ink box, the
         sign's extra extent beyond a plain ±1 added), then centered below the element, then the
-        lower right and lower left corners (user rule 2026-12-02; placement defaults, unmeasured)."""
+        lower right and lower left corners (user rule 2026-12-02; placement defaults, unmeasured).
+        A sign with digits starts as a superscript instead: snug right of the symbol at the
+        superscript height, then over the symbol's right half, then the same two on the left."""
         c = self.preset.charge
         ex, ey = sign.extent((1.0, 0.0)), sign.extent((0.0, 1.0))
         x0, y0, x1, y1 = self.labels[i].elem_ink_box()
+        if sign.digits:
+            # a superscript (user review 2026-12-02, round 2: +1 floated off toward the next
+            # label): the ink CHARGE_SUP_GAP beyond the symbol's, the digits' baseline raised as
+            # richtext raises a superscript (ratios.superscript_raise_per_size, measured), and
+            # raised further while something is in the way
+            segs, run = sign._layout((0.0, 0.0))
+            ink = [x for a, b, hw in sign.clash_segments((0.0, 0.0)) for x in (a[0] - hw, b[0] + hw)]
+            base = self.labels[i].elem_origin[1] - self.preset.ratios.superscript_raise_per_size * self.preset.text.label_size
+            cy = base - (run[1] if run else 0.0)
+            top = [y for a, b, hw in sign.clash_segments((0.0, 0.0)) for y in (a[1] + hw, b[1] + hw)]
+            over = y0 - CHARGE_SUP_GAP - max(top)  # ink bottom just above the symbol's ink
+            up = [((0.0, -1.0), (x1 + CHARGE_SUP_GAP - min(ink), cy)),  # superscript
+                  ((0.0, -1.0), ((x0 + x1) / 2 - min(ink), over)),  # over the symbol's right half: a neighbor's label beside it
+                  ((0.0, -1.0), (x0 - CHARGE_SUP_GAP - max(ink), cy)),  # mirrored
+                  ((0.0, -1.0), ((x0 + x1) / 2 - max(ink), over))]
+            return up + [((0.0, 1.0), ((x0 + x1) / 2, y1 - c.labeled_offset_y + ey)),
+                         ((1.0, 1.0), (x1 + c.labeled_offset_x + ex, y1 - c.labeled_offset_y + ey)),
+                         ((-1.0, 1.0), (x0 - c.labeled_offset_x - ex, y1 - c.labeled_offset_y + ey))]
         return [((1.0, -1.0), (x1 + c.labeled_offset_x + ex, y0 + c.labeled_offset_y - ey)),
                 ((-1.0, -1.0), (x0 - c.labeled_offset_x - ex, y0 + c.labeled_offset_y - ey)),
                 ((0.0, 1.0), ((x0 + x1) / 2, y1 - c.labeled_offset_y + ey)),
@@ -1094,20 +1118,41 @@ class Drawer:
         nearest atom i (a symbol ChemDraw binds, _nearest_atom; digits are free text there).
         None when no spot clears (unmeasured rule, user review 2026-12-02: a multi-character
         charge reads as a superscript, so the upper right comes first)."""
-        clear = CHARGE_DOT_CLEARANCE * self._charge_room()
-        ink = (CHARGE_DOT_CLEARANCE if sign.digits else CHARGE_INK_CLEARANCE) * self._charge_room()
-        steps = round(CHARGE_DOT_EXTRA_PT * self._charge_room() / CHARGE_DOT_STEP_PT)
+        room = self._charge_room()
+        if sign.digits:  # snug, a superscript: small steps, small clearances, nearest its own symbol
+            clear = ink = CHARGE_SUP_CLEARANCE * room
+            step, steps = CHARGE_SUP_STEP_PT * room, round(CHARGE_SUP_EXTRA_PT / CHARGE_SUP_STEP_PT)
+        else:
+            clear, ink = CHARGE_DOT_CLEARANCE * room, CHARGE_INK_CLEARANCE * room
+            step, steps = CHARGE_DOT_STEP_PT, round(CHARGE_DOT_EXTRA_PT * room / CHARGE_DOT_STEP_PT)
         for d, p in self._label_charge_spots(i, sign):
             d = unit(d)
             for k in range(steps + 1):
-                q = add(p, mul(d, k * CHARGE_DOT_STEP_PT))
+                q = add(p, mul(d, k * step))
                 if need_own and self._nearest_atom(q) != i:
                     continue
                 segs = sign.clash_segments(q)
                 if (self.charge_clearance(i, segs) >= clear - 1e-9
-                        and self._charge_ink_gap(i, sign, q) >= ink - 1e-9):
+                        and self._charge_ink_gap(i, sign, q) >= ink - 1e-9
+                        and (not sign.digits or self.charge_label_owner(i, sign, q) == i)):
                     return q
         return None
+
+    def charge_label_owner(self, i: int, sign: ChargeSign, p: Point) -> int:
+        """The atom whose label ink is nearest the ink of atom i's sign centered at p (atom i's
+        element symbol; another atom's whole label): a digit charge must read as its own atom's
+        (user review 2026-12-02, round 2: m6_atrp_cycle's +1 looked like the Br's)."""
+        segs = sign.clash_segments(p)
+
+        def gap(box) -> float:
+            return min(self._box_gap(a, b, box) - hw for a, b, hw in segs)
+        best = (gap(self.labels[i].elem_ink_box()), i)
+        for j, lab in self.labels.items():
+            if j != i:
+                for run in lab.runs:
+                    if run.bbox() is not None:
+                        best = min(best, (gap(run.bbox()), j))
+        return best[1]
 
     def _charge_ink_gap(self, i: int, sign: ChargeSign, p: Point) -> float:
         """Least gap (pt) between atom i's sign centered at p and the ink it must not touch

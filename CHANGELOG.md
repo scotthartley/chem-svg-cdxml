@@ -7,11 +7,13 @@ has no dated section here (`scripts/check_changelog.py`).
 ## Unreleased
 
 - Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or
-  2+ on a labeled atom) goes top right first, then top left, then below, whichever is clear of
-  bonds and labels; a bond straight up no longer sends it to the lower right (Mn=O, O–Ag). A
+  2+ on a labeled atom) is set as a superscript, snug against the element symbol: top right
+  first, then just over the symbol, then top left, then below, whichever is clear of bonds and
+  labels and nearer its own symbol than any other label; a bond straight up no longer sends it to
+  the lower right (Mn=O, O–Ag). A
   plain or circled sign that would land on an H run or another label moves to the first clear
   spot of the same ranking (style-spec.md §2.2). `validate.py` reports a charge drawn over a label
-  or another atom's bond.
+  or another atom's bond, and a digit charge nearer another atom's label than its own.
 - `hν` in conditions, cycle labels and tails is set italic without markup, in the SVG and the
   CDXML (`\hν` keeps it upright).
 - A product whose mapped atom only loses a neighbor and keeps its other two bonds at a bent angle
