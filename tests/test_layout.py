@@ -399,3 +399,18 @@ def test_dihydrogen_gets_coordinates(tmp_path):
     p.write_text("species:\n  h2: {smiles: '[H][H]'}\n")
     svg = to_svg(render_spec(p))[0]
     assert "nan" not in svg and svg.count(">H</text>") == 2
+
+
+def test_lone_labels_share_a_baseline():
+    """H2O, Br- and HO- (one atom, no bonds) sit on one baseline in a scheme row: their subscripts and charges
+    don't shift them (centered on the cap height of their own letters, not their ink)."""
+    from chem_svg_cdxml.layout import build_scheme
+    from chem_svg_cdxml.scene import TextRun
+    from chem_svg_cdxml.spec import Spec
+    spec = Spec.model_validate({"species": {"a": {"smiles": "CCBr"}, "b": {"smiles": "[OH-]"}, "c": {"smiles": "C=C"},
+                                            "d": {"smiles": "O"}, "e": {"smiles": "[Br-]"}},
+                                "steps": [{"from": ["a", "b"], "to": ["c", "d", "e"]}]})
+    out = build_scheme(spec, Path("."))
+    base = {nm: max((r for r in out.species[nm].group.leaves() if isinstance(r, TextRun)), key=lambda r: r.size).y
+            for nm in ("b", "d", "e")}
+    assert base["b"] == pytest.approx(base["d"], abs=1e-6) == pytest.approx(base["e"], abs=1e-6)

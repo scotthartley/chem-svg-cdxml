@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Schemes: a species that is one label without bonds (H2O, Br−, HO−) sits on the same baseline as
+  its neighbours; its subscripts and charges no longer shift it up or down.
 - README "Limits" and SKILL.md "Known limits" list every combination that raises an error and the
   per-species exclusions of `references/feature-matrix.md` (a test keeps README in step with it).
 - Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or
