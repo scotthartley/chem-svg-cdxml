@@ -14,6 +14,9 @@ has no dated section here (`scripts/check_changelog.py`).
   `formula:` on a species (`C9H8O4`, `C2H3O2-`, `CH5N·HCl`) is checked against its SMILES or molfile:
   a mismatch names the species, both formulas and the elements that differ. Refused on species with
   generic atoms (X, R, `*`) and on copolymers.
+- Lewis structures draw hypervalent halogen centers: interhalogens and polyhalide ions (ClF₃
+  T-shaped, BrF₅ square pyramidal, IF₇ with a new 7-domain shape `pbp`, ICl₄⁻), each with its lone
+  pairs. A Lewis center's charge sign that would sit on a lone pair takes another gap.
 - README "Limits" and SKILL.md "Known limits" list every combination that raises an error and the
   per-species exclusions of `references/feature-matrix.md` (a test keeps README in step with it).
 - Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or

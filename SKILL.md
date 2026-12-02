@@ -122,7 +122,7 @@ steps:
 
 - Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance).
 - Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text); aromatic circles.
-- Lewis structures: rings, more than 6 electron domains, interhalogens (RDKit valence). Chairs: fused or spiro rings, sp² ring atoms, boats.
+- Lewis structures: rings, more than 7 electron domains. Chairs: fused or spiro rings, sp² ring atoms, boats.
 
 ## Rules
 

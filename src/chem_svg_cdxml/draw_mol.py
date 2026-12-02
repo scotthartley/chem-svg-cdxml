@@ -1280,8 +1280,16 @@ class Drawer:
                 def anywhere(k: int) -> list[Point]:
                     pts = [add(r, mul(q, k * CHARGE_DOT_STEP_PT)) for q, r in starts]
                     return [r for r in pts if own(r)] or pts[:1]
-                return self._charge_clear(i, sign, anywhere)
-            return self._charge_clear(i, sign, lambda k: [add(p, mul(d, k * CHARGE_DOT_STEP_PT))])
+                q = self._charge_clear(i, sign, anywhere)
+            else:
+                q = self._charge_clear(i, sign, lambda k: [add(p, mul(d, k * CHARGE_DOT_STEP_PT))])
+            if self.mol.lewis and self.charge_clearance(i, sign.clash_segments(q)) < 0.0:
+                # its ink still on a dot (ICl4⁻: the sign between the top pair and a bond 30° off it,
+                # sliding along the pair as it moves out): the other bisectors too, in their order
+                starts = [(unit(g), r) for g, r in (off_lattice(g) for g in self._lewis_charge_dirs(i)) if own(r)]
+                if starts:
+                    q = self._charge_clear(i, sign, lambda k: [add(r, mul(g, k * CHARGE_DOT_STEP_PT)) for g, r in starts])
+            return q
         if self.dot_sets().get(i) or sign.bigger:
             gap, g = self._largest_gap(i)
             t0 = math.atan2(g[1], g[0])

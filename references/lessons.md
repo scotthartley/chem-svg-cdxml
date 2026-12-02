@@ -1137,3 +1137,19 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   real "+" position the row reads as one unit. Revisit if it comes back.
 - **Alignment**: a species after a list position aligns to the best match among its species
   (`reference_for` gives "a|b", as for a scheme product with several reactants).
+
+## 2026-12-02 (C3: hypervalent halogens in Lewis structures; resolves the 2026-12-01 follow-up)
+
+- **RDKit allows Cl and Br one bond (I 1/3/5), and its periodic table can't be changed from
+  Python.** A Lewis SMILES that fails sanitisation now gets a second try (`chem._sanitize_hypervalent`):
+  halogen centers with more than one bond and a closed shell (7 − charge − bond orders even, ≥ 0)
+  become dummy atoms on a copy, which is checked strictly (so a 5-valent C still fails), then the
+  real mol is sanitised without the properties step. Only `lewis:` species take this path; a
+  drawn ClF₃ still fails, so a typo like `CCl(C)C` is never silently accepted.
+- **IF₇ needed a 7-domain shape.** No 30° grid holds seven directions 60° apart (and the layout
+  rejects atoms nearer than 0.6 bond lengths, so 30° neighbors are out): `pbp` spreads them
+  evenly, 360/7° apart, the first up. A 2D drawing can't tell axial from equatorial; wedges were
+  left out to keep it simple.
+- **ICl₄⁻'s sign landed on its top pair** at x1.0: the first bisector (60°, between the pair and
+  the bond at 30°) only slides the sign along the pair as it moves out. A sign whose ink still
+  touches a dot now searches every bisector (it goes right, between the two right bonds).

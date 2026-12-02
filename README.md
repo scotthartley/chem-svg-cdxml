@@ -256,7 +256,7 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 
 - `lewis`: a single species only, not in a scheme step, mechanism, resonance or cycle. SMILES
   only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs`; `orientation.rotate`
-  a multiple of 90. No rings, no more than six electron domains, no interhalogens (ClF₃).
+  a multiple of 90. No rings, no more than seven electron domains.
 - `chair`: not as a resonance contributor. SMILES only; not with `lewis`, `molfile` or
   `orientation`. No fused or spiro rings (decalins, steroids), no sp² ring atoms, no boats.
 - `polymer`: not in a mechanism (curved arrows: use `chain_ends` on a SMILES species instead) or

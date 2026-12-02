@@ -223,7 +223,7 @@ class LewisOptions(BaseModel):
     # vsepr: each center in its VSEPR shape on a 30° grid; lattice: every bond on a square lattice
     geometry: Literal["vsepr", "lattice"] = "vsepr"
     # atom-map number -> shape, overriding the default (chem.lewis_shape_fits says which fit)
-    shapes: dict[int, Literal["linear", "bent", "trigonal", "square", "tbp", "octahedral"]] = Field(default_factory=dict)
+    shapes: dict[int, Literal["linear", "bent", "trigonal", "square", "tbp", "octahedral", "pbp"]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _lines_shared(self):
@@ -1208,7 +1208,7 @@ def _parsed(sp: Species, base_dir: Path, name: str = ""):
         if sp.polymer is not None:
             mol, from_file = polymer.assemble(sp.polymer), False
         elif sp.smiles is not None:
-            mol, from_file = chem.parse_smiles(sp.smiles, sp.kekule), False
+            mol, from_file = chem.parse_smiles(sp.smiles, sp.kekule, hypervalent=sp.lewis not in (None, False)), False
         else:
             mol, from_file = chem.parse_molfile(resolve_molfile(sp.molfile, base_dir).read_text(), sp.kekule), True
         mark_triplets(mol, sp.triplet)
