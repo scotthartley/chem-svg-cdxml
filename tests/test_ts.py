@@ -110,7 +110,7 @@ def test_delta_leaves_a_dashed_bond_alone():
     c = d.charge_center(i)
     assert d.charge_clearance(i, sign.clash_segments(c)) >= 1.0 - 1e-9
     o = d.labels[i].elem_ink_box()
-    assert max(max(a[1], b[1]) for a, b, _ in sign.clash_segments(c)) <= o[1]  # all of it above the O
+    assert max(max(a[1], b[1]) for a, b, _ in sign.clash_segments(c)) <= o[1] - 1.0 + 1e-9  # above the O, 1 pt clear
 
 
 def test_delta_on_an_unlabeled_carbon():

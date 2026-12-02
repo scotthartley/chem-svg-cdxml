@@ -498,6 +498,7 @@ CHARGE_CORNER_MIN_DEG = 45.0  # ... unless every corner has one: then the first 
 CHARGE_DOT_CLEARANCE = 1.0  # unmeasured rule: a charge beside dots (or a circled / 2+ sign on an unlabeled atom) keeps its ink this far (pt) from the dots and bonds
 CHARGE_INK_CLEARANCE = 0.5  # unmeasured rule (user review 2026-12-02): a plain sign on a ranked spot keeps its ink this far (pt) from other labels and other atoms' bonds; digits (+1) keep CHARGE_DOT_CLEARANCE
 CHARGE_SUP_GAP = 0.5  # unmeasured rule (user review 2026-12-02, round 2): a digit charge's ink starts this far (pt) beyond the element symbol's ink, as a superscript
+DELTA_GAP = 1.0  # unmeasured rule (user review 2026-12-02, m2_ts_e2 / m2_ts_sn2): a δ+ / δ− ink starts this far (pt) beyond its element symbol's ink, beside, over or below it (CHARGE_SUP_GAP read as touching)
 CHARGE_SUP_STEP_PT = 0.25  # unmeasured: ... raised this much at a time while a bond or a label is in the way
 CHARGE_SUP_EXTRA_PT = 4.0  # unmeasured: ... up to this much above the superscript height
 CHARGE_SUP_CLEARANCE = 0.5  # unmeasured: ... its ink this far from the atom's own bonds and dots and from other ink
@@ -1115,16 +1116,23 @@ class Drawer:
             # label): the ink CHARGE_SUP_GAP beyond the symbol's, the digits' baseline raised as
             # richtext raises a superscript (ratios.superscript_raise_per_size, measured), and
             # raised further while something is in the way
+            gap = DELTA_GAP if sign.text else CHARGE_SUP_GAP
             segs, run = sign._layout((0.0, 0.0))
             ink = [x for a, b, hw in sign.clash_segments((0.0, 0.0)) for x in (a[0] - hw, b[0] + hw)]
             base = self.labels[i].elem_origin[1] - self.preset.ratios.superscript_raise_per_size * self.preset.text.label_size
             cy = base - (run[1] if run else 0.0)
             top = [y for a, b, hw in sign.clash_segments((0.0, 0.0)) for y in (a[1] + hw, b[1] + hw)]
-            over = y0 - CHARGE_SUP_GAP - max(top)  # ink bottom just above the symbol's ink
-            up = [((0.0, -1.0), (x1 + CHARGE_SUP_GAP - min(ink), cy)),  # superscript
+            over = y0 - gap - max(top)  # ink bottom just above the symbol's ink
+            up = [((0.0, -1.0), (x1 + gap - min(ink), cy)),  # superscript
                   ((0.0, -1.0), ((x0 + x1) / 2 - min(ink), over)),  # over the symbol's right half: a neighbor's label beside it
-                  ((0.0, -1.0), (x0 - CHARGE_SUP_GAP - max(ink), cy)),  # mirrored
+                  ((0.0, -1.0), (x0 - gap - max(ink), cy)),  # mirrored
                   ((0.0, -1.0), ((x0 + x1) / 2 - max(ink), over))]
+            if sign.text:  # δ±: below too with its ink DELTA_GAP from the symbol's
+                under = y1 + gap - min(a[1] - hw for a, b, hw in sign.clash_segments((0.0, 0.0)))
+                mid = (x0 + x1) / 2 - (min(ink) + max(ink)) / 2
+                return up + [((0.0, 1.0), (mid, under)),
+                             ((1.0, 1.0), (x1 + gap - min(ink), under)),
+                             ((-1.0, 1.0), (x0 - gap - max(ink), under))]
             return up + [((0.0, 1.0), ((x0 + x1) / 2, y1 - c.labeled_offset_y + ey)),
                          ((1.0, 1.0), (x1 + c.labeled_offset_x + ex, y1 - c.labeled_offset_y + ey)),
                          ((-1.0, 1.0), (x0 - c.labeled_offset_x - ex, y1 - c.labeled_offset_y + ey))]
