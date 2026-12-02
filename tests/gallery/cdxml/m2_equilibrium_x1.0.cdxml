@@ -66,10 +66,10 @@
       <b id="26" Z="24" B="20" E="21"/>
       <b id="27" Z="25" B="20" E="22" Order="2"/>
     </fragment>
-    <fragment id="28" BoundingBox="232.00 21.94 249.99 31.61" Z="28">
-      <n id="29" p="246.49 25.62" Z="27" Element="8" NumHydrogens="2" NeedsClean="yes" LabelDisplay="Left">
-        <t p="250.38 29.31" BoundingBox="232.00 21.94 249.99 31.61" LabelJustification="Right" Justification="Right" LabelAlignment="Right">
-          <s font="21" size="10" color="0" face="96">OH2</s>
+    <fragment id="28" BoundingBox="232.00 21.84 249.99 31.51" Z="28">
+      <n id="29" p="234.82 25.62" Z="27" Element="8" NumHydrogens="2" NeedsClean="yes">
+        <t p="231.21 29.21" BoundingBox="232.00 21.84 249.99 31.51" LabelJustification="Left" LabelAlignment="Left">
+          <s font="21" size="10" color="0" face="96">H2O</s>
         </t>
       </n>
     </fragment>
@@ -141,10 +141,10 @@
       <b id="73" Z="71" B="59" E="54"/>
       <b id="74" Z="72" B="63" E="57"/>
     </fragment>
-    <fragment id="75" BoundingBox="290.58 90.59 308.57 100.26" Z="75">
-      <n id="76" p="305.07 94.28" Z="74" Element="8" NumHydrogens="2" NeedsClean="yes" LabelDisplay="Left">
-        <t p="308.96 97.96" BoundingBox="290.58 90.59 308.57 100.26" LabelJustification="Right" Justification="Right" LabelAlignment="Right">
-          <s font="21" size="10" color="0" face="96">OH2</s>
+    <fragment id="75" BoundingBox="290.58 90.50 308.57 100.16" Z="75">
+      <n id="76" p="293.40 94.28" Z="74" Element="8" NumHydrogens="2" NeedsClean="yes">
+        <t p="289.79 97.86" BoundingBox="290.58 90.50 308.57 100.16" LabelJustification="Left" LabelAlignment="Left">
+          <s font="21" size="10" color="0" face="96">H2O</s>
         </t>
       </n>
     </fragment>
