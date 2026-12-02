@@ -287,7 +287,7 @@ def test_show_carbons_rejects_unknown_ids():
     m = chem.from_smiles("CCO", "ethanol", P.lengths.bond_length)
     with pytest.raises(ValueError, match="no carbon with id 3"):
         chem.show_carbons(m, [3])
-    with pytest.raises(NotImplementedError, match="not terminal"):
+    with pytest.raises(ValueError, match="not terminal"):
         chem.show_carbons(m, [2])
 
 

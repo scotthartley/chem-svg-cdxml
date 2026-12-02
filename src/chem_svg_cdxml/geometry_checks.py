@@ -83,6 +83,8 @@ def check_scheme(lay: SchemeLayout) -> list[str]:
         for nb, b in els[i + 1:]:
             if na.rsplit("-", 1)[0] == nb.rsplit("-", 1)[0] and na.startswith("bracket-"):
                 continue  # one bracket's bar and lips meet at its corners
+            if na.rsplit("-", 1)[0] == nb.rsplit("-", 1)[0] and na.startswith("conditions-"):
+                continue  # one stack's lines sit at the measured pitch; their ink boxes may meet (H₂SO₄ (cat.) over Å)
             if _overlap(a, b):
                 problems.append(f"{na} overlaps {nb}")
     for st in lay.steps:

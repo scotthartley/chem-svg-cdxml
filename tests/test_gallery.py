@@ -45,6 +45,8 @@ def test_matches_approved_render(name):
 @pytest.mark.parametrize("name", sorted(cdxml_case_names()))
 def test_cdxml_matches_approved(name):
     approved = GALLERY / "cdxml" / f"{name}.cdxml"
+    if name in PENDING and not approved.exists():
+        pytest.skip(f"{name}: new case awaiting the user's approval (scripts/gallery.py --review)")
     assert approved.exists(), f"no approved CDXML {approved.name}"
     new = cdxml_case(name)
     if canonical(approved.read_text()) != canonical(new):

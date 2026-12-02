@@ -64,9 +64,11 @@ labelled species covers three. Aim for about 8 new cases, not 32.
 
 ### B2. Undefined behaviour
 
-- **Conditions wider than the row width** (style-spec Open 13). **[decide]**: an error naming the
-  step and the width needed (recommended: it matches "raise errors rather than guess"), or
-  wrapping the conditions text.
+**Done 2026-12-01** (awaiting the user's approval of the gallery case m2_wrap_conditions_x1.0).
+
+- **Conditions wider than the row width** (style-spec Open 13). Decided (user, 2026-12-01): wrap
+  the conditions text (style-spec.md §3.4); a piece that can't break is an error naming the step
+  and the width needed.
 - Sweep `NotImplementedError`s and bare exceptions reachable from a spec: each should be a schema
   error that names the key, not a traceback. Add a broken spec to `tests/broken/` for each.
 
@@ -127,6 +129,6 @@ of work: about 8 gallery cases, in two approval rounds.
 
 1. ~~A7: which Python calls are public in 1.x.~~ Decided: the five in `extending.md`.
 2. B1: confirm the probable ✗ cells (chair / polymer in resonance, polymer in a mechanism).
-3. B2: conditions wider than the row: error (recommended) or wrap.
+3. ~~B2: conditions wider than the row: error (recommended) or wrap.~~ Decided: wrap.
 4. Phase C: which features are in 1.0 (recommended: C1, C2, C3), and the references for those that
    need them.

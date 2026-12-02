@@ -185,7 +185,7 @@ class CurvedArrow(BaseModel):
 
 class ArrowOverride(BaseModel):
     """Semantic adjustments to one curved arrow (design.md §5): no raw coordinates."""
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     step: int  # 1-based
     index: int  # 0-based, in the step's `arrows` list
     bow: Literal["left", "right"] | None = None  # side of the tail -> head direction the curve bulges to
@@ -206,7 +206,7 @@ class Overrides(BaseModel):
 
 
 class Orientation(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     rotate: float | Literal["auto"] | None = None  # degrees, counter-clockwise on screen
     flip_h: bool = False
     flip_v: bool = False
@@ -412,6 +412,9 @@ class Species(BaseModel):
     def _one_source(self):
         if sum(x is not None for x in (self.smiles, self.molfile, self.polymer)) != 1:
             raise ValueError("give exactly one of smiles, molfile or polymer")
+        for key in ("smiles", "molfile"):
+            if getattr(self, key) is not None and not getattr(self, key).strip():
+                raise ValueError(f"{key} is empty")
         if self.polymer is not None:
             clash = [k for k, on in (("kekule", bool(self.kekule)), ("orientation", self.orientation is not None),
                                      ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
@@ -565,6 +568,13 @@ class Step(BaseModel):
                 raise ValueError("give either stages or above/below, not both")
             if not self.stages:
                 raise ValueError("stages: give at least one")
+        for key in ("above", "below", "stages"):
+            blank = [k for k, t in enumerate(_names(getattr(self, key)), 1) if not t.strip()]
+            if blank:
+                raise ValueError(f"{key}: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
+        blank = [n for n, t in self.coefficients.items() if not str(t).strip()]
+        if blank:
+            raise ValueError(f"coefficients: {blank[0]}'s is empty; leave it out")
         return self
 
     @model_validator(mode="after")
@@ -710,7 +720,7 @@ class CycleStep(BaseModel):
 class Cycle(BaseModel):
     """A catalytic cycle (references/scheme-schema.md, style-spec.md §15): species on a circle,
     `start` at 12 o'clock (or `start_at`), the steps in order round it, the last back to the first."""
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     start: str | None = None  # default: the first step's `from` (a species of it, when that is a list)
     start_at: Literal["top", "left", "bottom", "right"] | float = "top"  # or degrees counter-clockwise from 3 o'clock
     direction: Literal["clockwise", "counterclockwise"] = "clockwise"
@@ -761,7 +771,7 @@ class Cycle(BaseModel):
 
 
 class Layout(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     width: float | None = Field(None, gt=0)  # pt; rows wrap to stay within it (default: preset scheme.wrap_width)
 
 
@@ -942,6 +952,9 @@ class Spec(BaseModel):
                 ("align_to", sp.align_to) for sp in self.species.values() if sp.align_to]:
             if n not in names:
                 raise ValueError(f"{key}: unknown species {n!r}")
+        blank = [n for n, t in (self.numbers or {}).items() if not str(t).strip()]
+        if blank:
+            raise ValueError(f"numbers: {blank[0]}'s number is empty; leave {blank[0]} out of numbers")
         lewis = [n for n, sp in self.species.items() if sp.lewis_mode]
         if self.cycle is not None:
             return self._check_cycle(names, lewis)
@@ -1216,7 +1229,11 @@ def check_maps(spec: Spec, base_dir: Path) -> None:
         unknown = sorted(set(spec.species[name].charge_labels) - {a.GetAtomMapNum() for a in mol.GetAtoms()})
         if unknown:
             raise ValueError(f"species {name}: charge_labels: no atom has map number {', '.join(map(str, unknown))}")
-        salt = spec.species[name].salt
+        unknown = sorted(set(spec.species[name].show_lone_pairs) - {a.GetAtomMapNum() for a in mol.GetAtoms()})
+        if unknown:
+            raise ValueError(f"species {name}: show_lone_pairs: no atom has map number {', '.join(map(str, unknown))} "
+                             "(it lists atom-map numbers: [OH:1] is 1)")
+        salt =spec.species[name].salt
         if salt is not None and salt.atom is not None:
             on = [a for a in mol.GetAtoms() if a.GetAtomMapNum() == salt.atom]
             if len(on) != 1:

@@ -1,0 +1,4 @@
+# expect: bond 1 (Mo-Mo) is a quadruple bond; only single, double, triple and dative bonds are drawn
+preset: acs1996
+species:
+  dimolybdenum: {smiles: "[Mo]$[Mo]"}

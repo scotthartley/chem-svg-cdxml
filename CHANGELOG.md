@@ -19,6 +19,24 @@ has no dated section here (`scripts/check_changelog.py`).
 - New examples covering every species feature in every context (`references/feature-matrix.md`):
   `m1_kekule`, `m2_rows`, `m3_silver_sn1`, `m3_bf3`, `m4_carbene`, `m4_resonance_display`,
   `m6_dmap_cycle`, `m6_atrp_cycle`, `m6_sensitizer_cycle`.
+- Conditions too wide for the row now wrap instead of stopping with a layout error: lines break
+  after ", " or "; " first, then at spaces (never inside a formula, an italic run or parentheses,
+  never before punctuation or between a number and its unit), balanced; a step after a row's
+  opening reactants wraps to stay beside them. A wrapped stage's later lines line up with its text.
+  The CDXML carries the same line breaks. A piece that can't break and is still too wide is an
+  error naming the step and the `layout.width` it needs (style-spec.md Open 13).
+- SVG: a text run that starts with a space (" (5 mol %)" after Pd(PPh₃)₄'s subscript) keeps it;
+  renderers dropped the space and drew the run over the subscript.
+- Spec mistakes that used to end in a traceback (or a drawing full of `nan`) are now errors that
+  name the key: empty `above` / `below` / `stages` lines, empty `smiles`, an empty number or
+  coefficient, text that draws nothing (`"**"`, an empty tail text or polymer label), a NaN or
+  infinite number (`orientation.rotate`, `layout.width`, `cycle.start_at`, arrow overrides), a
+  quadruple (or other unsupported) bond, and `show_lone_pairs` map numbers on no atom. Internal
+  CH₂ / CH labels (`show_carbons`, a molfile alias) are refused with a schema error instead of a
+  NotImplementedError. `render.py` prints such an error as one `error:` line and exits 1.
+- `[H][H]` draws as H–H (CoordGen gave it no coordinates).
+- `validate.py` no longer reports overlapping ink boxes between two lines of one conditions stack
+  (H₂SO₄ (cat.) over "3 Å", set at the measured line pitch).
 
 ## 1.0.0 (unreleased)
 

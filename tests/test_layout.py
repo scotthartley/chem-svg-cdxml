@@ -370,3 +370,12 @@ def test_a_plus_that_fishhooks_meet_at_gets_meeting_plus_gap(stem, pairs):
         (plus,) = [Group("p", [r]).ink_bbox() for r in lay.pluses if lb[2] < Group("p", [r]).ink_bbox()[0] < rb[0]]
         gap = s.meeting_plus_gap if meet else s.plus_gap
         assert plus[0] - lb[2] == pytest.approx(gap, abs=1e-6) and rb[0] - plus[2] == pytest.approx(gap, abs=1e-6)
+
+
+def test_dihydrogen_gets_coordinates(tmp_path):
+    """CoordGen leaves H-H unplaced (NaN): chem.layout_2d falls back to RDKit's own depiction,
+    so [H][H] draws as H-H instead of an SVG full of nan (B2 sweep, 2026-12-01)."""
+    p = tmp_path / "h2.yaml"
+    p.write_text("species:\n  h2: {smiles: '[H][H]'}\n")
+    svg = to_svg(render_spec(p))[0]
+    assert "nan" not in svg and svg.count(">H</text>") == 2

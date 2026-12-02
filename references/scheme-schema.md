@@ -49,7 +49,7 @@ align: auto                # or false: every species on its own layout
 | `steps[].from` | name or list | Reactants. Required in the first step; later steps default to the previous step's `to`. It starts with the previous step's first drawn product (then any more of its drawn products, in order). Further names are added reactants (`[alcohol, X]` draws "+ X" before the arrow; above the arrow in a mechanism step). A product the next step doesn't take should be omitted (`omit`), not left drawn. |
 | `steps[].to` | name or list | Products (a list gets plus signs). |
 | `steps[].omit` | list of names | Products of `to` that the electron bookkeeping uses but the drawing leaves out (water lost, the conjugate acid/base of a reagent drawn over the arrow, the acid/base regenerated in the last step). At least one product stays drawn; no `numbers:` on them. See "Omitted products" below the table. |
-| `steps[].above` / `below` | string or list | Conditions, one string per line, centered on the arrow. |
+| `steps[].above` / `below` | string or list | Conditions, one string per line, centered on the arrow. A line too wide for the row wraps (**Wrapped conditions** below). |
 | `steps[].stages` | list of ≥ 1 strings | Numbered stages, left-justified: the first ⌈n/2⌉ above, the rest below (2 → "1." / "2."; 3 → "1.", "2." / "3."). Exclusive with above/below. |
 | `steps[].arrow_type` | `forward` (default) \| `equilibrium` \| `equilibrium_products` \| `equilibrium_reactants` | The step's arrow: → , balanced ⇌, or unbalanced ⇌ with the long shaft pointing to the favored side (products: right; reactants: left). Equilibrium conditions sit above and below the outer shafts, centered on the arrow (style-spec.md §3.6). Not on resonance steps. Works with `stages` and curved `arrows` (a reversible proton transfer). |
 | `arrow_head` | `standard` \| `large` | Head of every reaction, equilibrium and ↔ arrow. Default: the preset's (`large` at ×1.0, `standard` at ×0.8 and ×0.6; style-spec.md §3.1). `standard` at ×1.0 matches ChemDraw's default head. Curved arrows are unaffected. |
@@ -198,7 +198,7 @@ steps:
 | repeated names | — | A species named again later in the scheme (in any step) is drawn again: occurrence k is a copy with the id `name~k`, aligned to its own predecessor like any product. `numbers:` apply to the first occurrence. To give a copy its own options, declare it: `species: {"nitronium~2": {smiles: ..., align: false}}`. A copy that is a product drops the original's `orientation` (it aligns). |
 | `steps[].resonance` | list of ≥ 2 names | Contributors in square brackets, joined by double-headed arrows. The first must be the previous step's first product (or the step is the first); that step's other products are drawn after the closing bracket ("] + HX"). The next step continues from the last contributor. No conditions. |
 | `steps[].arrows` (resonance) | list of lists | List k is drawn on contributor k and must give contributor k + 1. Omit `arrows` for none. `overrides.arrows[].index` counts across the lists in order. |
-| `layout.width` | pt | Wrap width. Rows break only between steps; a unit that can't fit alone is an error. |
+| `layout.width` | pt | Wrap width. Rows break only between steps; a step too wide for it wraps its conditions (see **Wrapped conditions** below); a unit that still can't fit alone is an error. |
 
 Bookkeeping: contributors keep the first one's atom maps, connectivity (bonds ignoring order,
 H counts) and total charge; each arrow list must turn contributor k into k + 1.
@@ -226,6 +226,16 @@ Drawing (style-spec.md §3.4, §4.3):
   baseline and its own vertical rule (ring centers on the axis when every structure in the row
   has a ring). A step's curved arrows stay with its reactants, even when its arrow starts the
   next row.
+- **Wrapped conditions** (style-spec.md §3.4, user decision 2026-12-01): when a step (with its
+  products, and what must stay on its row) is wider than `layout.width` on a row of its own, or
+  doesn't fit beside its row's opening reactants, its conditions wrap so that it fits (beside the
+  reactants if they can, else on a row of its own). A line breaks after ", " or "; " first, then
+  at spaces; never inside `*…*`, parentheses or a formula, never before punctuation, and never
+  between a number and its unit; the fewest lines, balanced. Lines stack as written ones do
+  (centered, the usual pitch); a wrapped stage's later lines line up with its text after "1. ".
+  The CDXML has the same lines. An escaped space (backslash, space) keeps two words together. A
+  piece that still doesn't fit is an error naming the step and the `layout.width` it needs: raise
+  `layout.width`, or shorten the text.
 - **Groups:** `row-<r>` (only with several rows), `bracket-step-<n>` (`-left`, `-right`),
   `resonance-arrow-step-<n>-<k>`, `numbers-row-<r>` (several rows; else `numbers`).
 

@@ -11,7 +11,8 @@ Cases:
 - m1_carbenes_x1.0.png: examples/m1/m1_carbenes_x1.0.yaml (singlet carbene / nitrene pairs, a triplet).
 - m1_free_anions_x1.0.png: examples/m1/m1_free_anions_x1.0.yaml (TfO⁻, AcO⁻, TsO⁻, MsO⁻ as one label each).
 - m1_salts_x1.0.png: examples/m1/m1_salts_x1.0.yaml (salts after the structure and in labels, style-spec.md §3.7).
-- m2_*.png: examples/m2/m2_*.yaml schemes with our own layout (m2_sequence_x<k>: the M2 acceptance).
+- m2_*.png: examples/m2/m2_*.yaml schemes with our own layout (m2_sequence_x<k>: the M2 acceptance;
+  m2_wrap_conditions_x1.0: conditions wrapped to the row width, style-spec.md Open 13).
 - mech_basic_x<k>.png: the mechanism references' templates with our curved arrows on ChemDraw's
   CurvePoints and our dots at its centers.
 - m3_*.png: examples/m3/m3_*.yaml mechanisms with our own layout (the M3 acceptance).
@@ -41,7 +42,7 @@ Cases:
   cdxml/m6_suzuki_cycle_x1.0.cdxml, cdxml/m6_enamine_cycle_x1.0.cdxml, cdxml/m6_fueled_cycle_x1.0.cdxml,
   cdxml/m6_anhydride_cycle_x1.0.cdxml, cdxml/m7_polymers_x1.0.cdxml,
   cdxml/m7_scheme_x1.0.cdxml, cdxml/m7_raft_x1.0.cdxml, cdxml/m1_free_anions_x1.0.cdxml,
-  cdxml/m1_salts_x1.0.cdxml, cdxml/m2_salt_x1.0.cdxml: render.py's CDXML
+  cdxml/m1_salts_x1.0.cdxml, cdxml/m2_salt_x1.0.cdxml, cdxml/m2_wrap_conditions_x1.0.cdxml: render.py's CDXML
   output for those specs (cdxml_writer), compared as text after lxml C14N.
 
 All PNGs are rendered at 4 px/pt with a transparent background. tests/test_gallery.py re-renders
@@ -91,6 +92,7 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          "examples/m2/m2_scheme_basic_x1.0.yaml", "examples/m2/m2_scheme_basic_x0.8.yaml", "examples/m2/m2_scheme_basic_x0.6.yaml",
          "examples/m2/m2_scheme_multi_x1.0.yaml", "examples/m2/m2_scheme_multi_x0.8.yaml", "examples/m2/m2_scheme_multi_x0.6.yaml",
          "examples/m2/m2_suzuki_x1.0.yaml", "examples/m2/m2_stages_x1.0.yaml", "examples/m2/m2_stages3_x1.0.yaml",
+         "examples/m2/m2_wrap_conditions_x1.0.yaml",
          "examples/m2/m2_equilibrium_x1.0.yaml", "examples/m2/m2_equilibrium_x0.8.yaml", "examples/m2/m2_equilibrium_x0.6.yaml",
          "examples/m3/m3_sn2_x1.0.yaml", "examples/m3/m3_sn2_x0.8.yaml", "examples/m3/m3_sn2_x0.6.yaml",
          "examples/m3/m3_e2_x1.0.yaml", "examples/m3/m3_e2_chair_x1.0.yaml", "examples/m3/m3_carbonyl_addition_x1.0.yaml",
@@ -115,7 +117,8 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
 PENDING = {"m1_kekule_x1.0", "m2_rows_x1.0", "m3_silver_sn1_x1.0", "m3_bf3_x1.0", "m4_carbene_x1.0",
-           "m4_resonance_display_x1.0", "m6_dmap_cycle_x1.0", "m6_atrp_cycle_x1.0", "m6_sensitizer_cycle_x1.0"}
+           "m4_resonance_display_x1.0", "m6_dmap_cycle_x1.0", "m6_atrp_cycle_x1.0", "m6_sensitizer_cycle_x1.0",
+           "m2_wrap_conditions_x1.0"}
 
 
 CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.yaml", "examples/m2/m2_scheme_basic_x1.0.yaml",
@@ -130,7 +133,7 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m6/m6_anhydride_cycle_x1.0.yaml", "examples/m7/m7_polymers_x1.0.yaml",
                "examples/m7/m7_scheme_x1.0.yaml", "examples/m7/m7_raft_x1.0.yaml",
                "examples/m1/m1_free_anions_x1.0.yaml", "examples/m1/m1_salts_x1.0.yaml",
-               "examples/m2/m2_salt_x1.0.yaml"]
+               "examples/m2/m2_salt_x1.0.yaml", "examples/m2/m2_wrap_conditions_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}

@@ -192,6 +192,12 @@ def _sanitize(mol: Chem.Mol, kekule: list[str] | None) -> Chem.Mol:
     finally:
         del block
     Chem.Kekulize(mol, clearAromaticFlags=True)
+    for b in mol.GetBonds():
+        if b.GetBondType() not in _ORDER:
+            names = [f"{a.GetSymbol()}{f':{a.GetAtomMapNum()}' if a.GetAtomMapNum() else ''}"
+                     for a in (b.GetBeginAtom(), b.GetEndAtom())]
+            raise ValueError(f"bond {b.GetIdx() + 1} ({names[0]}-{names[1]}) is a {str(b.GetBondType()).lower()} "
+                             "bond; only single, double, triple and dative bonds are drawn: write it as one of those")
     if kekule:
         ring_atoms = {i for b in aromatic for i in (mol.GetBondWithIdx(b).GetBeginAtomIdx(), mol.GetBondWithIdx(b).GetEndAtomIdx())}
         h_before = {i: _h_rad(mol.GetAtomWithIdx(i)) for i in ring_atoms}
@@ -467,6 +473,12 @@ def layout_2d(mol: Chem.Mol, chicken_foot: bool = True) -> None:
     if m is mol and any(a.GetAtomicNum() in _D_BLOCK for a in mol.GetAtoms()):
         m = Chem.Mol(mol)  # _square_planar reads mol's stereo after laying out its copy
     rdDepictor.Compute2DCoords(m)
+    if any(math.isnan(v) for p in m.GetConformer().GetPositions() for v in p):  # CoordGen leaves H-H unplaced
+        rdDepictor.SetPreferCoordGen(False)
+        try:
+            rdDepictor.Compute2DCoords(m)
+        finally:
+            rdDepictor.SetPreferCoordGen(True)
     _square_planar(mol, m)
     if chicken_foot:
         _chicken_feet(m)
@@ -806,8 +818,9 @@ def _alias_label(a: Chem.Atom, reg: abbrev.Registry | None = None) -> tuple[bool
             raise ValueError(f"atom {a.GetIdx() + 1}: alias {alias!r} but the carbon has "
                              f"{a.GetTotalNumHs(includeNeighbors=False)} H")
         if a.GetDegree() > 1:
-            raise NotImplementedError(f"atom {a.GetIdx() + 1}: alias {alias!r} on a non-terminal carbon "
-                                      "(unmeasured, style-spec.md §6 Open 8)")
+            raise ValueError(f"atom {a.GetIdx() + 1}: alias {alias!r} on a carbon with {a.GetDegree()} bonds: "
+                             "ChemDraw's CH2 / CH labels on internal carbons are not measured (style-spec.md Open 8), "
+                             "so they aren't drawn; remove the alias (the carbon is drawn as a vertex)")
         return True, None
     raise ValueError(f"atom {a.GetIdx() + 1}: alias {alias!r} is a nickname or condensed label we don't "
                      f"draw; define it under the spec's `abbreviations:` (style-spec.md §3.5)")
@@ -871,8 +884,9 @@ def show_carbons(m: Molecule, which: str | list[str | int] | None) -> Molecule:
             raise ValueError(f"show_carbons: no carbon with id {', '.join(sorted(unknown))} in {m.name}")
         inner = sorted(a.id for a in m.atoms if a.id in ids and m.degree(a.idx) > 1)
         if inner:
-            raise NotImplementedError(f"show_carbons: carbon {', '.join(inner)} in {m.name} is not terminal; "
-                                      "CH2/CH labels are unmeasured (style-spec.md §6 Open 8)")
+            raise ValueError(f"show_carbons: carbon {', '.join(inner)} in {m.name} is not terminal; ChemDraw's "
+                             "CH2 / CH labels on internal carbons are not measured (style-spec.md Open 8), so they "
+                             "aren't drawn: list terminal carbons only, or use show_carbons: terminal")
     for a in m.atoms:
         if a.element == "C" and m.degree(a.idx) <= 1 and (which == "terminal" or a.id in ids):
             a.show_label = True

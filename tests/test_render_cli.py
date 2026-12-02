@@ -70,3 +70,13 @@ def test_a_plain_coefficient_is_italic_like_the_subscript(tmp_path):
     text = svg.read_text()
     group = text[text.index('id="coefficient-styrene"'):]
     assert 'font-style="italic"' in group[:group.index("</g>")]
+
+
+def test_spec_error_is_one_line_not_a_traceback(capsys):
+    broken = ROOT / "tests" / "broken"
+    assert main([str(broken / "conditions_unbreakable.yaml"), "--out", "unused"]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("error: layout: step 1: its conditions can't wrap") and "Traceback" not in err
+    assert main([str(broken / "rotate_nan.yaml"), "--out", "unused"]) == 1
+    assert "error: schema: ('species', 'ethanol', 'orientation', 'rotate', 'float'): Input should be a finite number" \
+        in capsys.readouterr().err

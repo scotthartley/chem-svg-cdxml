@@ -25,6 +25,8 @@ dots, §13.2; abbreviations, resonance arrows and brackets, §13.3), or a cataly
 and tails as ChemDraw arc arrows, §15.1), or polymers (bracketed groups, §17.1). What it can't write is a "warning: no CDXML:" line on
 stderr (the SVG and PNG are still written); atom maps are not written and not reported.
 --no-cdxml skips it (--cdxml is accepted and does nothing).
+A spec that can't be drawn (a schema, chemistry or layout error) prints "error: ..." on stderr and
+exits 1, without a traceback; scripts/validate.py lists every problem.
 
 Usage: uv run python scripts/render.py spec.yaml [--out DIR] [--px-per-pt 4] [--crops] [--maps] [--affinity] [--no-cdxml]
 """
@@ -35,6 +37,8 @@ import argparse
 import math
 import sys
 from pathlib import Path
+
+from pydantic import ValidationError
 
 from chem_svg_cdxml.cdxml_writer import CdxmlUnsupported
 from chem_svg_cdxml.cycle import CycleLayout
@@ -226,7 +230,15 @@ def main(argv=None) -> int:
     ap.add_argument("--no-cdxml", dest="cdxml", action="store_false", help="don't write <stem>.cdxml for ChemDraw")
     ap.add_argument("--cdxml", dest="cdxml_legacy", action="store_true", help=argparse.SUPPRESS)  # the default; kept for old commands
     args = ap.parse_args(argv)
-    paths = render(args.spec, args.out, args.px_per_pt, args.crops, args.maps, args.affinity, args.cdxml)
+    try:
+        paths = render(args.spec, args.out, args.px_per_pt, args.crops, args.maps, args.affinity, args.cdxml)
+    except ValidationError as e:  # a spec error: one line per problem, as validate.py prints it
+        for err in e.errors():
+            print(f"error: schema: {err['loc']}: {err['msg']}", file=sys.stderr)
+        return 1
+    except (ValueError, FileNotFoundError, RuntimeError) as e:
+        print(f"error: {e}\n(scripts/validate.py {args.spec} lists every problem)", file=sys.stderr)
+        return 1
     for p in paths:
         print(p)
     return 0

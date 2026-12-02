@@ -3,7 +3,8 @@
 The root width, height and viewBox are in pt, so 1 user unit = 1 pt. There are no explicit
 transforms, clip paths or background. Every stroke has an explicit width, cap and join.
 Coordinates are rounded to 0.01 pt. Text is real <text> so it stays editable. Groups
-keep their scene ids, which editors show as layer or object names.
+keep their scene ids, which editors show as layer or object names. A run that starts or ends
+with a space (" (5 mol %)" after Pd(PPh₃)₄'s subscript) gets xml:space="preserve", which keeps it.
 
 Arrowheads are <marker orient="auto"> in one <defs>, the one implicit transform: the renderer
 places each head on its path's end along the end tangent, so the head follows when the path is
@@ -92,6 +93,8 @@ def _element(node, dx: float, dy: float, indent: str, affinity: bool = False) ->
         return [f'{indent}<path d="M{_pts(node.points, dx, dy)} Z" fill="#000" stroke="none"/>']
     if isinstance(node, TextRun):
         style = ' font-style="italic"' if node.style == "italic" else ""
+        if node.text != node.text.strip(" ") or "  " in node.text:  # a run after a subscript: " (5 mol %)"
+            style += ' xml:space="preserve"'  # else SVG drops the space and the run's glyphs move left
         family = FACE_FAMILIES["italic" if node.style == "italic" else node.weight] if affinity and (
             node.style == "italic" or node.weight == "bold") else FONT_FAMILY
         return [f'{indent}<text x="{num(node.x + dx)}" y="{num(node.y + dy)}" font-family="{family}" '

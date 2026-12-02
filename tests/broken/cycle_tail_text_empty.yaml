@@ -1,0 +1,9 @@
+# expect: cycle-in:1: '' draws nothing; leave it out
+preset: acs1996
+species:
+  a: {smiles: "CCO"}
+  b: {smiles: "CC=O"}
+cycle:
+  steps:
+    - {from: a, to: b, in: [{text: ""}]}
+    - {from: b, to: a}
