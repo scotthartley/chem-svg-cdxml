@@ -508,3 +508,73 @@ def test_lattice_charge_keeps_its_corner():
         d = drawer("[NH4+]", geometry=geometry)
         n = next(i for i, a in enumerate(d.mol.atoms) if a.element == "N")
         assert d._lewis_charge_dirs(n) == []
+
+
+# --------------------------------------------------------------------------- hypervalent halogens (C3)
+
+
+@pytest.mark.parametrize("smiles,element,pairs,shape,bonds", [
+    ("FCl(F)F", "Cl", 2, "tbp", [90, 180, 270]),  # T-shaped: the pairs equatorial
+    ("FBr(F)F", "Br", 2, "tbp", [90, 180, 270]),
+    ("FBr(F)(F)(F)F", "Br", 1, "octahedral", [30, 150, 210, 270, 330]),  # square pyramidal, the pair up
+    ("FCl(F)(F)(F)F", "Cl", 1, "octahedral", [30, 150, 210, 270, 330]),
+    ("Cl[I-](Cl)(Cl)Cl", "I", 2, "octahedral", [30, 150, 210, 330]),  # square planar, as XeF4
+    ("I[I-]I", "I", 3, "tbp", [90, 270]),  # linear, three pairs equatorial
+    ("FI(F)(F)(F)(F)(F)F", "I", 0, "pbp", [round((90 + k * 360 / 7) % 360, 3) for k in range(7)]),
+])
+def test_hypervalent_halogen_centres(smiles, element, pairs, shape, bonds):
+    """Interhalogens and polyhalide ions parse as Lewis structures (RDKit allows Cl and Br one
+    bond); the centre keeps 7 - charge - bonds electrons as pairs, in its VSEPR shape."""
+    d = drawer(smiles)
+    i = _center(d.mol, element)
+    assert d.mol.atoms[i].lone_pairs == pairs
+    assert d.mol.atoms[i].lewis_shape == shape
+    assert _bond_angles(d.mol, i) == sorted(bonds)
+    assert len(_pair_angles(d, i)) == pairs
+    assert check_lewis("m", d) == []
+
+
+def test_if7_pbp_domains_evenly_spaced():
+    bond, free = chem.lewis_shape_domains("pbp", 7, 0)
+    assert free == [] and len(bond) == 7 and bond[0] == 90.0
+    assert chem.lewis_default_shape(6, 1) == "pbp"  # IF6-: its pair takes the top domain
+    assert chem.lewis_shape_domains("pbp", 6, 1)[1] == [90.0]
+    assert chem.lewis_default_shape(5, 2) is None  # XeF5-'s pentagonal plane: no shape
+    assert not chem.lewis_shape_fits("pbp", 6, 0)
+
+
+@pytest.mark.parametrize("smiles,msg", [
+    ("FCl(F)F", "Cl, 3, is greater than permitted"),  # outside a Lewis structure: RDKit's valence
+    ("BrBr(Br)", "Br, 2, is greater than permitted"),
+])
+def test_hypervalent_halogens_only_in_lewis(smiles, msg):
+    with pytest.raises(ValueError, match=msg):
+        chem.parse_smiles(smiles)
+
+
+@pytest.mark.parametrize("smiles,msg", [
+    ("FCl(F)", "Cl, 2, is greater"),  # an odd count of nonbonding electrons: not a closed shell
+    ("FCl(F)C(F)(F)(F)F", "C, 5, is greater"),  # every other atom is still checked
+    ("FC(F)(F)(F)F", "C, 5, is greater"),
+])
+def test_hypervalent_override_does_not_loosen_other_atoms(smiles, msg):
+    with pytest.raises(ValueError, match=msg):
+        chem.parse_smiles(smiles, hypervalent=True)
+
+
+def test_hypervalent_halogen_through_the_spec():
+    spec = Spec.model_validate(yaml.safe_load('species: {clf3: {smiles: "FCl(F)F", lewis: true}}'))
+    from pathlib import Path
+
+    from chem_svg_cdxml.spec import _parsed
+    mol, _ = _parsed(spec.species["clf3"], Path("."))
+    assert chem.lone_pairs(mol.GetAtomWithIdx(1)) == 2
+
+
+@pytest.mark.parametrize("preset", ["acs1996", "acs1996_x0.8", "acs1996_x0.6", "presentation_x1.0"])
+def test_charge_off_the_pairs_of_a_crowded_centre(preset):
+    """ICl4-: the first bisector (between the top pair and a bond 30 degrees off it) left the
+    sign's ink on the pair at x1.0; a sign still on a dot tries the other bisectors."""
+    d = drawer("Cl[I-](Cl)(Cl)Cl", preset=load_preset(preset))
+    i = _center(d.mol, "I")
+    assert d.charge_clearance(i, d.charge_sign(i).clash_segments(d.charge_center(i))) >= 0.0

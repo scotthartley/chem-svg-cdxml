@@ -21,6 +21,7 @@ from rdkit import Chem
 from test_m1_vs_chemdraw import REFS
 
 import measure_refs as mr
+from chem_svg_cdxml import chem
 from chem_svg_cdxml.cdxml_writer import HEADER_DIR
 from chem_svg_cdxml.figure import spec_cdxml
 from chem_svg_cdxml.geometry import sub
@@ -164,6 +165,27 @@ def test_lewis_geometry_objects(form):
     assert tilted  # the F pairs on 30 degree bonds turn with them
     assert len(frags["pcl5"].findall("b")) == 5 and len(frags["sf6"].findall("b")) == 6
 
+
+
+def test_lewis_interhalogen_objects():
+    """Hypervalent halogen centres (C3): each node keeps every bond and NumHydrogens 0, and its
+    bound LonePairs match the lone pairs (ClF3: Cl 2 and 3 x 3 on the F; IF7: 7 x 3, I none)."""
+    form = "examples/m1/m1_lewis_interhalogens_x1.0.yaml"
+    spec = load_spec(mr.REPO / form)
+    frags = dict(zip(spec.species, _species_frags(exported(form))))
+    want = {"clf3": (3, 11), "brf3": (3, 11), "brf5": (5, 16), "if7": (7, 21), "ibr2": (2, 9), "icl4": (4, 14)}
+    for name, (bonds, pairs) in want.items():
+        f = frags[name]
+        assert len(f.findall("b")) == bonds, name
+        assert len([g for g in _symbols(f, "LonePair") if g.find("represent") is not None]) == pairs, name
+        assert all(n.get("NumHydrogens") == "0" for n in f.findall("n")), name
+    # read back unsanitized (RDKit allows Cl and Br one bond): the species as written
+    got = []
+    for m in Chem.MolsFromCDXML(exported(form), sanitize=False):
+        m.UpdatePropertyCache(strict=False)
+        got.append(Chem.MolToSmiles(m))
+    assert sorted(got) == sorted(Chem.MolToSmiles(chem.parse_smiles(sp.smiles, hypervalent=True))
+                                 for sp in spec.species.values())
 
 @needs_refs
 @pytest.mark.parametrize("scale", ["x1.0", "x0.8", "x0.6"])

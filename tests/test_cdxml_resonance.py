@@ -117,6 +117,8 @@ def test_all_spec_round_trips(spec):
     s = load_spec(mr.REPO / spec)
     if any(s.registry.get(t) is not None and s.registry.get(t).kind == "text" for t in s.labels.values()):
         pytest.skip("text labels have no chemistry: test_abbrev2_example_round_trip")
+    if "interhalogens" in spec:
+        pytest.skip("RDKit can't sanitize ClF3 and the like: test_cdxml_species.py::test_lewis_interhalogen_objects")
     if s.steps:
         check_scheme_round_trip(spec)
     else:

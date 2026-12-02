@@ -1,0 +1,10 @@
+# M1 Lewis structures of hypervalent halogen centres (interhalogens and polyhalide ions): the
+# halogen keeps 7 - charge - bonds electrons as lone pairs, each center in its VSEPR shape.
+preset: acs1996
+species:
+  clf3: {smiles: "FCl(F)F", lewis: true}
+  brf3: {smiles: "FBr(F)F", lewis: true}
+  brf5: {smiles: "FBr(F)(F)(F)F", lewis: true}
+  if7: {smiles: "FI(F)(F)(F)(F)(F)F", lewis: true}
+  ibr2: {smiles: "Br[I-]Br", lewis: true}
+  icl4: {smiles: "Cl[I-](Cl)(Cl)Cl", lewis: true}

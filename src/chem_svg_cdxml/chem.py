@@ -182,13 +182,55 @@ def _h_rad(a: Chem.Atom) -> tuple[int, int]:
     return a.GetTotalNumHs(), a.GetNumRadicalElectrons()
 
 
-def _sanitize(mol: Chem.Mol, kekule: list[str] | None) -> Chem.Mol:
+HALOGENS = (17, 35, 53, 85)  # Cl, Br, I, At: the centres _sanitize_hypervalent accepts (F has no d orbitals to expand into)
+
+
+def _hypervalent_halogens(mol: Chem.Mol) -> list[int]:
+    """Halogen centres with more bonds than one (ClF3, BrF5, IF7, ICl4-) that leave a closed
+    shell: 7 - charge - bond orders a non-negative even count of nonbonding electrons."""
+    out = []
+    for a in mol.GetAtoms():
+        if a.GetAtomicNum() not in HALOGENS or a.GetNumRadicalElectrons():
+            continue
+        v = sum(_ORDER.get(b.GetBondType(), 0) for b in a.GetBonds()) + a.GetNumExplicitHs()
+        n = 7 - a.GetFormalCharge() - v
+        if v > 1 and n >= 0 and n % 2 == 0:
+            out.append(a.GetIdx())
+    return out
+
+
+def _sanitize_hypervalent(mol: Chem.Mol) -> bool:
+    """Lewis structures only: sanitize a mol whose only valence errors are hypervalent halogen
+    centres (_hypervalent_halogens), which RDKit allows one bond (Cl, Br) or 1/3/5 (I). Every
+    other atom is still checked strictly (on a copy with those centres as dummy atoms); a C with
+    five bonds still fails. False when there is no such centre (the caller raises RDKit's error)."""
+    centres = _hypervalent_halogens(mol)
+    if not centres:
+        return False
+    check = Chem.RWMol(mol)
+    for i in centres:
+        check.GetAtomWithIdx(i).SetAtomicNum(0)
+        check.GetAtomWithIdx(i).SetFormalCharge(0)
+    check.UpdatePropertyCache(strict=True)  # raises AtomValenceException for any other atom
+    for i in centres:
+        mol.GetAtomWithIdx(i).SetNoImplicit(True)  # no implicit H on ClF3's Cl
+    mol.UpdatePropertyCache(strict=False)
+    Chem.SanitizeMol(mol, _SANITIZE ^ Chem.SanitizeFlags.SANITIZE_PROPERTIES)
+    return True
+
+
+def _sanitize(mol: Chem.Mol, kekule: list[str] | None, hypervalent: bool = False) -> Chem.Mol:
+    """`hypervalent`: accept hypervalent halogen centres (Lewis structures; _sanitize_hypervalent)."""
     aromatic = {b.GetIdx() for b in mol.GetBonds() if b.GetIsAromatic() or b.GetBondType() == Chem.BondType.AROMATIC}
     block = rdBase.BlockLogs()  # the error is raised with a better message; don't also log it
     try:
         Chem.SanitizeMol(mol, _SANITIZE)
     except Chem.AtomValenceException as e:
-        raise ValueError(_valence_hint(mol, e)) from None
+        try:
+            if not (hypervalent and _sanitize_hypervalent(mol)):
+                raise ValueError(_valence_hint(mol, e)) from None
+        except Chem.AtomValenceException as e2:
+            raise ValueError(_valence_hint(mol, e2)) from None
     finally:
         del block
     Chem.Kekulize(mol, clearAromaticFlags=True)
@@ -228,14 +270,16 @@ def _sanitize(mol: Chem.Mol, kekule: list[str] | None) -> Chem.Mol:
     return mol
 
 
-def parse_smiles(smiles: str, kekule: list[str] | None = None) -> Chem.Mol:
+def parse_smiles(smiles: str, kekule: list[str] | None = None, hypervalent: bool = False) -> Chem.Mol:
+    """`hypervalent`: a Lewis structure, which may have hypervalent halogen centres (ClF3, BrF5,
+    IF7; _sanitize_hypervalent)."""
     params = Chem.SmilesParserParams()
     params.removeHs = False
     params.sanitize = False
     mol = Chem.MolFromSmiles(smiles, params)
     if mol is None:
         raise ValueError(f"RDKit could not parse SMILES {smiles!r}")
-    mol = _sanitize(mol, kekule)
+    mol = _sanitize(mol, kekule, hypervalent)
     partial = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == "C" and a.GetTotalNumHs(includeNeighbors=False)
                and any(n.GetAtomicNum() == 1 for n in a.GetNeighbors())]
     return Chem.AddHs(mol, onlyOnAtoms=partial) if partial else mol
@@ -1119,7 +1163,7 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                     flips=flips, wedge_on=wedge_on)
         return p.molecule()
     if lewis is not None:
-        mol = Chem.AddHs(parse_smiles(smiles))
+        mol = Chem.AddHs(parse_smiles(smiles, hypervalent=True))
         Chem.RemoveStereochemistry(mol)
         lewis_layout(mol, bond_length, name, lewis_geometry, lewis_shapes)
         orient(mol, 0.0 if rotate_deg in (None, "auto") else rotate_deg, flip_h, flip_v)  # a multiple of 90
@@ -1191,7 +1235,7 @@ def oxidation_states(m: Molecule) -> list[int]:
 
 
 LEWIS_GEOMETRIES = ("vsepr", "lattice")
-LEWIS_SHAPES = ("linear", "bent", "trigonal", "square", "tbp", "octahedral")
+LEWIS_SHAPES = ("linear", "bent", "trigonal", "square", "tbp", "octahedral", "pbp")
 LEWIS_SHAPE_PROP = "lewis_shape"  # set on each Lewis atom with 2 or more bonds (vsepr): its shape
 
 
@@ -1210,17 +1254,19 @@ def lewis_shape_fits(shape: str, bonds: int, free: int) -> bool:
             "trigonal": (bonds == 3 and free <= 1) or (bonds == 2 and free == 1),
             "square": 2 <= bonds <= 4 and bonds + free <= 4,
             "tbp": bonds >= 2 and bonds + free == 5 and free <= 3,
-            "octahedral": bonds >= 4 and bonds + free == 6}[shape]
+            "octahedral": bonds >= 4 and bonds + free == 6,
+            "pbp": bonds >= 6 and bonds + free == 7}[shape]
 
 
 def lewis_default_shape(bonds: int, free: int) -> str | None:
     """The VSEPR default (user decisions 2026-11-30): 2 domains linear, 3 trigonal (bent with a
-    free domain), 4 square (AX2E2 straight), 5 trigonal bipyramid, 6 octahedral (projections).
-    None for a terminal atom, or when no shape fits."""
+    free domain), 4 square (AX2E2 straight), 5 trigonal bipyramid, 6 octahedral (projections),
+    7 pentagonal bipyramid (IF7; drawn evenly spaced). None for a terminal atom, or when no
+    shape fits."""
     if bonds < 2:
         return None
     shape = {2: "linear", 3: "trigonal" if bonds == 3 else "bent", 4: "square", 5: "tbp",
-             6: "octahedral"}.get(bonds + free)
+             6: "octahedral", 7: "pbp"}.get(bonds + free)
     return shape if shape and lewis_shape_fits(shape, bonds, free) else None
 
 
@@ -1228,7 +1274,10 @@ def lewis_shape_domains(shape: str, bonds: int, free: int) -> tuple[list[float],
     """(bond domains, free domains) of a shape in its own orientation (degrees, counter-clockwise
     from the right, y up). Bonds take the bond domains (`square`: any `bonds` of them, the rest
     free); free domains hold the lone pairs and radicals. Directions are on a 30 degree grid,
-    except bent's two pairs, which split the 240 degree gap evenly (50, 130)."""
+    except bent's two pairs, which split the 240 degree gap evenly (50, 130), and pbp's seven
+    domains, which no 30 degree grid holds 60 degrees apart: evenly spaced, 360/7 apart, the
+    first up (IF7; a free domain, IF6-'s pair, takes the one up). The 2D drawing doesn't tell
+    its axial and equatorial domains apart."""
     if shape == "linear":
         return [0.0, 180.0], [90.0, 270.0][:free]
     if shape == "bent" or (shape == "trigonal" and bonds == 2):
@@ -1242,6 +1291,9 @@ def lewis_shape_domains(shape: str, bonds: int, free: int) -> tuple[list[float],
     if shape == "tbp":  # axial 90 / 270, equatorial 180 / 30 / 330; free domains equatorial
         eq = {0: [], 1: [180.0], 2: [30.0, 330.0], 3: [180.0, 30.0, 330.0]}[free]
         return [d for d in (90.0, 270.0, 180.0, 30.0, 330.0) if d not in eq], eq
+    if shape == "pbp":
+        dom = [round(90.0 + k * 360.0 / 7.0, 6) % 360.0 for k in range(7)]
+        return dom[free:], dom[:free]
     eq = {0: [], 1: [90.0], 2: [90.0, 270.0]}[free]  # octahedral: free domains trans
     return [d for d in (90.0, 270.0, 30.0, 150.0, 210.0, 330.0) if d not in eq], eq
 
@@ -1266,7 +1318,8 @@ def _lewis_shape(a: Chem.Atom, geometry: str, overrides: dict[int, str], where: 
     shape = lewis_default_shape(bonds, free)
     if shape is None:
         raise ValueError(f"{where}atom {_atom_name(a)} has {bonds} bonds and {free} lone pairs or radicals; "
-                         "a Lewis structure draws at most 6 electron domains (VSEPR shapes up to octahedral)")
+                         "a Lewis structure draws at most 7 electron domains (VSEPR shapes up to octahedral, "
+                         "and pbp for 6 or 7 bonds)")
     return shape
 
 
@@ -1289,7 +1342,7 @@ def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "", geometry: st
     - geometry `vsepr` (user decisions 2026-11-30): each atom with 2 or more bonds takes a shape
       (lewis_default_shape from its domains, or `shapes`: atom map -> shape) and its bonds point
       along that shape's bond domains (lewis_shape_domains); every direction is on a 30 degree
-      grid. The shape is stored on the atom (LEWIS_SHAPE_PROP) for draw_mol's lone pairs.
+      grid but pbp's (IF7: 360/7 apart). The shape is stored on the atom (LEWIS_SHAPE_PROP) for draw_mol's lone pairs.
     - Root: the heavy-atom tree center (least eccentricity; ties: more neighbors, then lower
       index). Its heavy neighbors take the shape's bond domains in order (lattice: right, left,
       up, down; trigonal: up first, to a multiply bonded neighbor, user decision 2026-12-01);

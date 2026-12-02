@@ -454,15 +454,16 @@ species:
 - **Layout** (`geometry: vsepr`, the default): every bond `lewis.bond_length` long whatever its
   order, and every atom with 2 or more bonds in a VSEPR shape picked from its electron domains
   (bonds + lone pairs + 1 if it has unpaired electrons). Every direction is on a 30° grid
-  (degrees counter-clockwise from the right):
+  (degrees counter-clockwise from the right), except `pbp`'s:
 
   | Domains | Default shape | Bond domains | Examples |
   |---|---|---|---|
   | 2 | `linear` | 0, 180 | CO₂, HCN |
   | 3 | `trigonal` (3 bonds) / `bent` (2 bonds, the pair or radical in the third direction) | 120° apart | nitrate, BF₃, H₂C=O; SO₂, nitrite, ozone, NO₂· |
   | 4 | `square`: a cross (AX₃E a T, AX₂E₂ straight) | 0, 90, 180, 270 | CCl₄, NH₃, H₂O |
-  | 5 | `tbp` (projection): axial 90 / 270, equatorial 180 / 30 / 330; pairs equatorial | | PCl₅, SF₄, XeF₂, I₃⁻ |
-  | 6 | `octahedral` (projection): 90, 270, 30, 150, 210, 330; two pairs trans | | SF₆, XeF₄ |
+  | 5 | `tbp` (projection): axial 90 / 270, equatorial 180 / 30 / 330; pairs equatorial | | PCl₅, SF₄, XeF₂, I₃⁻, ClF₃ (T-shaped) |
+  | 6 | `octahedral` (projection): 90, 270, 30, 150, 210, 330; two pairs trans | | SF₆, XeF₄, BrF₅, ICl₄⁻ |
+  | 7 | `pbp` (pentagonal bipyramid, 6 or 7 bonds): seven domains evenly spaced, 360/7° apart, the first up (a pair takes it); axial and equatorial are not told apart in 2D | | IF₇ |
 
   The root is the heavy-atom tree center; its heavy neighbors take its shape's bond domains in
   order (a trigonal root puts a multiply bonded neighbor up: H₂C=O, nitrate). Each other atom's
@@ -475,7 +476,7 @@ species:
   `linear` and `bent` (2 bonds, up to 2 pairs; bent's 2 pairs split the 240° gap: 50° and 130°
   with the bonds pointing down), `trigonal` (3 bonds, or 3 bonds and a pair in a 120° gap:
   ammonia drawn flat), `square` (2-4 bonds, at most 4 domains), `tbp` (5 domains, up to 3
-  pairs), `octahedral` (6 domains, up to 2 pairs). Any other shape is an error listing the
+  pairs), `octahedral` (6 domains, up to 2 pairs), `pbp` (7 domains, up to 1 pair). Any other shape is an error listing the
   shapes the atom can take; terminal atoms have none.
 - **Lone pairs:** a center's go in its shape's free directions. An outer atom's go on the free
   sides of its label; when its bond is off-axis (30° grid), they turn with it, at the bond
@@ -494,10 +495,14 @@ species:
     (H `+`, C `2−` in CH₃OH); display only, like `charge_labels`, which override it by atom map.
 - **Bonds as lines** (`bonds: lines`, shared only): the same layout, labels and lone pairs, with
   each bond drawn as ordinary lines between the labels instead of shared-pair dots.
-- **Limits (errors):** rings; more than 6 electron domains, or 4 neighbors under `lattice`;
+- **Hypervalent halogens:** a Cl, Br, I or At center with more bonds than RDKit allows (ClF₃,
+  BrF₃, BrF₅, ClF₅, IF₇) is accepted in a Lewis structure when it keeps a closed shell (7 −
+  charge − bond orders an even number ≥ 0); that number over 2 is its lone pairs (ClF₃ 2, BrF₅
+  1, IF₇ 0). Every other atom is checked as usual, and outside `lewis` the SMILES still fails
+  RDKit's valence check.
+- **Limits (errors):** rings; more than 7 electron domains (or 7 with 2 or more pairs: XeF₅⁻), or 4 neighbors under `lattice`;
   trees that don't fit (neopentane); salts written as one SMILES (`salt:`, above, is for drawn
   structures, not Lewis ones); Lewis species in schemes.
-  Interhalogens (ClF₃, BrF₅, IF₇) fail RDKit's valence check.
   `validate` reports a triple bond assigned to one atom in `oxidation_state` (its 3 columns
   cross the middle of the bond) and wide `labels:` symbols that crowd the shared pairs.
 - **SVG groups:** `species-<name>-labels`, `-lone-pairs`, `-radicals`, `-charges`, plus

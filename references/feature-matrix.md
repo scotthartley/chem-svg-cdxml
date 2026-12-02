@@ -14,7 +14,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `labels` (X, R, L, dppf) | ✓ m1_abbrev2 | ✓ m2_rows (R, X) | ✓ tests/specs/phenol_x_abstraction | ✓ m3_bf3 (R, R′) | ✓ sonogashira_cycle, m6_atrp_cycle (L) |
 | `charges.circled` | ✓ m1_charges | ✓ m2_rows | ✓ m3_silver_sn1 | ✓ m3_bf3, m4_resonance_display | ✓ m6_dmap_cycle |
 | `charge_labels` | ✓ m1_charges | ✓ m2_rows (Mn) | ✓ m3_silver_sn1 (Ag; display only: the bookkeeping uses the SMILES charge) | ✓ m4_resonance_display (Ag) | ✓ m6_atrp_cycle (Cu) |
-| `lewis` | ✓ m1_lewis, m1_lewis_lines, m1_lewis_geometry, m1_lewis_geometry_lines | ✗ | ✗ | ✗ | ✗ |
+| `lewis` | ✓ m1_lewis, m1_lewis_lines, m1_lewis_geometry, m1_lewis_geometry_lines, m1_lewis_interhalogens | ✗ | ✗ | ✗ | ✗ |
 | `chair` | ✓ m1_chair | ✓ m2_rows | ✓ m3_e2_chair | ✗ (a chair aligns to nothing) | ✓ m6_dmap_cycle (tails) |
 | `polymer` | ✓ m7_polymers, m7_raft | ✓ m7_scheme; m2_rows (`new_row`) | ✗ (`chain_ends` on a SMILES species instead: ✓ m7_propagation) | ✗ (a polymer aligns to nothing) | ✓ m6_atrp_cycle |
 | `kekule` | ✓ m1_kekule | ✓ m2_rows | ✓ tests/specs/phenol_x_abstraction | ✓ m4_carbene | ✓ m6_dmap_cycle |

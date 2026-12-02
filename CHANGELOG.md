@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Lewis structures draw hypervalent halogen centers: interhalogens and polyhalide ions (ClF₃
+  T-shaped, BrF₅ square pyramidal, IF₇ with a new 7-domain shape `pbp`, ICl₄⁻), each with its lone
+  pairs. A Lewis center's charge sign that would sit on a lone pair takes another gap.
 - README "Limits" and SKILL.md "Known limits" list every combination that raises an error and the
   per-species exclusions of `references/feature-matrix.md` (a test keeps README in step with it).
 - Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or
