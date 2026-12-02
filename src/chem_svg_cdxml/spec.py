@@ -105,7 +105,7 @@ from pydantic import (BaseModel, ConfigDict, Discriminator, Field, Tag, Validati
                       model_validator)
 from rdkit import Chem
 
-from . import abbrev, chem, polymer, richtext
+from . import abbrev, chem, colors, polymer, richtext
 from .draw_mol import is_labeled, parse_charge_text
 from .preset import available, is_path, load_preset
 
@@ -148,11 +148,24 @@ def parse_endpoint(text: str) -> Endpoint:
     return Endpoint("between", (a, b), text=text.strip())
 
 
+def _color(v, where: str) -> str:
+    if v is None:
+        raise ValueError(f"{where}: color is empty; a hex colour must be quoted in YAML (color: '#D55E00'), "
+                         "or # starts a comment")
+    return colors.parse(v)
+
+
 class CurvedArrow(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
     type: Literal["two_electron", "fishhook"] = "two_electron"
     from_: str = Field(alias="from")
     to: str
+    color: str | None = None  # the arrow's ink: a palette name or '#RRGGBB' (colors.py); default black
+
+    @field_validator("color", mode="before")
+    @classmethod
+    def _arrow_color(cls, v):
+        return _color(v, "curved arrow")
 
     @field_validator("from_")
     @classmethod
@@ -368,6 +381,59 @@ class Salt(BaseModel):
         return v
 
 
+class Highlight(BaseModel):
+    """One colour's highlighted atoms and bonds (style-spec.md §18). An atom is coloured whole: its
+    label with its H's, its charge sign and its dots; a bond with all its lines (a wedge, a hash).
+    Atoms are atom-map numbers, bonds "m-n" pairs of them."""
+    model_config = ConfigDict(extra="forbid")
+    atoms: list[int] = Field(default_factory=list)
+    bonds: list[str] = Field(default_factory=list)
+    color: str = colors.PALETTE[colors.DEFAULT]
+
+    @field_validator("color", mode="before")
+    @classmethod
+    def _hl_color(cls, v):
+        return _color(v, "highlight")
+
+    @field_validator("bonds")
+    @classmethod
+    def _bond_pairs(cls, v):
+        for p in v:
+            parts = str(p).split("-")
+            if len(parts) != 2 or not all(x.strip().isdigit() for x in parts) or parts[0].strip() == parts[1].strip():
+                raise ValueError(f"highlight: bonds entry {p!r} must look like '1-2' (the atom-map numbers of a bond)")
+        return v
+
+    @model_validator(mode="after")
+    def _something(self):
+        if not self.atoms and not self.bonds:
+            raise ValueError("highlight: give atoms (map numbers) or bonds ('1-2'), or both")
+        return self
+
+    def pairs(self) -> list[tuple[int, int]]:
+        return [tuple(int(x) for x in str(p).split("-")) for p in self.bonds]
+
+
+def _highlights(v):
+    """highlight: one group (a mapping) or a list of them."""
+    return [v] if isinstance(v, dict) else v
+
+
+def highlight_colors(groups: list[Highlight], where: str) -> tuple[dict[int, str], dict[frozenset, str]]:
+    """(atom map -> colour, {m, n} -> colour) of highlight groups; an atom or bond given two
+    different colours is an error naming `where`."""
+    atoms: dict[int, str] = {}
+    bonds: dict[frozenset, str] = {}
+    for g in groups:
+        for key, d, items in (("atom", atoms, g.atoms), ("bond", bonds, [frozenset(p) for p in g.pairs()])):
+            for k in items:
+                if d.get(k, g.color) != g.color:
+                    shown = k if key == "atom" else "-".join(map(str, sorted(k)))
+                    raise ValueError(f"{where}highlight: {key} {shown} has two colours ({d[k]} and {g.color})")
+                d[k] = g.color
+    return atoms, bonds
+
+
 class Species(BaseModel):
     model_config = ConfigDict(extra="forbid")
     smiles: str | None = None
@@ -397,6 +463,18 @@ class Species(BaseModel):
     triplet: list[int | str] = Field(default_factory=list)
     # display only, like coefficients: "HCl" (after the structure) or {atom: <map>, text: HCl} (in that label)
     salt: Salt | None = None
+    # coloured atoms and bonds (style-spec.md §18): {atoms: [maps], bonds: ["1-2"], color} or a list of them
+    highlight: list[Highlight] = Field(default_factory=list)
+
+    @field_validator("highlight", mode="before")
+    @classmethod
+    def _highlight_list(cls, v):
+        return _highlights(v)
+
+    @model_validator(mode="after")
+    def _highlight_once(self):
+        highlight_colors(self.highlight, "")
+        return self
 
     @model_validator(mode="after")
     def _salt(self):
@@ -871,6 +949,19 @@ class Spec(BaseModel):
     abbreviations: dict[str, AbbrevDef] = Field(default_factory=dict)
     charges: ChargeOptions = Field(default_factory=ChargeOptions)
     overrides: Overrides = Field(default_factory=Overrides)
+    # coloured atoms and bonds in every species that has them (atom maps are scheme-wide); a
+    # species' own highlight wins for its atoms (style-spec.md §18)
+    highlight: list[Highlight] = Field(default_factory=list)
+
+    @field_validator("highlight", mode="before")
+    @classmethod
+    def _highlight_list(cls, v):
+        return _highlights(v)
+
+    @model_validator(mode="after")
+    def _highlight_once(self):
+        highlight_colors(self.highlight, "")
+        return self
 
     @model_validator(mode="before")
     @classmethod
@@ -1227,6 +1318,16 @@ def check_maps(spec: Spec, base_dir: Path) -> None:
     unknown = sorted(set(spec.labels) - maps)
     if unknown:
         raise ValueError(f"labels: no atom has map number {', '.join(map(str, unknown))}")
+    hl_atoms, hl_bonds = highlight_colors(spec.highlight, "")
+    unknown = sorted(set(hl_atoms) - maps)
+    if unknown:
+        raise ValueError(f"highlight: atom {', '.join(map(str, unknown))}: no species has that map number")
+    bonded = {frozenset((b.GetBeginAtom().GetAtomMapNum(), b.GetEndAtom().GetAtomMapNum()))
+              for m in parsed.values() for b in m.GetBonds()}
+    for pair in hl_bonds:
+        if pair not in bonded:
+            a, b = sorted(pair)
+            raise ValueError(f"highlight: bond {a}-{b}: no species has a bond between atoms {a} and {b}")
     for name, mol in parsed.items():
         unknown = sorted(set(spec.species[name].charge_labels) - {a.GetAtomMapNum() for a in mol.GetAtoms()})
         if unknown:
@@ -1311,14 +1412,46 @@ def relabel(spec: Spec, mol: chem.Molecule) -> chem.Molecule:
     return replace(mol, atoms=[one(a) if a.map in spec.labels else a for a in mol.atoms])
 
 
-def _for_display(spec: Spec, name: str, mol: chem.Molecule, lewis: bool = False) -> chem.Molecule:
-    """A built species decorated for drawing: show_carbons, labels, charges, triplet, front bonds
-    (a Lewis structure: labels, charges and triplet only)."""
-    if lewis:
-        return with_spin(spec, name, with_charges(spec, name, relabel(spec, mol)))
+def with_highlight(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
+    """The spec's and the species' highlight colours on the drawn atoms and bonds (Atom.color,
+    Bond.color; black: none). The species' own colours win over the spec's. Display only. Every
+    map and bond the species names must be drawn; the spec's apply where they are (check_maps
+    checks that each is somewhere)."""
     sp = spec.species[name]
-    return with_salt(spec, name, with_geometry(spec, name, with_front(name, sp, with_spin(spec, name, with_charges(
-        spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons)))))))
+    if not spec.highlight and not sp.highlight:
+        return mol
+    where = f"species {name}: "
+    atoms, bonds = highlight_colors(spec.highlight, "")
+    own_atoms, own_bonds = highlight_colors(sp.highlight, where)
+    by_map = {a.map: a.idx for a in mol.atoms if a.map}
+    for m in own_atoms:
+        if m not in by_map:
+            raise ValueError(f"{where}highlight: atom {m}: no drawn atom has that map number "
+                             "(not in the SMILES, or inside an abbreviation: highlight the abbreviation's own atom)")
+    drawn = {frozenset((mol.atoms[b.a].map, mol.atoms[b.b].map)): b.idx for b in mol.bonds
+             if mol.atoms[b.a].map and mol.atoms[b.b].map}
+    for pair in own_bonds:
+        if pair not in drawn:
+            a, b = sorted(pair)
+            missing = [m for m in (a, b) if m not in by_map]
+            why = f"no drawn atom has map number {missing[0]}" if missing else f"atoms {a} and {b} are not bonded"
+            raise ValueError(f"{where}highlight: bond {a}-{b}: {why}")
+    atoms.update(own_atoms)
+    bonds.update(own_bonds)
+    atom_ink = {by_map[m]: colors.ink(c) for m, c in atoms.items() if m in by_map}
+    bond_ink = {drawn[p]: colors.ink(c) for p, c in bonds.items() if p in drawn}
+    return replace(mol, atoms=[replace(a, color=atom_ink[a.idx]) if a.idx in atom_ink else a for a in mol.atoms],
+                   bonds=[replace(b, color=bond_ink[b.idx]) if b.idx in bond_ink else b for b in mol.bonds])
+
+
+def _for_display(spec: Spec, name: str, mol: chem.Molecule, lewis: bool = False) -> chem.Molecule:
+    """A built species decorated for drawing: show_carbons, labels, charges, triplet, front bonds,
+    highlight (a Lewis structure: labels, charges, triplet and highlight only)."""
+    if lewis:
+        return with_highlight(spec, name, with_spin(spec, name, with_charges(spec, name, relabel(spec, mol))))
+    sp = spec.species[name]
+    return with_highlight(spec, name, with_salt(spec, name, with_geometry(spec, name, with_front(
+        name, sp, with_spin(spec, name, with_charges(spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons))))))))
 
 
 def with_geometry(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:

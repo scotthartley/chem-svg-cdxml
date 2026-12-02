@@ -127,6 +127,18 @@ formula? If a label comes back mangled, the
 fallback is the plain label plus a free <t InterpretChemically="no"> (as charge digits). --diff
 reports phase 2's items.
 
+Phase 9 (--phase 9, style-spec.md §18; files in build/cdxml_gate/phase9/): render.py's CDXML output
+for highlighting (m1_highlight_x1.0, m1_highlight_labels_x1.0, m3_highlight_x1.0). Each colour not in
+the header's table is appended to <colortable> as r g b floats (6 significant digits), and cited by
+its index, counting from 2 (highlight_x1.0). A coloured atom has color on its <n>, its <t>, every <s>
+(the H's too: the whole atom, user decision 2026-12-02), its charge symbol or digit text and its dot
+symbols; a coloured bond and a coloured <curve>, color after Z. By hand in ChemDraw, besides the
+re-saves (CDXML and SVG): are the colours exactly ours (Okabe-Ito: vermillion 213 94 0, blue 0 114
+178; ChemDraw may round or truncate the floats), are the charge signs, lone pairs, the circled
+charge, the +3 text and the Lewis shared pair drawn in colour (ChemDraw itself leaves a coloured
+atom's symbols black), and is the H of the coloured OH coloured? --diff reports phase 2's items and
+the colour table and coloured objects (color_diff).
+
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -178,7 +190,9 @@ PHASE6_SPECS = ["examples/m6/m6_suzuki_cycle_x1.0.yaml", "examples/m6/m6_enamine
 PHASE7_SPECS = ["examples/m7/m7_polymers_x1.0.yaml", "examples/m7/m7_chain_end_x1.0.yaml",
                 "examples/m7/m7_scheme_x1.0.yaml", "examples/m7/m7_propagation_x1.0.yaml"]
 PHASE8_SPECS = ["examples/m1/m1_salts_x1.0.yaml", "examples/m2/m2_salt_x1.0.yaml"]
-PHASES = {"8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE9_SPECS = ["examples/m1/m1_highlight_x1.0.yaml", "examples/m1/m1_highlight_labels_x1.0.yaml",
+                "examples/m3/m3_highlight_x1.0.yaml"]
+PHASES = {"9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1001,6 +1015,28 @@ def polymer_diff(ours, theirs) -> list[str]:
     return out or ["  (no change)"]
 
 
+def color_diff(ours, theirs) -> list[str]:
+    """The colour table (as 0-255 values) and each coloured object's colour, in document order per
+    tag: what ChemDraw's re-save changed (style-spec.md §18)."""
+    out = []
+
+    def table(root):
+        return [tuple(round(float(c.get(ch)) * 255, 2) for ch in "rgb") for c in root.find("colortable")]
+
+    def colored(root):
+        return [(el.tag, el.get("SymbolType") or el.get("GraphicType") or "", el.get("color"))
+                for el in root.iter("n", "t", "s", "b", "graphic", "curve") if el.get("color") not in (None, "0")]
+    if table(ours) != table(theirs):
+        out.append(f"  colortable: {table(ours)} -> {table(theirs)}")
+    a, b = colored(ours), colored(theirs)
+    if a != b:
+        out.append(f"  coloured objects: {len(a)} -> {len(b)}")
+        for k in sorted(set(a) | set(b), key=str):
+            if a.count(k) != b.count(k):
+                out.append(f"    {k}: {a.count(k)} -> {b.count(k)}")
+    return out or ["  (no change)"]
+
+
 def diff(phase: str = "1") -> int:
     found = False
     out = out_dir(phase)
@@ -1030,6 +1066,10 @@ def diff(phase: str = "1") -> int:
             if phase == "4c":
                 print(f"{path.stem}: two-bond and text labels")
                 for line in label_kind_diff(ours, theirs):
+                    print(line)
+            if phase == "9":
+                print(f"{path.stem}: colours (ours -> ChemDraw's re-save)")
+                for line in color_diff(ours, theirs):
                     print(line)
             if phase == "7":
                 print(f"{path.stem}: bracket objects (ours -> ChemDraw's re-save)")
@@ -1066,10 +1106,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
-                         "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts")
+                         "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting")
     args = ap.parse_args(argv)
     if args.lewis_draft:
         for p in lewis_draft():

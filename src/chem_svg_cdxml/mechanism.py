@@ -94,6 +94,7 @@ from functools import lru_cache
 
 from .geometry import (Point, add, angle_deg, cubic_point, dot, length, mul, perp, point_box_dist, ray_box_exit,
                        rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
+from . import colors
 from .preset import Preset
 from .chem import Molecule
 from .draw_mol import DotSet
@@ -173,10 +174,13 @@ def head_polygon(c1: Point, c2: Point, p3: Point, kind: str, preset: Preset) -> 
 
 
 def curved_arrow(p0: Point, c1: Point, c2: Point, p3: Point, kind: str, preset: Preset,
-                 name: str = "curved-arrow") -> Group:
-    """Stroke p0 -> p3 (a cubic with controls c1, c2) with its head at p3 as an end marker."""
+                 name: str = "curved-arrow", color: str | None = None) -> Group:
+    """Stroke p0 -> p3 (a cubic with controls c1, c2) with its head at p3 as an end marker;
+    `color` ("#RRGGBB", None: black) inks both (highlight_x1.0)."""
+    color = colors.ink(color)
     stroke = Path([("M", p0), ("C", c1, c2, p3)], fill=False, stroke=preset.curved_arrow.stroke_width,
-                  closed=False, source=name, marker_end=head_marker(c1, c2, p3, kind, preset))
+                  closed=False, source=name, marker_end=head_marker(c1, c2, p3, kind, preset).colored(color),
+                  color=color)
     return Group(name, [stroke])
 
 
@@ -951,7 +955,7 @@ class Planner:
             if pick and fixed_tip is not None:
                 return None
             c1, c2 = controls(end)
-        g = curved_arrow(tail, c1, c2, end, arr.type, P, name)
+        g = curved_arrow(tail, c1, c2, end, arr.type, P, name, arr.color)
         hit = (tdata.species, tdata.idx) if tkind == "atom" and tdata.idx >= 0 else None
         out = MechArrow(step, index, arr, tail, c1, c2, end, g, g.children[0].head_leaves()[0].points, src.kind, target,
                         hit, dots)

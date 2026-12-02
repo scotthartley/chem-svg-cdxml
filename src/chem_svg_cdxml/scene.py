@@ -29,6 +29,13 @@ class Marker:
     kind: str = "polygon"
     stroke: float | None = None  # hairline outline width in pt
     fill: bool = True
+    color: str | None = None  # "#RRGGBB" ink (a highlighted curved arrow's head); None: black
+
+    def colored(self, color: str | None) -> "Marker":
+        """This head in `color` (its own id, since a marker has one paint)."""
+        if color is None or color == self.color:
+            return self
+        return Marker(f"{self.id}-{color.lstrip('#')}", self.segments, self.kind, self.stroke, self.fill, color)
 
     def place(self, p: Point, t: Point, source: str = "") -> Union["Polygon", "Path"]:
         """The head with the frame origin at p and x along the unit vector t, in scene coordinates."""
@@ -38,8 +45,8 @@ class Marker:
             return add(p, add(mul(t, q[0]), mul(n, q[1])))
         segs = [(seg[0], *(at(q) for q in seg[1:])) for seg in self.segments]
         if self.kind == "polygon":
-            return Polygon([seg[1] for seg in segs], source=source)
-        return Path(segs, fill=self.fill, stroke=self.stroke, source=source)
+            return Polygon([seg[1] for seg in segs], source=source, color=self.color)
+        return Path(segs, fill=self.fill, stroke=self.stroke, source=source, color=self.color)
 
 
 def _heads(start: Point, start_dir: Point, end: Point, end_dir: Point, marker_start, marker_end, source: str) -> list:
@@ -65,6 +72,7 @@ class Polyline:
     source: str = ""
     marker_start: Marker | None = None
     marker_end: Marker | None = None
+    color: str | None = None  # "#RRGGBB" ink (spec highlight); None: black
 
     def head_leaves(self) -> list:
         """The marker heads placed in scene coordinates (start first), as svg_writer's
@@ -110,6 +118,7 @@ class Polyline:
 class Polygon:
     points: list[Point]
     source: str = ""
+    color: str | None = None
 
     def bbox(self):
         xs, ys = [p[0] for p in self.points], [p[1] for p in self.points]
@@ -127,6 +136,7 @@ class Path:
     source: str = ""
     marker_start: Marker | None = None
     marker_end: Marker | None = None
+    color: str | None = None
 
     def head_leaves(self) -> list:
         """The marker heads placed in scene coordinates (start first). Each end's tangent falls
@@ -190,6 +200,7 @@ class Circle:
     r: float
     source: str = ""
     stroke: float | None = None
+    color: str | None = None
 
     @property
     def points(self) -> list[Point]:
@@ -215,6 +226,7 @@ class TextRun:
     weight: str = "normal"
     source: str = ""
     style: str = "normal"  # "italic" for oblique runs (n-BuLi)
+    color: str | None = None  # "#RRGGBB" ink (spec highlight); None: black
 
     def bbox(self):
         b = self.face.text_ink_bounds(self.text, self.size)

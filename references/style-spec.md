@@ -908,7 +908,7 @@ Unmeasured user decisions (2026-10-26), round defaults on the 0.5 pt grid, **app
 | Charges on a Lewis atom: on the lattice (every bond and drawn pair on an axis) the upper right corner first (every lattice bond is 45° from each corner, so only the 45° limit applies); off it (a VSEPR shape, an outer atom's turned pairs) the bisector between two neighboring domains (bonds, drawn pairs, radical): nearest the direction away from the bonds (the outside of the structure), then nearest straight up, then the right one; the sign's ink as far from the element ink box as at the upper right corner (nitrate's O⁻: 165° and 15°, between the pairs away from the N; trigonal N⁺, balanced: 30°). Then the clearance search along that direction | — | `draw_mol.Drawer.charge_center`, `_lewis_charge_dirs` (user review 2026-10-28: the user put every sign at the upper right, "aim for consistency"; user review 2026-12-01: the sign turns with the pairs, nestled between them, on the outside of the structure; unmeasured) |
 | Checks: shared dots ≥ 2 × gap from labels; assigned dots on the owner's half; dot sets ≥ `dot_spacing` apart | — | `geometry_checks.check_lewis` |
 
-## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1; source: every reference's .cdxml)
+## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18; source: every reference's .cdxml)
 
 `chem_svg_cdxml.cdxml_writer` writes what ChemDraw writes for its own structures, so ChemDraw can
 edit a figure. These are file conventions, not drawn geometry. They are measured from the CDXML
@@ -1578,3 +1578,47 @@ BondCircularOrdering added, `Warning` on the free captions (n, 70:30), the arrow
 a fragment with a wavy end gets a box up to 0.48 larger at the squiggle's end (ChemDraw's own squiggle
 bounds; ours is the drawn ink). It is not displayed and ChemDraw recomputes it, so we leave it as is.
 
+
+## 18. Highlighting (source: highlight_x1.0, ChemDraw 26.1.0.6801, coloured with ChemDraw's Color menu)
+
+Colour changes no geometry: highlight_x1.0's atom positions, bond lines, label boxes and curve are those of
+the same drawing in black, so there are no style numbers and no preset keys (no probe specimen). The
+colours themselves are a user decision (2026-12-02), not measured: Okabe–Ito's eight (`colors.py`: black
+#000000, orange #E69F00, sky_blue #56B4E9, bluish_green #009E73, yellow #F0E442, blue #0072B2, vermillion
+#D55E00, reddish_purple #CC79A7) or any `#RRGGBB`; vermillion when a highlight names none. Coloured ink
+only, no halos.
+
+What highlight_x1.0 shows (ChemDraw's default red and blue on 4-(2-hydroxypropanoyl)cyclohexane
+carboxylate):
+
+- `<colortable>`: `<color r g b>` as 0–1 floats. A `color` attribute counts the table's entries from 2
+  (white 2, black 3, red 4, yellow 5, green 6, cyan 7, blue 8, magenta 9); `color="0"` (the root's and
+  every plain `<s>`'s) is the foreground, black. The SVG export paints the cited entry (#ff0000, #0000ff).
+- A coloured bond: `color` after `Z` on its `<b>`. The SVG fills every polygon of that bond in it (both
+  lines of the C=O, the wedge). Where a red ring bond meets a black one, each bond's polygon ends on the
+  join's bisector: the miter is split between the two colours.
+- A coloured labelled atom: `color` on the `<t>` (after `BoundingBox`) and on the element's `<s>`; the
+  `<n>` carries it when the atom (not only its text) was coloured (the O⁻, and an unlabelled ring C, which
+  shows nothing). ChemDraw leaves the H of OH `color="0"`, and the O⁻'s Minus symbol and its three
+  LonePair symbols uncoloured (black).
+- A coloured curved arrow: `color` after `Z` on the `<curve>`; the SVG strokes the curve and fills the
+  head in it.
+
+Implemented as (user decision 2026-12-02): a coloured atom is coloured **whole**, a deliberate departure
+from ChemDraw's default: its label with its H's and H count, a salt in its label, its charge sign (bars,
+circle, digits) and its lone-pair and radical dots; in a Lewis structure its own dots, and a coloured
+bond's shared pair. A bond is coloured with all its lines (double, triple, wedge, hash, a chair's cut
+ends). Where two lines of different colours meet at an unlabelled atom, each stops at the atom and its
+half of the miter (between its outer corner, the miter tip and the atom) is a polygon in its colour, as
+ChemDraw splits it; a line joins (miter) only lines of its own colour. In the SVG, `fill` / `stroke` take
+the colour (black stays `#000`, so an uncoloured drawing is unchanged); a coloured arrowhead is its own
+`<marker>` (id suffixed with the hex). In the CDXML (`_Writer.color_id`): each colour not already in the
+header's table is appended (r g b with 6 significant digits; one already there, such as #FF0000, is
+reused) and cited by its index; `color` on the `<n>` (after Z), its `<t>` (after BoundingBox), every
+`<s>` of its label, its charge `<graphic>` or digit `<t>`'s `<s>`, its LonePair / Electron / Oval
+graphics (after Z); on a `<b>` and a `<curve>` after Z. Black writes no attribute. Not coloured: reaction
+arrows, conditions, numbers, pluses, brackets and polymer marks.
+
+Gate (`cdxml_gate.py --phase 9`): open (files written 2026-12-02, no re-saves yet). The questions: does
+ChemDraw keep the appended table entries exactly (it may round or truncate 0.835294 × 255), and draw
+the coloured symbols (signs, lone pairs, the circled ring) and the H run in colour.

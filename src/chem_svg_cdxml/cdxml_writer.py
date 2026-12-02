@@ -151,7 +151,7 @@ from dataclasses import dataclass, field, replace
 from lxml import etree
 from rdkit import Chem
 
-from . import abbrev, richtext
+from . import abbrev, colors, richtext
 from .arrows import ARROW_TYPES, arc_step_arrow
 from .brackets import square_bracket
 from .abbrev import LabelInfo
@@ -221,6 +221,7 @@ class CdxCurve:
     c2: Point
     p3: Point
     kind: str = "two_electron"  # two_electron | fishhook
+    color: str | None = None  # "#RRGGBB" (CurvedArrow.color); None: black
 
 
 @dataclass
@@ -459,6 +460,27 @@ class _Writer:
         self.line_width = float(self.root.get("LineWidth"))
         self.preset_name = preset_name
         self.digit_texts: list[etree._Element] = []  # charge digits' <t>s, written after the fragments
+        self.colortable = self.root.find("colortable")
+        self.label_color: str | None = None  # the color index of the atom whose label is being written
+        self.color_ids: dict[str, str] = {}  # "#RRGGBB" -> its color index (color_id)
+
+    def color_id(self, color: str | None) -> str | None:
+        """A highlight colour's CDXML color index (style-spec.md §18, highlight_x1.0): the colortable's
+        entries count from 2 (0 is the document's foreground), and a colour not in the header's table
+        is appended to it. None (black ink): no index."""
+        color = colors.ink(color)
+        if color is None:
+            return None
+        if color not in self.color_ids:
+            rgb = colors.rgb(color)
+            table = list(self.colortable)
+            k = next((k for k, c in enumerate(table)
+                      if all(abs(float(c.get(ch)) - v) < 1e-6 for ch, v in zip("rgb", rgb))), None)
+            if k is None:
+                etree.SubElement(self.colortable, "color", {ch: f"{v:.6g}" for ch, v in zip("rgb", rgb)})
+                k = len(table)
+            self.color_ids[color] = str(k + 2)
+        return self.color_ids[color]
 
     def fragment(self, page, mol: Molecule, d: Drawer, off: Point) -> tuple:
         frag = etree.SubElement(page, "fragment", {"id": self.ids.new()})
@@ -469,6 +491,10 @@ class _Writer:
             x, y = a.x + off[0], a.y + off[1]
             node_ids[a.idx] = nid = self.ids.new()
             attrs = {"id": nid, "p": pts(x, y), "Z": self.ids.next_z()}
+            # a highlighted atom (style-spec.md §18): color on the <n>, its <t> and every <s> (self.label)
+            self.label_color = self.color_id(a.color)
+            if self.label_color is not None:
+                attrs["color"] = self.label_color
             if a.abbrev is not None:  # a nickname node: no Element; its atoms are in the inner fragment
                 info = label_info(a)
                 lab = d.labels[a.idx]
@@ -536,12 +562,16 @@ class _Writer:
                     label_boxes.append(self.label(n, replace(lab, salt=None), shown, off))
                 else:
                     label_boxes.append(self.label(n, lab, label_text(a.element, a.num_h), off))
+        self.label_color = None
         zs = [self.ids.next_z() for _ in mol.bonds]
         rank = z_order(mol, d)
         bond_ids = {}
         for b in mol.bonds:
             bond_ids[b.idx] = self.ids.new()
-            attrs = {"id": bond_ids[b.idx], "Z": zs[rank[b.idx]], "B": node_ids[b.a], "E": node_ids[b.b]}
+            attrs = {"id": bond_ids[b.idx], "Z": zs[rank[b.idx]]}
+            if b.color is not None:  # highlight_x1.0: color after Z
+                attrs["color"] = self.color_id(b.color)
+            attrs.update({"B": node_ids[b.a], "E": node_ids[b.b]})
             if b.order != 1:
                 attrs["Order"] = str(b.order)
             if b.stereo:
@@ -593,6 +623,7 @@ class _Writer:
         sign to the nearest atom. The node's Charge stays the SMILES charge."""
         sign, cx = d.charge_sign(a.idx), self.preset.cdxml
         center = d.charge_center(a.idx)
+        ink = self.color_id(a.color)  # a highlighted atom's sign too (style-spec.md §18)
         if sign.digits or a.charge_label is not None:
             # free text: ChemDraw binds any sign symbol to the nearest atom and resets its charge
             # to the symbol's (phase 4b gate: Fe2+ came back Fe+, every oxidation-state H a H+),
@@ -601,7 +632,7 @@ class _Writer:
             t = etree.Element("t", {"id": self.ids.new(), "p": pts(x, y), "BoundingBox": pts(*box),
                                     "Z": self.ids.next_z(), "InterpretChemically": "no", "LineHeight": "auto"})
             etree.SubElement(t, "s", {"font": self.s_attrs["font"], "size": f"{sign.size:g}",
-                                      "color": self.s_attrs["color"]}).text = text
+                                      "color": ink or self.s_attrs["color"]}).text = text
             self.digit_texts.append(t)
             return
         segs, _ = sign._layout(center)
@@ -612,7 +643,8 @@ class _Writer:
         else:
             sym, dx = ("Plus" if sign.sign > 0 else "Minus"), cx.charge_box_dx
         g = etree.SubElement(frag, "graphic", {"id": self.ids.new(), "BoundingBox": pts(c[0], c[1], c[0] - dx, c[1]),
-                                               "Z": self.ids.next_z(), "GraphicType": "Symbol", "SymbolType": sym})
+                                               "Z": self.ids.next_z(), **({"color": ink} if ink else {}),
+                                               "GraphicType": "Symbol", "SymbolType": sym})
         etree.SubElement(g, "represent", {"attribute": "Charge", "object": nid})
 
     def dots(self, frag, mol: Molecule, d: Drawer, off: Point, node_ids: dict) -> list[tuple]:
@@ -625,6 +657,7 @@ class _Writer:
 
         def symbol(sym: str, bb: tuple, centers: list[Point], owner: int | None) -> None:
             g = etree.SubElement(frag, "graphic", {"id": self.ids.new(), "BoundingBox": pts(*bb), "Z": self.ids.next_z(),
+                                                   **({"color": ink} if ink else {}),
                                                    "GraphicType": "Symbol", "SymbolType": sym})
             if owner is not None:
                 etree.SubElement(g, "represent", {"attribute": "Radical", "object": node_ids[owner]})
@@ -641,7 +674,7 @@ class _Writer:
             r = self.preset.lone_pair.dot_radius
             etree.SubElement(frag, "graphic", {
                 "id": self.ids.new(), "BoundingBox": pts(p[0], p[1], p[0] + r, p[1]), "Z": self.ids.next_z(),
-                "GraphicType": "Oval", "OvalType": "Circle Filled", "Center3D": _p3(p),
+                **({"color": ink} if ink else {}), "GraphicType": "Oval", "OvalType": "Circle Filled", "Center3D": _p3(p),
                 "MajorAxisEnd3D": _p3((p[0] + r, p[1])), "MinorAxisEnd3D": _p3((p[0], p[1] + r))})
             boxes.append((p[0] - r, p[1] - r, p[0] + r, p[1] + r))
 
@@ -649,8 +682,11 @@ class _Writer:
             symbol("Electron", (p[0], p[1], p[0] - cx.electron_box_dx, p[1]), [p], owner)
 
         sets = [ds for i in sorted(d.dot_sets()) for ds in d.dot_sets()[i]]
+        ink = None
         for ds in sets + (d.lewis_dot_sets() if mol.lewis else []):
             i, a = ds.atom, mol.atoms[ds.atom]
+            # a highlighted atom's dots; a Lewis shared pair's, its bond's (style-spec.md §18)
+            ink = self.color_id(mol.bonds[ds.bond].color if ds.kind == "shared" else a.color)
             dots = [add(t, off) for t in ds.dots]
             if ds.kind == "pair":
                 pair(*dots, add(a.p, off), i)
@@ -748,7 +784,10 @@ class _Writer:
                     "bottom": ("Below", f"{head + 1} {len(text) + 1}")}.get(lab.h_side)
         if lab.h_side == "top":  # p is on the first line, the H's (the tail's)
             y -= self.preset.cdxml.h_above_rise if text == lab.element + "H" else self.preset.cdxml.tail_above_rise
-        attrs = {"p": pts(x + off[0], y + off[1]), "BoundingBox": pts(*box), "LabelJustification": just}
+        attrs = {"p": pts(x + off[0], y + off[1]), "BoundingBox": pts(*box)}
+        if self.label_color is not None:  # highlight_x1.0: color after BoundingBox
+            attrs["color"] = self.label_color
+        attrs["LabelJustification"] = just
         if right or center:
             attrs["Justification"] = just
         if vertical:
@@ -759,7 +798,8 @@ class _Writer:
             attrs["IsNickname"] = is_nickname
         t = etree.SubElement(n, "t", attrs)
         for face, run in label_runs(markup or text, self.s_attrs["face"]):
-            etree.SubElement(t, "s", {**self.s_attrs, "face": face}).text = run
+            etree.SubElement(t, "s", {**self.s_attrs, "face": face,
+                                      "color": self.label_color or self.s_attrs["color"]}).text = run
         return box
 
 
@@ -1018,6 +1058,8 @@ class _Writer:
         p0, c1, c2, p3 = (add(p, off) for p in (c.p0, c.c1, c.c2, c.p3))
         cps = [sub(mul(p0, 2), c1), p0, c1, c2, p3, sub(mul(p3, 2), c2)]
         attrs = {"id": self.ids.new(), "Z": self.ids.next_z()}
+        if self.color_id(c.color) is not None:  # highlight_x1.0: color after Z
+            attrs["color"] = self.color_id(c.color)
         if c.kind == "two_electron":
             attrs.update({"CurveType": "8", "ArrowheadHead": "Full"})
         elif c.kind == "fishhook":
@@ -1207,7 +1249,7 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
         out.schemes[-1].append(CdxStep(src, dst, len(out.arrows) - 1, *sides,
                                        above_species=[names.index(n) for n in over if n in lay.species]))
     out.texts += [_number_text(runs, spec, n) for n, runs in lay.numbers.items()]
-    out.curves = [CdxCurve(m.p0, m.c1, m.c2, m.p3, m.spec.type) for m in lay.curved]
+    out.curves = [CdxCurve(m.p0, m.c1, m.c2, m.p3, m.spec.type, m.spec.color) for m in lay.curved]
     return out
 
 

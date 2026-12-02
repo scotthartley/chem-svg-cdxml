@@ -21,7 +21,12 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `molfile` | ✓ m1_set (gallery: the templates) | ✓ m2_scheme_basic, m4_wrap | ✓ m3_bf3 | ✓ m3_bf3 | ✓ m6_sensitizer_cycle |
 | `triplet` / carbenes | ✓ m1_carbenes | ✓ m4_carbene | ✓ m4_carbene | ✓ m4_carbene | ✓ m6_sensitizer_cycle (tail) |
 | `salt` (after the structure, or `{atom}` in a label) | ✓ m1_salts | ✓ m2_salt | ✓ m3_bf3 (BF₃·OEt₂) | ✓ m4_resonance_display | ✓ m6_dmap_cycle (Et₃N·HOAc) |
+| `highlight` (and a curved arrow's `color`) | ✓ m1_highlight, m1_highlight_labels | ✓ tests/test_highlight (test_scheme_step) | ✓ m3_highlight | ✓ tests/test_highlight (m4_resonance + highlight) | ✓ tests/test_highlight (m6_fueled_cycle, mapped) |
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
+
+`highlight` works on every species kind, so it has no exclusions: an abbreviation (by its own atom's
+map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `polymer`
+(tests/test_highlight).
 
 ## Exclusions on one species
 

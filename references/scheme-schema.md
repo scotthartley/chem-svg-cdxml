@@ -102,6 +102,7 @@ is in SKILL.md ("Mechanisms"), a full mechanism in `examples/m4/m4_nitration_x1.
 | `steps[].arrows[].type` | `two_electron` (default) \| `fishhook` | Moves 2 or 1 electrons. |
 | `steps[].arrows[].from` | endpoint | `lp(n)`: a lone pair of atom n (not for fishhooks). `bond(a-b)`, `bond(a=b)`, `bond(a#b)`: the bond, whose order must be as written. `electron(n)`: n's unpaired electron. |
 | `steps[].arrows[].to` | endpoint | `atom(n)`: the electrons become nonbonding on n. `between(a,b)`: a new bond, or one order more. |
+| `steps[].arrows[].color` | colour | The arrow's ink: a palette name or `'#RRGGBB'` (Highlighting); default black. |
 | `species.<name>.show_lone_pairs` | list of map numbers | Also draw these atoms' lone pairs (all of them). |
 | `species.<name>.triplet` | list of atom ids (map number, else 1-based index) | Carbenes / nitrenes kept as triplets: two unpaired electrons (two dots, `electron(n)`). Each must be written with two unpaired electrons (`[C]`, `[CH2]`, `[N]`). Unlisted ones are singlets. |
 | `overrides.arrows[]` | `{step, index, …}` | Adjust arrow `index` (0-based) of step `step` (1-based): `bow: left\|right` (the side of the tail → head direction it bulges to), `curvature` (control offset ÷ chord; default 0.5, short loops 1.3), `tail_side: top\|right\|bottom\|left` (which lone pair or radical the tail leaves), `shape: arc\|tangent` (force an arc, or a curve set by its end directions; `curvature` applies to arcs only). No coordinates. |
@@ -337,6 +338,8 @@ species:
 | `species.<name>.flip_about` | list of `"m-n"` (atom maps) | Mirror the side of acyclic bond m–n with fewer atoms (n's on a tie) across the line through m and n: a terminal ring or side chain turned over (`["5-6"]`). Lengths and the angles at m and n are kept; applied in list order, after alignment, and a product aligned to this species takes the flipped positions. Wedges are worked out again, so the stereo stays right. A ring bond, a missing map or unbonded atoms are errors. Not with `lewis`, `chair` or `polymer`. |
 | `species.<name>.wedge_on` | list of `"c-n"` (atom maps) | Draw stereocenter c's wedge or hash on its bond to n, narrow end at c (instead of RDKit's choice, e.g. a ring bond). The kind is worked out from the SMILES or molfile stereo; c's other marks go, other centers keep theirs. To wedge an H, write it as an atom: `[C@@H:2]` → `[C@@:2]([H:9])`, then `wedge_on: ["2-9"]`. Errors: c not a stereocenter, no such bond, a bond already carrying another center's mark (name that center too), c in a chair ring. Not with `lewis`. |
 | `species.<name>.salt` | string \| `{text, atom}` | A salt or solvate drawn after a middle dot (below). Display only: the SMILES is the free base, and the bookkeeping ignores it. Not with `lewis`, `chair` or `polymer`. |
+| `species.<name>.highlight` | `{atoms, bonds, color}` or a list of them | Colour these atoms (map numbers) and bonds (`"m-n"`) of this species (below). Display only. |
+| `highlight` | `{atoms, bonds, color}` or a list of them | Spec-wide: colour these atoms and bonds in every species that has them (below). |
 
 Give exactly one of `smiles`, `molfile` or `polymer`. Without `steps`, several species are placed left to
 right with `scheme.plus_gap` between their ink boxes.
@@ -364,6 +367,48 @@ species:
   Use the whole-structure form for those.
 - CDXML: a salt in a label is part of the node's label text ("NH2·HCl"); a salt after the structure is a
   free caption beside the fragment.
+
+### Highlighting (`highlight`)
+
+```yaml
+highlight:                                   # spec-wide: wherever these maps are (every species)
+  - {atoms: [1], color: blue}
+  - {bonds: ["1-4"], color: blue}            # the new bond, in each product that has it
+species:
+  acetone:
+    smiles: "[CH3:3][C:4](=[O:5])[CH3:6]"
+    highlight: {bonds: ["4-5"]}              # this species only; default colour vermillion
+  acid:
+    smiles: "[O-:1][C:2](=O)C[OH:3]"
+    highlight:                               # several colours: a list of groups
+      - {atoms: [1, 2], color: blue}
+      - {atoms: [3], color: "#CC79A7"}       # hex: quote it (# starts a YAML comment)
+steps:
+  - from: [cyanide, acetone]
+    to: alkoxide
+    arrows:
+      - {from: "lp(1)", to: "between(1,4)", color: blue}      # a coloured curved arrow
+```
+
+- `color`: a palette name, `black`, `orange`, `sky_blue`, `bluish_green`, `yellow`, `blue`, `vermillion`,
+  `reddish_purple` (Okabe–Ito, distinct under colour-blindness), or `'#RRGGBB'`. Default `vermillion`.
+  Other names (`red`, `green`) are errors that name the palette's nearest. `black` is uncoloured: a
+  species' own `{atoms: [1], color: black}` takes atom 1 out of a spec-wide highlight.
+- An atom is coloured whole: its label with its H's (and a salt in it), its charge sign or
+  `charge_labels` text, its lone pairs and radical dots. An unlabelled carbon shows only its charge and
+  dots; colour its bonds to show it. An abbreviation is coloured by its own atom's map (the O of OMe);
+  a map inside one is an error. A bond is coloured with all its lines (double, wedge, hash).
+- Species-level: every map and bond must be drawn in that species (else an error naming the species
+  and the key). Spec-level: applied wherever the atoms are; each map and bond must be in at least one
+  species. Atom maps are scheme-wide, so the spec-level form follows atoms through a mechanism. There is
+  no step-level form: a species drawn in two steps is one drawing. A species' own colour wins over the
+  spec's; one atom or bond given two colours at the same level is an error.
+- `steps[].arrows[].color` (and in resonance lists): the curved arrow's stroke and head.
+- Works with every feature and context (`references/feature-matrix.md`): abbreviations, Lewis
+  structures (an atom's dots, a bond's shared pair), chairs, polymers, resonance, cycles. Reaction
+  arrows, conditions, numbers and brackets stay black.
+- CDXML: each colour is added to the colour table and cited as ChemDraw does (style-spec.md §18); the
+  charge symbols, dots and H's carry it too, which ChemDraw's own Color menu leaves black.
 
 ### Polymers (`polymer`)
 
