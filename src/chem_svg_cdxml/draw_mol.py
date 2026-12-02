@@ -501,6 +501,7 @@ CHARGE_SUP_GAP = 0.5  # unmeasured rule (user review 2026-12-02, round 2): a dig
 CHARGE_SUP_STEP_PT = 0.25  # unmeasured: ... raised this much at a time while a bond or a label is in the way
 CHARGE_SUP_EXTRA_PT = 4.0  # unmeasured: ... up to this much above the superscript height
 CHARGE_SUP_CLEARANCE = 0.5  # unmeasured: ... its ink this far from the atom's own bonds and dots and from other ink
+DELTA_CLEARANCE = 1.0  # unmeasured rule (user decision 2026-12-02, m2_ts_sn2 review): a δ+ / δ− keeps its ink this far (pt) from its atom's own bonds and dots, and takes each ranked spot as it is (no stepping out): a crowded spot passes to the next, over the symbol as ts_x1.0
 CHARGE_DOT_STEP_DEG = 5.0  # unmeasured: directions tried around the atom, this far apart
 CHARGE_DOT_STEP_PT = 0.5  # unmeasured: ... at the first position, then this much farther each round
 CHARGE_DOT_EXTRA_PT = 2.0  # unmeasured: ... up to this much beyond it
@@ -1146,6 +1147,8 @@ class Drawer:
         if sign.superscript:  # snug, a superscript: small steps, small clearances, nearest its own symbol
             clear = ink = CHARGE_SUP_CLEARANCE * room
             step, steps = CHARGE_SUP_STEP_PT * room, round(CHARGE_SUP_EXTRA_PT / CHARGE_SUP_STEP_PT)
+            if sign.text:  # δ±: more room from its own bonds than a digit charge, each spot as it is
+                clear, steps = DELTA_CLEARANCE * room, 0
         else:
             clear, ink = CHARGE_DOT_CLEARANCE * room, CHARGE_INK_CLEARANCE * room
             step, steps = CHARGE_DOT_STEP_PT, round(CHARGE_DOT_EXTRA_PT * room / CHARGE_DOT_STEP_PT)

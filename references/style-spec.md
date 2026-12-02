@@ -1607,7 +1607,9 @@ One reference at x1.0: x0.8 and x0.6 take acs1996's values x k (§16), listed un
   is dashed (a centered double: its v < 0 line, unmeasured); a hydrogen bond is the dotted stroke. Dashes use
   the clip of §2.1 at labels; a wedge or hash is never partial.
 - δ+ / δ− are text at `charge.digit_scale` x label size, placed by the ranked superscript spots of §2.2
-  (top right snug first) with the digits' clearances; on an unlabeled carbon, the unlabeled-charge rule.
+  (top right snug first), each spot as it is (no stepping out) with its ink 1.0 pt from its own atom's bonds
+  (user decision 2026-12-02: HO's δ− in the SN2 TS goes over the O, as ts_x1.0, not against the first dash);
+  on an unlabeled carbon, the unlabeled-charge rule.
 - The brackets enclose the structure and its δ labels; ‡ as the table.
 - Layout: an atom with two partial single or hydrogen bonds has them collinear, its other bonds at 90° (one),
   ±90° (two) or 90° / −60° / −120° (three, as ts_x1.0's methyl, wedge and hash; a wedge or hash takes a lower
