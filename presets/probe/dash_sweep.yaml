@@ -1,0 +1,20 @@
+# Seeds of the style probe's transition-state sweep (style-spec.md §16, §19 Open). new_preset.py probe writes
+# this at acs1996, copies each seed's fragment at the bond-length multiples of new_preset.SWEEP (its one dashed,
+# partial double or hydrogen bond set to that length, the side past it moved along the bond) and adds the copies
+# under the probe's drawing. ChemDraw redraws every dash on opening, so the re-saved SVG shows its count rule at
+# each length. Seeds without multiples are copied once, as drawn. Nothing here is a style value.
+preset: acs1996
+species:
+  # dashed C···C between two unlabeled carbons: the count rule (0.5-2.5 x the bond length)
+  cc:     {smiles: "[CH3:1][CH3:2]", transition_state: {partial: ["1-2"], brackets: false}}
+  # dashed into labels: the clipped end
+  co:     {smiles: "[CH3:1][OH:2]", transition_state: {partial: ["1-2"], brackets: false}}
+  cbr:    {smiles: "[CH3:1][Br:2]", transition_state: {partial: ["1-2"], brackets: false}}
+  cnh:    {smiles: "[CH3:1][NH:2][CH3:3]", transition_state: {partial: ["1-2"], brackets: false}}
+  # partial double bonds: centered (which line is dashed), beside a substituent, in a ring
+  double: {smiles: "[CH2:1]=[CH2:2]", transition_state: {partial: ["1-2"], brackets: false}}
+  side:   {smiles: "C[CH:1]=[CH2:2]", transition_state: {partial: ["1-2"], brackets: false}}
+  ring:   {smiles: "[CH:1]1=[CH:2]CCCC1", transition_state: {partial: ["1-2"], brackets: false}}
+  # hydrogen bonds: between two fragments' worth of atoms, and in a ring
+  hbond:  {smiles: "O[H:1][OH2:2]", transition_state: {hbond: ["1-2"], brackets: false}}
+  ring_h: {smiles: "[O:1]1=Cc2ccccc2O[H:2]1", transition_state: {hbond: ["1-2"], brackets: false}}

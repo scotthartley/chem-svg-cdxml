@@ -1506,7 +1506,10 @@ new set of references. The three ACS presets show which values follow from other
 x1.0 alone puts 86-90 of 109 within 0.005 pt.
 
 **Workflow.** `new_preset.py probe` writes `build/style_probe/style_probe.cdxml`, drawn at acs1996 by our CDXML writer, so the
-specimens are always the same. Open it in ChemDraw, apply the target style's settings to the whole drawing, and save it as CDXML and as
+specimens are always the same. Under the drawing it adds the transition-state sweep (`presets/probe/dash_sweep.yaml`'s seeds, each
+swept bond copied at `new_preset.SWEEP`'s multiples of the bond length: C···C at 0.5–2.5 in 0.1 steps, into OH, Br and NH at
+1.0 / 1.5 / 2.0, a centered partial double at 1.0 / 1.5 / 2.0, a hydrogen bond at 1.0–2.5; a partial double beside a substituent
+and in a ring, and salicylaldehyde's ring hydrogen bond, once each; §19 Open). Open it in ChemDraw, apply the target style's settings to the whole drawing, and save it as CDXML and as
 SVG with the same name. Before saving, delete every charge sign, lone pair and radical dot and add a few fresh ones with ChemDraw's tools: applying a
 style rewrites their boxes, and their sizes are measured (below). Tidy nothing else: the captions' lost bold and italics are not measured. `new_preset.py build --name X --probe <saved>.cdxml` writes `presets/X.yaml`, `presets/cdxml/X.xml` and an empty
 `presets/cdxml/X.nicknames.xml`. It prints each value, its source and its departure from what acs1996 predicts. Choices that aren't
@@ -1743,7 +1746,7 @@ One reference at x1.0: x0.8 and x0.6 take acs1996's values x k (§16), listed un
   `ts.partial_length` (the smaller side moves). Without `orientation` the first such center with other bonds
   is turned horizontal, its first partial neighbour on the left.
 
-**Open (new specimens wanted, for the style probe):** dashed bonds between two unlabeled carbons at several
+**Open (specimens in the style probe since 2026-12-02, §16; waiting for its re-saves at x1.0, x0.8, x0.6 and presentation):** dashed bonds between two unlabeled carbons at several
 lengths (0.5–2.5 x the bond length in 0.1 steps) at x1.0, x0.8 and x0.6, to pin the count rule and whether
 the pattern scales with k; a few into labels (O, Br, NH); partial doubles of several lengths, ring and centered
 placements (which line is dashed when centered); hydrogen bonds of several lengths at x0.8 / x0.6 (does the

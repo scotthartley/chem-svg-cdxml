@@ -18,6 +18,8 @@ DIR/NAME.yaml and DIR/cdxml/ instead (a project's own style, `preset: DIR/NAME.y
 from __future__ import annotations
 
 import argparse
+import copy
+import math
 import sys
 from pathlib import Path
 
@@ -37,6 +39,12 @@ from chem_svg_cdxml.figure import spec_cdxml  # noqa: E402
 from chem_svg_cdxml.preset import PRESET_DIR, Preset, load_preset  # noqa: E402
 
 PROBE_SPEC = PRESET_DIR / "probe" / "style_probe.yaml"
+SWEEP_SPEC = PRESET_DIR / "probe" / "dash_sweep.yaml"
+# bond-length multiples per dash_sweep.yaml seed, in its order (None: the seed once, as drawn; style-spec.md §19 Open)
+SWEEP = {"cc": [round(0.5 + 0.1 * i, 1) for i in range(21)], "co": [1.0, 1.5, 2.0], "cbr": [1.0, 1.5, 2.0],
+         "cnh": [1.0, 1.5, 2.0], "double": [1.0, 1.5, 2.0], "side": None, "ring": None, "hbond": [1.0, 1.5, 2.0, 2.5],
+         "ring_h": None}
+SWEEP_GAP_X, SWEEP_GAP_Y = 15.0, 20.0  # pt between the copies; below the drawing
 LISTS = ("exempt", "nonlinear", "assumed_exempt", "approx", "placement", "derived")
 DEPARTURE_PT = 0.5  # pt: the report flags values this far from scaled ACS (the placement tolerance)
 PARSER = etree.XMLParser(load_dtd=False, no_network=True)
@@ -80,10 +88,122 @@ def large_head_on_second_forward_arrow(cdxml: str) -> str:
     return etree.tostring(tree, xml_declaration=True, encoding="UTF-8", doctype=tree.docinfo.doctype, pretty_print=True).decode()
 
 
+def _xy(s: str) -> list[float]:
+    return [float(v) for v in s.split()]
+
+
+def _fmt(*v: float) -> str:
+    return " ".join(f"{x:.2f}" for x in v)
+
+
+def _move_node(n, dx: float, dy: float) -> None:
+    x, y = _xy(n.get("p"))
+    n.set("p", _fmt(x + dx, y + dy))
+    for t in n.iter("t"):
+        tx, ty = _xy(t.get("p"))
+        t.set("p", _fmt(tx + dx, ty + dy))
+        x0, y0, x1, y1 = _xy(t.get("BoundingBox"))
+        t.set("BoundingBox", _fmt(x0 + dx, y0 + dy, x1 + dx, y1 + dy))
+
+
+def _swept_bond(frag):
+    """The seed's one dashed, partial double or hydrogen bond."""
+    found = [b for b in frag.iter("b") if b.get("Display") == "Dash" or b.get("Display2") == "Dash"]
+    if len(found) != 1:
+        raise ValueError(f"dash_sweep.yaml: a seed needs exactly one dashed bond, fragment {frag.get('id')} has {len(found)}")
+    return found[0]
+
+
+def _stretch(frag, multiple: float, bond_length: float) -> None:
+    """Set the swept bond to multiple x bond_length: every atom on its E side moves along it."""
+    b = _swept_bond(frag)
+    nodes = {n.get("id"): n for n in frag.iter("n")}
+    adj: dict[str, set] = {i: set() for i in nodes}
+    for o in frag.iter("b"):
+        if o is not b:
+            adj[o.get("B")].add(o.get("E"))
+            adj[o.get("E")].add(o.get("B"))
+    side, todo = {b.get("E")}, [b.get("E")]
+    while todo:
+        for m in adj[todo.pop()] - side:
+            side.add(m)
+            todo.append(m)
+    if b.get("B") in side:
+        raise ValueError(f"dash_sweep.yaml: fragment {frag.get('id')}'s swept bond is in a ring: give it no multiples")
+    (ax, ay), (ex, ey) = _xy(nodes[b.get("B")].get("p")), _xy(nodes[b.get("E")].get("p"))
+    L = math.hypot(ex - ax, ey - ay)
+    k = (multiple * bond_length - L) / L
+    for i in side:
+        _move_node(nodes[i], k * (ex - ax), k * (ey - ay))
+
+
+def _ink_box(frag) -> list[float]:
+    pts = [_xy(n.get("p")) for n in frag.iter("n")]
+    boxes = [_xy(t.get("BoundingBox")) for t in frag.iter("t")]
+    xs = [p[0] for p in pts] + [v for bx in boxes for v in (bx[0], bx[2])]
+    ys = [p[1] for p in pts] + [v for bx in boxes for v in (bx[1], bx[3])]
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def add_dash_sweep(cdxml: str) -> str:
+    """Add SWEEP_SPEC's seeds under the probe's drawing, each at its SWEEP multiples (style-spec.md §19 Open):
+    left to right in rows no wider than the drawing."""
+    root = etree.fromstring(cdxml.encode(), PARSER)
+    tree = root.getroottree()
+    page = root.find("page")
+    seeds = etree.fromstring(spec_cdxml(SWEEP_SPEC).encode(), PARSER).find("page").findall("fragment")
+    if len(seeds) != len(SWEEP):
+        raise ValueError(f"dash_sweep.yaml has {len(seeds)} species, new_preset.SWEEP {len(SWEEP)}")
+    bond_length = float(root.get("BondLength"))
+    boxes = [_xy(e.get("BoundingBox")) for e in page if e.get("BoundingBox")]
+    left, right, top = min(b[0] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes) + SWEEP_GAP_Y
+    next_id = max(int(e.get("id")) for e in root.iter() if e.get("id")) + 1
+    next_z = max(int(e.get("Z")) for e in root.iter() if e.get("Z")) + 1
+    x, row_bottom = left, top
+    for seed, multiples in zip(seeds, SWEEP.values()):
+        for m in multiples or [None]:
+            frag = copy.deepcopy(seed)
+            if m is not None:
+                _stretch(frag, m, bond_length)
+            ids = {}
+            for e in frag.iter():
+                if e.get("id"):
+                    ids[e.get("id")] = str(next_id)
+                    e.set("id", str(next_id))
+                    next_id += 1
+            for e in frag.iter("b"):
+                e.set("B", ids[e.get("B")])
+                e.set("E", ids[e.get("E")])
+            for e in frag.iter():  # bonds, nodes, then the fragment: the order the writer uses
+                if e.get("Z") and e is not frag:
+                    e.set("Z", str(next_z))
+                    next_z += 1
+            frag.set("Z", str(next_z))
+            next_z += 1
+            x0, y0, x1, y1 = _ink_box(frag)
+            if x > left and x + (x1 - x0) > right:
+                x, top = left, row_bottom + SWEEP_GAP_Y
+            for n in frag.iter("n"):
+                _move_node(n, x - x0, top - y0)
+            box = _ink_box(frag)
+            frag.set("BoundingBox", _fmt(*box))
+            page.append(frag)
+            x, row_bottom = box[2] + SWEEP_GAP_X, max(row_bottom, box[3])
+    # whole pages for the taller drawing, as cdxml_writer sizes them
+    x0, y0, x1, y1 = _xy(root.get("BoundingBox"))
+    root.set("BoundingBox", _fmt(x0, y0, x1, max(y1, row_bottom)))
+    px0, py0, pw, ph = _xy(page.get("BoundingBox"))
+    ph = (ph - py0) / int(page.get("HeightPages"))
+    tall = max(1, math.ceil((row_bottom - py0) / ph))
+    page.set("BoundingBox", f"{px0:g} {py0:g} {pw:g} {py0 + tall * ph:g}")
+    page.set("HeightPages", str(tall))
+    return etree.tostring(tree, xml_declaration=True, encoding="UTF-8", doctype=tree.docinfo.doctype, pretty_print=True).decode()
+
+
 def write_probe(out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "style_probe.cdxml"
-    path.write_text(large_head_on_second_forward_arrow(spec_cdxml(PROBE_SPEC)))
+    path.write_text(add_dash_sweep(large_head_on_second_forward_arrow(spec_cdxml(PROBE_SPEC))))
     return path
 
 

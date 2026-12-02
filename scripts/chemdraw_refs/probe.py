@@ -250,10 +250,12 @@ def _mech(src: Source) -> dict[str, tuple]:
 
 
 def _forward(src: Source) -> dict[int, list[dict]]:
-    """Forward arrows by HeadSize."""
+    """Forward arrows by HeadSize: not ⇒ (ArrowheadType Angle) or a no-reaction arrow (NoGo), whose marks or
+    second shaft aren't a plain arrow's."""
     out: dict[int, list[dict]] = {}
     for a in measure(load(src.name, src.ref_dir))["arrows"]:
-        if not a.get("equilibrium") and len(a["heads"]) == 1 and a.get("shaft"):
+        plain = a["cdxml"].get("ArrowheadType") != "Angle" and not a["cdxml"].get("NoGo")
+        if plain and not a.get("equilibrium") and len(a["heads"]) == 1 and a.get("shaft"):
             out.setdefault(int(a["cdxml"]["HeadSize"]), []).append(a)
     return out
 

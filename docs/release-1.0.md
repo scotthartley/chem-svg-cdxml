@@ -95,9 +95,10 @@ gallery cases approved and the CDXML gates passed (phases 9, 10, 11 and C3's int
 style-spec §3.8, §18, §19). Later decisions: highlight colours also take CSS names (`red`); the E2
 example draws the O···H transfer as a partial bond and `m1_hbond_x1.0` keeps the hydrogen bond; δ± keeps
 1.0 pt from its own symbol and bonds; a lone H-first label (HO⁻, H₂O) is stored in CDXML as ChemDraw
-stores its own. **Left:** the style-probe specimens (⇒, both no-reaction arrows, dashed bonds at
-0.5–2.5 × bond length and into labels, partial doubles, H-bonds) and the user's re-saves in x0.8, x0.6 and
-presentation, which also pin the dash count rule (§19 Open); the m1_hbond acceptor label shift (§19.2 Open).
+stores its own. The style probe holds the specimens (⇒, both no-reaction arrows, the SN2 and
+E2 transition states, and a sweep of dashed bonds at 0.5–2.5 × bond length, into labels, partial doubles and
+H-bonds). **Left:** the user's re-saves of the probe at x1.0, x0.8, x0.6 and presentation, which pin the dash
+count rule (§19 Open), then measuring them in `new_preset.py build`; the m1_hbond acceptor label shift (§19.2 Open).
 
 **References** (supplied 2026-12-02, `reference_renders/chemdraw/`, ACS x1.0 only, CDXML + SVG + PNG):
 `arrows_retro_x1.0` (⇒ at HeadSize 600 / 1200 and no-reaction arrows with a cross and with a hash, at

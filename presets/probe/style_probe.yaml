@@ -2,7 +2,8 @@
 # measures. scripts/new_preset.py probe writes it as CDXML, at acs1996, and turns the second
 # forward arrow's heads large (a spec has one head variant). In ChemDraw the user applies the target
 # style's settings to all of it and saves it as CDXML and SVG; new_preset.py build measures that.
-# Keep the specimens' order: nothing here is a style value, and new_preset.py looks them up by kind.
+# Keep the specimens' order: nothing here is a style value, and new_preset.py looks them up by kind. It adds the
+# transition-state sweep of dash_sweep.yaml under the drawing.
 preset: acs1996
 arrow_head: standard
 species:
@@ -36,6 +37,20 @@ species:
   isobutane: {smiles: "[CH3:5][C:6]([CH3:7])([CH3:8])[H:9]"}
   hbr:       {smiles: "[H:9][Br:4]"}
   tbu:       {smiles: "[CH3:5][C:6]([CH3:7])[CH3:8]"}
+  # transition states (§19): dashed partial bonds into labels, δ−, [ ]‡; a partial double bond beside substituents
+  ts_sn2:
+    smiles: "[OH:1][C:2]([H:4])([H:5])([H:6])[Br:3]"
+    transition_state: {partial: ["1-2", "2-3"], partial_charges: {1: "-", 3: "-"}, wedge: ["2-5"], hash: ["2-6"]}
+  ts_e2:
+    smiles: "[H][O:1][H:2][CH2:3]=[CH2:4][Br:5]"
+    transition_state: {partial: ["1-2", "2-3", "3-4", "4-5"], partial_charges: {1: "-", 5: "-"}}
+  # ⇒ and the no-reaction arrows, crossed and hashed (§3.8)
+  rs_ester:  {smiles: "CC(=O)OCC", align: false}
+  rs_acid:   {smiles: "CC(=O)Cl", align: false}
+  rs_alcohol: {smiles: "CCO", align: false}
+  nr_alkene: {smiles: "C1=CCCCC1"}
+  nr_diol:   {smiles: "OC1CCCCC1O"}
+  nr_bromide: {smiles: "BrC1CCCCC1"}
 numbers: {stereo: "1"}
 steps:
   - {from: [stereo, groups], to: [plain, cation], above: "*n*-BuLi", below: "H2O, 90 °C"}
@@ -56,3 +71,7 @@ steps:
       - {type: fishhook, from: "electron(4)", to: "between(4,9)"}
       - {type: fishhook, from: "bond(6-9)", to: "between(4,9)"}
       - {type: fishhook, from: "bond(6-9)", to: "atom(6)"}
+  - {new_row: true, from: ts_sn2, to: ts_e2}
+  - {new_row: true, from: rs_ester, to: [rs_acid, rs_alcohol], arrow_type: retro}
+  - {new_row: true, from: nr_alkene, to: nr_diol, arrow_type: no_reaction}
+  - {to: nr_bromide, arrow_type: no_reaction_hash}

@@ -3,6 +3,7 @@ presets. The derivation rules run on x0.8 and x0.6 with no reference; the measur
 their references (skipped without reference_renders/), each role from the file that holds its
 specimen; real probes of those settings, when saved, run the same comparison on one file."""
 
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -210,7 +211,9 @@ def test_probe_holds_every_specimen(tmp_path):
     assert any(a.get("ArrowheadTail") == "Full" for a in arrows)  # ↔
     symbols = {g.get("SymbolType") for g in root.iter("graphic")}
     assert {"Plus", "Minus", "CirclePlus", "CircleMinus", "LonePair", "Electron"} <= symbols
-    assert sum(g.get("GraphicType") == "Bracket" for g in root.iter("graphic")) == 2
+    assert sum(g.get("GraphicType") == "Bracket" for g in root.iter("graphic")) == 6  # resonance, two TSs
+    assert any(a.get("ArrowheadType") == "Angle" for a in arrows)  # ⇒
+    assert {a.get("NoGo") for a in arrows} >= {"Cross", "Hash"}
     assert {c.get("ArrowheadHead") for c in root.iter("curve")} >= {"Full", "HalfLeft", "HalfRight"}
     assert {"WedgeBegin", "WedgedHashBegin"} <= {b.get("Display") for b in root.iter("b")}
     labels = {("".join(s.text for s in n.find("t").iter("s")), n.find("t").get("LabelAlignment")) for n in root.iter("n")
@@ -218,6 +221,35 @@ def test_probe_holds_every_specimen(tmp_path):
     assert {("NH", "Above"), ("NH", "Below"), ("NTs", "Above")} <= labels
     fonts = {f.get("id"): f.get("name") for f in root.find("fonttable")}
     assert {fonts[s.get("font")] for s in root.iter("s")} >= {"Helvetica", "Helvetica Bold", "Helvetica Oblique"}
+
+
+def test_probe_sweeps_the_transition_state_bonds(tmp_path):
+    """dash_sweep.yaml's seeds under the drawing, each swept bond at its multiples of the bond length
+    (style-spec.md §19 Open), every copy clear of the others and of the drawing above."""
+    path = np.write_probe(tmp_path)
+    root = etree.parse(str(path), np.PARSER).getroot()
+    page = root.find("page")
+    bl = float(root.get("BondLength"))
+    p = {n.get("id"): tuple(float(v) for v in n.get("p").split()) for n in root.iter("n")}
+
+    def kind(b):
+        return "hbond" if b.get("Display2") == "DottedHydrogen" else "double" if b.get("Order") == "1.5" else \
+            "dash" if b.get("Display") == "Dash" else None
+    swept = [(kind(b), round(math.dist(p[b.get("B")], p[b.get("E")]) / bl, 3)) for b in root.iter("b") if kind(b)]
+    want_dash = sorted({*np.SWEEP["cc"], *np.SWEEP["co"], *np.SWEEP["cbr"], *np.SWEEP["cnh"]})
+    assert sorted({m for k, m in swept if k == "dash"} & set(want_dash)) == want_dash
+    assert sorted(m for k, m in swept if k == "dash").count(1.5) >= 4  # the three labels' copies and the TSs
+    assert set(np.SWEEP["double"]) <= {m for k, m in swept if k == "double"}
+    assert set(np.SWEEP["hbond"]) <= {m for k, m in swept if k == "hbond"}
+    # the copies: one row band each, below everything the spec drew, none overlapping
+    copies = page.findall("fragment")[-sum(len(v or [None]) for v in np.SWEEP.values()):]
+    boxes = [tuple(float(v) for v in f.get("BoundingBox").split()) for f in copies]
+    above = max(float(e.get("BoundingBox").split()[3]) for e in page if e.get("BoundingBox") and e not in copies)
+    assert min(b[1] for b in boxes) > above
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            assert a[2] < b[0] or b[2] < a[0] or a[3] < b[1] or b[3] < a[1], (a, b)
+    assert float(page.get("BoundingBox").split()[3]) >= max(b[3] for b in boxes)
 
 
 def _variant(tmp_path, attrs):
