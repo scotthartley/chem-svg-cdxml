@@ -61,6 +61,7 @@ combine (and which raise an error): `references/feature-matrix.md`.
 | Abbreviated groups (OTf, Boc, *t*-Bu, TBS, …) | `abbreviate: [OTf, t-Bu]`; own groups under `abbreviations:` | Schemes (`abbreviate`) |
 | Generic atoms, ligand text (X, R, L, Lₙ, dppf) | stand-in atom `[Cl:9]` / `[*:1]` + top-level `labels: {9: X}` | Schemes (`labels`) |
 | Reversible step | `arrow_type: equilibrium` (or `equilibrium_products` / `_reactants`) | Schemes |
+| Retrosynthesis ⇒, no reaction (→ with × or //) | `arrow_type: retro` (from target to precursors) \| `no_reaction` \| `no_reaction_hash` | Schemes (Retrosynthesis and failed reactions) |
 | CH₃ labels (automatic on a metal: Ru=CH₂), Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | Single species |
 | Charges: circled, custom text | `charges: {circled: true}`; `charge_labels: {1: "+3"}` | Single species |
 | Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | Single species (`salt`) |
@@ -119,7 +120,7 @@ steps:
 
 ## Known limits (raise errors rather than guess)
 
-- Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance).
+- Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance; `retro` / `no_reaction` not with curved arrows or in a cycle).
 - Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text); aromatic circles.
 - Lewis structures: rings, more than 6 electron domains, interhalogens (RDKit valence). Chairs: fused or spiro rings, sp² ring atoms, boats.
 

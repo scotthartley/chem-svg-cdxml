@@ -66,6 +66,7 @@ they disagree, `style-spec.md` (the ChemDraw references) wins.
 - `uv run python scripts/measure_refs.py --resonance` prints the resonance arrow and bracket parameters per preset (style-spec.md §4.3).
 - `uv run python scripts/measure_refs.py --abbrev` prints the abbreviation label parameters per preset, both forms, for abbrev_x\*, abbrev_2_x\*, ligands_x\* and metals_x\* (ring NTs's tail line too; style-spec.md §3.5).
 - `uv run python scripts/measure_refs.py --equilibrium` prints the equilibrium arrows and arrowhead variants per preset, incl. arrows_large_x1.0 (style-spec.md §3.1, §3.6).
+- `uv run python scripts/measure_refs.py --retro` prints arrows_retro_x1.0's ⇒ (shafts, chevron) and no-reaction arrows (cross and hash bars), with their CDXML conventions (style-spec.md §3.8).
 - `uv run python scripts/cdxml_to_molfile.py` regenerates `templates/m1/` … `templates/m4/`, `templates/abbrev/` (abbrev_x\*, abbrev_2_x\*, ligands_x\*; `.ids.json` for CDXML ids above 999) and `templates/chair/` (with `.front.json` front bonds) from the reference CDXMLs.
 - `uv run python scripts/chat_skill.py [--target chat|plugin] [--out PATH] [--check]` builds the claude.ai chat zip
   `build/chat_skill/chem-svg-cdxml-<version>.zip` (README "In claude.ai chat"; `CHAT_EDITS`: pip setup, PYTHONPATH, /tmp,
@@ -98,10 +99,10 @@ they disagree, `style-spec.md` (the ChemDraw references) wins.
 - `uv run python scripts/measure_refs.py --cdxml-symbols` prints the charge-symbol boxes per reference (style-spec.md §13),
   and on mech_basic_x* the LonePair / Electron boxes and each fragment box's reach beyond its dots (§13.2).
 - `uv run python scripts/measure_refs.py --cdxml-scheme` prints the CDXML caption, arrow, bracket and step conventions per scheme reference, resonance_x* included (style-spec.md §13.1, §13.3).
-- `uv run python scripts/cdxml_gate.py [--phase 2|3|4a|4b|4c|5|6|7|8] [--diff]` writes the CDXML gate files to `build/cdxml_gate/`
+- `uv run python scripts/cdxml_gate.py [--phase 2|3|4a|4b|4c|5|6|7|8|10] [--diff]` writes the CDXML gate files to `build/cdxml_gate/`
   (`phase2/` for schemes, `phase3/` for mechanisms, `phase4a/` for abbreviations, resonance and wrap, `phase4c/` for general
   abbreviations (generated fragments, ring NTs, text labels), `phase4b/` for
-  charges and Lewis, `phase5/` for chairs and crossings, `phase6/` for catalytic cycles, `phase7/` for polymers, `phase8/` for salts); `--diff` compares ChemDraw's re-saves (`reference_renders/resaves/phase<N>/`, phase 1 for the default) with them (style-spec.md §13–§13.4, §15.3, gate).
+  charges and Lewis, `phase5/` for chairs and crossings, `phase6/` for catalytic cycles, `phase7/` for polymers, `phase8/` for salts, `phase10/` for ⇒ and no-reaction arrows); `--diff` compares ChemDraw's re-saves (`reference_renders/resaves/phase<N>/`, phase 1 for the default) with them (style-spec.md §13–§13.4, §15.3, gate).
   `--lewis-draft` writes `build/cdxml_gate/lewis_draft/charges_lewis_draft_x*.cdxml`, the draft the user edited into
   the charges_lewis_x* reference (never overwrites).
 - `uv run python scripts/measure_refs.py --arc` prints arcs_x*'s arc arrows: circle, sweep, notch and head on the chord, ChemDraw's cubics (style-spec.md §15.1).

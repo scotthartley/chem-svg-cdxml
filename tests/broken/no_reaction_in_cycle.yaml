@@ -1,0 +1,9 @@
+# expect: arrow_type no_reaction is for scheme steps; a cycle's arcs are forward or equilibrium
+preset: acs1996
+species:
+  cat: {smiles: "c1ccccc1"}
+  int: {smiles: "Cc1ccccc1"}
+cycle:
+  steps:
+    - {from: cat, to: int, arrow_type: no_reaction}
+    - {from: int, to: cat}

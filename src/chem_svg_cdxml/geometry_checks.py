@@ -60,7 +60,9 @@ def elements(lay: SchemeLayout) -> list[tuple[str, tuple]]:
     out = [(f"species-{n}", p.group.ink_bbox()) for n, p in lay.species.items()]
     out += [(f"plus-{i}", r.bbox()) for i, r in enumerate(lay.pluses, 1)]
     for st in lay.steps:
-        out.append((f"arrow-step-{st.n}", st.group.bbox()))
+        # each drawn part on its own: a ⇒'s chevron arms reach off the axis only at the tip, past its conditions
+        out += [(f"arrow-step-{st.n}", leaf.ink_bbox() if hasattr(leaf, "ink_bbox") else leaf.bbox())
+                for leaf in st.group.leaves()]
         for side in ("above", "below"):
             for k, ln in enumerate(getattr(st, side), 1):
                 out.append((f"conditions-step-{st.n}-{side}-{k}", ln.ink()))
@@ -85,6 +87,8 @@ def check_scheme(lay: SchemeLayout) -> list[str]:
                 continue  # one bracket's bar and lips meet at its corners
             if na.rsplit("-", 1)[0] == nb.rsplit("-", 1)[0] and na.startswith("conditions-"):
                 continue  # one stack's lines sit at the measured pitch; their ink boxes may meet (H₂SO₄ (cat.) over Å)
+            if na == nb:
+                continue  # parts of one arrow (elements)
             if _overlap(a, b):
                 problems.append(f"{na} overlaps {nb}")
     for st in lay.steps:

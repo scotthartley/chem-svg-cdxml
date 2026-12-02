@@ -94,6 +94,13 @@ Scheme objects (phase 2), from the neutral records CdxScheme / CdxArrow / CdxTex
   LineWidth / 100, plus half the shaft spacing), with cdxml.arrow_box_pad more on the top of a
   forward arrow and on both sides of an equilibrium arrow whose Head3D is on the right; a ↔
   arrow's, cdxml.resonance_box_pad on both sides.
+  Retrosynthetic arrows (style-spec.md §3.8, arrows_retro_x1.0): <graphic ArrowType="RetroSynthetic">
+  and an <arrow ArrowheadType="Angle"> with cdxml.retro_heads' HeadSize, ArrowheadCenterSize,
+  ArrowheadWidth and ArrowShaftSpacing; Head3D the chevron's tip, Tail3D the shafts' butts; BoundingBox
+  cdxml.mark_box_pad beyond the tail and the arms' reach across, cdxml.retro_box_tip beyond the tip.
+  No-reaction arrows: a forward arrow's <graphic> and <arrow>, with NoGo="Cross" | "Hash" (ChemDraw
+  draws its own mark on Center3D); BoundingBox cdxml.mark_box_pad beyond the tail, the tip and the
+  mark's center lines (mark_size / 2) across.
 - <scheme> per drawn sequence (a new_row step starts one; the rows of a wrapped sequence stay
   one), <step> with ReactionStepReactants / Products (fragment ids), ReactionStepArrows (the
   <graphic> id, as ChemDraw cites it) and ReactionStepObjectsAbove / BelowArrow (<t> ids, and
@@ -152,7 +159,7 @@ from lxml import etree
 from rdkit import Chem
 
 from . import abbrev, richtext
-from .arrows import ARROW_TYPES, arc_step_arrow
+from .arrows import ARROW_TYPES, NO_REACTION_MARKS, arc_step_arrow
 from .brackets import square_bracket
 from .abbrev import LabelInfo
 from .chem import Molecule
@@ -190,7 +197,7 @@ class CdxArrow:
     """A step's arrow as drawn: tail and head as the layout passes them to arrows.step_arrow."""
     tail: Point
     head: Point
-    kind: str = "forward"  # forward | equilibrium | equilibrium_products | equilibrium_reactants | resonance
+    kind: str = "forward"  # forward | equilibrium | equilibrium_products | equilibrium_reactants | resonance | retro | no_reaction(_hash)
     variant: str | None = None  # arrow.heads variant; None: the preset's default_head
 
 
@@ -832,13 +839,19 @@ class _Writer:
             return add(a.tail, d), sub(a.head, d)
         if a.kind == "equilibrium_reactants":
             return a.head, a.tail
-        if a.kind in ("forward", "equilibrium_products", "resonance"):
+        if a.kind in ("forward", "equilibrium_products", "resonance", "retro", *NO_REACTION_MARKS):
             return a.tail, a.head
         raise ValueError(f"unknown arrow kind {a.kind!r}")
 
     def arrow_attrs(self, a: CdxArrow) -> dict:
         """The <arrow> head attributes, in ChemDraw's order."""
         variant = a.variant or self.preset.arrow.default_head
+        if a.kind == "retro":  # arrows_retro_x1.0 (style-spec.md §3.8)
+            if variant not in self.preset.cdxml.retro_heads:
+                raise ValueError(f"no CDXML retrosynthetic head attributes for {variant!r} (preset cdxml.retro_heads)")
+            size, center, width, spacing = self.preset.cdxml.retro_heads[variant]
+            return {"FillType": "None", "ArrowheadHead": "Full", "ArrowheadType": "Angle", "HeadSize": str(size),
+                    "ArrowheadCenterSize": str(center), "ArrowheadWidth": str(width), "ArrowShaftSpacing": str(spacing)}
         if variant not in self.preset.cdxml.arrow_heads:
             raise ValueError(f"no CDXML head attributes for arrow head {variant!r} (preset cdxml.arrow_heads)")
         size, center, width = self.preset.cdxml.arrow_heads[variant]
@@ -852,12 +865,22 @@ class _Writer:
             attrs["ArrowShaftSpacing"] = str(round(self.preset.equilibrium.shaft_spacing / self.line_width * 100))
             if a.kind != "equilibrium":
                 attrs["ArrowEquilibriumRatio"] = str(round(self.preset.ratios.equilibrium_long_per_short * 100))
+        if a.kind in NO_REACTION_MARKS:
+            attrs["NoGo"] = NO_REACTION_MARKS[a.kind].capitalize()  # Cross | Hash (arrows_retro_x1.0)
         return attrs
 
     def arrow_box(self, a: CdxArrow, attrs: dict, tail3d: Point, head3d: Point) -> tuple:
         """<arrow> BoundingBox of a horizontal arrow (module docstring)."""
         if abs(a.head[1] - a.tail[1]) > 1e-6:
             raise CdxmlUnsupported("CDXML arrow boxes are measured for horizontal arrows only")
+        y, mpad = a.tail[1], self.preset.cdxml.mark_box_pad
+        x0, x1 = min(a.tail[0], a.head[0]), max(a.tail[0], a.head[0])
+        if a.kind == "retro":  # the arms' reach across, the tip padded more (arrows_retro_x1.0, §3.8)
+            reach = self.preset.retro_head(a.variant).arm_reach + mpad
+            return (x0 - mpad, y - reach, x1 + self.preset.cdxml.retro_box_tip, y + reach)
+        if a.kind in NO_REACTION_MARKS:  # the mark's center lines' reach across
+            reach = self.preset.no_reaction_mark(a.variant).mark_size / 2 + mpad
+            return (x0 - mpad, y - reach, x1 + mpad, y + reach)
         lw = self.line_width
         half = int(attrs["ArrowheadWidth"]) * lw / 100 + int(attrs.get("ArrowShaftSpacing", 0)) * lw / 200
         pad = self.preset.cdxml.arrow_box_pad
@@ -867,7 +890,6 @@ class _Writer:
             top = bottom = self.preset.cdxml.resonance_box_pad
         else:
             top = bottom = pad if head3d[0] > tail3d[0] else 0.0
-        y = a.tail[1]
         return (min(a.tail[0], a.head[0]), y - half - top, max(a.tail[0], a.head[0]), y + half + bottom)
 
     def arrow(self, page, a: CdxArrow, off: Point) -> tuple[str, str, tuple, etree._Element]:
@@ -882,7 +904,8 @@ class _Writer:
         gid, aid, el = self.superseded(
             page, (*head3d, *tail3d), {
                 "GraphicType": "Line",
-                "ArrowType": {"forward": "FullHead", "resonance": "Resonance"}.get(a.kind, "Equilibrium"),
+                "ArrowType": {"forward": "FullHead", "resonance": "Resonance", "retro": "RetroSynthetic",
+                              **{k: "FullHead" for k in NO_REACTION_MARKS}}.get(a.kind, "Equilibrium"),
                 "HeadSize": attrs["HeadSize"]},
             box, {**attrs, "Head3D": _p3(head3d), "Tail3D": _p3(tail3d), "Center3D": _p3(c),
                   "MajorAxisEnd3D": _p3(add(c, d)), "MinorAxisEnd3D": _p3(add(c, (-d[1], d[0])))})

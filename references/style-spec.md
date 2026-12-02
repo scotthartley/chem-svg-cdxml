@@ -467,6 +467,70 @@ There is no ChemDraw reference: every row is our rule (Open 38).
 | CDXML, fragment box | the structure's ink and labels only; the whole-structure salt caption has its own `<t>` box | gate (re-save 2026-12-01, within 0.01) |
 | CDXML, after the structure | a free caption `<t>` ("·HCl") at the drawn place, after the fragments | unmeasured (phase 8 gate) |
 
+### 3.8 Retrosynthetic and no-reaction arrows (source: arrows_retro_x1.0, ChemDraw 26.1.0.6801)
+
+Method: `uv run python scripts/measure_refs.py --retro` (`chemdraw_refs/retro.py`: every stroke and bar in the
+frame of Tail3D → Head3D). The reference has no text: four ⇒ drawn with ChemDraw's retrosynthetic tool at
+HeadSize 600 (the tool's own: ArrowheadCenterSize 600, ArrowheadWidth 150, ArrowShaftSpacing 600) and 1200
+(1200 / 1200 / 300 / 1200), each about 35 and 70 pt long; then four no-reaction arrows with `NoGo="Cross"` and
+four with `NoGo="Hash"`, at the standard (1000) and large (1500) heads of §3.1, two lengths each.
+
+**⇒ (exact).** ChemDraw draws it from stroked segments, not filled polygons: two shafts and a chevron.
+
+| Parameter | HeadSize 600 | HeadSize 1200 | Class / preset key |
+|---|---|---|---|
+| Shafts | two, 0.600 wide (= `arrow.shaft_width`), centered on the axis (≤ 0.003), from Tail3D | same | exact |
+| Shaft spacing, center to center | 3.609 (n = 2) | 7.218–7.219 | exact (`retro.heads.<variant>.shaft_spacing`) |
+| Chevron | two arms from the tip (Head3D, within 0.004), at 45.00° to the axis, each a butt-capped stroke 0.450 wide (n = 16) | same | exact (`retro.chevron_width`) |
+| Arm end | 3.609 behind the tip and 3.609 off the axis (n = 4) | 7.218–7.219 | exact (`retro.heads.<variant>.arm_reach`) |
+| Shaft end | on its arm (off the arm's line 0.000): spacing / 2 behind the tip, 1.802–1.808 | 3.606–3.612 | exact (rule) |
+| Inner legs | each arm's end back along the arm to its shaft's end (collinear: no ink of its own) | same | not drawn |
+| Size | spacing = arm reach = 1.003 × HeadSize × LineWidth / 100 | same | |
+
+**No-reaction arrows (exact).** The reaction arrow of §3.1 (shaft, head and hairline as there, within 0.03 of
+`arrow.heads`) with a mark of two filled four-corner bars, centered on Center3D (the middle of Tail3D → Head3D,
+within 0.003).
+
+| Parameter | HeadSize 1000 | HeadSize 1500 | Class / preset key |
+|---|---|---|---|
+| Mark size | cross: center lines span 6.016 along and across the axis; hash: bars 6.016 tall (n = 4 arrows) | 9.022–9.024 | exact (`no_reaction.marks.<variant>.mark_size`); = 1.003 × HeadSize × LineWidth / 100 |
+| Cross | two bars at ±45.00°, 0.636 wide (n = 8), square ends | same | exact (`no_reaction.cross_width`) |
+| Hash | two parallel bars leaning forward (top toward the head) at 63.43° (rise 2 : run 1: run 3.008 / 4.512), 0.604 wide (n = 8), ends cut 2.1° off square (≤ 0.011 pt: ours square) | same | exact (`no_reaction.hash_width`, `ratios.hash_mark_run_per_height` 0.5) |
+| Hash spacing | bar centers 3.008 apart along the axis (= size / 2), the pair centered on Center3D | 4.511–4.512 | exact (`ratios.hash_mark_spacing_per_size` 0.5) |
+| Ink reach off the axis | cross 3.233, hash 3.133–3.136 | 4.740, 4.637 | (follows) |
+
+**Head variants.** `arrow.default_head` (and a spec's `arrow_head`) picks both: standard is ⇒ 600 and no-reaction
+1000, large is ⇒ 1200 and no-reaction 1500. ×0.8 and ×0.6 copy the ×1.0 values (`assumed_exempt`: there is no
+retro reference at those sizes, and head geometry is exempt at every measured size; LineWidth is 0.6 in every
+ACS file; Open 19). A generated preset (§16) has them × LineWidth / 0.6 (`derived`, unmeasured) until the style
+probe has specimens of these arrows.
+
+**Our rules (unmeasured; no conditions in the reference).** No new numbers: the scheme rules of §3.3 apply.
+- ⇒: the conditions' baselines are measured from the outer shafts (as an equilibrium arrow's, §3.6: ± spacing / 2
+  off the axis); the chevron's back ends (arm_reach behind the tip) take the place of the notch, so the
+  conditions are centered on tail → that point and the length is max(`arrow_min_length`, widest line + 2
+  `conditions_pad` + arm_reach). The arms reach above the shafts only past the conditions' end.
+- No-reaction: centered on tail → notch and as long as a forward arrow's. The mark is on the middle of tail → tip,
+  so with conditions it sits 1/2 head inset right of their center. To clear the mark, the baselines are measured
+  from the mark's ink (its reach off the axis less half a shaft): the conditions keep from the mark the gap they
+  keep from a plain shaft (`conditions_above_baseline` − shaft_width / 2 above). Without that, a subscript or
+  descender above (K₂CO₃, py) would run into a large cross.
+- Not on curved-arrow (mechanism) steps, not in cycles (no arc form is measured), not in resonance (↔ only):
+  schema errors.
+
+**CDXML** (`cdxml_gate.py --phase 10`; matched to the reference within 0.01 by `tests/test_cdxml_scheme.py`):
+- ⇒: `<graphic GraphicType="Line" ArrowType="RetroSynthetic" HeadSize>` (BoundingBox Head3D then Tail3D) and
+  `<arrow FillType="None" ArrowheadHead="Full" ArrowheadType="Angle" HeadSize ArrowheadCenterSize ArrowheadWidth
+  ArrowShaftSpacing>` (`cdxml.retro_heads`); Head3D the tip, Tail3D the shafts' butts. BoundingBox: 0.30 beyond
+  Tail3D and beyond arm_reach across (`cdxml.mark_box_pad`), 0.60 beyond the tip (`cdxml.retro_box_tip`).
+- No-reaction: a forward arrow's `<graphic ArrowType="FullHead">` and `<arrow>` with `NoGo="Cross"` | `"Hash"`
+  after ArrowheadWidth; ChemDraw draws the mark itself. BoundingBox: 0.30 beyond Tail3D, the tip and the mark's
+  center lines (mark_size / 2) across.
+- `<step>`: a ⇒ step's reactants are its `from` (the target), its products its `to` (the precursors), as drawn.
+
+Exact check: `tests/test_retro_vs_chemdraw.py` (our arrows on ChemDraw's Tail3D / Head3D, both measured by
+`retro_summary`: shafts, chevron, tip, arm ends, heads, every mark bar; all within 0.1 pt, worst 0.04).
+
 ## 4. Mechanisms and resonance (source: mech_basic_x1.0 / x0.8 / x0.6, resonance_x1.0 / x0.8 / x0.6)
 
 Method: `uv run python scripts/measure_refs.py --mech` (per preset). Dots are ChemDraw's
@@ -845,7 +909,10 @@ Module `src/chem_svg_cdxml/draw_mol.py` unless noted.
 19. **Arrowhead variants** (§3.1, §3.6): no reference has a large head at ×0.8 or ×0.6 (the presets
     copy the ×1.0 values, `assumed_exempt`). ~~arrows_large_x1.0's unbalanced arrows had
     ArrowheadCenterSize 1500 (flat-backed).~~ **Resolved (re-export, 2026-10-27):** every large
-    head is 1500 / 1313 / 375.
+    head is 1500 / 1313 / 375. The same holds for the ⇒ and no-reaction arrows (§3.8,
+    arrows_retro_x1.0 only): ×0.8 / ×0.6 copy them, generated presets scale them by LineWidth
+    (`derived`); probe specimens or an arrows_retro_x0.6 would settle both. Their placement with
+    conditions (the baselines from the outer shafts or the mark) is ours, unmeasured.
 
 ## 9. Implemented as (M2)
 
@@ -908,7 +975,7 @@ Unmeasured user decisions (2026-10-26), round defaults on the 0.5 pt grid, **app
 | Charges on a Lewis atom: on the lattice (every bond and drawn pair on an axis) the upper right corner first (every lattice bond is 45° from each corner, so only the 45° limit applies); off it (a VSEPR shape, an outer atom's turned pairs) the bisector between two neighboring domains (bonds, drawn pairs, radical): nearest the direction away from the bonds (the outside of the structure), then nearest straight up, then the right one; the sign's ink as far from the element ink box as at the upper right corner (nitrate's O⁻: 165° and 15°, between the pairs away from the N; trigonal N⁺, balanced: 30°). Then the clearance search along that direction | — | `draw_mol.Drawer.charge_center`, `_lewis_charge_dirs` (user review 2026-10-28: the user put every sign at the upper right, "aim for consistency"; user review 2026-12-01: the sign turns with the pairs, nestled between them, on the outside of the structure; unmeasured) |
 | Checks: shared dots ≥ 2 × gap from labels; assigned dots on the owner's half; dot sets ≥ `dot_spacing` apart | — | `geometry_checks.check_lewis` |
 
-## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1; source: every reference's .cdxml)
+## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 10: ⇒ and no-reaction arrows §3.8; source: every reference's .cdxml)
 
 `chem_svg_cdxml.cdxml_writer` writes what ChemDraw writes for its own structures, so ChemDraw can
 edit a figure. These are file conventions, not drawn geometry. They are measured from the CDXML
@@ -963,7 +1030,8 @@ labels explicitly, as here.
 Measured with `measure_refs.py --cdxml-scheme` (captions against the glyphs drawn in each
 reference SVG, `_caption_glyphs` / `text_lines`; arrows against Head3D / Tail3D) and held by
 `tests/test_cdxml_scheme.py` (`test_scheme_reference_diff`: the 9 scheme_basic / scheme_multi /
-equilibrium references rebuilt at ChemDraw's coordinates and compared object by object).
+equilibrium references rebuilt at ChemDraw's coordinates and compared object by object). Retrosynthetic
+and no-reaction arrows (arrows_retro_x1.0, phase 10): §3.8.
 
 | Item | ChemDraw's files | Ours |
 |---|---|---|
@@ -1444,7 +1512,7 @@ the derived ones under `derived:`.
 |---|---|
 | Settings (CDXML root) | bond length, line width, bold width, margin, hash spacing, bond spacing, chain angle, label and caption size, font; ring inset (spacing x tan 30) |
 | Probe (a specimen, the ACS methods) | hash thickness, wedge end, charge bars (ChemDraw's as drawn, not k-scaled as in the ACS family: user decision 2026-11-06), curved-arrow heads, dot radius and spacing, reaction heads (standard and large), shaft, outline, equilibrium offsets, bracket stroke and LipSize, NH and tail pitches, symbol boxes |
-| Derived from acs1996, unmeasured | placement defaults (x k on the 0.5 pt grid), chair vertices (x k), `ratios.*`, bracket lip (x k; drawn at 0.0726 x the bar's height, lessons.md), `lewis.bond_length` (its rule), lone-pair and electron box reach (dot radius + 0.137 / + 0.067), circled signs (box 0.75 x LabelSize, ring 0.4 x LineWidth + 4/9 x box: a sign drawn fresh, with the probe's own ring as a check), sub-line text pitch (x LabelSize / 10), every `polymer.*` key (§17: placement x k on the 0.5 pt grid, the wave x k, the subscript x LabelSize / 10, lip ratio, stretch and slash angle copied; the probe has no polymer specimen) |
+| Derived from acs1996, unmeasured | placement defaults (x k on the 0.5 pt grid), chair vertices (x k), `ratios.*`, bracket lip (x k; drawn at 0.0726 x the bar's height, lessons.md), `lewis.bond_length` (its rule), lone-pair and electron box reach (dot radius + 0.137 / + 0.067), circled signs (box 0.75 x LabelSize, ring 0.4 x LineWidth + 4/9 x box: a sign drawn fresh, with the probe's own ring as a check), sub-line text pitch (x LabelSize / 10), every `polymer.*` key (§17: placement x k on the 0.5 pt grid, the wave x k, the subscript x LabelSize / 10, lip ratio, stretch and slash angle copied; the probe has no polymer specimen), every `retro.*` and `no_reaction.*` size and `cdxml.mark_box_pad` / `retro_box_tip` (§3.8: x LineWidth / 0.6; `cdxml.retro_heads` copied; no probe specimen yet) |
 
 **A sign's size is its box, and the box has two values.** ChemDraw's tool draws a sign or radical at box dx 0.75 x LabelSize and a lone pair at half that, and
 applying a style rewrites the sign and radical boxes to 0.075 x LabelSize². They agree at 10 pt only: at 8 pt 6.0 against 4.8, at 18 pt 13.5 against 24.3, and

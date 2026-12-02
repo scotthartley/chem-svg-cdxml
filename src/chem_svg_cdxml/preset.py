@@ -54,6 +54,8 @@ class Ratios(_Section):
     arrow_back_control_per_half_width: float
     equilibrium_long_per_short: float
     crossing_clearance_per_margin: float  # rear-bond cut beyond the front bond's half-extent (style-spec.md §14.2)
+    hash_mark_run_per_height: float  # a no-reaction hash bar's run along the axis / its height (style-spec.md §3.8)
+    hash_mark_spacing_per_size: float  # the hash's bars apart along the axis / mark_size (§3.8)
 
 
 class Angles(_Section):
@@ -104,6 +106,40 @@ class Equilibrium(_Section):
     shaft_spacing: float
     stagger: float
     back_control_shift: float
+
+
+class RetroHead(_Section):
+    shaft_spacing: float  # shaft center to center
+    arm_reach: float  # each chevron arm (45°): its end this far behind the tip and off the axis
+
+
+class RetroHeads(_Section):
+    standard: RetroHead  # ChemDraw's HeadSize 600 (its retrosynthetic tool's own)
+    large: RetroHead  # HeadSize 1200
+
+
+class Retro(_Section):
+    """Retrosynthetic arrow (style-spec.md §3.8; arrows_retro_x1.0): two shafts of arrow.shaft_width
+    and a stroked chevron."""
+    chevron_width: float
+    heads: RetroHeads
+
+
+class NoReactionMark(_Section):
+    mark_size: float  # the cross's center lines span this along and across the axis; the hash's bars are this tall
+
+
+class NoReactionMarks(_Section):
+    standard: NoReactionMark  # with arrow.heads.standard (HeadSize 1000)
+    large: NoReactionMark  # HeadSize 1500
+
+
+class NoReaction(_Section):
+    """No-reaction arrow (style-spec.md §3.8; arrows_retro_x1.0): a reaction arrow with a cross or
+    hash of filled bars on the middle of tail -> tip."""
+    cross_width: float
+    hash_width: float
+    marks: NoReactionMarks
 
 
 class CurvedArrow(_Section):
@@ -221,6 +257,9 @@ class Cdxml(_Section):
     lone_pair_box_reach: float  # fragment BoundingBox beyond a lone-pair dot center (§13.2)
     electron_box_reach: float  # fragment BoundingBox beyond a radical dot center (§13.2)
     arrow_heads: dict[str, tuple[int, int, int]]  # head variant -> HeadSize, ArrowheadCenterSize, ArrowheadWidth (§13.1)
+    retro_heads: dict[str, tuple[int, int, int, int]]  # head variant -> HeadSize, ArrowheadCenterSize, ArrowheadWidth, ArrowShaftSpacing (§3.8)
+    mark_box_pad: float  # retro / no-reaction <arrow> BoundingBox beyond the tail, a no-reaction tip and the drawn reach across (§3.8)
+    retro_box_tip: float  # retro <arrow> BoundingBox beyond Head3D (§3.8)
     arrow_box_pad: float  # <arrow> BoundingBox: extra on the sides ChemDraw pads (style-spec.md §13.1)
     resonance_box_pad: float  # ↔ <arrow> BoundingBox: extra on both sides (§13.3)
     bracket_lip_size: int  # bracket <graphic> LipSize (§13.3)
@@ -245,6 +284,8 @@ class Preset(_Section):
     charge: Charge
     arrow: Arrow
     equilibrium: Equilibrium
+    retro: Retro
+    no_reaction: NoReaction
     curved_arrow: CurvedArrow
     lone_pair: LonePair
     radical: Radical
@@ -265,6 +306,16 @@ class Preset(_Section):
         if v not in Heads.model_fields:
             raise ValueError(f"unknown arrow head {v!r}; use one of: {', '.join(Heads.model_fields)}")
         return getattr(self.arrow.heads, v)
+
+    def retro_head(self, variant: str | None = None) -> RetroHead:
+        """The retrosynthetic arrow's shafts and chevron for a head variant (as head())."""
+        self.head(variant)
+        return getattr(self.retro.heads, variant or self.arrow.default_head)
+
+    def no_reaction_mark(self, variant: str | None = None) -> NoReactionMark:
+        """The no-reaction mark's size for a head variant (as head())."""
+        self.head(variant)
+        return getattr(self.no_reaction.marks, variant or self.arrow.default_head)
 
 
 def available() -> list[str]:

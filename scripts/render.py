@@ -5,7 +5,8 @@ Layout is chem_svg_cdxml.figure.build_figure, shared with scripts/gallery.py. Wr
 --crops also writes zoomed crops (design.md §6.5, 16 px/pt) of every curved arrow, every
 labeled atom with a charge or dots, every resonance arrow, both ends of every equilibrium arrow
 and every bracket corner: <stem>_crop_arrow-<step>-<index>.png, <stem>_crop_<species>-atom<id>.png,
-<stem>_crop_resonance-<step>-<k>.png, <stem>_crop_equilibrium-<step>-<tail|head>.png and
+<stem>_crop_resonance-<step>-<k>.png, <stem>_crop_equilibrium-<step>-<tail|head>.png, a ⇒ chevron and a
+no-reaction mark (<stem>_crop_retro-<step>.png, <stem>_crop_no-reaction-<step>.png) and
 <stem>_crop_bracket-<step>-<left|right>-<top|bottom>.png; single species (Lewis structures,
 polymers) get their atoms and each polymer bracket corner, <stem>_crop_<species>-bracket-<k>-<side>-<top|bottom>.png. A catalytic cycle gets each arc arrow's
 head (and an equilibrium arc's tail end), <stem>_crop_cycle-arc-<n>-<head|tail>.png, and each
@@ -94,7 +95,12 @@ def crop_boxes(lay: SchemeLayout, offset: tuple[float, float]) -> dict[str, tupl
     out = {f"arrow-{a.step}-{a.index}": moved(a.group.bbox()) for a in lay.curved}
     out.update(species_crop_boxes(lay.species, offset))
     for st in lay.steps:
-        if st.kind != "forward":
+        if st.kind == "retro" or st.kind.startswith("no_reaction"):  # ⇒'s chevron; the no-reaction mark
+            b = st.group.bbox()
+            x = st.head[0] if st.kind == "retro" else (st.tail[0] + st.head[0]) / 2
+            name = "retro" if st.kind == "retro" else "no-reaction"
+            out[f"{name}-{st.n}"] = moved((x - 12, b[1] - 1, x + (1 if st.kind == "retro" else 12), b[3] + 1))
+        elif st.kind != "forward":
             b = st.group.bbox()
             out[f"equilibrium-{st.n}-tail"] = moved((b[0] - 1, b[1] - 1, b[0] + 12, b[3] + 1))
             out[f"equilibrium-{st.n}-head"] = moved((b[2] - 12, b[1] - 1, b[2] + 1, b[3] + 1))

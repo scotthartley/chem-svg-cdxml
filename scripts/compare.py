@@ -50,7 +50,8 @@ import measure_refs as mr  # noqa: E402
 from cdxml_to_molfile import fragments, front_path, ids_path, template_path  # noqa: E402
 
 from chem_svg_cdxml import chem, richtext  # noqa: E402
-from chem_svg_cdxml.arrows import equilibrium_arrow, reaction_arrow, resonance_arrow  # noqa: E402
+from chem_svg_cdxml.arrows import (equilibrium_arrow, no_reaction_arrow, reaction_arrow, resonance_arrow,  # noqa: E402
+                                   retro_arrow)
 from chem_svg_cdxml.brackets import square_bracket  # noqa: E402
 from chem_svg_cdxml.cdxml_writer import CdxArrow, CdxBracket, CdxCurve, CdxScheme, CdxStep, CdxText  # noqa: E402
 from chem_svg_cdxml.draw_mol import Drawer  # noqa: E402
@@ -65,7 +66,8 @@ from chem_svg_cdxml.svg_writer import to_svg  # noqa: E402
 
 OUT = mr.REPO / "build" / "compare"
 ARROW_HEADS = {"1000": "standard", "1500": "large"}  # CDXML HeadSize -> preset arrow.heads variant
-ARROWS_ONLY = ("equilibrium_", "arrows_large_")  # references drawn without their structures
+RETRO_HEADS = {"600": "standard", "1200": "large"}  # a retrosynthetic arrow's HeadSize -> variant (§3.8)
+ARROWS_ONLY = ("equilibrium_", "arrows_large_", "arrows_retro_")  # references drawn without their structures
 
 
 def ref_arrow(a: dict, preset: Preset, name: str):
@@ -73,6 +75,10 @@ def ref_arrow(a: dict, preset: Preset, name: str):
     Tail3D are the forward shaft's tip and butt; a balanced equilibrium arrow's ends (ours)
     reach equilibrium.stagger beyond them, and an unbalanced one's long shaft is the forward one."""
     variant = ARROW_HEADS.get(a["attrs"].get("HeadSize"))
+    if a["attrs"].get("ArrowheadType") == "Angle":  # ⇒: its group id says so, for load_rendered (§3.8)
+        return retro_arrow(a["tail"], a["head"], preset, f"retro-{name}", RETRO_HEADS[a["attrs"]["HeadSize"]])
+    if a["attrs"].get("NoGo"):
+        return no_reaction_arrow(a["tail"], a["head"], preset, name, a["attrs"]["NoGo"].lower(), variant)
     if a.get("equilibrium"):
         tail, head = a["tail"], a["head"]
         if a["attrs"].get("ArrowEquilibriumRatio"):
@@ -232,8 +238,12 @@ def stand_in(n) -> chem.Molecule:
 
 def cdx_ref_arrow(a: dict, preset) -> CdxArrow:
     """Our drawn arrow on a CDXML arrow (compare.ref_arrow's ends)."""
+    if a["attrs"].get("ArrowheadType") == "Angle":
+        return CdxArrow(a["tail"], a["head"], "retro", RETRO_HEADS[a["attrs"]["HeadSize"]])
     variant = ARROW_HEADS[a["attrs"]["HeadSize"]]
     tail, head = a["tail"], a["head"]
+    if a["attrs"].get("NoGo"):
+        return CdxArrow(tail, head, "no_reaction" if a["attrs"]["NoGo"] == "Cross" else "no_reaction_hash", variant)
     if not a.get("equilibrium"):
         return CdxArrow(tail, head, "resonance" if a["attrs"].get("ArrowheadTail") == "Full" else "forward", variant)
     if not a["attrs"].get("ArrowEquilibriumRatio"):
@@ -413,7 +423,7 @@ def spec_doc(spec_path: Path, ref: mr.Doc) -> tuple[mr.Doc, str]:
             bonds.append(mr.Bond(f"{name}:{b.id}", f"{name}:{pl.mol.atoms[b.a].id}", f"{name}:{pl.mol.atoms[b.b].id}",
                                  b.order, display, frag=name))
     arrows = [{"tail": (st.tail[0] + dx, st.tail[1] + dy), "head": (st.head[0] + dx, st.head[1] + dy), "attrs": {},
-               "equilibrium": st.kind != "forward"} for st in lay.steps]
+               "equilibrium": st.kind.startswith("equilibrium")} for st in lay.steps]
     arrows += [{"tail": (t[0] + dx, t[1] + dy), "head": (h[0] + dx, h[1] + dy), "attrs": {"ArrowheadTail": "Full"}}
                for res in lay.resonance for t, h, _ in res.arrows]
     return mr.load_rendered(svg, spec_path.stem, atoms, bonds, copy.deepcopy(ref.settings), arrows), svg

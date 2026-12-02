@@ -285,7 +285,7 @@ def load_rendered(svg_text: str, name: str, atoms: dict, bonds: list, settings: 
             doc.shapes.append(parse_path(d.replace("Z", ""), (1, 0, 0, 1, 0, 0)))
             continue
         pts = [(float(x), float(y)) for c, x, y in _OWN_PATH.findall(d) if c in "ML"]
-        if "bracket" in el.getparent().get("id", ""):  # one stroked segment each, as ChemDraw's
+        if any(k in el.getparent().get("id", "") for k in ("bracket", "retro")):  # one stroked segment each, as ChemDraw's
             doc.shapes += [Shape("stroke", [p, q], width=float(el.get("stroke-width"))) for p, q in zip(pts, pts[1:])]
             continue
         if el.get("fill", "none") == "none":
@@ -356,7 +356,7 @@ def load_cdxml(doc: Doc, path: Path, off):
             "equilibrium": (a.get("ArrowheadHead") or "").startswith("Half") and bool(a.get("ArrowShaftSpacing")),
             "attrs": {k: a.get(k) for k in ("HeadSize", "ArrowheadCenterSize", "ArrowheadWidth",
                                              "ArrowheadHead", "ArrowheadTail", "ArrowheadType",
-                                             "ArrowShaftSpacing", "ArrowEquilibriumRatio")},
+                                             "ArrowShaftSpacing", "ArrowEquilibriumRatio", "NoGo")},
         })
     for c in root.iter("curve"):
         v = [float(t) for t in c.get("CurvePoints").split()]
