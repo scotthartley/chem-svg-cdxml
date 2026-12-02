@@ -528,6 +528,9 @@ probe has specimens of these arrows.
   center lines (mark_size / 2) across.
 - `<step>`: a ⇒ step's reactants are its `from` (the target), its products its `to` (the precursors), as drawn.
 
+Gate (re-saves 2026-12-02 in `reference_renders/resaves/phase10/`): arrows_retro_x1.0, m2_retro_x1.0 and
+x0.6 come back with the same objects in every step and scheme and only 0.01–0.02 rounding.
+
 Exact check: `tests/test_retro_vs_chemdraw.py` (our arrows on ChemDraw's Tail3D / Head3D, both measured by
 `retro_summary`: shafts, chevron, tip, arm ends, heads, every mark bar; all within 0.1 pt, worst 0.04).
 
@@ -1315,6 +1318,10 @@ m1_lewis_geometry and m1_lewis_geometry_lines added; the 2026-10-29 re-saves are
 - m1_charges and m1_lewis_assigned repeat the open items above (Fe²⁺ / O²⁻ lose `Charge`, the
   oxidation-state "+" beside H becomes H⁺); nothing new.
 
+Hypervalent halogens (C3, re-save 2026-12-02, `reference_renders/resaves/phase4b/m1_lewis_interhalogens_x1.0`):
+ClF₃, BrF₅, IF₇ and ICl₄⁻ come back with every node and bond (0.01 rounding), no valence warning, and
+"This atom has an unusual number of lone pairs" on 8 atoms; ChemDraw keeps them as drawn.
+
 ## 14. Chairs and crossings (source: chair_x1.0 / x0.8 / x0.6, ChemDraw 26.1.0.6801)
 
 chair_x\* (the user, 2026-10-29), in CDXML order: two bare chairs from ChemDraw's Conformers
@@ -1688,9 +1695,14 @@ reused) and cited by its index; `color` on the `<n>` (after Z), its `<t>` (after
 graphics (after Z); on a `<b>` and a `<curve>` after Z. Black writes no attribute. Not coloured: reaction
 arrows, conditions, numbers, pluses, brackets and polymer marks.
 
-Gate (`cdxml_gate.py --phase 9`): open (files written 2026-12-02, no re-saves yet). The questions: does
-ChemDraw keep the appended table entries exactly (it may round or truncate 0.835294 × 255), and draw
-the coloured symbols (signs, lone pairs, the circled ring) and the H run in colour.
+Gate (`cdxml_gate.py --phase 9`, re-saves 2026-12-02 in `reference_renders/resaves/phase9/`): every node,
+bond, step and coloured object survives; each `color` attribute is kept, and ChemDraw adds one to the
+"+3" digit `<t>` (its `<s>` had it). ChemDraw rewrites the appended table entries through its own colour
+precision, 1–2 units low in some channels: blue (0, 114, 178) → (0, 114, 176), vermillion (213, 94, 0) →
+(212, 92, 0), bluish green (0, 158, 115) → (0, 157, 114), reddish purple (204, 121, 167) → (204, 120, 166),
+orange (230, 159, 0) → (230, 157, 0). Not visible; ours keep the exact values. Known, not highlight's:
+the Fe with a "+3" `charge_labels` text loses its `Charge` (§13.4), and a Lewis shared pair stays a free
+symbol ("not associated with an atom", §13.4).
 
 ## 19. Transition states (source: ts_x1.0, ChemDraw 26.1.0.6801; `measure_refs.py --ts`)
 
@@ -1759,5 +1771,15 @@ it too and the DTD check accepts that value (DTD_GAPS, as for ChemDraw's two und
 ChemDraw drew the O···H bond between two fragments and kept the `<b>` directly in their `<group>`, which the
 DTD's group content forbids; this is accepted for ts_x1.0 only (REFERENCE_DTD_GAPS). **Ours keeps the whole TS
 in one fragment**, hydrogen bond included, so the file stays DTD-valid and the scheme's `<step>` cites one
-fragment, as for every other species (a group as a step reactant is untested). Whether ChemDraw accepts an
-H-bond inside one fragment is a gate question (phase 11; not yet re-saved).
+fragment, as for every other species (a group as a step reactant is untested).
+
+Gate (re-saves 2026-12-02 in `reference_renders/resaves/phase11/`): ChemDraw keeps the hydrogen bond inside
+one fragment, every partial and partial double bond, the δ / ‡ texts and the brackets; it drops the ']''s
+`bracketusage` objecttag (harmless) and flags the TS atoms' valences ("invalid valence", "too many bonds
+to this unlabeled Carbon"), as on its own ts_x1.0. Two findings:
+- A lone HO⁻ stored as ChemDraw stores a right-justified label ("OH" on the O) was re-laid as OH on open,
+  with `LabelDisplay` Right or Left alike; ChemDraw's own HO⁻ (`ho_label_reference.cdxml`, user-drawn) is
+  the drawn text "HO", Left, the node on the H's center: §13, now ours for every lone H-first label.
+- **Open:** in m1_hbond_x1.0 ChemDraw moves the carbonyl O's label 0.65 left and 1.12 up (the O at the
+  H-bond's acceptor end; its node stays). Not understood; a label on an atom with a hydrogen bond may be
+  laid out as if the bond were a substituent.

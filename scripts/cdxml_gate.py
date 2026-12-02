@@ -203,7 +203,9 @@ PHASE4C_SPECS = ["examples/m1/m1_abbrev2_x1.0.yaml", "examples/m1/m1_free_anions
 PHASE4B_SPECS = ["examples/m1/m1_charges_x1.0.yaml", "examples/m1/m1_lewis_x1.0.yaml", "examples/m1/m1_lewis_lines_x1.0.yaml",
                  "examples/m1/m1_lewis_assigned_x1.0.yaml",
                  # round 2 (2026-12-01): VSEPR shapes, diagonal LonePairs, 5- and 6-coordinate nodes
-                 "examples/m1/m1_lewis_geometry_x1.0.yaml", "examples/m1/m1_lewis_geometry_lines_x1.0.yaml"]
+                 "examples/m1/m1_lewis_geometry_x1.0.yaml", "examples/m1/m1_lewis_geometry_lines_x1.0.yaml",
+                 # Phase C3 (2026-12-02): hypervalent halogens (ClF3, BrF5, IF7, ICl4-)
+                 "examples/m1/m1_lewis_interhalogens_x1.0.yaml"]
 PHASE5_REFS = ["chair_x1.0"]
 PHASE5_SPECS = ["examples/m1/m1_chair_x1.0.yaml"]
 PHASE6_SPECS = ["examples/m6/m6_suzuki_cycle_x1.0.yaml", "examples/m6/m6_enamine_cycle_x1.0.yaml"]
