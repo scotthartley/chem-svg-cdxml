@@ -200,6 +200,15 @@ class Polymer(_Section):
     wave_amplitude: float
 
 
+class Ts(_Section):
+    """Transition states (style-spec.md §19; ts_x1.0). δ labels take charge.digit_scale, the ‡ the polymer
+    subscript's size and offsets, the brackets bracket.gap_* and polymer.lip_per_height."""
+    dash_length: float  # a dashed line is the odd number of equal dashes and gaps whose length is nearest this
+    partial_length: float  # x bond_length: an acyclic partial single or hydrogen bond
+    hbond_width: float  # the hydrogen bond's dotted stroke
+    hbond_dash: float  # ... its stroke-dasharray (dash = gap)
+
+
 class Salt(_Section):
     """A species' salt after the structure (spec salt: HCl; style-spec.md §3.7). Unmeasured: no ChemDraw reference."""
     gap: float  # structure ink -> the "·" ink
@@ -293,6 +302,7 @@ class Preset(_Section):
     bracket: Bracket
     resonance: Resonance
     polymer: Polymer
+    ts: Ts
     salt: Salt
     scheme: Scheme
     cycle: Cycle

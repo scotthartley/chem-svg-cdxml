@@ -72,6 +72,8 @@ assumed_exempt:
 # Auto- or hand-placed by ChemDraw and context-dependent; starting defaults, not k-scaled.
   - polymer.lip_per_height
   - polymer.crossing_stretch
+  - ts.partial_length              # ts_x1.0 only: a bond-length ratio, the same at every preset
+  - ts.hbond_width                 # ts_x1.0 only: a stroke width; LineWidth is 0.60 at every ACS scale
 approx:
   - text.line_pitch_sub_upper       # fitted from one pitch per preset (style-spec.md §3, Open 9)
   - text.line_pitch_sub_lower
@@ -285,6 +287,12 @@ polymer:                            # polymer_x1.0 (measure_refs.py --polymer); 
   wave_length: 17.0                 # polymer_x1.0: a wavy chain end, ChemDraw's (ExternalConnectionType Wavy): squiggle across the bond end, centered on it, 17.01 long
   wave_half_period: 0.972           # polymer_x1.0: alternate half-circles, 0.972 apart along the squiggle (n=17)
   wave_amplitude: 0.5               # polymer_x1.0: the half-circles' height, 0.50
+
+ts:                                 # transition states, ts_x1.0 (measure_refs.py --ts; style-spec.md §19)
+  dash_length: 3.75                 # fit: a dashed line is the odd count of equal dashes and gaps whose length is nearest this; ts_x1.0's five lines (3.10, 3.10, 3.31, 3.46 x 5; 4.27 x 3) bound it to 3.42-4.13, round value inside
+  partial_length: 1.5               # ts_x1.0 (drawn by the user): partial and hydrogen bonds 21.55-21.60 = 1.497-1.500 x bond length (n=5); dimensionless
+  hbond_width: 0.70                 # ts_x1.0: ChemDraw's hydrogen bond (Display2 DottedHydrogen), one stroked path 0.70 wide
+  hbond_dash: 1.25                  # ts_x1.0: ... stroke-dasharray 1.25 (dash = gap), from the H end
 
 salt:                               # a species' salt after the structure (spec salt: HCl; style-spec.md §3.7); no ChemDraw reference
   gap: 2.5                           # unmeasured (user decision 2026-12-01): structure ink -> '·' ink

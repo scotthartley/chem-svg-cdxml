@@ -1,0 +1,13 @@
+# expect: can't be in a step with curved arrows
+species:
+  oh: {smiles: "[OH-:1]"}
+  mebr: {smiles: "[CH3:2][Br:3]"}
+  ts:
+    smiles: "[OH:1][CH3:2][Br:3]"
+    transition_state: {partial: ["1-2", "2-3"]}
+steps:
+  - from: [oh, mebr]
+    to: ts
+    arrows:
+      - {from: "lp(1)", to: "atom(2)"}
+      - {from: "bond(2-3)", to: "atom(3)"}

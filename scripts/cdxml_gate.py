@@ -148,6 +148,16 @@ shafts, the chevron at the tip, its size: open the Arrow palette to see which he
 mark a cross or a hash on the arrow's middle, does each <step> keep its reactants and products (the ⇒
 step reads target -> precursors), and do the conditions sit clear of the ⇒ shafts and of the marks?
 --diff reports phase 2's items.
+Phase 11 (--phase 11, style-spec.md §19.2; files in build/cdxml_gate/phase11/): render.py's CDXML output
+for the transition states (m2_ts_sn2_x1.0, m2_ts_e2_x1.0) and a hydrogen bond (m1_hbond_x1.0). Partial bonds Display="Dash", a partial double
+Order="1.5" Display2="Dash", the hydrogen bond Display="Dash" Display2="DottedHydrogen" inside the one
+fragment (ts_x1.0 keeps it between two fragments in a <group>); δ and ‡ free <t>s at 7.5 pt; ']' and '['
+LipSize-60 bracket <graphic>s, the ']' with a "bracketusage" objecttag, and a <bracketedgroup> with every node.
+By hand in ChemDraw, besides the re-saves (CDXML and SVG): are the partial bonds dashed with ChemDraw's own
+count, is the hydrogen bond dotted inside one fragment (or does ChemDraw split it into a group, warn, or
+drop it), does the partial double stay solid + dashed, do the brackets move with the structure, and does
+Analysis give anything for the TS (it shouldn't matter: the CDXML is for appearance)? --diff reports
+phase 2's items, the TS bonds, the δ / ‡ texts and the bracket objects (ts_diff).
 
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
@@ -204,7 +214,8 @@ PHASE9_SPECS = ["examples/m1/m1_highlight_x1.0.yaml", "examples/m1/m1_highlight_
                 "examples/m3/m3_highlight_x1.0.yaml"]
 PHASE10_REFS = ["arrows_retro_x1.0"]
 PHASE10_SPECS = ["examples/m2/m2_retro_x1.0.yaml", "examples/m2/m2_retro_x0.6.yaml"]
-PHASES = {"10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE11_SPECS = ["examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml"]
+PHASES = {"11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -985,6 +996,28 @@ def crossing_diff(ours_root, theirs_root) -> list[str]:
     return lines
 
 
+def ts_diff(ours, theirs) -> list[str]:
+    """Partial and hydrogen bonds (Display, Display2, Order; in order), the free δ and ‡ texts, the bracket
+    objects (polymer_diff): what ChemDraw's re-save changed (style-spec.md §19.2)."""
+    out = []
+
+    def ts_bonds(root):
+        return [(b.getparent().tag, b.get("Order"), b.get("Display"), b.get("Display2")) for b in root.iter("b")
+                if "Dash" in (b.get("Display"), b.get("Display2"))]
+
+    def texts(root):
+        return [("".join(s.text or "" for s in t.iter("s")), t.get("p"), [s.get("size") for s in t.iter("s")])
+                for t in root.iter("t") if t.getparent().tag == "page"
+                and "".join(s.text or "" for s in t.iter("s"))[:1] in ("δ", "\u2021")]
+    a, b = ts_bonds(ours), ts_bonds(theirs)
+    if a != b:
+        out.append(f"  partial / hydrogen bonds: {a} -> {b}")
+    a, b = texts(ours), texts(theirs)
+    if a != b:
+        out.append(f"  δ / ‡ texts: {a} -> {b}")
+    return out + polymer_diff(ours, theirs)
+
+
 def polymer_diff(ours, theirs) -> list[str]:
     """Bracket <graphic>s (in order) with their objecttags, <bracketedgroup>s with their attachments,
     and wavy ExternalConnectionPoint nodes: what ChemDraw's re-save changed (style-spec.md §17)."""
@@ -1087,6 +1120,10 @@ def diff(phase: str = "1") -> int:
                 print(f"{path.stem}: bracket objects (ours -> ChemDraw's re-save)")
                 for line in polymer_diff(ours, theirs):
                     print(line)
+            if phase == "11":
+                print(f"{path.stem}: transition-state bonds, texts and brackets (ours -> ChemDraw's re-save)")
+                for line in ts_diff(ours, theirs):
+                    print(line)
             if phase == "5":
                 print(f"{path.stem}: crossings (front bond by Z; ours -> ChemDraw's re-save)")
                 for line in crossing_diff(ours, theirs):
@@ -1118,11 +1155,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "
-                         "10: retrosynthetic and no-reaction arrows")
+                         "10: retrosynthetic and no-reaction arrows; 11: transition states")
     args = ap.parse_args(argv)
     if args.lewis_draft:
         for p in lewis_draft():

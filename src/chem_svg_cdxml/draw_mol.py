@@ -22,6 +22,7 @@ from .geometry import (Point, add, angle_deg, dot, length, mul, perp, ray_box_ex
                        segment_distance, sub, unit)
 from .preset import Preset
 from .scene import Circle, Group, Polygon, Polyline, TextRun
+from .ts import dash_spans
 
 COLLINEAR_DEG = 175.0  # a substituent this close to straight-through counts as collinear
 # §2.1: a bond this close to horizontal clips against the whole glyph outline, not the band.
@@ -393,6 +394,11 @@ class BondGeometry:
     polygon: list[Point] | None = None  # wedge
     hashes: list[tuple[float, float]] = field(default_factory=list)  # (u center, half length)
     cuts: list[Cut] = field(default_factory=list)  # bonds drawn in front of this one (§14.2)
+    # transition states (§19): a partial single bond's dashes on the axis (in place of main), a partial
+    # double's dashed second line (v, dashes; in place of its entry in lines), a hydrogen bond (u0, u1)
+    dashes: list[tuple[float, float]] = field(default_factory=list)
+    dashed_lines: list[tuple[float, list[tuple[float, float]]]] = field(default_factory=list)
+    hbond: tuple[float, float] | None = None
 
 
 Line2 = tuple[Point, Point]  # a line: point, direction
@@ -492,9 +498,11 @@ CHARGE_CORNER_MIN_DEG = 45.0  # ... unless every corner has one: then the first 
 CHARGE_DOT_CLEARANCE = 1.0  # unmeasured rule: a charge beside dots (or a circled / 2+ sign on an unlabeled atom) keeps its ink this far (pt) from the dots and bonds
 CHARGE_INK_CLEARANCE = 0.5  # unmeasured rule (user review 2026-12-02): a plain sign on a ranked spot keeps its ink this far (pt) from other labels and other atoms' bonds; digits (+1) keep CHARGE_DOT_CLEARANCE
 CHARGE_SUP_GAP = 0.5  # unmeasured rule (user review 2026-12-02, round 2): a digit charge's ink starts this far (pt) beyond the element symbol's ink, as a superscript
+DELTA_GAP = 1.0  # unmeasured rule (user review 2026-12-02, m2_ts_e2 / m2_ts_sn2): a δ+ / δ− ink starts this far (pt) beyond its element symbol's ink, beside, over or below it (CHARGE_SUP_GAP read as touching)
 CHARGE_SUP_STEP_PT = 0.25  # unmeasured: ... raised this much at a time while a bond or a label is in the way
 CHARGE_SUP_EXTRA_PT = 4.0  # unmeasured: ... up to this much above the superscript height
 CHARGE_SUP_CLEARANCE = 0.5  # unmeasured: ... its ink this far from the atom's own bonds and dots and from other ink
+DELTA_CLEARANCE = 1.0  # unmeasured rule (user decision 2026-12-02, m2_ts_sn2 review): a δ+ / δ− keeps its ink this far (pt) from its atom's own bonds and dots, and takes each ranked spot as it is (no stepping out): a crowded spot passes to the next, over the symbol as ts_x1.0
 CHARGE_DOT_STEP_DEG = 5.0  # unmeasured: directions tried around the atom, this far apart
 CHARGE_DOT_STEP_PT = 0.5  # unmeasured: ... at the first position, then this much farther each round
 CHARGE_DOT_EXTRA_PT = 2.0  # unmeasured: ... up to this much beyond it
@@ -546,6 +554,7 @@ class Drawer:
         self._bond_dots: list[DotSet] | None = None
         self.salt_line: richtext.Line | None = None  # Molecule.salt as placed by the last draw() (place_salt)
         self.color_joins: list[tuple] = []  # set by main_segments
+        self.ts_marks: TsMarks | None = None  # a transition state's brackets and ‡ as placed by the last draw() (place_ts)
 
     def label_hits(self, i: int, label: Label) -> bool:
         """Does atom i's label overlap another atom's label, or a bond not on atom i (its
@@ -693,6 +702,12 @@ class Drawer:
         if b.stereo == "hash":
             g.hashes = self.hash_lines(u0, u1)
             return g
+        if b.ts == "hbond":  # ChemDraw's hydrogen bond: one dotted stroke between the clipped ends (ts_x1.0)
+            g.hbond = (u0, u1)
+            return g
+        if b.ts == "partial" and b.order == 1:  # dashed, dash first and last (ts_x1.0)
+            g.dashes = dash_spans(u0, u1, self.preset.ts.dash_length)
+            return g
         if b.order == 1:
             g.main = (u0 - self.behind_wedge(b, b.a), u1 + self.behind_wedge(b, b.b))
         elif b.order == 3:  # three lines at -s, 0, +s, all full length
@@ -725,6 +740,10 @@ class Drawer:
                 g.lines.append((side * s, ends[0], fr.L - ends[1]))
         else:
             raise ValueError(f"bond order {b.order} not supported")
+        if b.ts == "partial":  # a partial double (Order 1.5): the second line dashed (ts_x1.0); centered: the v < 0 one (unmeasured)
+            v, l0, l1 = min(g.lines, key=lambda ln: ln[0])
+            g.lines.remove((v, l0, l1))
+            g.dashed_lines.append((v, dash_spans(l0, l1, self.preset.ts.dash_length)))
         return g
 
     def wedge_polygon(self, b: Bond, fr: Frame, u0: float, u1: float) -> list[Point]:
@@ -943,6 +962,10 @@ class Drawer:
         segs: list[tuple[int, Piece, bool, bool]] = []
         for bi in sorted(geoms):
             g = geoms[bi]
+            # a dashed bond's dashes: the first and last join at their atoms like a line (ts_x1.0: the
+            # H···C dash shares its miter with C=C), the rest stand alone
+            for k, (d0, d1) in enumerate(g.dashes):
+                segs.append((bi, Piece(d0, d1), k == 0, k == len(g.dashes) - 1))
             if g.main is None:
                 continue
             pieces = cut_pieces(g.frame, 0.0, g.main[0], g.main[1], g.cuts, lw)
@@ -1072,6 +1095,9 @@ class Drawer:
         a = self.mol.atoms[i]
         c = self.preset.charge
         size = c.digit_scale * self.preset.text.label_size
+        if a.partial_charge is not None:  # δ+ / δ− (transition states, §19): text at the digits' size, placed as they are
+            sign = 1 if a.partial_charge == "+" else -1
+            return ChargeSign(sign, "", False, False, c, self.face, size, text="δ" + ("+" if sign > 0 else "−"))
         if a.charge_label is not None:
             sign, digits, first = parse_charge_text(a.charge_label)
             return ChargeSign(sign, digits, first, False, c, self.face, size)
@@ -1092,7 +1118,7 @@ class Drawer:
         sign = self.charge_sign(i)
         if i not in self.labels or self.mol.lewis:
             return self._rule_charge_center(i)
-        if sign.digits:
+        if sign.superscript:
             p = self._ranked_charge_spot(i, sign, need_own=False)
             if p is not None:
                 return p
@@ -1117,21 +1143,28 @@ class Drawer:
         c = self.preset.charge
         ex, ey = sign.extent((1.0, 0.0)), sign.extent((0.0, 1.0))
         x0, y0, x1, y1 = self.labels[i].elem_ink_box()
-        if sign.digits:
+        if sign.superscript:
             # a superscript (user review 2026-12-02, round 2: +1 floated off toward the next
             # label): the ink CHARGE_SUP_GAP beyond the symbol's, the digits' baseline raised as
             # richtext raises a superscript (ratios.superscript_raise_per_size, measured), and
             # raised further while something is in the way
+            gap = DELTA_GAP if sign.text else CHARGE_SUP_GAP
             segs, run = sign._layout((0.0, 0.0))
             ink = [x for a, b, hw in sign.clash_segments((0.0, 0.0)) for x in (a[0] - hw, b[0] + hw)]
             base = self.labels[i].elem_origin[1] - self.preset.ratios.superscript_raise_per_size * self.preset.text.label_size
             cy = base - (run[1] if run else 0.0)
             top = [y for a, b, hw in sign.clash_segments((0.0, 0.0)) for y in (a[1] + hw, b[1] + hw)]
-            over = y0 - CHARGE_SUP_GAP - max(top)  # ink bottom just above the symbol's ink
-            up = [((0.0, -1.0), (x1 + CHARGE_SUP_GAP - min(ink), cy)),  # superscript
+            over = y0 - gap - max(top)  # ink bottom just above the symbol's ink
+            up = [((0.0, -1.0), (x1 + gap - min(ink), cy)),  # superscript
                   ((0.0, -1.0), ((x0 + x1) / 2 - min(ink), over)),  # over the symbol's right half: a neighbor's label beside it
-                  ((0.0, -1.0), (x0 - CHARGE_SUP_GAP - max(ink), cy)),  # mirrored
+                  ((0.0, -1.0), (x0 - gap - max(ink), cy)),  # mirrored
                   ((0.0, -1.0), ((x0 + x1) / 2 - max(ink), over))]
+            if sign.text:  # δ±: below too with its ink DELTA_GAP from the symbol's
+                under = y1 + gap - min(a[1] - hw for a, b, hw in sign.clash_segments((0.0, 0.0)))
+                mid = (x0 + x1) / 2 - (min(ink) + max(ink)) / 2
+                return up + [((0.0, 1.0), (mid, under)),
+                             ((1.0, 1.0), (x1 + gap - min(ink), under)),
+                             ((-1.0, 1.0), (x0 - gap - max(ink), under))]
             return up + [((0.0, 1.0), ((x0 + x1) / 2, y1 - c.labeled_offset_y + ey)),
                          ((1.0, 1.0), (x1 + c.labeled_offset_x + ex, y1 - c.labeled_offset_y + ey)),
                          ((-1.0, 1.0), (x0 - c.labeled_offset_x - ex, y1 - c.labeled_offset_y + ey))]
@@ -1151,9 +1184,11 @@ class Drawer:
         None when no spot clears (unmeasured rule, user review 2026-12-02: a multi-character
         charge reads as a superscript, so the upper right comes first)."""
         room = self._charge_room()
-        if sign.digits:  # snug, a superscript: small steps, small clearances, nearest its own symbol
+        if sign.superscript:  # snug, a superscript: small steps, small clearances, nearest its own symbol
             clear = ink = CHARGE_SUP_CLEARANCE * room
             step, steps = CHARGE_SUP_STEP_PT * room, round(CHARGE_SUP_EXTRA_PT / CHARGE_SUP_STEP_PT)
+            if sign.text:  # δ±: more room from its own bonds than a digit charge, each spot as it is
+                clear, steps = DELTA_CLEARANCE * room, 0
         else:
             clear, ink = CHARGE_DOT_CLEARANCE * room, CHARGE_INK_CLEARANCE * room
             step, steps = CHARGE_DOT_STEP_PT, round(CHARGE_DOT_EXTRA_PT * room / CHARGE_DOT_STEP_PT)
@@ -1166,7 +1201,7 @@ class Drawer:
                 segs = sign.clash_segments(q)
                 if (self.charge_clearance(i, segs) >= clear - 1e-9
                         and self._charge_ink_gap(i, sign, q) >= ink - 1e-9
-                        and (not sign.digits or self.charge_label_owner(i, sign, q) == i)):
+                        and (not sign.superscript or self.charge_label_owner(i, sign, q) == i)):
                     return q
         return None
 
@@ -1421,6 +1456,12 @@ class Drawer:
         if g.main:
             out.append((g.frame.at(g.main[0], 0), g.frame.at(g.main[1], 0), lw / 2))
         out += [(g.frame.at(u0, v), g.frame.at(u1, v), lw / 2) for v, u0, u1 in g.lines]
+        # dashed and dotted lines (transition states) count whole: nothing should sit in their gaps
+        out += [(g.frame.at(s[0][0], v), g.frame.at(s[-1][1], v), lw / 2) for v, s in g.dashed_lines if s]
+        if g.dashes:
+            out.append((g.frame.at(g.dashes[0][0], 0), g.frame.at(g.dashes[-1][1], 0), lw / 2))
+        if g.hbond is not None:
+            out.append((g.frame.at(g.hbond[0], 0), g.frame.at(g.hbond[1], 0), self.preset.ts.hbond_width / 2))
         if g.polygon:
             pts = g.polygon + g.polygon[:1]
             out += [(p, q, 0.0) for p, q in zip(pts, pts[1:])]
@@ -1835,6 +1876,16 @@ class Drawer:
                     if pc.cap0 is None and pc.cap1 is None:
                         bonds.children.append(Polyline([g.frame.at(pc.u0, v), g.frame.at(pc.u1, v)], lw, source=src,
                                                        color=ink[bi]))
+            for v, spans in g.dashed_lines:
+                bonds.children += [Polyline([g.frame.at(d0, v), g.frame.at(d1, v)], lw, source=src, color=ink[bi])
+                                   for d0, d1 in spans]
+            if g.hbond is not None:  # from the H end, as ChemDraw strokes it (its dash pattern starts there)
+                b = self.mol.bonds[bi]
+                ends = [g.frame.at(g.hbond[0], 0), g.frame.at(g.hbond[1], 0)]
+                if self.mol.atoms[b.b].element == "H" and self.mol.atoms[b.a].element != "H":
+                    ends.reverse()
+                t = self.preset.ts
+                bonds.children.append(Polyline(ends, t.hbond_width, source=src, dash=t.hbond_dash, color=ink[bi]))
             if g.polygon:
                 bonds.children += [Polygon(p, source=src, color=ink[bi])
                                    for p in (self.cut_polygon(g) if g.cuts else [g.polygon])]
@@ -1870,7 +1921,35 @@ class Drawer:
         self.salt_line = self.place_salt(Group("ink", groups).ink_bbox())
         if self.salt_line is not None:
             groups.append(Group(f"species-{name}-salt", [replace(r) for r in self.salt_line.runs]))
+        self.ts_marks = None
+        if self.mol.transition_state:
+            self.ts_marks = self.place_ts(Group("ink", groups).ink_bbox())
+            groups.append(self.ts_group(name))
         return Group(f"species-{name}", groups)
+
+    def place_ts(self, box) -> "TsMarks":
+        """A transition state's brackets round the ink box (style-spec.md §19): bars bracket.gap_x
+        beyond it, lips bracket.gap_above / gap_below (stroke centers), lips polymer.lip_per_height x
+        the bar (ChemDraw's LipSize 60); ‡ at polymer.label_size, its origin polymer.label_dx right of
+        the ']' bar and its baseline polymer.label_drop below the top, as a polymer's subscript is
+        below the bottom (user decision 2026-12-02; ts_x1.0 by eye: 1.75 / 2.0 right, 1.75 / 2.25 down)."""
+        b, pol = self.preset.bracket, self.preset.polymer
+        top, bottom = box[1] - b.gap_above, box[3] + b.gap_below
+        x = (box[0] - b.gap_x, box[2] + b.gap_x)
+        return TsMarks(x, top, bottom, pol.lip_per_height * (bottom - top), (x[1] + pol.label_dx, top + pol.label_drop))
+
+    def ts_group(self, name: str) -> Group:
+        from .brackets import square_bracket
+        t = self.ts_marks
+        out = Group(f"species-{name}-ts")
+        for x, side in zip(t.x, ("left", "right")):
+            br = square_bracket(x, t.top, t.bottom, side, self.preset, f"species-{name}-ts-bracket-{side}", lip=t.lip)
+            for leaf in br.children:
+                leaf.source = "ts-bracket"
+            out.children.append(br)
+        out.children.append(TextRun(t.dagger[0], t.dagger[1], self.preset.polymer.label_size, DAGGER, self.face,
+                                    source="ts-dagger"))
+        return out
 
     def place_salt(self, box) -> richtext.Line | None:
         """Molecule.salt as "·" + its text right of the structure (style-spec.md §3.7, unmeasured):
@@ -1883,6 +1962,19 @@ class Drawer:
         ink = line.ink()
         line.shift(box[2] + self.preset.salt.gap - ink[0], (box[1] + box[3]) / 2 - (ink[1] + ink[3]) / 2)
         return line
+
+
+DAGGER = "‡"  # ‡
+
+
+@dataclass
+class TsMarks:
+    """A transition state's brackets and ‡ as placed by Drawer.place_ts (molecule coordinates)."""
+    x: tuple[float, float]  # '[' and ']' bar stroke centers
+    top: float  # lips' stroke centers
+    bottom: float
+    lip: float
+    dagger: Point  # ‡ origin (x, baseline)
 
 
 CHARGE_TEXT = re.compile(r"^([+−-]?)(\d*)([+−-]?)$")
@@ -1911,9 +2003,16 @@ class ChargeSign:
     c: object  # preset.Charge
     face: FontFace
     size: float  # digit size
+    text: str = ""  # the whole sign as text, no bars: δ+ / δ− (transition states, style-spec.md §19)
+
+    @property
+    def superscript(self) -> bool:
+        """Placed as a superscript (Drawer._ranked_charge_spot): digits, or a text (δ−)."""
+        return bool(self.digits or self.text)
 
     def _digit_ink(self):
-        return self.face.text_ink_bounds(self.digits, self.size) if self.digits else None
+        t = self.text or self.digits
+        return self.face.text_ink_bounds(t, self.size) if t else None
 
     def half_size(self) -> Point:
         """Half width and half height of the sign's ink."""
@@ -1923,11 +2022,13 @@ class ChargeSign:
         b = self._digit_ink()
         if b is None:
             return (h, h)
+        if self.text:
+            return ((b[2] - b[0]) / 2, (b[3] - b[1]) / 2)
         return ((b[2] - b[0] + self.c.digit_gap) / 2 + h, max((b[3] - b[1]) / 2, h))
 
     @property
     def bigger(self) -> bool:
-        return self.circled or bool(self.digits)
+        return self.circled or bool(self.digits) or bool(self.text)
 
     def extent(self, d: Point) -> float:
         """How much farther the sign reaches along unit direction d than a plain ±1 sign (taken as
@@ -1945,6 +2046,8 @@ class ChargeSign:
         cx, cy = center
         h = self.c.bar_length / 2
         b = self._digit_ink()
+        if self.text:  # the text's ink centered on the point
+            return [], (cx - (b[0] + b[2]) / 2, cy + (b[1] + b[3]) / 2)
         sx, run = cx, None
         if b is not None:
             hw = self.half_size()[0]
@@ -1965,7 +2068,7 @@ class ChargeSign:
         if self.circled:
             out.append(Circle(center, self.c.circle_radius, source=source, stroke=self.c.bar_thickness))
         if run is not None:
-            out.append(TextRun(run[0], run[1], self.size, self.digits, self.face, source=source))
+            out.append(TextRun(run[0], run[1], self.size, self.text or self.digits, self.face, source=source))
         return out
 
     def clash_segments(self, center: Point) -> list[tuple[Point, Point, float]]:
@@ -1980,6 +2083,9 @@ class ChargeSign:
             b = self._digit_ink()
             x0, y0, x1, y1 = run[0] + b[0], run[1] - b[3], run[0] + b[2], run[1] - b[1]
             mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            if self.text:  # δ− fills its box's corners (the δ's foot): the box's edges as well
+                corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+                out += [(p, q, 0.0) for p, q in zip(corners, corners[1:] + corners[:1])]
             if x1 - x0 >= y1 - y0:
                 r = (y1 - y0) / 2
                 out.append(((x0 + r, my), (x1 - r, my), r))

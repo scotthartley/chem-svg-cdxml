@@ -975,7 +975,7 @@ Unmeasured user decisions (2026-10-26), round defaults on the 0.5 pt grid, **app
 | Charges on a Lewis atom: on the lattice (every bond and drawn pair on an axis) the upper right corner first (every lattice bond is 45° from each corner, so only the 45° limit applies); off it (a VSEPR shape, an outer atom's turned pairs) the bisector between two neighboring domains (bonds, drawn pairs, radical): nearest the direction away from the bonds (the outside of the structure), then nearest straight up, then the right one; the sign's ink as far from the element ink box as at the upper right corner (nitrate's O⁻: 165° and 15°, between the pairs away from the N; trigonal N⁺, balanced: 30°). Then the clearance search along that direction; if the sign's ink still lies on a dot (ICl₄⁻ at x1.0: the first bisector is between the top pair and a bond 30° off it), the search runs over every bisector in that order (2026-12-02, unmeasured) | — | `draw_mol.Drawer.charge_center`, `_lewis_charge_dirs` (user review 2026-10-28: the user put every sign at the upper right, "aim for consistency"; user review 2026-12-01: the sign turns with the pairs, nestled between them, on the outside of the structure; unmeasured) |
 | Checks: shared dots ≥ 2 × gap from labels; assigned dots on the owner's half; dot sets ≥ `dot_spacing` apart | — | `geometry_checks.check_lewis` |
 
-## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18, phase 10: ⇒ and no-reaction arrows §3.8; source: every reference's .cdxml)
+## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18, phase 10: ⇒ and no-reaction arrows §3.8, phase 11: transition states §19.2; source: every reference's .cdxml)
 
 `chem_svg_cdxml.cdxml_writer` writes what ChemDraw writes for its own structures, so ChemDraw can
 edit a figure. These are file conventions, not drawn geometry. They are measured from the CDXML
@@ -1512,7 +1512,7 @@ the derived ones under `derived:`.
 |---|---|
 | Settings (CDXML root) | bond length, line width, bold width, margin, hash spacing, bond spacing, chain angle, label and caption size, font; ring inset (spacing x tan 30) |
 | Probe (a specimen, the ACS methods) | hash thickness, wedge end, charge bars (ChemDraw's as drawn, not k-scaled as in the ACS family: user decision 2026-11-06), curved-arrow heads, dot radius and spacing, reaction heads (standard and large), shaft, outline, equilibrium offsets, bracket stroke and LipSize, NH and tail pitches, symbol boxes |
-| Derived from acs1996, unmeasured | placement defaults (x k on the 0.5 pt grid), chair vertices (x k), `ratios.*`, bracket lip (x k; drawn at 0.0726 x the bar's height, lessons.md), `lewis.bond_length` (its rule), lone-pair and electron box reach (dot radius + 0.137 / + 0.067), circled signs (box 0.75 x LabelSize, ring 0.4 x LineWidth + 4/9 x box: a sign drawn fresh, with the probe's own ring as a check), sub-line text pitch (x LabelSize / 10), every `polymer.*` key (§17: placement x k on the 0.5 pt grid, the wave x k, the subscript x LabelSize / 10, lip ratio, stretch and slash angle copied; the probe has no polymer specimen), every `retro.*` and `no_reaction.*` size and `cdxml.mark_box_pad` / `retro_box_tip` (§3.8: x LineWidth / 0.6; `cdxml.retro_heads` copied; no probe specimen yet) |
+| Derived from acs1996, unmeasured | placement defaults (x k on the 0.5 pt grid), chair vertices (x k), `ratios.*`, bracket lip (x k; drawn at 0.0726 x the bar's height, lessons.md), `lewis.bond_length` (its rule), lone-pair and electron box reach (dot radius + 0.137 / + 0.067), circled signs (box 0.75 x LabelSize, ring 0.4 x LineWidth + 4/9 x box: a sign drawn fresh, with the probe's own ring as a check), sub-line text pitch (x LabelSize / 10), every `polymer.*` key (§17: placement x k on the 0.5 pt grid, the wave x k, the subscript x LabelSize / 10, lip ratio, stretch and slash angle copied; the probe has no polymer specimen), every `retro.*` and `no_reaction.*` size and `cdxml.mark_box_pad` / `retro_box_tip` (§3.8: x LineWidth / 0.6; `cdxml.retro_heads` copied; no probe specimen yet), every `ts.*` key (§19: dash length and hydrogen-bond dash x k, the hydrogen bond's width 7/6 x LineWidth, partial_length copied; no TS specimen yet) |
 
 **A sign's size is its box, and the box has two values.** ChemDraw's tool draws a sign or radical at box dx 0.75 x LabelSize and a lone pair at half that, and
 applying a style rewrites the sign and radical boxes to 0.075 x LabelSize². They agree at 10 pt only: at 8 pt 6.0 against 4.8, at 18 pt 13.5 against 24.3, and
@@ -1691,3 +1691,73 @@ arrows, conditions, numbers, pluses, brackets and polymer marks.
 Gate (`cdxml_gate.py --phase 9`): open (files written 2026-12-02, no re-saves yet). The questions: does
 ChemDraw keep the appended table entries exactly (it may round or truncate 0.835294 × 255), and draw
 the coloured symbols (signs, lone pairs, the circled ring) and the H run in colour.
+
+## 19. Transition states (source: ts_x1.0, ChemDraw 26.1.0.6801; `measure_refs.py --ts`)
+
+ts_x1.0 holds an SN2 transition state (HO···C···Br, dashed, the carbon's other bonds up, wedged and
+hashed) and an E2 one (H–O···H···C=C···Br: ChemDraw's hydrogen bond from O to H, dashed H···C and C···Br, a
+partial double bond), each with δ− typed as free text near O and Br, square brackets (LipSize 60, a
+`<bracketedgroup>`) and ‡ typed at the right bracket's top right. The dashes, the partial double's lines and
+the hydrogen bond are ChemDraw's own drawing of its bond kinds: exact. The atom positions (partial bonds
+1.5 x the bond length), the δ and ‡ positions and the brackets were placed by the user: placement.
+One reference at x1.0: x0.8 and x0.6 take acs1996's values x k (§16), listed under `derived:`.
+
+| Measured (ts_x1.0) | Value | Class | Preset key |
+|---|---|---|---|
+| Dashed bond (Display Dash) | an odd number of equal segments, dash = gap, dash first and last, from the clipped end at a label (§2.1) to the atom center at an unlabeled atom; counts 5, 5, 5, 5 on spans 15.50, 15.52, 16.57, 17.30 (segments 3.10, 3.10, 3.31, 3.46) | exact | — |
+| Partial double's second line (Order 1.5, Display2 Dash) | placed as any double's second line (§1.1: v = −2.578, 0.18 x its 14.29 bond, i.e. BondSpacing of the bond's own length; inset 1.487 at the end with a substituent on its side, 0 at the other), dashed by the same rule: 3 segments of 4.27 on 12.81; the main line solid | exact | — |
+| Dash count rule | the five lines allow, for "the odd count whose segment is nearest t": t in 3.42–4.13; for "the largest count whose segment ≥ t": 2.56–3.10; for "the smallest with segment ≤ t": 4.27–5.17. The rule family is not pinned; we use the first | fit | `ts.dash_length` 3.75 (x0.8 3.0, x0.6 2.25: derived x k, unmeasured) |
+| Dash joins | the first or last dash at an unlabeled atom joins the next bond like a line (miter with C=C at C42; pointed at the SN2 carbon, degree 5); ours joins it in the chain (§1) | exact | — |
+| Hydrogen bond (Display Dash, Display2 DottedHydrogen) | one stroked path, 0.70 wide, stroke-dasharray 1.25 (dash = gap), from the H end; its ends 6.19 from H and 5.50 from O (the §2.1 clip gives 6.11 / 5.42: within 0.08) | exact | `ts.hbond_width` 0.70, `ts.hbond_dash` 1.25 (x0.8 / x0.6: width the same, dash x k, derived) |
+| Partial and hydrogen bonds' length | 21.55–21.60 = 1.497–1.500 x the bond length (n=5); the partial double 14.29 (0.99 x) | placement (drawn) | `ts.partial_length` 1.5 |
+| Bracket lips | 2.77 on a 38.0 bar, 5.10 on 70.25: 0.0729 / 0.0725 x the bar (LipSize 60) | exact | `polymer.lip_per_height` |
+| δ− | free `<t>` "δ−" (U+03B4 U+2212), label font, 10 pt; origins (1.5, −4.2), (3.4, −4.0), (3.8, −2.4), (4.4, −4.2) from the atom | by eye | user decision 2026-12-02: 0.75 x label size (`charge.digit_scale`), the §2.2 digit spots |
+| ‡ | free `<t>`, 10 pt; origin 1.75 / 2.00 right of the ']' stroke, baseline 1.75 / 2.25 below its top | by eye | user decision 2026-12-02: `polymer.label_size`, `label_dx`, `label_drop` (the subscript's offsets mirrored to the top) |
+| Bracket gaps | by eye (9.4 above the δ ink in the SN2 TS) | by eye | user decision 2026-12-02: `bracket.gap_x` / `gap_above` / `gap_below` |
+
+**Our rules** (`ts.py`, `draw_mol`; unmeasured unless the table says so):
+- A partial single bond is dashed; a partial double bond is a double bond (§1.1 placement) whose second line
+  is dashed (a centered double: its v < 0 line, unmeasured); a hydrogen bond is the dotted stroke. Dashes use
+  the clip of §2.1 at labels; a wedge or hash is never partial.
+- δ+ / δ− are text at `charge.digit_scale` x label size, placed by the ranked superscript spots of §2.2
+  (top right snug first; below the symbol as well), each spot as it is (no stepping out), its ink 1.0 pt
+  from its own symbol's ink (DELTA_GAP; digits 0.5) and 1.0 pt from its own atom's bonds
+  (user decision 2026-12-02: HO's δ− in the SN2 TS goes over the O, as ts_x1.0, not against the first dash);
+  on an unlabeled carbon, the unlabeled-charge rule.
+- The brackets enclose the structure and its δ labels; ‡ as the table.
+- Layout: an atom with two partial single or hydrogen bonds has them collinear, its other bonds at 90° (one),
+  ±90° (two) or 90° / −60° / −120° (three, as ts_x1.0's methyl, wedge and hash; a wedge or hash takes a lower
+  slot), each turning its branch; then partial single and hydrogen bonds out of rings are stretched to
+  `ts.partial_length` (the smaller side moves). Without `orientation` the first such center with other bonds
+  is turned horizontal, its first partial neighbour on the left.
+
+**Open (new specimens wanted, for the style probe):** dashed bonds between two unlabeled carbons at several
+lengths (0.5–2.5 x the bond length in 0.1 steps) at x1.0, x0.8 and x0.6, to pin the count rule and whether
+the pattern scales with k; a few into labels (O, Br, NH); partial doubles of several lengths, ring and centered
+placements (which line is dashed when centered); hydrogen bonds of several lengths at x0.8 / x0.6 (does the
+0.70 width or the 1.25 dash scale?); a hydrogen bond drawn inside one fragment (ours) to see whether ChemDraw keeps it.
+
+### 19.1 Validation
+
+A TS is no molecule: `ts.parse` checks the SMILES with the partial and hydrogen bonds out (a partial bond
+counts half its order, a hydrogen bond nothing, toward each atom's valence; RDKit sanitizes the rest).
+Electron bookkeeping never runs on one: a TS in a step with curved arrows, in resonance or in a cycle is
+a schema error.
+
+### 19.2 CDXML (gate phase 11: `cdxml_gate.py --phase 11`)
+
+As ts_x1.0: a partial bond `Display="Dash"`; a partial double `Order="1.5" Display2="Dash"`; a hydrogen bond
+`Display="Dash" Display2="DottedHydrogen"`. δ and ‡ are free `<t>`s after the fragments (δ with
+`InterpretChemically="no"`, as charge digits, §13.4). Per TS the ']' `<graphic GraphicType="Bracket"
+BracketType="Square" LipSize="60">` (BoundingBox top first) with an `<objecttag TagType="Unknown"
+Name="bracketusage">`, the '[' (bottom first), and after the schemes a `<bracketedgroup BracketedObjectIDs>`
+holding every node of the fragment and a `<bracketattachment GraphicID>` per bracket ('[' first), as ChemDraw wrote.
+
+**ChemDraw's DTD deviations in ts_x1.0** (`tests/cdxml_helpers.py`): (1) `Display2="DottedHydrogen"` is not in
+the 2003 DTD's enumeration: ChemDraw 26 writes it and it is the only way to say "hydrogen bond", so ours writes
+it too and the DTD check accepts that value (DTD_GAPS, as for ChemDraw's two undeclared attributes). (2)
+ChemDraw drew the O···H bond between two fragments and kept the `<b>` directly in their `<group>`, which the
+DTD's group content forbids; this is accepted for ts_x1.0 only (REFERENCE_DTD_GAPS). **Ours keeps the whole TS
+in one fragment**, hydrogen bond included, so the file stays DTD-valid and the scheme's `<step>` cites one
+fragment, as for every other species (a group as a step reactant is untested). Whether ChemDraw accepts an
+H-bond inside one fragment is a gate question (phase 11; not yet re-saved).

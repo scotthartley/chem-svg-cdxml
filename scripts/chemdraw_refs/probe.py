@@ -63,10 +63,12 @@ PROBE_KEYS = ("lengths.hash_line_width", "lengths.wedge_wide_end", "charge.bar_l
 COPIED_PREFIXES = ("ratios.",)
 COPIED = ("lengths.label_outline_offset_x", "lengths.label_outline_offset_y", "charge.digit_scale", "text.line_pitch_extra",
           "cdxml.arrow_box_pad", "cdxml.resonance_box_pad", "chair.axial_up", "chair.equatorial_deg", "chair.heteroatom_vertex",
-          "polymer.lip_per_height", "polymer.crossing_stretch", "cdxml.retro_heads.standard", "cdxml.retro_heads.large")
+          "polymer.lip_per_height", "polymer.crossing_stretch", "cdxml.retro_heads.standard", "cdxml.retro_heads.large",
+          "ts.partial_length")
 # acs1996 x k, 3 decimals. ChemDraw draws a bracket's lip at 0.0726 x its bar's height, whatever the style (resonance_x*,
 # gate re-saves): a probe's lip would report the probe's bracket, so the default keeps acs1996's proportion to the bond.
-SCALED = ("bracket.lip_length", "polymer.wave_length", "polymer.wave_half_period", "polymer.wave_amplitude")
+SCALED = ("bracket.lip_length", "polymer.wave_length", "polymer.wave_half_period", "polymer.wave_amplitude",
+          "ts.dash_length", "ts.hbond_dash")  # the dash patterns: x k at x0.8 / x0.6 too (unmeasured, style-spec.md §19)
 # acs1996 x LabelSize / its LabelSize: a text pitch follows the text, not the bonds
 SCALED_BY_LABEL = ("text.line_pitch_sub_upper", "text.line_pitch_sub_lower", "polymer.label_size")
 # acs1996 x LineWidth / its LineWidth: arrows_retro_x1.0's retro and no-reaction sizes are HeadSize x LineWidth / 100
@@ -398,7 +400,9 @@ def derive(base: dict[str, object], placement: list[str], known: dict[str, Value
              "cdxml.electron_box_reach": d(round(dr + 0.067, 2), "lone_pair.dot_radius + 0.067 (three ACS scales)"),
              "cdxml.circled_box_dx": d(circled, "rule: a circled sign drawn fresh, 0.75 x LabelSize (three ACS scales)"),
              "charge.circle_radius": d(ring_radius_of_box(circled, known["lengths.line_width"].value),
-                                       "rule: 0.4 x LineWidth + 4/9 x cdxml.circled_box_dx (charges_lewis_x*, the probes)")}
+                                       "rule: 0.4 x LineWidth + 4/9 x cdxml.circled_box_dx (charges_lewis_x*, the probes)"),
+             # ChemDraw's hydrogen bond is 0.70 at LineWidth 0.60 (ts_x1.0): a stroke follows the line width
+             "ts.hbond_width": d(round(known["lengths.line_width"].value * 0.7 / 0.6, 3), "rule: 7/6 x LineWidth (ts_x1.0: 0.70 at 0.60)")}
     for key, v0 in base.items():
         if key in known or key in ("name", "scale"):
             continue

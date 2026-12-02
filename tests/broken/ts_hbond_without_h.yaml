@@ -1,0 +1,5 @@
+# expect: transition_state.hbond 1-2: a hydrogen bond needs an H atom at one end
+species:
+  ts:
+    smiles: "[OH:1][CH3:2]"
+    transition_state: {hbond: ["1-2"]}

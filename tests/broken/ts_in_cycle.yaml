@@ -1,0 +1,10 @@
+# expect: transition_state species can't be in a catalytic cycle
+species:
+  a: {smiles: "[Pd:1]"}
+  ts:
+    smiles: "[OH:2][CH3:3][Br:4]"
+    transition_state: {partial: ["2-3", "3-4"]}
+cycle:
+  steps:
+    - {from: a, to: ts}
+    - {from: ts, to: a}

@@ -164,6 +164,10 @@ derived:
   - text.line_pitch_sub_lower
   - text.line_pitch_sub_upper
   - text.number_weight
+  - ts.dash_length
+  - ts.hbond_dash
+  - ts.hbond_width
+  - ts.partial_length
 
 lengths:
   bond_length: 28.35  # settings: style_probe_presentation_x1.0.cdxml BondLength
@@ -312,6 +316,12 @@ polymer:
   wave_length: 33.469  # derived: derived from acs1996 x 1.969, unmeasured
   wave_half_period: 1.914  # derived: derived from acs1996 x 1.969, unmeasured
   wave_amplitude: 0.984  # derived: derived from acs1996 x 1.969, unmeasured
+
+ts:
+  dash_length: 7.383  # derived: derived from acs1996 x 1.969, unmeasured
+  partial_length: 1.5  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
+  hbond_width: 2.52  # derived: derived from acs1996 rule: 7/6 x LineWidth (ts_x1.0: 0.70 at 0.60), unmeasured
+  hbond_dash: 2.461  # derived: derived from acs1996 x 1.969, unmeasured
 
 salt:
   gap: 5.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured

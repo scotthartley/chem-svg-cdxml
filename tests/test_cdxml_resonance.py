@@ -115,6 +115,8 @@ def test_all_spec_round_trips(spec):
     if "_cycle_" in spec:
         pytest.skip("catalytic cycles: test_cdxml_cycle.py::test_cycle_round_trip")
     s = load_spec(mr.REPO / spec)
+    if any(sp.transition_state is not None for sp in s.species.values()):
+        pytest.skip("a transition state is no molecule (RDKit refuses its 5-bond carbon): test_ts.py checks its export")
     if any(s.registry.get(t) is not None and s.registry.get(t).kind == "text" for t in s.labels.values()):
         pytest.skip("text labels have no chemistry: test_abbrev2_example_round_trip")
     if "interhalogens" in spec:

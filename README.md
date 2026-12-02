@@ -267,6 +267,9 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
   arrows), in resonance (↔ only) or in a cycle (no arc form).
 - `salt`: not with `lewis`, `chair` or `polymer`; `{atom}` needs an uncharged labeled atom whose
   label runs horizontally.
+- `transition_state`: a single species or a scheme step only, not in a mechanism (curved arrows),
+  resonance or a cycle. SMILES only; not with `molfile`, `polymer`, `lewis`, `chair`,
+  `chain_ends`, `salt`, `align_to` or `triplet`.
 - `kekule`: the pairs must give every aromatic ring its double bonds.
 - `formula`: not on a species with generic atoms (X, R, `*`) or on a random or block copolymer.
 - `cycle`: at least 2 steps.

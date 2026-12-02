@@ -62,6 +62,7 @@ ABBREVIATIONS = {k: e.smiles for k, e in abbrev.default().entries.items() if e.s
 ABBREVIATIONS_REVERSED = {k: abbrev.reverse(k) for k in ABBREVIATIONS}
 ABBREV_PROP = "_abbrevInfo"  # a collapsed dummy atom's abbrev.LabelInfo (JSON)
 POLY_SEG = "_polySeg"  # polymer.py: an atom's segment (0 start side, k unit k, n + 1 end side)
+TS_PROP = "_tsBond"  # ts.py: a transition-state bond, "partial" | "hbond"
 POLY_END = "_polyEnd"  # polymer.py: a '*' drawn as a chain end, "dangling" or "wavy"
 # composition (§3.5): a heteroatom merges with its collapsed groups when it keeps this many other bonds
 COMPOSE_MAX_SKELETON = 2
@@ -110,6 +111,7 @@ class Atom:
     lewis_shape: str | None = None  # Lewis vsepr: the atom's shape (chem.LEWIS_SHAPES); draw_mol fits its lone pairs to it
     salt: str | None = None  # spec salt {atom: k, text}: richtext drawn in the label after a "·" (NH2·HCl, HCl·H2N); display only
     color: str | None = None  # spec highlight: "#RRGGBB" ink of the label, its H's, charge and dots (None: black); display only
+    partial_charge: str | None = None  # transition state δ+ / δ− ("+" | "-", ts.py); display only
 
     @property
     def p(self) -> Point:
@@ -125,6 +127,7 @@ class Bond:
     stereo: str | None = None  # "wedge" | "hash"
     ring: bool = False
     color: str | None = None  # spec highlight: "#RRGGBB" ink of all its lines (None: black); display only
+    ts: str | None = None  # transition state bond (ts.py): "partial" (dashed; order 2: solid + dashed) | "hbond" (dotted)
 
     @property
     def id(self) -> str:
@@ -147,6 +150,7 @@ class Molecule:
     polymer: object | None = None  # polymer.PolymerMarks: brackets, subscripts, slashes (polymer.finish)
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
     salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only
+    transition_state: bool = False  # drawn in square brackets with ‡ (ts.py, spec transition_state)
 
     def neighbors(self, i: int) -> list[tuple[int, Bond]]:
         return [(b.other(i), b) for b in self.bonds if i in (b.a, b.b)]
@@ -773,7 +777,7 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         if b.GetIdx() in stereo:
             kind, narrow = stereo[b.GetIdx()]
             a, e = narrow, (e if narrow == a else a)
-        bonds.append(Bond(b.GetIdx(), a, e, order, kind, b.IsInRing()))
+        bonds.append(Bond(b.GetIdx(), a, e, order, kind, b.IsInRing(), ts=b.GetProp(TS_PROP) if b.HasProp(TS_PROP) else None))
     rings = [list(r) for r in Chem.GetSymmSSSR(mol)]
     return Molecule(name, atoms, bonds, rings)
 
@@ -1517,6 +1521,7 @@ class Prepared:
     chair_ring: list[int] | None = None  # chairs: the ring, whose stereo the geometry shows
     chair_summary: str | None = None  # chairs: chair.summary (axial / equatorial substituents)
     wedge_on: list[tuple[int, int]] = field(default_factory=list)  # (center, neighbor) atom maps (_wedge_on)
+    ts: bool = False  # a transition state (ts.py): nothing aligns to it
 
     def molecule(self) -> Molecule:
         m = to_molecule(self.mol, self.name, self.bond_length, self.scale, self.depth,
@@ -1929,6 +1934,10 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         from . import polymer  # a chain end: drawn as a growing chain, aligned to nothing
         if polymer.chain_layout(mol):
             return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
+    if any(b.HasProp(TS_PROP) for b in mol.GetBonds()):  # a transition state: its own layout, aligned to nothing
+        layout_2d(mol, chicken_foot)  # ts.finish straightens it in pt (spec.with_geometry)
+        orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)
+        return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), ts=True)
     if chair is not None:
         from . import chair as chair_mod
         m, z, pl = chair_mod.layout(mol, chair.templates, bond_length, chair.ring, chair.flip,
@@ -1937,7 +1946,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
                         chair_summary=chair_mod.summary(mol, pl))
     best = None
     for ref in refs or []:
-        if ref.chair_ring is not None:
+        if ref.chair_ring is not None or ref.ts:
             continue
         pairs = correspondence(ref.mol, mol)
         if not pairs:

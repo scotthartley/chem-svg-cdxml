@@ -8,7 +8,7 @@ and every bracket corner: <stem>_crop_arrow-<step>-<index>.png, <stem>_crop_<spe
 <stem>_crop_resonance-<step>-<k>.png, <stem>_crop_equilibrium-<step>-<tail|head>.png, a ⇒ chevron and a
 no-reaction mark (<stem>_crop_retro-<step>.png, <stem>_crop_no-reaction-<step>.png) and
 <stem>_crop_bracket-<step>-<left|right>-<top|bottom>.png; single species (Lewis structures,
-polymers) get their atoms and each polymer bracket corner, <stem>_crop_<species>-bracket-<k>-<side>-<top|bottom>.png. A catalytic cycle gets each arc arrow's
+polymers) get their atoms and each polymer bracket corner, <stem>_crop_<species>-bracket-<k>-<side>-<top|bottom>.png; a transition state each δ label, <stem>_crop_<species>-delta<id>.png, and each partial or hydrogen bond, <stem>_crop_<species>-<partial|hbond>-<bond>.png. A catalytic cycle gets each arc arrow's
 head (and an equilibrium arc's tail end), <stem>_crop_cycle-arc-<n>-<head|tail>.png, and each
 tail, <stem>_crop_cycle-<in|out>-<n>-<i>.png; its radius and free arc, and any tail still
 crowded, are printed.
@@ -68,6 +68,18 @@ def species_crop_boxes(species: dict[str, Placed], offset: tuple[float, float]) 
                 src = f"atom:{a.id}"
                 box = union_box(leaf.bbox() for leaf in p.group.leaves() if getattr(leaf, "source", "") == src)
                 out[f"{name}-atom{a.id}"] = shift_box(box, offset)
+            for a in p.mol.atoms:  # transition states: δ labels with their atom and bonds nearby
+                if a.partial_charge is not None:
+                    src = f"atom:{a.id}"
+                    box = union_box(leaf.bbox() for leaf in p.group.leaves() if getattr(leaf, "source", "") == src)
+                    out[f"{name}-delta{a.id}"] = shift_box(pad_box(box, 4), offset)
+            for b in p.mol.bonds:  # ... and each partial or hydrogen bond
+                if b.ts:
+                    src = f"bond:{b.id}"
+                    leaves = [leaf.bbox() for leaf in p.group.leaves() if src in getattr(leaf, "source", "").split(",")
+                              or getattr(leaf, "source", "").removeprefix("bond:").split(",").count(b.id)]
+                    if leaves:
+                        out[f"{name}-{b.ts}-{b.id}"] = shift_box(pad_box(union_box(leaves), 2), offset)
         for g in _groups(p.group):
             tail = g.id.rsplit("-bracket-", 1)
             if len(tail) != 2 or not g.id.startswith(f"species-{name}-"):

@@ -1,0 +1,10 @@
+# A hydrogen bond outside a transition state (style-spec.md §19): salicylaldehyde's intramolecular O–H···O=C,
+# written as a ring closure in the SMILES and listed under hbond (dotted; one end an H atom). No partial bonds,
+# no δ, and brackets: false (no [ ]‡).
+preset: acs1996
+species:
+  salicylaldehyde:
+    smiles: "[O:1]1=Cc2ccccc2O[H:2]1"
+    transition_state:
+      hbond: ["1-2"]
+      brackets: false

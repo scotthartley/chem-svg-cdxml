@@ -1,0 +1,17 @@
+# E2 through its transition state (ts_x1.0; style-spec.md §19): O···H forms and H···C and C···Br
+# break (all dashed), C=C forms (a double bond listed under partial: solid + dashed). Bracketed atoms keep the H count written ([CH2:3]: 0.5 + 1.5 + 2 H = 4).
+preset: acs1996
+species:
+  hydroxide: {smiles: "[OH-]"}
+  etbr:      {smiles: "CCBr"}
+  ts:
+    smiles: "[H][O:1][H:2][CH2:3]=[CH2:4][Br:5]"
+    transition_state:
+      partial: ["1-2", "2-3", "3-4", "4-5"]
+      partial_charges: {1: "-", 5: "-"}
+  ethene:    {smiles: "C=C"}
+  water:     {smiles: "O"}
+  bromide:   {smiles: "[Br-]"}
+steps:
+  - {from: [hydroxide, etbr], to: ts}
+  - {to: [ethene, water, bromide]}
