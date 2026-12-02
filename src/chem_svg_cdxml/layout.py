@@ -165,6 +165,15 @@ def m1_placed(spec: Spec, base_dir: Path) -> list[Placed]:
 
 
 def _anchor_y(p: Placed, use_rings: bool) -> float:
+    """The y a species is centered on. A lone label (one atom, no bonds: H2O, Br-, HO-) uses the middle of its
+    cap height above the label baseline, so subscripts and charges don't move it and neighbouring labels share
+    a baseline; anything else its ink center (or the nearest ring center)."""
+    if len(p.mol.atoms) == 1 and not p.mol.bonds:
+        runs = [r for r in p.group.leaves() if isinstance(r, TextRun) and r.source == "atom:1"]
+        if runs:
+            main = max(runs, key=lambda r: r.size)  # the label's own letters, not its subscripts or digits
+            cap = main.face.ink_bounds("H", main.size)
+            return main.y - (cap[1] + cap[3]) / 2
     b = p.group.ink_bbox()
     cy = (b[1] + b[3]) / 2
     if use_rings and p.ring_centers:

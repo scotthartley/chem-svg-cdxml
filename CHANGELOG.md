@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Schemes: a species that is one label without bonds (H2O, Br−, HO−) sits on the same baseline as
+  its neighbours; its subscripts and charges no longer shift it up or down.
 - Transition states: `transition_state:` on a species draws partial bonds dashed (a double bond listed
   there solid + dashed), hydrogen bonds dotted, δ+ / δ− labels and the structure in [ ]‡, as ChemDraw
   draws them (ts_x1.0, style-spec.md §18), in a scheme step or on its own. The CDXML uses ChemDraw's
