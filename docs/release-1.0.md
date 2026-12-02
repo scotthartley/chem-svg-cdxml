@@ -86,10 +86,37 @@ rough edges" list is gone (its one item, free anions, was fixed on 2026-11-30).
   `feature-matrix.md`. Add a test that every ✗ feature named in the matrix appears in README Limits.
 - Remove "Known rough edges" items that are fixed (the free-anion entry was fixed on 2026-11-30).
 
-## Phase C: features (optional for 1.0) **[decide] which go in**
+## Phase C: features
 
-The ones that need ChemDraw references can't start until the user supplies them (CLAUDE.md:
-numbers come from measurement only). Ask for all the references at once.
+Decided (user, 2026-12-02): all five go in 1.0.
+
+**References** (supplied 2026-12-02, `reference_renders/chemdraw/`, ACS x1.0 only, CDXML + SVG + PNG):
+`arrows_retro_x1.0` (⇒ at HeadSize 600 / 1200 and no-reaction arrows with a cross and with a hash, at
+HeadSize 1000 / 1500, each at two lengths, no text), `highlight_x1.0` (ChemDraw's red and blue on bonds,
+a double bond, a wedge, an O of OH, an O⁻ with lone pairs and a curved arrow), `ts_x1.0` (SN2 and E2
+transition states: dashed bonds, a solid + dashed partial double bond, a dotted hydrogen bond, δ− and ‡
+typed as text, square brackets). References hold only what ChemDraw generates. Positions typed or placed
+by hand use the existing rules and round defaults on a 0.5 pt grid; parameters comparable to existing
+ones (bracket gaps, charge spots, polymer subscript offsets) keep the existing values.
+
+**Other styles.** x0.8, x0.6 and presentation_x1.0 are not drawn by hand. Once our CDXML writer emits
+the new features, `presets/probe/style_probe.yaml` gains a specimen of each (⇒, both no-reaction
+arrows, a dashed bond, a partial double bond, an H-bond); the user re-saves the probe in each style
+(§16), which measures those presets and doubles as a CDXML check. Colour doesn't vary by style and has
+no probe specimen.
+
+**Decisions (user, 2026-12-02):**
+
+- Highlight colours are user-specifiable (name or hex). The default palette is Okabe–Ito: black
+  #000000, blue #0072B2, vermillion #D55E00, bluish green #009E73, reddish purple #CC79A7, orange
+  #E69F00, sky blue #56B4E9, yellow #F0E442.
+- A coloured atom colours the whole atom: symbol, its H's, its charge sign and its dots (ChemDraw
+  colours the symbol only).
+- δ+ / δ− and ‡ are text at 0.75 × label size, like charge digits and polymer subscripts. δ± takes the
+  charge digits' ranked spots; ‡ sits at the bracket's top right, offsets as the polymer subscript's.
+- Transition states have two bond kinds: partial (dashed; a partial double bond is solid + dashed) and
+  hydrogen bond (ChemDraw's dotted H-bond).
+- The no-reaction arrow supports both ChemDraw marks, cross (default) and hash.
 
 | # | Feature | Reference needed | Size | Recommendation |
 |---|---|---|---|---|
@@ -138,5 +165,12 @@ of work: about 8 gallery cases, in two approval rounds.
 1. ~~A7: which Python calls are public in 1.x.~~ Decided: the five in `extending.md`.
 2. ~~B1: confirm the probable ✗ cells (chair / polymer in resonance, polymer in a mechanism).~~ Decided: refuse all three.
 3. ~~B2: conditions wider than the row: error (recommended) or wrap.~~ Decided: wrap.
-4. Phase C: which features are in 1.0 (recommended: C1, C2, C3), and the references for those that
-   need them.
+4. ~~Phase C: which features are in 1.0, and the references.~~ Decided: all five; references supplied 2026-12-02.
+
+## After 1.0
+
+- **Users' own styles and new features.** A preset built from the style probe (`new_preset.py`)
+  covers the features the probe had when it was saved. When a release adds a feature with a probe
+  specimen, users with their own styles need to re-save the probe. Needed: the probe's version
+  recorded in each generated preset, a warning when a preset predates a specimen (naming the keys
+  carried over from acs1996 instead of measured), and README instructions for the re-save.
