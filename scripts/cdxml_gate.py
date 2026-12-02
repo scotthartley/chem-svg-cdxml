@@ -128,7 +128,7 @@ fallback is the plain label plus a free <t InterpretChemically="no"> (as charge 
 reports phase 2's items.
 
 Phase 11 (--phase 11, style-spec.md §18.2; files in build/cdxml_gate/phase11/): render.py's CDXML output
-for the transition states (m2_ts_sn2_x1.0, m2_ts_e2_x1.0). Partial bonds Display="Dash", a partial double
+for the transition states (m2_ts_sn2_x1.0, m2_ts_e2_x1.0) and a hydrogen bond (m1_hbond_x1.0). Partial bonds Display="Dash", a partial double
 Order="1.5" Display2="Dash", the hydrogen bond Display="Dash" Display2="DottedHydrogen" inside the one
 fragment (ts_x1.0 keeps it between two fragments in a <group>); δ and ‡ free <t>s at 7.5 pt; ']' and '['
 LipSize-60 bracket <graphic>s, the ']' with a "bracketusage" objecttag, and a <bracketedgroup> with every node.
@@ -189,7 +189,7 @@ PHASE6_SPECS = ["examples/m6/m6_suzuki_cycle_x1.0.yaml", "examples/m6/m6_enamine
 PHASE7_SPECS = ["examples/m7/m7_polymers_x1.0.yaml", "examples/m7/m7_chain_end_x1.0.yaml",
                 "examples/m7/m7_scheme_x1.0.yaml", "examples/m7/m7_propagation_x1.0.yaml"]
 PHASE8_SPECS = ["examples/m1/m1_salts_x1.0.yaml", "examples/m2/m2_salt_x1.0.yaml"]
-PHASE11_SPECS = ["examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml"]
+PHASE11_SPECS = ["examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml"]
 PHASES = {"11": ([], PHASE11_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged

@@ -379,8 +379,8 @@ species:
   ts_e2:                                    # examples/m2/m2_ts_e2_x1.0.yaml
     smiles: "[H][O:1][H:2][CH2:3]=[CH2:4][Br:5]"
     transition_state:
-      partial: ["2-3", "3-4", "4-5"]        # 3-4 is "=" in the SMILES: the forming C=C
-      hbond: ["1-2"]                        # dotted hydrogen bond (one end an H atom)
+      partial: ["1-2", "2-3", "3-4", "4-5"] # 3-4 is "=" in the SMILES: the forming C=C
+      # hbond: ["m-n"]                      # a dotted hydrogen bond instead (one end an H atom)
       partial_charges: {1: "-", 5: "-"}
       # brackets: false                     # no [ ]‡
 steps:

@@ -19,13 +19,20 @@ from validate import validate
 
 SN2 = mr.REPO / "examples/m2/m2_ts_sn2_x1.0.yaml"
 E2 = mr.REPO / "examples/m2/m2_ts_e2_x1.0.yaml"
+HBOND = mr.REPO / "examples/m1/m1_hbond_x1.0.yaml"
 
 
 def _ts(path):
     return scheme_molecules(load_spec(path), path.parent)["ts"]
 
 
-@pytest.mark.parametrize("path", [SN2, E2], ids=["sn2", "e2"])
+def _ts_named(path, name):
+    from chem_svg_cdxml.spec import molecules
+    spec = load_spec(path)
+    return next(m for m, n in zip(molecules(spec, path.parent), spec.species) if n == name)
+
+
+@pytest.mark.parametrize("path", [SN2, E2, HBOND], ids=["sn2", "e2", "hbond"])
 def test_examples_validate(path):
     assert validate(path) == []
 
@@ -76,7 +83,7 @@ def test_e2_bonds_and_transferred_h():
     v = (by[3].x - by[2].x, by[3].y - by[2].y)
     assert abs(u[0] * v[1] - u[1] * v[0]) / (math.hypot(*u) * math.hypot(*v)) < 1e-6
     kinds = sorted((b.ts, b.order) for b in m.bonds if b.ts)
-    assert kinds == [("hbond", 1), ("partial", 1), ("partial", 1), ("partial", 2)]
+    assert kinds == [("partial", 1), ("partial", 1), ("partial", 1), ("partial", 2)]
 
 
 def test_drawing_has_brackets_dagger_and_deltas():
@@ -117,8 +124,7 @@ def test_cdxml_writes_chemdraws_objects():
     root = etree.fromstring(spec_cdxml(E2, warn=lambda m: None).encode(), PARSER)
     bonds = [(b.get("Order"), b.get("Display"), b.get("Display2")) for b in root.iter("b")
              if "Dash" in (b.get("Display"), b.get("Display2"))]
-    assert sorted(bonds, key=str) == sorted([("1.5", None, "Dash"), (None, "Dash", None), (None, "Dash", None),
-                                             (None, "Dash", "DottedHydrogen")], key=str)
+    assert sorted(bonds, key=str) == sorted([("1.5", None, "Dash")] + [(None, "Dash", None)] * 3, key=str)
     texts = ["".join(s.text for s in t.iter("s")) for t in root.find("page").findall("t")]
     assert texts.count("δ−") == 2 and texts.count("‡") == 1
     brackets = [g for g in root.iter("graphic") if g.get("GraphicType") == "Bracket"]
@@ -130,8 +136,22 @@ def test_cdxml_writes_chemdraws_objects():
     assert set(bg.get("BracketedObjectIDs").split()) <= frag_nodes
 
 
+def test_hbond_draws_dotted_and_exports_dotted_hydrogen():
+    """A hydrogen bond outside a TS (salicylaldehyde, no brackets): one dotted stroke in the SVG,
+    Display2="DottedHydrogen" in the CDXML, no [ ]‡."""
+    m = _ts_named(HBOND, "salicylaldehyde")
+    assert [b.ts for b in m.bonds if b.ts] == ["hbond"]
+    p = load_preset("acs1996")
+    g = Drawer(m, p).draw("ts")
+    dotted = [leaf for leaf in g.leaves() if getattr(leaf, "dash", None) == p.ts.hbond_dash]
+    assert len(dotted) == 1 and dotted[0].width == pytest.approx(p.ts.hbond_width)
+    root = etree.fromstring(spec_cdxml(HBOND, warn=lambda m: None).encode(), PARSER)
+    assert [b.get("Display2") for b in root.iter("b") if b.get("Display") == "Dash"] == ["DottedHydrogen"]
+    assert not [g for g in root.iter("graphic") if g.get("GraphicType") == "Bracket"]
+
+
 @pytest.mark.skipif(not DTD_PATH.exists(), reason="CDXML.dtd (reference_renders/cdxml/) is local only")
-@pytest.mark.parametrize("path", [SN2, E2], ids=["sn2", "e2"])
+@pytest.mark.parametrize("path", [SN2, E2, HBOND], ids=["sn2", "e2", "hbond"])
 def test_cdxml_passes_the_dtd(path):
     """Our TS export passes the same DTD check as every export (one fragment: no <b> in a <group>)."""
     _check_structure(spec_cdxml(path, warn=lambda m: None))
