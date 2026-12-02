@@ -313,6 +313,18 @@ distance in the ×0.8 / ×0.6 files is the ×1.0 value × k (ratios 0.8005 / 0.6
 | Overall ink width | 377.2 | 301.9 | 226.5 | (follows from the content) |
 | Width limit that triggers a wrap | **504 pt** (7 in, ACS double column) at every preset; the user can ask for another width | | | user decision 2026-10-25 (`scheme.wrap_width`, `assumed_exempt`: not k-scaled); `layout.width` in a spec overrides |
 
+**Conditions wider than the row** (no reference; rules by user decision 2026-12-01, Open 13; no
+new numbers: line pitch, `conditions_pad`, `multistep_indent` and the head insets as in §3.2–§3.3):
+
+| Rule | Detail | Class |
+|---|---|---|
+| When | a step's unit (its arrow, conditions and products, with what must stay on its row: a mechanism step's reactants, a bracket) wider than `layout.width` on a row of its own; or a step after a row's opening reactants that doesn't fit beside them (first tried, so the reactants don't sit alone on a row; if its conditions can't wrap that narrow, the step starts the next row and wraps to fit there) | rule (user decision 2026-12-01) |
+| How long the arrow may be | the arrow's length minus the unit's excess over the width; each conditions line (above, below, each stage) that needs more (§3.3 length rule: line + 2 pad + head insets; stages: indent + line + pad + insets) wraps | rule |
+| Where a line breaks | after ", " or "; " if those alone are enough, else at any space; never inside an italic run (`*…*`), parentheses or brackets ((5 mol %), (4:1)), or a formula (no spaces); never so a line starts with punctuation (°C, a ")"); never after a bare number at a plain space (90 °C, 12 h stay together). The fewest lines, then the narrowest widest line with that many (balanced, not greedy) | rule |
+| Stacking | the lines of a wrapped string are ordinary condition lines: centered on the arrow, the §3.2 line pitch (with its subscript increments), stacked upward above and downward below; above the arrow, a mechanism step's reactants over the arrow stay above all of them. A wrapped stage's later lines are left-justified at the stage's text, after "1. " (hanging indent) | rule (unmeasured) |
+| Too wide anyway | if a piece that can't break needs more than the arrow may have: error naming the step, the piece and the `layout.width` it needs | rule |
+| CDXML | the same lines: a centered caption with a "\n" at each break and LineStarts (§13.1; one `<t>` per line when a line has a sub- or superscript, as before); a wrapped stage's later lines are Left captions of their own at their indent | rule |
+
 Notes:
 - Arrow ↔ structure gaps in this file: row 1 10.27 (n = 4), row 2 12.48 (n = 5). Both are within
   the §3.3 range; `scheme.arrow_gap` is unchanged.
@@ -640,7 +652,8 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
    labels with H (=NH) and the ×0.8/×0.6 presets are assumed to follow bond_spacing/2.
 8. **Explicit labels on internal carbons:** where ChemDraw puts the H of a CH₂/CH with bonds
    on both sides (our general rule runs a bond through the H run), and CH₃ at ×0.8/×0.6, are
-   not in the references. Internal carbon labels raise NotImplementedError until measured.
+   not in the references. Internal carbon labels (show_carbons, a molfile alias) are refused with a
+   schema error until measured.
 9. **Line pitch with subscripts** (§3.2): one two-line pitch per case per preset. The fitted
    increments (upper line subscripted; lower line too) fit both, but a reference with a
    subscript on the lower line only, and lines with parentheses but no subscripts, would tell
@@ -656,8 +669,10 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
 13. **Wrapping and width limits** (multi-row schemes, conditions wider than a page column).
     **Resolved (scheme_wrap_x*, §3.4; user decisions 2026-10-25):** break only between steps,
     every later row starts with a reaction arrow, rows left-aligned, row gap 25.0 / 20.0 / 15.0 (2026-11-30; was 34.5 / 28.0 / 21.0),
-    wrap at 504 pt (7 in) unless the user asks for another width. Still open: conditions wider
-    than the width limit.
+    wrap at 504 pt (7 in) unless the user asks for another width. ~~Still open: conditions wider
+    than the width limit.~~ **Resolved by user decision (2026-12-01): the conditions wrap** (§3.4
+    "Conditions wider than the row"); a piece that can't break and is still too wide is an error
+    naming the step and the width it needs. No reference: rules, no new numbers.
 14. ~~**Placement medians** (§3.3) pool hand placement from two references; arrow gaps range
     10.3–22.0 pt.~~ **Resolved by user decision (2026-10-24):** hand-placed positions are not
     data; presets use round defaults (0.5 pt grid), with the medians kept as provenance.

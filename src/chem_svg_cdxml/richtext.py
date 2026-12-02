@@ -20,6 +20,7 @@ style-spec.md §5). Sub- and superscript sizes and offsets are preset ratios.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -139,6 +140,7 @@ class Line:
     has_sub: bool
     text: str = ""
     parts: list[Run] = field(default_factory=list)
+    hang: float | None = None  # a wrapped stage's later line: its origin's offset from tail + multistep_indent
 
     def ink(self):
         return union_box(r.bbox() for r in self.runs)
@@ -165,7 +167,10 @@ def layout_line(text: str | list[Run], x: float, baseline: float, size: float, p
                 source: str = "", style: str = "regular") -> Line:
     """Set one line with its first glyph origin at (x, baseline)."""
     parts = parse(text, style) if isinstance(text, str) else text
-    check_glyphs(parts, text if isinstance(text, str) else "".join(p.text for p in parts), source)
+    shown = text if isinstance(text, str) else "".join(p.text for p in parts)
+    if not "".join(p.text for p in parts).strip():
+        raise ValueError(f"{source + ': ' if source else ''}{shown!r} draws nothing; leave it out")
+    check_glyphs(parts, shown, source)
     runs, cx = [], x
     for p in parts:
         sz, dy = run_metrics(p, size, preset)
@@ -183,6 +188,104 @@ def line_pitch(upper: Line, lower: Line, size: float, preset: Preset) -> float:
     t = preset.text
     return (size + t.line_pitch_extra + (t.line_pitch_sub_upper if upper.has_sub else 0.0)
             + (t.line_pitch_sub_lower if lower.has_sub else 0.0))
+
+
+_NUMBER = re.compile(r"[−-]?\d+(?:[.,]\d+)?")
+
+
+def break_points(s: str) -> list[tuple[int, bool]]:
+    """Where markup string `s` may break: (index of the space, strong). Strong after ", " or "; ";
+    weak at other spaces. Never inside `*…*` (an italic run), inside parentheses or brackets
+    ((5 mol %), (4:1)) or at an escaped space (formulas have no spaces, so a sub- or superscript
+    is never split); never where the next line would
+    start with punctuation (°C, (4:1), a stray ")"); and a weak break never follows a bare number,
+    which keeps a number with its unit (90 °C, 12 h, 2 equiv). Unmeasured rule (user decision
+    2026-12-01, style-spec.md Open 13)."""
+    out, italic, depth, word_start, i = [], False, 0, 0, 0
+    while i < len(s):
+        ch = s[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "*":
+            italic = not italic
+        elif ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+        elif ch == " " and not italic and not depth:
+            nxt = s[i + 1:i + 3]
+            starts_ok = bool(nxt) and (nxt[0].isalnum() or nxt[0] == "*"
+                                       or (nxt[0] in "\\−" and len(nxt) > 1 and nxt[1].isalnum()))
+            word = s[word_start:i]
+            strong = word.endswith((",", ";"))
+            if starts_ok and word and (strong or not _NUMBER.fullmatch(word)):
+                out.append((i, strong))
+            word_start = i + 1
+        i += 1
+    return out
+
+
+def wrap(s: str, need, limit: float) -> list[str]:
+    """Break markup string `s` into lines whose need(line, first) (first: the line is the first
+    one) is at most `limit`: strong breaks only if they are enough, else every break (see
+    break_points); the fewest lines, then the narrowest widest line with that many (balanced).
+    If even one piece per line is too wide, the narrowest wrapping there is (the caller checks)."""
+    if need(s, True) <= limit:
+        return [s]
+    bps = break_points(s)
+    cache: dict[tuple[int, int], float] = {}
+
+    def width(a: int, b: int, cuts: list[int]) -> float:
+        key = (cuts[a], cuts[b])
+        if key not in cache:
+            cache[key] = need(s[cuts[a] + (a > 0):cuts[b]], a == 0)
+        return cache[key]
+
+    def greedy(cuts: list[int], w: float) -> list[int] | None:
+        """Indices into cuts where lines end, each line within w; None if a piece is wider."""
+        ends, a = [], 0
+        while a < len(cuts) - 1:
+            b = a + 1
+            if width(a, b, cuts) > w + 1e-9:
+                return None
+            while b + 1 < len(cuts) and width(a, b + 1, cuts) <= w + 1e-9:
+                b += 1
+            ends.append(b)
+            a = b
+        return ends
+
+    def lines(cuts: list[int], ends: list[int]) -> list[str]:
+        out, a = [], 0
+        for b in ends:
+            out.append(s[cuts[a] + (a > 0):cuts[b]])
+            a = b
+        return out
+
+    def balanced(cuts: list[int], w: float) -> list[str] | None:
+        ends = greedy(cuts, w)
+        if ends is None:
+            return None
+        n = len(ends)
+        spans = sorted({width(a, b, cuts) for a in range(len(cuts)) for b in range(a + 1, len(cuts))
+                        if width(a, b, cuts) <= w + 1e-9})
+        lo, hi = 0, len(spans) - 1  # the narrowest span width that still gives n lines
+        while lo < hi:
+            mid = (lo + hi) // 2
+            e = greedy(cuts, spans[mid])
+            if e is not None and len(e) <= n:
+                hi = mid
+            else:
+                lo = mid + 1
+        return lines(cuts, greedy(cuts, spans[lo]))
+
+    for level in ([p for p, strong in bps if strong], [p for p, _ in bps]):
+        cuts = [0] + level + [len(s)]
+        got = balanced(cuts, limit)
+        if got is not None:
+            return got
+    cuts = [0] + [p for p, _ in bps] + [len(s)]
+    return balanced(cuts, max(width(a, a + 1, cuts) for a in range(len(cuts) - 1)))
 
 
 def layout_block(lines: list[str | list[Run]], x: float, first_baseline: float, size: float, preset: Preset,

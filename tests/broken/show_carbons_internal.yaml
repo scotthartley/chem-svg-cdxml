@@ -1,0 +1,4 @@
+# expect: show_carbons: carbon 2 in propanol is not terminal; ChemDraw's CH2 / CH labels on internal carbons are not measured
+preset: acs1996
+species:
+  propanol: {smiles: "[CH3:1][CH2:2][CH2:3][OH:4]", show_carbons: [2]}

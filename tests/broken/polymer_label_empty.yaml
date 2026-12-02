@@ -1,0 +1,4 @@
+# expect: polymer-label:1: '' draws nothing; leave it out
+preset: acs1996
+species:
+  pe: {polymer: {units: [{smiles: "*CC*"}], label: ""}}

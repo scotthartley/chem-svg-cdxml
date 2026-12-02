@@ -1,0 +1,8 @@
+# expect: numbers: b's number is empty; leave b out of numbers
+preset: acs1996
+species:
+  a: {smiles: "c1ccccc1Br"}
+  b: {smiles: "c1ccccc1O"}
+steps:
+  - {from: a, to: b}
+numbers: {a: 1, b: ""}

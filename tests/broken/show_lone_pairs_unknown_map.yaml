@@ -1,0 +1,4 @@
+# expect: species methanol: show_lone_pairs: no atom has map number 3
+preset: acs1996
+species:
+  methanol: {smiles: "[CH3:1][OH:2]", show_lone_pairs: [3]}

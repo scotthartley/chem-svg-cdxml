@@ -1,0 +1,4 @@
+# expect: 'orientation', 'rotate', 'float'): Input should be a finite number
+preset: acs1996
+species:
+  ethanol: {smiles: "CCO", orientation: {rotate: .nan}}

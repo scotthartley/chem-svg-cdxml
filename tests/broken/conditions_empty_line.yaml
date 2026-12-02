@@ -1,0 +1,7 @@
+# expect: below: line 2 is empty; leave it out (an empty line draws nothing)
+preset: acs1996
+species:
+  a: {smiles: "c1ccccc1Br"}
+  b: {smiles: "c1ccccc1O"}
+steps:
+  - {from: a, to: b, above: "NaOH", below: ["H2O, 300 °C", ""]}

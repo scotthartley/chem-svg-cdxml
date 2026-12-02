@@ -1,0 +1,4 @@
+# expect: smiles is empty
+preset: acs1996
+species:
+  a: {smiles: ""}

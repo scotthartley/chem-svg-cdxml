@@ -1,0 +1,4 @@
+# expect: alias 'CH2' on a carbon with 2 bonds: ChemDraw's CH2 / CH labels on internal carbons are not measured
+preset: acs1996
+species:
+  propane: {molfile: propane_ch2_alias.mol}

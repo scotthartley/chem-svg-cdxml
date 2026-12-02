@@ -77,7 +77,9 @@ Scheme objects (phase 2), from the neutral records CdxScheme / CdxArrow / CdxTex
   subscript and 64 for a superscript. BoundingBox: the ink box, except that a text of more than
   one line reaches the advance end of each line that ends in a full-size run (scheme_*:
   ChemDraw's box of a stacked caption). No Warning attribute (ChemDraw's
-  interpretation note; it writes its own).
+  interpretation note; it writes its own). Conditions wrapped to the row width (layout._wrapped)
+  are ordinary stacked lines: a centered caption gets its "\\n"s and LineStarts; a wrapped stage's
+  later lines are Left captions of their own at their hanging indent.
 - An arrow: <graphic GraphicType="Line" SupersededBy> (ArrowType FullHead, Equilibrium or Resonance,
   BoundingBox Head3D then Tail3D) plus the <arrow> it points to, with the same Z. Head
   attributes per head variant from cdxml.arrow_heads; ↔ arrows Full at both ends (phase 4a);
@@ -1192,6 +1194,7 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
         for lines in (sl.above, sl.below):
             k0 = len(out.texts)
             if sl.staged:  # one Left caption per stage, as ChemDraw's "1. ..." / "2. ..."
+                # (a wrapped stage's later lines: one each, at their hang, so the text lines up as drawn)
                 out.texts += [CdxText([ln]) for ln in lines]
             elif lines:
                 out.texts.append(CdxText(list(lines), "Center"))

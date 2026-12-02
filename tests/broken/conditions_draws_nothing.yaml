@@ -1,0 +1,7 @@
+# expect: conditions:1: '**' draws nothing; leave it out
+preset: acs1996
+species:
+  a: {smiles: "CCO"}
+  b: {smiles: "CC=O"}
+steps:
+  - {from: a, to: b, above: "**"}

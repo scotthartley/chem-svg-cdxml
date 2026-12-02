@@ -1,0 +1,8 @@
+# expect: step 1: its conditions can't wrap narrower than 'bis(triphenylphosphine)palladium(II)dichloride'
+preset: acs1996
+layout: {width: 200}
+species:
+  a: {smiles: "c1ccccc1Br"}
+  b: {smiles: "c1ccccc1-c1ccccc1"}
+steps:
+  - {from: a, to: b, above: "PhB(OH)2, bis(triphenylphosphine)palladium(II)dichloride"}

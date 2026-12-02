@@ -1,0 +1,16 @@
+# Conditions wider than the row wrap (style-spec.md Open 13, user decision 2026-12-01): after ", " or
+# "; " first, then at spaces; never inside a formula or an italic run, never before punctuation or
+# between a number and its unit; the fewest lines, balanced. A stage's later lines hang at its text;
+# a step after a row's opening reactants wraps to fit beside them.
+preset: acs1996
+layout: {width: 360}
+species:
+  iodobenzene: {smiles: "Ic1ccccc1"}
+  boronic_acid: {smiles: "OB(O)c1ccccc1"}
+  biaryl: {smiles: "Cc1ccc(-c2ccccc2)cc1"}
+  acid: {smiles: "CC(=O)O"}
+  ester: {smiles: "CCOC(C)=O"}
+steps:
+  - {from: iodobenzene, to: boronic_acid, stages: ["*n*-BuLi, THF, −78 °C, 30 min, then warm to 0 °C over 1 h", "B(OMe)3, −78 °C to room temperature, 12 h", "H3O+"]}
+  - {to: biaryl, above: "4-MeC6H4Br, Pd(PPh3)4 (5 mol %), K2CO3, toluene/EtOH/H2O (4:1:1), 90 °C, 16 h", below: "then aqueous workup and column chromatography on silica gel"}
+  - {new_row: true, from: acid, to: ester, arrow_type: equilibrium, above: "EtOH, H2SO4 (cat.), 3 Å molecular sieves, reflux, Dean–Stark trap, 24 h", below: heat}
