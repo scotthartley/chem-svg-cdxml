@@ -6,6 +6,20 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- New errors for combinations that can't be drawn right: a `chair` or `polymer` species as a
+  resonance contributor, and a `polymer` species in a step with curved arrows (use a SMILES
+  species with `chain_ends`, as `examples/m7/m7_propagation_x1.0.yaml`).
+- `kekule` pairs that leave another aromatic ring without its double bonds are an error; that
+  ring was drawn saturated (a phenyl as a cyclohexyl).
+- Fixed: `triplet: [k]` named the unmapped atom at index k instead of the atom mapped k when both
+  existed ("has 0 unpaired electrons").
+- Fixed: a molfile with R atoms failed the electron check of a mechanism or resonance step.
+- Fixed: a d-block metal at an arrow head (Ag⁺ taking bromide) was drawn with its d electrons as
+  lone pairs, and an odd-electron metal ion ([Cu+2]) with a radical dot.
+- New examples covering every species feature in every context (`references/feature-matrix.md`):
+  `m1_kekule`, `m2_rows`, `m3_silver_sn1`, `m3_bf3`, `m4_carbene`, `m4_resonance_display`,
+  `m6_dmap_cycle`, `m6_atrp_cycle`, `m6_sensitizer_cycle`.
+
 ## 1.0.0 (unreleased)
 
 The first stable release. It gathers the work of milestones M1–M7 (0.1.0–0.5.0).

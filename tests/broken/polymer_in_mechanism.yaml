@@ -1,0 +1,13 @@
+# expect: polymer species 'ps' can't be in a step with curved arrows
+preset: acs1996
+species:
+  ps:      {polymer: {units: ["*CC(*)c1ccccc1"], end: "[CH:1](*)c1ccccc1"}}
+  styrene: {smiles: "[CH2:2]=[CH:3]c1ccccc1"}
+  longer:  {polymer: {units: ["*CC(*)c1ccccc1"], end: "*[CH:1](c1ccccc1)[CH2:2][CH:3]c1ccccc1"}}
+steps:
+  - from: [ps, styrene]
+    to: longer
+    arrows:
+      - {type: fishhook, from: "electron(1)", to: "between(1,2)"}
+      - {type: fishhook, from: "bond(2=3)", to: "between(1,2)"}
+      - {type: fishhook, from: "bond(2=3)", to: "atom(3)"}

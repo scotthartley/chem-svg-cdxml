@@ -1,0 +1,5 @@
+# expect: get no double bond from the pairs given, so their ring would be drawn saturated
+# B1: kekule pairs for one ring turned the other, unmapped phenyl into a cyclohexyl without a word.
+preset: acs1996
+species:
+  biphenyl: {smiles: "c1ccc(cc1)[c:1]1[cH:2][cH:3][cH:4][cH:5][cH:6]1", kekule: ["1=2", "3=4", "5=6"]}

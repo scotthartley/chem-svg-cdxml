@@ -1,0 +1,20 @@
+# Lewis-acid activation of a ketone: the carbonyl O gives a lone pair to BF3 (from its etherate,
+# drawn as a salt: display only, the bookkeeping ignores the ether), and the complex's resonance
+# puts the positive charge on the carbonyl carbon. The ketone and both contributors are molfiles
+# with atom maps (R stand-ins as R atoms, drawn as R / R′ by labels); formal charges circled.
+preset: acs1996
+charges: {circled: true}
+species:
+  ketone:    {molfile: m3_bf3_ketone.mol}
+  bf3:       {smiles: "[F:7][B:3]([F:8])[F:9]", salt: OEt2}
+  complex_a: {molfile: m3_bf3_complex_a.mol}
+  complex_b: {molfile: m3_bf3_complex_b.mol}
+labels: {5: R, 6: "R'"}
+steps:
+  - from: [ketone, bf3]
+    to: complex_a
+    arrows:
+      - {from: "lp(2)", to: "between(2,3)"}
+  - resonance: [complex_a, complex_b]
+    arrows:
+      - - {from: "bond(1=2)", to: "atom(2)"}

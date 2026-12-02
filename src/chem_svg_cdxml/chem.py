@@ -178,6 +178,10 @@ def _valence_hint(mol: Chem.Mol, e: Exception) -> str:
     return msg
 
 
+def _h_rad(a: Chem.Atom) -> tuple[int, int]:
+    return a.GetTotalNumHs(), a.GetNumRadicalElectrons()
+
+
 def _sanitize(mol: Chem.Mol, kekule: list[str] | None) -> Chem.Mol:
     aromatic = {b.GetIdx() for b in mol.GetBonds() if b.GetIsAromatic() or b.GetBondType() == Chem.BondType.AROMATIC}
     block = rdBase.BlockLogs()  # the error is raised with a better message; don't also log it
@@ -189,6 +193,8 @@ def _sanitize(mol: Chem.Mol, kekule: list[str] | None) -> Chem.Mol:
         del block
     Chem.Kekulize(mol, clearAromaticFlags=True)
     if kekule:
+        ring_atoms = {i for b in aromatic for i in (mol.GetBondWithIdx(b).GetBeginAtomIdx(), mol.GetBondWithIdx(b).GetEndAtomIdx())}
+        h_before = {i: _h_rad(mol.GetAtomWithIdx(i)) for i in ring_atoms}
         by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
         for i in aromatic:
             mol.GetBondWithIdx(i).SetBondType(Chem.BondType.SINGLE)
@@ -202,6 +208,16 @@ def _sanitize(mol: Chem.Mol, kekule: list[str] | None) -> Chem.Mol:
                 raise ValueError(f"kekule {pair!r}: atoms {m1} and {m2} are not bonded")
             b.SetBondType(Chem.BondType.DOUBLE)
         Chem.SanitizeMol(mol, _SANITIZE)
+        # an aromatic ring the pairs leave without its double bonds would become a saturated ring
+        # (an unmapped phenyl drawn as cyclohexyl): say so rather than draw it
+        lost = sorted(i for i in ring_atoms if _h_rad(mol.GetAtomWithIdx(i)) != h_before[i])
+        if lost:
+            names = ", ".join(f"{mol.GetAtomWithIdx(i).GetSymbol()} (map {mol.GetAtomWithIdx(i).GetAtomMapNum()})"
+                              if mol.GetAtomWithIdx(i).GetAtomMapNum() else
+                              f"{mol.GetAtomWithIdx(i).GetSymbol()} (atom {i + 1})" for i in lost)
+            raise ValueError(f"kekule: aromatic atoms {names} get no double bond from the pairs given, so their "
+                             "ring would be drawn saturated; list a pair for each of their double bonds, or write "
+                             "that ring in Kekulé form in the SMILES (C1=CC=CC=C1)")
     Chem.AssignStereochemistry(mol, cleanIt=True, force=True)  # E/Z for CoordGen, R/S for wedges
     return mol
 
@@ -681,9 +697,12 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         if key:  # a label stands for its whole group: RDKit's radicals on a template's Sn (SnBu3,
             rad = 0  # one drawn bond) are not electrons to draw, nor a carbene's pair
             lp = _label_lone_pairs(info, a.GetFormalCharge())
+        singlet = not key and rad != a.GetNumRadicalElectrons()
+        if a.GetAtomicNum() in _D_BLOCK:  # a metal's unpaired d electrons are not drawn (Cu(II): no dot)
+            rad, singlet = 0, False
         atoms.append(Atom(i, str(mp) if mp else str(i + 1), element, pts[i][0], pts[i][1],
                           a.GetFormalCharge(), 0 if key else a.GetTotalNumHs(includeNeighbors=False), mp,
-                          show, key, info, rad, lp, singlet=not key and rad != a.GetNumRadicalElectrons(),
+                          show, key, info, rad, lp, singlet=singlet,
                           z=(depth or {}).get(i, 0.0), seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None,
                           lewis_shape=a.GetProp(LEWIS_SHAPE_PROP) if a.HasProp(LEWIS_SHAPE_PROP) else None))
     bonds = []

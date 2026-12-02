@@ -133,3 +133,12 @@ def test_parse_charge_text(text, parsed):
 def test_bad_charge_text_is_rejected(text):
     with pytest.raises(ValueError, match="charge_labels"):
         Spec.model_validate({"species": {"fe": {"smiles": "[Fe:1]", "charge_labels": {1: text}}}})
+
+
+def test_d_block_metal_draws_no_radical_dot():
+    """[Cu+2] is d9 (RDKit: one radical electron), but a metal's unpaired d electrons are not
+    drawn as a dot (B1); a main-group radical still is."""
+    (cu,) = chem.from_smiles("[Cu+2]", "cu", 14.4).atoms
+    assert (cu.radicals, cu.singlet) == (0, False)
+    (br,) = chem.from_smiles("[Br]", "br", 14.4).atoms
+    assert br.radicals == 1

@@ -13,6 +13,7 @@
 import math
 
 import pytest
+from cdxml_helpers import _spec_smiles
 from compare import preset_for
 from lxml import etree
 from rdkit import Chem
@@ -211,6 +212,8 @@ def test_cycle_steps_and_captions(spec):
     want += [s.cycle.center] if s.cycle.center else []
     want += [str(v) for v in (s.numbers or {}).values()]
     want += ["+"] * sum(len(p) - 1 for p in s.cycle.positions)  # between the species of one position
+    want += [t for sp in s.species.values() for t in sp.charge_labels.values()]  # free <t> (cdxml_writer)
+    want += ["·" + sp.salt.text for sp in s.species.values() if sp.salt is not None and sp.salt.atom is None]
     assert texts == sorted("".join(r.text for r in richtext.parse(w)) for w in want)  # Br– is set as Br−
 
 
@@ -259,7 +262,19 @@ def test_cycle_round_trip(spec):
     """Every species reads back with RDKit as its spec's (_comparable; skeletons for every
     species of a spec with dative bonds)."""
     s = load_spec(mr.REPO / spec)
-    mols = [_as_rdkit_reads(Chem.MolFromSmiles(sp.smiles), sp.abbreviate, s.preset) for sp in s.species.values()]
+    written = _spec_smiles(mr.REPO / spec)  # molfiles, polymers, chairs (no stereo), generic labels
+
+    def as_read(name, sp):
+        if sp.smiles is None or sp.chair is not None:
+            return Chem.MolFromSmiles(written[name])
+        m = _as_rdkit_reads(Chem.MolFromSmiles(sp.smiles), sp.abbreviate, s.preset)
+        for a in m.GetAtoms():
+            if a.GetAtomicNum() == 0 and a.GetAtomMapNum() in s.labels:  # a text label (L): read as C
+                a.SetAtomicNum(6)
+                a.SetNoImplicit(True)
+            a.SetAtomMapNum(0)
+        return m
+    mols = [as_read(n, sp) for n, sp in s.species.items()]
     plain = any(b.GetBondType() == Chem.BondType.DATIVE for m in mols for b in m.GetBonds())
     got = Chem.MolsFromCDXML(etree.tostring(_export(spec)).decode())
     assert sorted(_comparable(m, plain) for m in got) == sorted(_comparable(m, plain) for m in mols)
