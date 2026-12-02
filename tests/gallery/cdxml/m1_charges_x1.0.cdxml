@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
-<CDXML CreationProgram="chem-svg-cdxml 0.4.0" Name="m1_charges_x1.0.cdxml" BoundingBox="2.15 2.10 310.06 31.28" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+<CDXML CreationProgram="chem-svg-cdxml 0.5.0" Name="m1_charges_x1.0.cdxml" BoundingBox="2.15 2.10 311.72 31.28" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
   <colortable>
     <color r="1" g="1" b="1"/>
     <color r="0" g="0" b="0"/>
@@ -116,47 +116,47 @@
         <represent attribute="Charge" object="38"/>
       </graphic>
     </fragment>
-    <fragment id="44" BoundingBox="209.63 10.26 228.10 22.92" Z="45">
-      <n id="45" p="211.83 19.15" Z="43" Element="26" NumHydrogens="0" Charge="2" NeedsClean="yes">
-        <t p="208.77 22.73" BoundingBox="209.63 15.56 220.01 22.92" LabelJustification="Left" LabelAlignment="Left">
+    <fragment id="44" BoundingBox="209.63 12.07 228.57 21.11" Z="45">
+      <n id="45" p="211.83 17.34" Z="43" Element="26" NumHydrogens="0" Charge="2" NeedsClean="yes">
+        <t p="208.77 20.92" BoundingBox="209.63 13.75 220.01 21.11" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">Fe</s>
         </t>
       </n>
     </fragment>
-    <fragment id="47" BoundingBox="238.35 10.15 253.43 23.13" Z="48">
-      <n id="48" p="241.85 19.23" Z="46" Element="8" NumHydrogens="0" Charge="-2" NeedsClean="yes">
-        <t p="237.96 22.92" BoundingBox="238.35 15.55 245.34 23.13" LabelJustification="Left">
+    <fragment id="47" BoundingBox="238.82 12.06 254.37 21.22" Z="48">
+      <n id="48" p="242.32 17.32" Z="46" Element="8" NumHydrogens="0" Charge="-2" NeedsClean="yes">
+        <t p="238.43 21.01" BoundingBox="238.82 13.64 245.81 21.22" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">O</s>
         </t>
       </n>
     </fragment>
-    <fragment id="50" BoundingBox="263.68 10.20 282.20 22.98" Z="51">
-      <n id="51" p="265.88 19.21" Z="49" Element="26" NumHydrogens="0" Charge="2" NeedsClean="yes">
-        <t p="262.83 22.80" BoundingBox="263.68 15.63 274.07 22.98" LabelJustification="Left" LabelAlignment="Left">
+    <fragment id="50" BoundingBox="264.62 12.08 283.85 21.10" Z="51">
+      <n id="51" p="266.82 17.33" Z="49" Element="26" NumHydrogens="0" Charge="2" NeedsClean="yes">
+        <t p="263.77 20.92" BoundingBox="264.62 13.74 275.00 21.10" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">Fe</s>
         </t>
       </n>
     </fragment>
-    <fragment id="53" BoundingBox="292.20 9.08 310.06 24.10" Z="55">
-      <n id="54" p="295.37 16.60" Z="52" NumHydrogens="2" Radical="Singlet" NeedsClean="yes">
-        <t p="291.76 20.28" BoundingBox="292.20 12.91 310.06 22.58" LabelJustification="Left" LabelAlignment="Left">
+    <fragment id="53" BoundingBox="293.85 9.08 311.72 24.10" Z="55">
+      <n id="54" p="297.02 16.60" Z="52" NumHydrogens="2" Radical="Singlet" NeedsClean="yes">
+        <t p="293.41 20.28" BoundingBox="293.85 12.91 311.72 22.58" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">CH2</s>
         </t>
       </n>
-      <graphic id="55" BoundingBox="295.38 9.98 287.88 9.98" Z="53" GraphicType="Symbol" SymbolType="Electron">
+      <graphic id="55" BoundingBox="297.03 9.98 289.53 9.98" Z="53" GraphicType="Symbol" SymbolType="Electron">
         <represent attribute="Radical" object="54"/>
       </graphic>
-      <graphic id="56" BoundingBox="295.38 23.20 287.88 23.20" Z="54" GraphicType="Symbol" SymbolType="Electron">
+      <graphic id="56" BoundingBox="297.03 23.20 289.53 23.20" Z="54" GraphicType="Symbol" SymbolType="Electron">
         <represent attribute="Radical" object="54"/>
       </graphic>
     </fragment>
-    <t id="46" p="219.79 15.53" BoundingBox="220.02 10.26 228.12 15.53" Z="44" InterpretChemically="no" LineHeight="auto">
+    <t id="46" p="220.26 17.33" BoundingBox="220.49 12.07 228.58 17.33" Z="44" InterpretChemically="no" LineHeight="auto">
       <s font="21" size="7.5" color="0">2+</s>
     </t>
-    <t id="49" p="245.12 15.42" BoundingBox="245.36 10.15 253.45 15.42" Z="47" InterpretChemically="no" LineHeight="auto">
+    <t id="49" p="246.06 17.32" BoundingBox="246.29 12.06 254.39 17.32" Z="47" InterpretChemically="no" LineHeight="auto">
       <s font="21" size="7.5" color="0">2−</s>
     </t>
-    <t id="52" p="273.87 15.45" BoundingBox="274.20 10.20 282.09 15.59" Z="50" InterpretChemically="no" LineHeight="auto">
+    <t id="52" p="275.52 17.33" BoundingBox="275.86 12.08 283.75 17.47" Z="50" InterpretChemically="no" LineHeight="auto">
       <s font="21" size="7.5" color="0">+3</s>
     </t>
   </page>

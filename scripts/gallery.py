@@ -116,9 +116,7 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
-PENDING = {"m1_kekule_x1.0", "m2_rows_x1.0", "m3_silver_sn1_x1.0", "m3_bf3_x1.0", "m4_carbene_x1.0",
-           "m4_resonance_display_x1.0", "m6_dmap_cycle_x1.0", "m6_atrp_cycle_x1.0", "m6_sensitizer_cycle_x1.0",
-           "m2_wrap_conditions_x1.0"}
+PENDING: set[str] = set()
 
 
 CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.yaml", "examples/m2/m2_scheme_basic_x1.0.yaml",
