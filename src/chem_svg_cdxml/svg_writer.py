@@ -77,8 +77,9 @@ def _element(node, dx: float, dy: float, indent: str, affinity: bool = False) ->
         line for h in node.head_leaves() for line in _element(h, dx, dy, indent, affinity)]
     if isinstance(node, Polyline):
         d = "M" + _pts(node.points, dx, dy) + (" Z" if node.closed else "")
+        dash = f' stroke-dasharray="{num(node.dash)}"' if node.dash else ""
         return [f'{indent}<path d="{d}" fill="none" stroke="#000" stroke-width="{num(node.width)}" '
-                f'stroke-linecap="{node.cap}" stroke-linejoin="{node.join}"{_markers(node, affinity)}/>'] + heads
+                f'stroke-linecap="{node.cap}" stroke-linejoin="{node.join}"{dash}{_markers(node, affinity)}/>'] + heads
     if isinstance(node, Path):
         fill = "#000" if node.fill else "none"
         stroke = _stroke(node.stroke, node.closed) if node.stroke else 'stroke="none"'

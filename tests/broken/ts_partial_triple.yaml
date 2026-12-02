@@ -1,0 +1,5 @@
+# expect: transition_state.partial 1-2: a triple bond in the SMILES
+species:
+  ts:
+    smiles: "[CH:1]#[CH:2]"
+    transition_state: {partial: ["1-2"]}

@@ -1,0 +1,5 @@
+# expect: transition_state.partial 1-2: no atom has map number 2
+species:
+  ts:
+    smiles: "[OH:1][CH3:3][Br:4]"
+    transition_state: {partial: ["1-2"]}

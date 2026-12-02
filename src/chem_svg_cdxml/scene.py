@@ -65,6 +65,7 @@ class Polyline:
     source: str = ""
     marker_start: Marker | None = None
     marker_end: Marker | None = None
+    dash: float | None = None  # stroke-dasharray, dash = gap, from the first point (a hydrogen bond, ts_x1.0)
 
     def head_leaves(self) -> list:
         """The marker heads placed in scene coordinates (start first), as svg_writer's

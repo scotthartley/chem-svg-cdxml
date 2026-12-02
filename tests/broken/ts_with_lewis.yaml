@@ -1,0 +1,6 @@
+# expect: transition_state can't be combined with lewis
+species:
+  ts:
+    smiles: "[OH:1][CH3:2][Br:3]"
+    lewis: true
+    transition_state: {partial: ["1-2", "2-3"]}

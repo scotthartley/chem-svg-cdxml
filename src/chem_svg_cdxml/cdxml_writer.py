@@ -542,8 +542,14 @@ class _Writer:
         for b in mol.bonds:
             bond_ids[b.idx] = self.ids.new()
             attrs = {"id": bond_ids[b.idx], "Z": zs[rank[b.idx]], "B": node_ids[b.a], "E": node_ids[b.b]}
-            if b.order != 1:
+            if b.ts == "partial" and b.order == 2:  # ts_x1.0: a partial double is Order 1.5, its second line Dash
+                attrs.update({"Order": "1.5", "Display2": "Dash"})
+            elif b.order != 1:
                 attrs["Order"] = str(b.order)
+            if b.ts == "partial" and b.order == 1:
+                attrs["Display"] = "Dash"
+            elif b.ts == "hbond":  # ChemDraw's hydrogen bond (ts_x1.0)
+                attrs.update({"Display": "Dash", "Display2": "DottedHydrogen"})
             if b.stereo:
                 attrs["Display"] = {"wedge": "WedgeBegin", "hash": "WedgedHashBegin"}[b.stereo]
             if mol.lewis and not mol.lewis_lines:  # the dots show the bond; the bond keeps the chemistry
@@ -565,7 +571,7 @@ class _Writer:
         # boxes, and each dot center plus cdxml.*_box_reach
         drawn = Group("ink", [g for g in d.draw(mol.name).children
                               if not g.id.endswith(("-labels", "-lone-pairs", "-radicals", "-bonding-pairs", "-bond-electrons",
-                                                    "-polymer", "-salt"))])  # a salt: its own caption
+                                                    "-polymer", "-salt", "-ts"))])  # a salt: its own caption; TS brackets: graphics
         b = drawn.ink_bbox()
         box = union_box(([shift_box(b, off)] if b else [])
                         + label_boxes + dot_boxes)
@@ -578,7 +584,7 @@ class _Writer:
         centered where the drawing centers it, and its ink box."""
         sign, center = d.charge_sign(a.idx), d.charge_center(a.idx)
         mark = "+" if sign.sign > 0 else "\u2212"
-        text = sign.digits + mark if sign.digits_first else mark + sign.digits
+        text = sign.text or (sign.digits + mark if sign.digits_first else mark + sign.digits)  # \u03b4\u2212: its text
         b = sign.face.text_ink_bounds(text, sign.size)
         x = center[0] - (b[0] + b[2]) / 2 + off[0]
         y = center[1] + (b[1] + b[3]) / 2 + off[1]
@@ -593,7 +599,7 @@ class _Writer:
         sign to the nearest atom. The node's Charge stays the SMILES charge."""
         sign, cx = d.charge_sign(a.idx), self.preset.cdxml
         center = d.charge_center(a.idx)
-        if sign.digits or a.charge_label is not None:
+        if sign.superscript or a.charge_label is not None:  # δ+ / δ− too: free text, as ts_x1.0 types it
             # free text: ChemDraw binds any sign symbol to the nearest atom and resets its charge
             # to the symbol's (phase 4b gate: Fe2+ came back Fe+, every oxidation-state H a H+),
             # and reads a "+" text beside an atom as a charge unless told not to (gate round 2)
@@ -1007,6 +1013,43 @@ class _Writer:
             boxes.append(b)
         return boxes, groups
 
+    # ------------------------------------------------------------------ transition states
+
+    def ts(self, mol: Molecule, d: Drawer, off: Point) -> tuple[list[tuple], list, list, list]:
+        """A transition state's brackets and ‡ as ts_x1.0 holds them (style-spec.md §18.2): the ']'
+        <graphic GraphicType="Bracket" BracketType="Square" LipSize> with an <objecttag Name="bracketusage">
+        (BoundingBox top first), then the '[' (bottom first); ‡ a free <t> at polymer.label_size; a
+        <bracketedgroup> with every node of the fragment and a <bracketattachment> per bracket ('[' first).
+        Returns (ink boxes, texts, graphics, bracketed groups), written where the page order puts them.
+        Uses the ids of the fragment written last."""
+        node_ids, _ = self.frag_ids
+        t = d.ts_marks
+        top, bottom = t.top + off[1], t.bottom + off[1]
+        xl, xr = t.x[0] + off[0], t.x[1] + off[0]
+        face = load_face("Regular")
+        size = self.preset.polymer.label_size
+        from .draw_mol import DAGGER
+        ox, oy = t.dagger[0] + off[0], t.dagger[1] + off[1]
+        ink = face.text_ink_bounds(DAGGER, size)
+        dbox = (ox + ink[0], oy - ink[3], ox + ink[2], oy - ink[1])
+        txt = etree.Element("t", {"id": self.ids.new(), "p": pts(ox, oy), "BoundingBox": pts(*dbox),
+                                  "Z": self.ids.next_z(), "LineHeight": "auto"})
+        etree.SubElement(txt, "s", {"font": self.s_attrs["font"], "size": f"{size:g}",
+                                    "color": self.s_attrs["color"]}).text = DAGGER
+        lip = str(self.preset.cdxml.bracket_lip_size)
+        gr = etree.Element("graphic", {"id": self.ids.new(), "BoundingBox": pts(xr, top, xr, bottom), "Z": self.ids.next_z(),
+                                       "GraphicType": "Bracket", "BracketType": "Square", "LipSize": lip})
+        etree.SubElement(gr, "objecttag", {"id": "1", "TagType": "Unknown", "Name": "bracketusage"})
+        gl = etree.Element("graphic", {"id": self.ids.new(), "BoundingBox": pts(xl, bottom, xl, top), "Z": self.ids.next_z(),
+                                       "GraphicType": "Bracket", "BracketType": "Square", "LipSize": lip})
+        bg = etree.Element("bracketedgroup", {"id": self.ids.new(),
+                                              "BracketedObjectIDs": " ".join(node_ids[a.idx] for a in mol.atoms)})
+        for g in (gl, gr):
+            etree.SubElement(bg, "bracketattachment", {"id": self.ids.new(), "GraphicID": g.get("id")})
+        boxes = [square_bracket(x, top, bottom, side, self.preset, lip=t.lip).ink_bbox()
+                 for x, side in ((xl, "left"), (xr, "right"))] + [dbox]
+        return boxes, [txt], [gr, gl], [bg]
+
     # ------------------------------------------------------------------ curved arrows
 
     def curve(self, page, c: CdxCurve, off: Point) -> tuple:
@@ -1086,6 +1129,12 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
             b, groups = w.polymer(holder, mol, off)
             boxes += b
             polymer_graphics += list(holder)
+            bracketed += groups
+        if mol.transition_state and d.ts_marks is not None:  # ts_x1.0: ‡ with the free texts, brackets with the graphics
+            b, texts, graphics, groups = w.ts(mol, d, off)
+            boxes += b
+            w.digit_texts += texts
+            polymer_graphics += graphics
             bracketed += groups
     page.extend(w.digit_texts)
     for line, off in salts:  # after every fragment: the references keep <t>s after the fragments

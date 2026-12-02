@@ -28,7 +28,7 @@ from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import load_spec
 
 from cdxml_helpers import (
-    ABBREV_REFS, CHARGE_TOL, DTD_PATH, PARSER, SPECS, STYLE_ATTRS, TOL, _canonical, _check_structure, _text, _xy, _xy4,
+    ABBREV_REFS, CHARGE_TOL, DTD_PATH, PARSER, REFERENCE_DTD_GAPS, SPECS, STYLE_ATTRS, TOL, _canonical, _check_structure, _text, _xy, _xy4,
     dtd_errors, exported, needs_dtd, needs_refs, reference_export, reference_pairs,
 )
 
@@ -36,8 +36,10 @@ from cdxml_helpers import (
 @needs_dtd
 @pytest.mark.parametrize("ref", mr.all_names() if mr.REF_DIR.exists() else [])
 def test_chemdraw_references_validate(ref):
-    """Calibration: ChemDraw's own files pass, up to the DTD's known gaps."""
-    assert dtd_errors(etree.parse(str(mr.REF_DIR / f"{ref}.cdxml"), PARSER)) == []
+    """Calibration: ChemDraw's own files pass, up to the DTD's known gaps and a reference's own
+    deviations (REFERENCE_DTD_GAPS: ts_x1.0's hydrogen bond between two fragments)."""
+    errors = dtd_errors(etree.parse(str(mr.REF_DIR / f"{ref}.cdxml"), PARSER))
+    assert [e for e in errors if e not in REFERENCE_DTD_GAPS.get(ref, set())] == []
 
 
 @needs_dtd

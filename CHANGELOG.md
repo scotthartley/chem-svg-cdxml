@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Transition states: `transition_state:` on a species draws partial bonds dashed (a double bond listed
+  there solid + dashed), hydrogen bonds dotted, δ+ / δ− labels and the structure in [ ]‡, as ChemDraw
+  draws them (ts_x1.0, style-spec.md §18), in a scheme step or on its own. The CDXML uses ChemDraw's
+  own bond kinds and bracketed group. Refused in mechanisms, resonance and cycles.
 - README "Limits" and SKILL.md "Known limits" list every combination that raises an error and the
   per-species exclusions of `references/feature-matrix.md` (a test keeps README in step with it).
 - Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or

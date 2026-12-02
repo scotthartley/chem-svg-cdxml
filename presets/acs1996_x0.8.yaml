@@ -61,6 +61,8 @@ assumed_exempt:
 # Auto- or hand-placed by ChemDraw and context-dependent; starting defaults, not k-scaled.
   - polymer.lip_per_height
   - polymer.crossing_stretch
+  - ts.partial_length              # ts_x1.0 only: a bond-length ratio, the same at every preset
+  - ts.hbond_width                 # ts_x1.0 only: a stroke width; LineWidth is 0.60 at every ACS scale
 approx:
   - text.line_pitch_sub_upper       # fitted from one pitch per preset (style-spec.md §3, Open 9)
   - text.line_pitch_sub_lower
@@ -124,7 +126,7 @@ placement:
   - polymer.coefficient_gap
   - salt.gap
 
-# No polymer_x0.8 / x0.6 reference: the polymer keys are acs1996's x k (style-spec.md §17).
+# No polymer_x0.8 / x0.6 or ts_x0.8 / x0.6 reference: the polymer and ts keys are acs1996's x k (style-spec.md §17, §18).
 derived:
   - polymer.lip_per_height
   - polymer.min_gap_x
@@ -143,6 +145,10 @@ derived:
   - polymer.wave_length
   - polymer.wave_half_period
   - polymer.wave_amplitude
+  - ts.dash_length
+  - ts.partial_length
+  - ts.hbond_width
+  - ts.hbond_dash
 
 lengths:
   bond_length: 11.52                # m1_set_x0.8: CDXML atom distances, median 11.520 (n=32)
@@ -273,6 +279,12 @@ polymer:                            # polymer_x1.0 (measure_refs.py --polymer); 
   wave_length: 13.6                 # derived x 0.8 from acs1996 17.0
   wave_half_period: 0.778           # derived x 0.8 from acs1996 0.972
   wave_amplitude: 0.4               # derived x 0.8 from acs1996 0.5
+
+ts:                                 # transition states (style-spec.md §18); no ts_x0.8 reference: acs1996's x k (derived)
+  dash_length: 3.0                  # derived x 0.8 from acs1996 3.75 (whether ChemDraw scales its dash pattern with the bond length is unmeasured)
+  partial_length: 1.5               # derived x 0.8 from acs1996 1.5 (not scaled: a bond-length ratio)
+  hbond_width: 0.70                 # derived x 0.8 from acs1996 0.70 (not scaled: LineWidth is 0.60 at every ACS scale)
+  hbond_dash: 1.0                  # derived x 0.8 from acs1996 1.25 (unmeasured)
 
 salt:                               # a species' salt after the structure (spec salt: HCl; style-spec.md §3.7); no ChemDraw reference
   gap: 2.0                           # unmeasured (user decision 2026-12-01): structure ink -> '·' ink

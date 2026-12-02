@@ -1,0 +1,5 @@
+# expect: only a plain single bond can be a wedge or hash
+species:
+  ts:
+    smiles: "[OH:1][CH3:2][Br:3]"
+    transition_state: {partial: ["1-2", "2-3"], wedge: ["2-3"]}

@@ -106,6 +106,7 @@ from pydantic import (BaseModel, ConfigDict, Discriminator, Field, Tag, Validati
 from rdkit import Chem
 
 from . import abbrev, chem, polymer, richtext
+from . import ts as ts_mod
 from .draw_mol import is_labeled, parse_charge_text
 from .preset import available, is_path, load_preset
 
@@ -368,6 +369,46 @@ class Salt(BaseModel):
         return v
 
 
+PARTIAL_CHARGE_TEXT = {"+": "+", "-": "-", "−": "-", "δ+": "+", "δ-": "-", "δ−": "-"}
+
+
+class TransitionState(BaseModel):
+    """A species drawn as a transition state (ts.py, style-spec.md §18): its partial and hydrogen
+    bonds (atom-map pairs, bonded in the SMILES), δ labels, explicit wedges and hashes (a TS center has
+    no tetrahedral chirality to work them out from), and the ‡ brackets."""
+    model_config = ConfigDict(extra="forbid")
+    partial: list[str] = Field(default_factory=list)  # "m-n": dashed; a double bond in the SMILES: solid + dashed
+    hbond: list[str] = Field(default_factory=list)  # "m-n": dotted hydrogen bond, one end an H atom
+    partial_charges: dict[int, str] = Field(default_factory=dict)  # map -> "+" | "-" (δ+ / δ−)
+    wedge: list[str] = Field(default_factory=list)  # "c-n": a wedge from c (narrow end) to n
+    hash: list[str] = Field(default_factory=list)  # "c-n": a hashed wedge from c to n
+    brackets: bool = True  # [ ]‡ round the species and its δ labels
+
+    @field_validator("partial", "hbond", "wedge", "hash")
+    @classmethod
+    def _pairs(cls, v, info):
+        for p in v:
+            parts = str(p).split("-")
+            if len(parts) != 2 or not all(x.strip().isdigit() for x in parts):
+                raise ValueError(f"transition_state.{info.field_name} entry {p!r} must look like '1-2' "
+                                 "(the atom-map numbers of a bond)")
+        return v
+
+    @field_validator("partial_charges")
+    @classmethod
+    def _charges(cls, v):
+        out = {}
+        for m, t in v.items():
+            key = str(t).strip()
+            if key not in PARTIAL_CHARGE_TEXT:
+                raise ValueError(f"transition_state.partial_charges: {m}: {t!r} must be '+' or '-' (drawn δ+ / δ−)")
+            out[m] = PARTIAL_CHARGE_TEXT[key]
+        return out
+
+    def pairs(self, key: str) -> list[tuple[int, int]]:
+        return [tuple(int(x) for x in str(p).split("-")) for p in getattr(self, key)]
+
+
 class Species(BaseModel):
     model_config = ConfigDict(extra="forbid")
     smiles: str | None = None
@@ -397,6 +438,23 @@ class Species(BaseModel):
     triplet: list[int | str] = Field(default_factory=list)
     # display only, like coefficients: "HCl" (after the structure) or {atom: <map>, text: HCl} (in that label)
     salt: Salt | None = None
+    transition_state: TransitionState | None = None  # partial / hydrogen bonds, δ labels, [ ]‡ (ts.py)
+
+    @model_validator(mode="after")
+    def _ts(self):
+        if self.transition_state is None:
+            return self
+        clash = [k for k, on in (("molfile", self.molfile is not None), ("polymer", self.polymer is not None),
+                                 ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                 ("chain_ends", bool(self.chain_ends)), ("salt", self.salt is not None),
+                                 ("align_to", self.align_to is not None), ("triplet", bool(self.triplet))) if on]
+        if clash:
+            raise ValueError(f"transition_state can't be combined with {', '.join(clash)} (a transition state is "
+                             "drawn from a SMILES with its own layout, aligned to nothing)")
+        both = sorted(set(self.charge_labels) & set(self.transition_state.partial_charges))
+        if both:
+            raise ValueError(f"transition_state.partial_charges and charge_labels both on atom {both[0]}: give it one")
+        return self
 
     @model_validator(mode="after")
     def _salt(self):
@@ -958,6 +1016,10 @@ class Spec(BaseModel):
         if blank:
             raise ValueError(f"numbers: {blank[0]}'s number is empty; leave {blank[0]} out of numbers")
         lewis = [n for n, sp in self.species.items() if sp.lewis_mode]
+        ts_names = [n for n, sp in self.species.items() if sp.transition_state is not None]
+        if self.cycle is not None and ts_names:
+            raise ValueError(f"transition_state species can't be in a catalytic cycle (its species are intermediates): "
+                             f"{', '.join(ts_names)}; draw the transition state in a scheme step")
         if self.cycle is not None:
             return self._check_cycle(names, lewis)
         if self.steps and lewis:
@@ -993,6 +1055,9 @@ class Spec(BaseModel):
                         raise ValueError(f"step {i}: unknown species {n!r}")
                 for n in st.resonance:
                     sp = self.species[n]
+                    if sp.transition_state is not None:
+                        raise ValueError(f"step {i}: transition_state species {n!r} can't be a resonance contributor "
+                                         "(its partial bonds carry no electron bookkeeping)")
                     if sp.chair is not None:
                         raise ValueError(f"step {i}: chair species {n!r} can't be a resonance contributor: contributors "
                                          "are aligned to each other, and a chair aligns to nothing (draw the "
@@ -1019,6 +1084,12 @@ class Spec(BaseModel):
                 if n not in names:
                     raise ValueError(f"step {i}: unknown species {n!r}")
             if st.arrows:
+                tsn = [n for n in src + st.products + list(st.omit) if n in self.species
+                       and self.species[n].transition_state is not None]
+                if tsn:
+                    raise ValueError(f"step {i}: transition_state species {tsn[0]!r} can't be in a step with curved "
+                                     "arrows (electrons can't be counted through its partial bonds); draw the "
+                                     "transition state between plain steps: reactants -> [TS] -> products")
                 poly = [n for n in src + st.products if self.species[n].polymer is not None]
                 if poly:
                     raise ValueError(f"step {i}: polymer species {poly[0]!r} can't be in a step with curved arrows (its "
@@ -1166,6 +1237,9 @@ def _parsed(sp: Species, base_dir: Path, name: str = ""):
     try:
         if sp.polymer is not None:
             mol, from_file = polymer.assemble(sp.polymer), False
+        elif sp.transition_state is not None:
+            t = sp.transition_state
+            mol, from_file = ts_mod.parse(sp.smiles, t.pairs("partial"), t.pairs("hbond"), sp.kekule), False
         elif sp.smiles is not None:
             mol, from_file = chem.parse_smiles(sp.smiles, sp.kekule), False
         else:
@@ -1317,19 +1391,57 @@ def _for_display(spec: Spec, name: str, mol: chem.Molecule, lewis: bool = False)
     if lewis:
         return with_spin(spec, name, with_charges(spec, name, relabel(spec, mol)))
     sp = spec.species[name]
-    return with_salt(spec, name, with_geometry(spec, name, with_front(name, sp, with_spin(spec, name, with_charges(
-        spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons)))))))
+    return with_ts(spec, name, with_salt(spec, name, with_geometry(spec, name, with_front(name, sp, with_spin(
+        spec, name, with_charges(spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons))))))))
+
+
+def with_ts(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
+    """A transition state's drawing (ts.py): its partial and hydrogen bonds stretched to
+    ts.partial_length (before bond_lengths, which may set one itself), its wedges and hashes, its δ
+    labels and the bracket flag, on a copy."""
+    t = spec.species[name].transition_state
+    if t is None:
+        return mol
+    preset = load_preset(spec.preset)
+    mol = copy.deepcopy(mol)
+    by_map = {a.map: a.idx for a in mol.atoms if a.map}
+    for key, kind in (("wedge", "wedge"), ("hash", "hash")):
+        for c, n in t.pairs(key):
+            missing = [m for m in (c, n) if m not in by_map]
+            if missing:
+                raise ValueError(f"species {name}: transition_state.{key} {c}-{n}: no drawn atom has map number {missing[0]}")
+            b = next((bd for bd in mol.bonds if {bd.a, bd.b} == {by_map[c], by_map[n]}), None)
+            if b is None:
+                raise ValueError(f"species {name}: transition_state.{key} {c}-{n}: atoms {c} and {n} are not bonded")
+            if b.ts or b.order != 1:
+                raise ValueError(f"species {name}: transition_state.{key} {c}-{n}: only a plain single bond can be "
+                                 "a wedge or hash")
+            b.a, b.b, b.stereo = by_map[c], by_map[n], kind
+    for m, sign in t.partial_charges.items():
+        if m not in by_map:
+            raise ValueError(f"species {name}: transition_state.partial_charges: no drawn atom has map number {m}")
+        a = mol.atoms[by_map[m]]
+        if a.charge or a.charge_label:
+            raise ValueError(f"species {name}: transition_state.partial_charges: atom {m} has a formal charge; "
+                             "draw either the charge or δ, not both")
+        a.partial_charge = sign
+    mol.transition_state = t.brackets
+    return mol
 
 
 def with_geometry(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
     """The species' bond_lengths (polymer.stretch_bond), then a polymer's brackets and stretched
     crossing bonds (polymer.finish), on a copy."""
     sp = spec.species[name]
-    if not sp.bond_lengths and sp.polymer is None:
+    if not sp.bond_lengths and sp.polymer is None and sp.transition_state is None:
         return mol
     preset = load_preset(spec.preset)
     mol = copy.deepcopy(mol)
     by_map = {a.map: a.idx for a in mol.atoms if a.map}
+    if sp.transition_state is not None:  # collinear partial bonds, then at ts.partial_length (ts_x1.0)
+        t = sp.transition_state
+        stereo = {by_map[n] for key in ("wedge", "hash") for _, n in t.pairs(key) if n in by_map}
+        ts_mod.finish(mol, stereo, sp.orientation is None, preset.ts.partial_length, preset.lengths.bond_length)
     for key, factor in sp.bond_lengths.items():
         a, b = (int(x) for x in str(key).split("-"))
         missing = [m for m in (a, b) if m not in by_map]
@@ -1361,7 +1473,8 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
                 raise ValueError(f"species {name}: {e}") from None
             out.append(_for_display(spec, name, mol, lewis=True))
             continue
-        if sp.polymer is not None or (sp.chain_ends and sp.smiles is not None and sp.chair is None):
+        if sp.polymer is not None or sp.transition_state is not None or (
+                sp.chain_ends and sp.smiles is not None and sp.chair is None):
             mol, _ = _parsed(sp, base_dir, name)  # chain ends marked on the parsed atoms
             try:
                 mol = chem.prepare(mol, name, bl, sp.abbreviate, False, "auto" if o.rotate is None else o.rotate,
@@ -1408,8 +1521,24 @@ def reference_for(spec: Spec, name: str) -> str | None:
             if name in st.resonance[1:]:
                 return st.resonance[st.resonance.index(name) - 1]
         elif name in st.drawn_products:
-            return st.sources[0] if len(st.sources) == 1 else "|".join(st.sources)
+            if sp.transition_state is not None:  # a transition state aligns to nothing (ts.py)
+                return None
+            # past a transition state: the species before it (reactants -> [TS] -> products)
+            return "|".join(dict.fromkeys(_past_ts(spec, st.sources))) or None
     return None
+
+
+def _past_ts(spec: Spec, sources: list[str]) -> list[str]:
+    """`sources` with each transition state replaced by the sources of the step that draws it."""
+    out = []
+    for n in sources:
+        if spec.species[n].transition_state is None:
+            out.append(n)
+            continue
+        st = next((s for s in spec.steps or [] if not isinstance(s, ResonanceStep) and n in s.drawn_products), None)
+        if st is not None:
+            out += _past_ts(spec, [s for s in st.sources if s != n])
+    return out
 
 
 def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:

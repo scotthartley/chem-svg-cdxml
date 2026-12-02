@@ -109,10 +109,10 @@ def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None
             sign = d.charge_sign(a.idx)
             if sign is not None and d._charge_ink_gap(a.idx, sign, d.charge_center(a.idx)) < -LABEL_TOL:
                 problems.append(f"species-{name}: atom:{a.id} charge overlaps a label or a bond")
-            if sign is not None and sign.digits and a.idx in d.labels:
+            if sign is not None and sign.superscript and a.idx in d.labels:
                 j = d.charge_label_owner(a.idx, sign, d.charge_center(a.idx))
                 if j != a.idx:
-                    problems.append(f"species-{name}: atom:{a.id} charge {a.charge_label or sign.digits} is nearer "
+                    problems.append(f"species-{name}: atom:{a.id} charge {a.charge_label or sign.text or sign.digits} is nearer "
                                     f"the label of atom:{d.mol.atoms[j].id} than its own")
     for k, (box, _, src) in enumerate(pt.labels):
         atom_id = src.split(":", 1)[-1]

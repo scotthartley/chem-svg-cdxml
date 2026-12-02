@@ -1,0 +1,5 @@
+# expect: must be '+' or '-'
+species:
+  ts:
+    smiles: "[OH:1][CH3:2][Br:3]"
+    transition_state: {partial: ["1-2", "2-3"], partial_charges: {1: "2-"}}

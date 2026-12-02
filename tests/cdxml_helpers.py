@@ -4,7 +4,8 @@ cached exports, and the node-pairing helpers the reference diffs use.
 - DTD: reference_renders/cdxml/CDXML.dtd (Revvity's file, fetched once from the DOCTYPE URL;
   ChemDraw.app doesn't ship it). Local only, like the references: those tests skip without it. It
   dates from 2003, so libxml2 needs one enumeration loosened (AS lists +, - and ?, which aren't
-  name tokens), and ChemDraw 26 writes two attributes it doesn't declare (DTD_GAPS).
+  name tokens), and ChemDraw 26 writes two attributes it doesn't declare and a Display2 value the
+  2003 enumeration lacks (DTD_GAPS); REFERENCE_DTD_GAPS lists one reference's own deviations.
 """
 
 import io
@@ -28,7 +29,15 @@ from chem_svg_cdxml.spec import ResonanceStep, load_spec, resolve_molfile
 
 DTD_PATH = mr.REPO / "reference_renders" / "cdxml" / "CDXML.dtd"  # Revvity's: local only, never committed
 DTD_GAPS = {"No declaration for attribute ShowPrimeLabels of element CDXML",
-            "No declaration for attribute IsNickname of element t"}
+            "No declaration for attribute IsNickname of element t",
+            # ChemDraw 26's hydrogen bond (ts_x1.0); our transition states write it the same way (style-spec.md §18.2)
+            'Value "DottedHydrogen" for attribute Display2 of b is not among the enumerated set'}
+# One reference's own deviations, never accepted in our output. ts_x1.0: ChemDraw puts the O···H hydrogen
+# bond between two fragments as a <b> directly in their <group>, which the DTD's group content doesn't
+# allow; ours keeps a transition state in one fragment (style-spec.md §18.2).
+REFERENCE_DTD_GAPS = {"ts_x1.0": {"Element group content does not follow the DTD, expecting (t | fragment | group | "
+                                  "graphic | altgroup | curve | step | scheme | spectrum | objecttag | annotation | "
+                                  "plasmidmap | rlogic | arrow | bioshape)*, got (fragment fragment b)"}}
 TOL = 0.1
 CHARGE_TOL = 1.0  # hand-placed sign centers (preset charge.labeled_offset_*: round defaults)
 PAIR_TOL = 0.01

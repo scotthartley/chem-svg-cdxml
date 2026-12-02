@@ -1,0 +1,5 @@
+# expect: takes at most 4
+species:
+  ts:
+    smiles: "[OH:1][CH2:2](C)(C)[Br:3]"
+    transition_state: {partial: ["1-2", "2-3"]}

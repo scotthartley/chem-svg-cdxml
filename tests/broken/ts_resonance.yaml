@@ -1,0 +1,10 @@
+# expect: can't be a resonance contributor
+species:
+  a:
+    smiles: "[OH:1][CH3:2][Br:3]"
+    transition_state: {partial: ["1-2", "2-3"]}
+  b:
+    smiles: "[OH:1][CH3:2][Br:3]"
+    transition_state: {partial: ["1-2", "2-3"]}
+steps:
+  - resonance: [a, b]

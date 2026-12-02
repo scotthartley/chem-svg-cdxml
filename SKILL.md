@@ -68,6 +68,7 @@ combine (and which raise an error): `references/feature-matrix.md`.
 | Chair conformer | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` | Chairs |
 | Polymer, copolymer | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio}` | Polymers |
 | Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |
+| Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | Single species (`transition_state`) |
 | Catalytic cycle | `cycle:` in place of `steps:` | Catalytic cycles |
 | Curved arrows | `arrows:` on a step | Mechanisms (and below) |
 | Resonance, more rows | `resonance:`, `new_row: true` | Resonance, sequences, rows |
