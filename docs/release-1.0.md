@@ -31,11 +31,15 @@ New drawing features are optional for 1.0 (Phase C). Phases A, B and D are the r
 
 ## Phase B: coverage
 
+**Done 2026-12-02** (B1–B3).
+
 ### B1. Close every `?` in the feature matrix
 
-**Done 2026-12-01, except the approval:** the matrix has no `?` or `✓ p` cells. Refused (user
-decision): chair and polymer in resonance, polymer in a mechanism. Nine new gallery cases are in
-`scripts/gallery.py` `PENDING` until the user approves their renders (`gallery.py --review`).
+**Done 2026-12-02:** the matrix has no `?` or `✓ p` cells. Refused (user decision): chair and
+polymer in resonance, polymer in a mechanism. The user approved the nine new gallery cases on
+2026-12-02, after two rounds of review fixes: charge_labels ranked top right first, as snug
+superscripts; italic hν; carbene contributors keep the reactant's positions; a cycle tail can give a
+species + text.
 
 There are 25 `?` cells and 7 `✓ p` cells (tried, not covered). Each one gets an example or gallery
 case (✓) or a schema error (✗). Gallery additions need the user to approve the renders, so batch them
@@ -64,7 +68,7 @@ labelled species covers three. Aim for about 8 new cases, not 32.
 
 ### B2. Undefined behaviour
 
-**Done 2026-12-01** (awaiting the user's approval of the gallery case m2_wrap_conditions_x1.0).
+**Done 2026-12-01**; the user approved the gallery case m2_wrap_conditions_x1.0 on 2026-12-02.
 
 - **Conditions wider than the row width** (style-spec Open 13). Decided (user, 2026-12-01): wrap
   the conditions text (style-spec.md §3.4); a piece that can't break is an error naming the step
@@ -132,7 +136,7 @@ of work: about 8 gallery cases, in two approval rounds.
 ## Decisions needed
 
 1. ~~A7: which Python calls are public in 1.x.~~ Decided: the five in `extending.md`.
-2. B1: confirm the probable ✗ cells (chair / polymer in resonance, polymer in a mechanism).
+2. ~~B1: confirm the probable ✗ cells (chair / polymer in resonance, polymer in a mechanism).~~ Decided: refuse all three.
 3. ~~B2: conditions wider than the row: error (recommended) or wrap.~~ Decided: wrap.
 4. Phase C: which features are in 1.0 (recommended: C1, C2, C3), and the references for those that
    need them.
