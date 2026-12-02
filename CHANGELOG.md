@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- README "Limits" and SKILL.md "Known limits" list every combination that raises an error and the
+  per-species exclusions of `references/feature-matrix.md` (a test keeps README in step with it).
 - Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or
   2+ on a labeled atom) is set as a superscript, snug against the element symbol: top right
   first, then just over the symbol, then top left, then below, whichever is clear of bonds and

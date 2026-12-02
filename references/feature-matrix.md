@@ -35,12 +35,6 @@ error that names it: it never draws something wrong without telling you. Keys an
   mapped ring: write it `C1=CC=CC=C1`).
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
 
-## Known rough edges
-
-- Free anions (TfO⁻, AcO⁻, TsO⁻, MsO⁻: `abbreviate: [OTf]` or `[Tf]` on `[O-]S(=O)(=O)C(F)(F)F`)
-  draw as one label; in CDXML the node sits on the T, where ChemDraw puts a bond-less label
-  (style-spec.md §13.3). (fixed 2026-11-30)
-
 ## Adding a feature
 
 Fill in its row: try it in each context, then either cover the combination with an example or

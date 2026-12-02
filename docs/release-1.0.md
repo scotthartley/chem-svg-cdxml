@@ -74,6 +74,10 @@ labelled species covers three. Aim for about 8 new cases, not 32.
 
 ### B3. Docs match the matrix
 
+**Done 2026-12-02.** README Limits names every ✗ cell and exclusion; `tests/test_docs_limits.py`
+checks it against the matrix. SKILL.md Known limits points to the matrix. The matrix's "Known
+rough edges" list is gone (its one item, free anions, was fixed on 2026-11-30).
+
 - README "Limits" and SKILL.md "Known limits" list exactly the ✗ cells and the exclusions in
   `feature-matrix.md`. Add a test that every ✗ feature named in the matrix appears in README Limits.
 - Remove "Known rough edges" items that are fixed (the free-anion entry was fixed on 2026-11-30).

@@ -249,11 +249,23 @@ is at the top of [`references/scheme-schema.md`](references/scheme-schema.md).
 
 ## Limits
 
+These raise an error rather than draw something wrong. The full table of which feature works
+where: [`references/feature-matrix.md`](references/feature-matrix.md).
+
+- `lewis`: a single species only, not in a scheme step, mechanism, resonance or cycle. SMILES
+  only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs`; `orientation.rotate`
+  a multiple of 90. No rings, no more than six electron domains, no interhalogens (ClF₃).
+- `chair`: not as a resonance contributor. SMILES only; not with `lewis`, `molfile` or
+  `orientation`. No fused or spiro rings (decalins, steroids), no sp² ring atoms, no boats.
+- `polymer`: not in a mechanism (curved arrows: use `chain_ends` on a SMILES species instead) or
+  as a resonance contributor. Not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`.
+- `arrow_type: equilibrium`: not in resonance (↔ only).
+- `salt`: not with `lewis`, `chair` or `polymer`; `{atom}` needs an uncharged labeled atom whose
+  label runs horizontally.
+- `kekule`: the pairs must give every aromatic ring its double bonds.
+- `cycle`: at least 2 steps.
 - Not yet supported: explicit CH₂/CH labels on internal carbons, condensed labels that aren't
   abbreviations (CH₃Cl as text), and aromatic circles.
-- Lewis structures: no rings, no more than six electron domains, no interhalogens (ClF₃), and
-  not inside schemes yet.
-- Chairs: no fused or spiro rings (decalins, steroids), no sp² ring atoms, and no boats.
 - Curved-arrow placement is automatic with a few semantic overrides (bow side, curvature, shape);
   crowded mechanisms can need a nudge in a vector editor.
 
