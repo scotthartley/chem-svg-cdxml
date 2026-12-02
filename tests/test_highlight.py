@@ -49,12 +49,14 @@ def test_colour_names_hex_and_default():
     assert colors.parse("vermillion") == VERM
     assert colors.parse("Sky Blue") == colors.PALETTE["sky_blue"]
     assert colors.parse("#d55e00") == "#D55E00"
+    assert colors.parse("red") == "#FF0000" and colors.parse("Forest Green") == "#228B22"  # CSS names too
+    assert colors.parse("blue") == colors.PALETTE["blue"]  # the palette's name wins over CSS blue
     sp = Spec.model_validate({"species": {"a": {"smiles": "[OH:1]C", "highlight": {"atoms": [1]}}}})
     assert sp.species["a"].highlight[0].color == VERM  # the default
 
 
 @pytest.mark.parametrize("bad, msg", [
-    ({"atoms": [1], "color": "red"}, "did you mean vermillion"),
+    ({"atoms": [1], "color": "vermilion"}, "did you mean vermillion"),
     ({"atoms": [1], "color": None}, "must be quoted"),
     ({"atoms": [1], "color": "#12345"}, "unknown colour"),
     ({"bonds": ["1=2"]}, "must look like '1-2'"),

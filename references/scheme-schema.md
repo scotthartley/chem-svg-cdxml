@@ -102,7 +102,7 @@ is in SKILL.md ("Mechanisms"), a full mechanism in `examples/m4/m4_nitration_x1.
 | `steps[].arrows[].type` | `two_electron` (default) \| `fishhook` | Moves 2 or 1 electrons. |
 | `steps[].arrows[].from` | endpoint | `lp(n)`: a lone pair of atom n (not for fishhooks). `bond(a-b)`, `bond(a=b)`, `bond(a#b)`: the bond, whose order must be as written. `electron(n)`: n's unpaired electron. |
 | `steps[].arrows[].to` | endpoint | `atom(n)`: the electrons become nonbonding on n. `between(a,b)`: a new bond, or one order more. |
-| `steps[].arrows[].color` | colour | The arrow's ink: a palette name or `'#RRGGBB'` (Highlighting); default black. |
+| `steps[].arrows[].color` | colour | The arrow's ink: a palette name, a CSS colour name or `'#RRGGBB'` (Highlighting); default black. |
 | `species.<name>.show_lone_pairs` | list of map numbers | Also draw these atoms' lone pairs (all of them). |
 | `species.<name>.triplet` | list of atom ids (map number, else 1-based index) | Carbenes / nitrenes kept as triplets: two unpaired electrons (two dots, `electron(n)`). Each must be written with two unpaired electrons (`[C]`, `[CH2]`, `[N]`). Unlisted ones are singlets. |
 | `overrides.arrows[]` | `{step, index, …}` | Adjust arrow `index` (0-based) of step `step` (1-based): `bow: left\|right` (the side of the tail → head direction it bulges to), `curvature` (control offset ÷ chord; default 0.5, short loops 1.3), `tail_side: top\|right\|bottom\|left` (which lone pair or radical the tail leaves), `shape: arc\|tangent` (force an arc, or a curve set by its end directions; `curvature` applies to arcs only). No coordinates. |
@@ -391,8 +391,9 @@ steps:
 ```
 
 - `color`: a palette name, `black`, `orange`, `sky_blue`, `bluish_green`, `yellow`, `blue`, `vermillion`,
-  `reddish_purple` (Okabe–Ito, distinct under colour-blindness), or `'#RRGGBB'`. Default `vermillion`.
-  Other names (`red`, `green`) are errors that name the palette's nearest. `black` is uncoloured: a
+  `reddish_purple` (Okabe–Ito, distinct under colour-blindness; prefer these), any CSS colour name
+  (`red`, `forestgreen`), or `'#RRGGBB'`. Default `vermillion`. Where both have a name (`blue`,
+  `orange`, `yellow`) the palette's colour is used; write `'#0000FF'` for CSS blue. `black` is uncoloured: a
   species' own `{atoms: [1], color: black}` takes atom 1 out of a spec-wide highlight.
 - An atom is coloured whole: its label with its H's (and a salt in it), its charge sign or
   `charge_labels` text, its lone pairs and radical dots. An unlabelled carbon shows only its charge and

@@ -160,7 +160,7 @@ class CurvedArrow(BaseModel):
     type: Literal["two_electron", "fishhook"] = "two_electron"
     from_: str = Field(alias="from")
     to: str
-    color: str | None = None  # the arrow's ink: a palette name or '#RRGGBB' (colors.py); default black
+    color: str | None = None  # the arrow's ink: a palette or CSS name or '#RRGGBB' (colors.py); default black
 
     @field_validator("color", mode="before")
     @classmethod

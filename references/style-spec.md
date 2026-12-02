@@ -1585,7 +1585,8 @@ Colour changes no geometry: highlight_x1.0's atom positions, bond lines, label b
 the same drawing in black, so there are no style numbers and no preset keys (no probe specimen). The
 colours themselves are a user decision (2026-12-02), not measured: Okabe–Ito's eight (`colors.py`: black
 #000000, orange #E69F00, sky_blue #56B4E9, bluish_green #009E73, yellow #F0E442, blue #0072B2, vermillion
-#D55E00, reddish_purple #CC79A7) or any `#RRGGBB`; vermillion when a highlight names none. Coloured ink
+#D55E00, reddish_purple #CC79A7), any CSS colour name (`red`; user decision 2026-12-02, Pillow's table; a
+palette name wins where both have it) or any `#RRGGBB`; vermillion when a highlight names none. Coloured ink
 only, no halos.
 
 What highlight_x1.0 shows (ChemDraw's default red and blue on 4-(2-hydroxypropanoyl)cyclohexane
