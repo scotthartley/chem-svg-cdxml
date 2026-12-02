@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
+<CDXML CreationProgram="chem-svg-cdxml 0.5.0" Name="m1_hbond_x1.0.cdxml" BoundingBox="2.30 2.10 55.98 34.93" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+  <colortable>
+    <color r="1" g="1" b="1"/>
+    <color r="0" g="0" b="0"/>
+    <color r="1" g="0" b="0"/>
+    <color r="1" g="1" b="0"/>
+    <color r="0" g="1" b="0"/>
+    <color r="0" g="1" b="1"/>
+    <color r="0" g="0" b="1"/>
+    <color r="1" g="0" b="1"/>
+  </colortable>
+  <fonttable>
+    <font id="21" charset="x-mac-roman" name="Helvetica"/>
+    <font id="307" charset="x-mac-roman" name="Helvetica Oblique"/>
+    <font id="310" charset="x-mac-roman" name="Helvetica Bold"/>
+  </fonttable>
+  <page id="1" BoundingBox="0 0 540 720" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="1">
+    <fragment id="2" BoundingBox="2.30 2.10 55.98 34.93" Z="22">
+      <n id="3" p="52.48 27.38" Z="1" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="48.59 31.06" BoundingBox="48.98 23.70 55.98 31.27" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="4" p="40.01 34.58" Z="2"/>
+      <n id="5" p="27.54 27.38" Z="3"/>
+      <n id="6" p="15.07 34.58" Z="4"/>
+      <n id="7" p="2.60 27.39" Z="5"/>
+      <n id="8" p="2.60 12.99" Z="6"/>
+      <n id="9" p="15.07 5.78" Z="7"/>
+      <n id="10" p="27.54 12.98" Z="8"/>
+      <n id="11" p="40.01 5.78" Z="9" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="36.12 9.47" BoundingBox="36.51 2.10 43.50 9.68" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="12" p="52.48 12.98" Z="10" Element="1" NumHydrogens="0" NeedsClean="yes">
+        <t p="48.87 16.57" BoundingBox="49.66 9.39 55.35 16.57" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">H</s>
+        </t>
+      </n>
+      <b id="13" Z="11" B="3" E="4" Order="2"/>
+      <b id="14" Z="12" B="4" E="5"/>
+      <b id="15" Z="13" B="5" E="6" Order="2"/>
+      <b id="16" Z="14" B="6" E="7"/>
+      <b id="17" Z="15" B="7" E="8" Order="2"/>
+      <b id="18" Z="16" B="8" E="9"/>
+      <b id="19" Z="17" B="9" E="10" Order="2"/>
+      <b id="20" Z="18" B="10" E="11"/>
+      <b id="21" Z="19" B="11" E="12"/>
+      <b id="22" Z="20" B="10" E="5"/>
+      <b id="23" Z="21" B="12" E="3" Display="Dash" Display2="DottedHydrogen"/>
+    </fragment>
+  </page>
+</CDXML>

@@ -30,6 +30,9 @@ Cases:
 - m1_kekule_x1.0, m2_rows_x1.0, m3_silver_sn1_x1.0, m3_bf3_x1.0, m4_carbene_x1.0,
   m4_resonance_display_x1.0, m6_dmap_cycle_x1.0, m6_atrp_cycle_x1.0, m6_sensitizer_cycle_x1.0: species
   features in each context of references/feature-matrix.md (release-1.0.md B1; PENDING until approved).
+- Phase C (release-1.0.md): m1_lewis_interhalogens_x1.0 (hypervalent halogens), m1_highlight_x1.0,
+  m1_highlight_labels_x1.0, m3_highlight_x1.0 (colour), m2_retro_x1.0 / x0.6 and arrows_retro_x1.0 (⇒ and
+  no-reaction arrows), m2_ts_sn2_x1.0, m2_ts_e2_x1.0 (transition states), m1_hbond_x1.0 (a hydrogen bond).
 - m7_*.png: examples/m7/m7_*.yaml polymers (style-spec.md §17: brackets, a random and a block
   copolymer, subscripts, a wavy chain end, n styrene, radical propagation).
 - cdxml/m1_smiles_x1.0.cdxml, cdxml/m1_charges_x1.0.cdxml, cdxml/m2_scheme_basic_x1.0.cdxml,
@@ -42,7 +45,10 @@ Cases:
   cdxml/m6_suzuki_cycle_x1.0.cdxml, cdxml/m6_enamine_cycle_x1.0.cdxml, cdxml/m6_fueled_cycle_x1.0.cdxml,
   cdxml/m6_anhydride_cycle_x1.0.cdxml, cdxml/m7_polymers_x1.0.cdxml,
   cdxml/m7_scheme_x1.0.cdxml, cdxml/m7_raft_x1.0.cdxml, cdxml/m1_free_anions_x1.0.cdxml,
-  cdxml/m1_salts_x1.0.cdxml, cdxml/m2_salt_x1.0.cdxml, cdxml/m2_wrap_conditions_x1.0.cdxml: render.py's CDXML
+  cdxml/m1_salts_x1.0.cdxml, cdxml/m2_salt_x1.0.cdxml, cdxml/m2_wrap_conditions_x1.0.cdxml,
+  cdxml/m1_lewis_interhalogens_x1.0.cdxml, cdxml/m1_highlight_labels_x1.0.cdxml, cdxml/m3_highlight_x1.0.cdxml,
+  cdxml/m2_retro_x1.0.cdxml, cdxml/m2_ts_sn2_x1.0.cdxml, cdxml/m2_ts_e2_x1.0.cdxml,
+  cdxml/m1_hbond_x1.0.cdxml: render.py's CDXML
   output for those specs (cdxml_writer), compared as text after lxml C14N.
 
 All PNGs are rendered at 4 px/pt with a transparent background. tests/test_gallery.py re-renders
@@ -76,7 +82,7 @@ REFERENCES = ["m1_set_x1.0", "m1_set_x0.8", "m1_set_x0.6", "double_bonds_x1.0", 
               "resonance_x1.0", "resonance_x0.8", "resonance_x0.6",
               "abbrev_x1.0", "abbrev_x0.8", "abbrev_x0.6",
               "equilibrium_x1.0", "equilibrium_x0.8", "equilibrium_x0.6", "arrows_large_x1.0",
-              "chair_x1.0", "chair_x0.8", "chair_x0.6"]
+              "chair_x1.0", "chair_x0.8", "chair_x0.6", "arrows_retro_x1.0"]
 SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "examples/m1/m1_smiles_x0.6.yaml",
          "examples/m1/m1_lewis_x1.0.yaml", "examples/m1/m1_lewis_x0.8.yaml", "examples/m1/m1_lewis_x0.6.yaml",
          "examples/m1/m1_lewis_lines_x1.0.yaml", "examples/m1/m1_lewis_lines_x0.8.yaml", "examples/m1/m1_lewis_lines_x0.6.yaml",
@@ -112,7 +118,12 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          "examples/m1/m1_kekule_x1.0.yaml", "examples/m2/m2_rows_x1.0.yaml", "examples/m3/m3_silver_sn1_x1.0.yaml",
          "examples/m3/m3_bf3_x1.0.yaml", "examples/m4/m4_carbene_x1.0.yaml", "examples/m4/m4_resonance_display_x1.0.yaml",
          "examples/m6/m6_dmap_cycle_x1.0.yaml", "examples/m6/m6_atrp_cycle_x1.0.yaml",
-         "examples/m6/m6_sensitizer_cycle_x1.0.yaml"]
+         "examples/m6/m6_sensitizer_cycle_x1.0.yaml",
+         # Phase C (docs/release-1.0.md): interhalogens, highlighting, ⇒ and no-reaction arrows, transition states
+         "examples/m1/m1_lewis_interhalogens_x1.0.yaml", "examples/m1/m1_highlight_x1.0.yaml",
+         "examples/m1/m1_highlight_labels_x1.0.yaml", "examples/m3/m3_highlight_x1.0.yaml",
+         "examples/m2/m2_retro_x1.0.yaml", "examples/m2/m2_retro_x0.6.yaml",
+         "examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml"]
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
@@ -131,7 +142,10 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m6/m6_anhydride_cycle_x1.0.yaml", "examples/m7/m7_polymers_x1.0.yaml",
                "examples/m7/m7_scheme_x1.0.yaml", "examples/m7/m7_raft_x1.0.yaml",
                "examples/m1/m1_free_anions_x1.0.yaml", "examples/m1/m1_salts_x1.0.yaml",
-               "examples/m2/m2_salt_x1.0.yaml", "examples/m2/m2_wrap_conditions_x1.0.yaml"]
+               "examples/m2/m2_salt_x1.0.yaml", "examples/m2/m2_wrap_conditions_x1.0.yaml",
+               "examples/m1/m1_lewis_interhalogens_x1.0.yaml", "examples/m1/m1_highlight_labels_x1.0.yaml",
+               "examples/m3/m3_highlight_x1.0.yaml", "examples/m2/m2_retro_x1.0.yaml",
+               "examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}
