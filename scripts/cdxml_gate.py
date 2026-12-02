@@ -138,6 +138,16 @@ re-saves (CDXML and SVG): are the colours exactly ours (Okabe-Ito: vermillion 21
 charge, the +3 text and the Lewis shared pair drawn in colour (ChemDraw itself leaves a coloured
 atom's symbols black), and is the H of the coloured OH coloured? --diff reports phase 2's items and
 the colour table and coloured objects (color_diff).
+Phase 10 (--phase 10, style-spec.md §3.8; files in build/cdxml_gate/phase10/): retrosynthetic and
+no-reaction arrows. arrows_retro_x1.0 itself (its arrows on ChemDraw's Head3D / Tail3D, as compare.py
+draws them) and render.py's CDXML output for m2_retro_x1.0 and m2_retro_x0.6 (⇒ HeadSize 1200 / 600,
+crossed and hashed no-reaction arrows HeadSize 1500 / 1000). A ⇒ is <graphic ArrowType="RetroSynthetic">
+plus <arrow ArrowheadType="Angle" ArrowShaftSpacing>; a no-reaction arrow a forward one with NoGo="Cross"
+or "Hash". By hand in ChemDraw, besides the re-saves (CDXML and SVG): is each ⇒ drawn as ours (two
+shafts, the chevron at the tip, its size: open the Arrow palette to see which head it shows), is each
+mark a cross or a hash on the arrow's middle, does each <step> keep its reactants and products (the ⇒
+step reads target -> precursors), and do the conditions sit clear of the ⇒ shafts and of the marks?
+--diff reports phase 2's items.
 
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
@@ -192,7 +202,9 @@ PHASE7_SPECS = ["examples/m7/m7_polymers_x1.0.yaml", "examples/m7/m7_chain_end_x
 PHASE8_SPECS = ["examples/m1/m1_salts_x1.0.yaml", "examples/m2/m2_salt_x1.0.yaml"]
 PHASE9_SPECS = ["examples/m1/m1_highlight_x1.0.yaml", "examples/m1/m1_highlight_labels_x1.0.yaml",
                 "examples/m3/m3_highlight_x1.0.yaml"]
-PHASES = {"9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE10_REFS = ["arrows_retro_x1.0"]
+PHASE10_SPECS = ["examples/m2/m2_retro_x1.0.yaml", "examples/m2/m2_retro_x0.6.yaml"]
+PHASES = {"10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1106,10 +1118,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
-                         "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting")
+                         "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "
+                         "10: retrosynthetic and no-reaction arrows")
     args = ap.parse_args(argv)
     if args.lewis_draft:
         for p in lewis_draft():

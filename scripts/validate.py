@@ -170,7 +170,7 @@ def notes(spec: Spec, base_dir: Path | None = None) -> list[str]:
     steps = spec.steps or []
     out = salt_notes(spec)
     for i, st in enumerate(steps, 1):
-        if isinstance(st, ResonanceStep) or st.arrow_type == "forward":
+        if isinstance(st, ResonanceStep) or not st.arrow_type.startswith("equilibrium"):
             continue
         for ln in st.lines()[1]:
             if ln.startswith(("−", "-")):

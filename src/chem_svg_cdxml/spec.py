@@ -51,7 +51,9 @@ first step's or a new row's too). A resonance step may follow a step with severa
 first product opens the bracket and the rest are drawn after it ("+ HX").
 
 Arrows: a step's arrow_type is forward (default), equilibrium (⇌), equilibrium_products or
-equilibrium_reactants (unbalanced: the long shaft points to the favored side). arrow_head
+equilibrium_reactants (unbalanced: the long shaft points to the favored side), retro (⇒, a
+retrosynthetic step: from the target to its precursors), no_reaction (→ crossed out) or
+no_reaction_hash (→ with two slashes); the last three on scheme steps without curved arrows. arrow_head
 (standard | large) sets every reaction, equilibrium and ↔ head; default: the preset's.
 
     arrow_head: standard                 # e.g. to match a ChemDraw drawing with default heads at x1.0
@@ -111,7 +113,9 @@ from .draw_mol import is_labeled, parse_charge_text
 from .preset import available, is_path, load_preset
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ArrowType = Literal["forward", "equilibrium", "equilibrium_products", "equilibrium_reactants"]  # arrows.ARROW_TYPES
+ArrowType = Literal["forward", "equilibrium", "equilibrium_products", "equilibrium_reactants", "retro", "no_reaction",
+                    "no_reaction_hash"]  # arrows.ARROW_TYPES
+STRAIGHT_ONLY = ("retro", "no_reaction", "no_reaction_hash")  # arrows.STRAIGHT_ONLY: scheme steps only, no curved arrows
 LABEL_TEXT = re.compile(r"^[A-Z][a-z]?'*$")  # a generic atom label: X, R, Nu, R'
 
 
@@ -646,7 +650,7 @@ class Step(BaseModel):
     above: Names | None = None  # conditions above the arrow, one string per line
     below: Names | None = None
     stages: list[str] | None = None  # numbered, left-justified: the first ⌈n/2⌉ above, the rest below
-    arrow_type: ArrowType = "forward"  # the step's arrow: forward, or equilibrium (balanced or favoring one side)
+    arrow_type: ArrowType = "forward"  # the step's arrow: forward, equilibrium (balanced or favoring one side), retro, no_reaction(_hash)
     arrows: list[CurvedArrow] = Field(default_factory=list)  # M3 curved arrows, drawn on the reactants
     omit: list[str] = Field(default_factory=list)  # products the bookkeeping uses but the drawing leaves out
     over: list[str] | None = None  # reactants drawn above the arrow (default: a later mechanism step's added ones)
@@ -688,6 +692,9 @@ class Step(BaseModel):
         bad = [n for n in self.coefficients if n not in self.sources]
         if bad:
             raise ValueError(f"coefficients: {', '.join(bad)} not in this step's `from` {self.sources}")
+        if self.arrow_type in STRAIGHT_ONLY and self.arrows:
+            raise ValueError(f"arrow_type {self.arrow_type} can't carry curved `arrows`: a mechanism step's arrow is "
+                             "forward or equilibrium (a retrosynthetic or no-reaction step has no mechanism)")
         if self.over is not None and not self.arrows:
             raise ValueError("over: reactants go over the arrow only in a mechanism step (one with curved `arrows`); "
                              "write a reagent with no arrows as text (above: ...)")
@@ -798,6 +805,14 @@ class CycleStep(BaseModel):
     in_: list[CycleTail] = Field(default_factory=list, alias="in")  # entering: a tail that joins the arc
     out: list[CycleTail] = Field(default_factory=list)  # leaving: a tail that branches off it, with a head
     arrow_type: ArrowType = "forward"
+
+    @field_validator("arrow_type")
+    @classmethod
+    def _arc_kind(cls, v):
+        if v in STRAIGHT_ONLY:
+            raise ValueError(f"arrow_type {v} is for scheme steps; a cycle's arcs are forward or equilibrium "
+                             "(no arc form of it is measured)")
+        return v
 
     @field_validator("in_", "out", mode="before")
     @classmethod

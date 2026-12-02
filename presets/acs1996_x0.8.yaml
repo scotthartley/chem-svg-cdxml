@@ -54,6 +54,17 @@ assumed_exempt:
   - arrow.heads.large.head_half_width
   - arrow.heads.large.head_inset
   - arrow.heads.large.shaft_end_from_tip
+  - retro.chevron_width              # arrows_retro_x1.0 only (LineWidth 0.6, as every ACS file): copied at x0.8 / x0.6 (Open 19)
+  - retro.heads.standard.shaft_spacing
+  - retro.heads.standard.arm_reach
+  - retro.heads.large.shaft_spacing
+  - retro.heads.large.arm_reach
+  - no_reaction.cross_width
+  - no_reaction.hash_width
+  - no_reaction.marks.standard.mark_size
+  - no_reaction.marks.large.mark_size
+  - cdxml.mark_box_pad               # arrows_retro_x1.0 only: CDXML data, not drawn
+  - cdxml.retro_box_tip
   - scheme.wrap_width              # 504 pt (7 in, ACS double column) at every preset: user decision 2026-10-25, not k-scaled
   - lengths.label_outline_offset_x  # fitted over x1.0/x0.8/x0.6 together as one fixed-pt shift
   - lengths.label_outline_offset_y
@@ -172,6 +183,8 @@ ratios:                             # dimensionless; identical in every preset
   superscript_raise_per_size: 0.3586 # scheme_multi_x*: baseline raised 3.586 / 2.869 / 2.152
   arrow_back_control_per_half_width: 0.4375  # scheme_*, arrows_large_x1.0, equilibrium_x*: every head's back-edge cubic control sits at (notch, 0.4375 x corner offset), standard and large; a half head's from its shaft's center line
   equilibrium_long_per_short: 3.0   # equilibrium_x*, arrows_large_x1.0: unbalanced, long / short shaft butt -> notch 3.000 (CDXML ArrowEquilibriumRatio 300)
+  hash_mark_run_per_height: 0.5     # arrows_retro_x1.0: a no-reaction hash bar runs 3.008 / 4.512 along the axis for 6.016 / 9.023 across it (63.43 deg; n=8)
+  hash_mark_spacing_per_size: 0.5   # arrows_retro_x1.0: the hash's two bars 3.008 / 4.512 apart along the axis, center to center, for mark_size 6.016 / 9.023 (n=4)
   crossing_clearance_per_margin: 1.0  # chair_x0.8 (measure_refs.py --crossing): a rear bond's cut ends sit margin_width beyond the front bond's half-extent (0.991-1.002, 10 crossings, 30-90 deg); style-spec.md §14.2
 
 angles:
@@ -216,6 +229,25 @@ equilibrium:                        # equilibrium_x0.8 (measure_refs.py --equili
   shaft_spacing: 1.80               # equilibrium_x0.8: shaft center to center 1.800 (CDXML ArrowShaftSpacing 300)
   stagger: 0.90                     # equilibrium_x0.8: balanced: each shaft's butt end 0.900 behind the other shaft's tip
   back_control_shift: 0.60          # equilibrium_x0.8: the back shaft's half head has its back-edge control 0.600 nearer the shaft center line
+
+retro:                              # retrosynthetic arrow (arrow_type: retro); arrows_retro_x1.0 (measure_refs.py --retro); exact, assumed_exempt (copied from acs1996)
+  chevron_width: 0.45               # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+  heads:                            # per arrow.heads variant: ChemDraw's HeadSize 600 (the tool's own) / 1200
+    standard:
+      shaft_spacing: 3.609          # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+      arm_reach: 3.609              # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+    large:
+      shaft_spacing: 7.219          # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+      arm_reach: 7.219              # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+
+no_reaction:                        # no-reaction arrow (arrow_type: no_reaction, no_reaction_hash): arrow.heads' shaft and head plus a mark on Center3D; arrows_retro_x1.0 (measure_refs.py --retro); exact, assumed_exempt (copied from acs1996)
+  cross_width: 0.636                # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+  hash_width: 0.604                 # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+  marks:                            # per arrow.heads variant (HeadSize 1000 / 1500)
+    standard:
+      mark_size: 6.016              # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+    large:
+      mark_size: 9.023              # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
 
 curved_arrow:                       # mech_basic_x0.8 (measure_refs.py --mech); exempt
   stroke_width: 0.60                # mech_basic_x0.8: stroked cubic
@@ -319,6 +351,11 @@ cdxml:                              # CDXML export only (style-spec.md §13); no
   arrow_heads:                      # <arrow> HeadSize / ArrowheadCenterSize / ArrowheadWidth per arrow.heads variant (scheme_*_x0.8, equilibrium_x0.8; large: arrows_large_x1.0; measure_refs.py --cdxml-scheme)
     standard: [1000, 875, 250]      # = head_length / head_inset / 1.5 pt half width at LineWidth 0.6, x 100 / LineWidth
     large: [1500, 1313, 375]        # arrows_large_x1.0 (the only large-head reference)
+  retro_heads:                      # retrosynthetic <arrow> HeadSize / ArrowheadCenterSize / ArrowheadWidth / ArrowShaftSpacing per arrow.heads variant (arrows_retro_x1.0; measure_refs.py --retro)
+    standard: [600, 600, 150, 600]
+    large: [1200, 1200, 300, 1200]
+  mark_box_pad: 0.30                # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
+  retro_box_tip: 0.60               # assumed_exempt: copied from acs1996 (arrows_retro_x1.0 only; head geometry is exempt at every measured size)
   arrow_box_pad: 0.5                # <arrow> BoundingBox beyond the head's half width: a forward arrow's top, both sides of a left-to-right equilibrium arrow, none when Head3D is left of Tail3D (all scheme_* and equilibrium_* but scheme_basic_x0.6 / scheme_wrap_x0.6: 0.18) (measure_refs.py --cdxml-scheme)
   resonance_box_pad: 0.67             # ↔ <arrow> BoundingBox beyond the head's half width (ArrowheadWidth x LineWidth / 100), both sides; resonance_x0.8: 0.67 / 0.67 (measure_refs.py --cdxml-scheme)
   bracket_lip_size: 60              # bracket <graphic> LipSize; 60 in resonance_x1.0/x0.8/x0.6, whose drawn lips are 4.01 / 3.21 / 2.42 (not lip_length / LineWidth x 100) (measure_refs.py --cdxml-scheme)

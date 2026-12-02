@@ -1,4 +1,4 @@
-# expect: Input should be 'forward', 'equilibrium', 'equilibrium_products' or 'equilibrium_reactants'
+# expect: Input should be 'forward', 'equilibrium', 'equilibrium_products', 'equilibrium_reactants', 'retro', 'no_reaction' or 'no_reaction_hash'
 preset: acs1996
 species:
   a: {smiles: "CC(=O)O"}

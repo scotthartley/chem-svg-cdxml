@@ -37,6 +37,18 @@ other). Unbalanced: the long shaft end to end, the short one centered, L / ratio
 tip), lengths along the center circle. Each half head is on its own shaft's chord, its tip and
 notch on the shaft's center line (not its inner edge, as straight ones).
 
+Retrosynthetic arrows (style-spec.md §3.8; arrows_retro_x1.0): two shafts of shaft_width,
+retro.heads.<variant>.shaft_spacing apart and centered on the tail -> tip axis, from the tail to
+where each meets its arm; a chevron of two butt-capped strokes of retro.chevron_width from the tip,
+each arm at 45° to its end arm_reach behind the tip and arm_reach off the axis (ChemDraw also draws
+a short leg from each arm's end back along it to its shaft's end: it adds no ink and is left out).
+
+No-reaction arrows (§3.8): the reaction arrow (shaft and head as above) with a mark of filled
+bars centered on the middle of tail -> tip: a cross (two bars at ±45°, cross_width wide, their
+center lines spanning no_reaction.marks.<variant>.mark_size along and across the axis) or a hash
+(two parallel bars hash_width wide, mark_size tall, each running hash_mark_run_per_height of that
+along the axis, leaning forward, their centers mark_size x hash_mark_spacing_per_size apart).
+
 Heads are scene.Markers on the shaft (written as SVG <marker>s, or as separate shapes with
 svg_writer.to_svg(affinity=True)); Polyline.head_leaves() gives them in scheme coordinates.
 """
@@ -47,9 +59,12 @@ import math
 
 from .geometry import Point, add, arc_point, arc_segments, arc_tangent, dot, length, mul, perp, sub, unit
 from .preset import Preset
-from .scene import Group, Marker, Path, Polyline
+from .scene import Group, Marker, Path, Polygon, Polyline
 
-ARROW_TYPES = ("forward", "equilibrium", "equilibrium_products", "equilibrium_reactants")
+ARROW_TYPES = ("forward", "equilibrium", "equilibrium_products", "equilibrium_reactants", "retro", "no_reaction",
+               "no_reaction_hash")
+STRAIGHT_ONLY = ("retro", "no_reaction", "no_reaction_hash")  # no arc form (cycles): unmeasured
+NO_REACTION_MARKS = {"no_reaction": "cross", "no_reaction_hash": "hash"}
 FAVORS = {"equilibrium": None, "equilibrium_products": "products", "equilibrium_reactants": "reactants"}
 
 
@@ -111,6 +126,61 @@ def resonance_arrow(tail: Point, head: Point, preset: Preset, name: str = "reson
                      preset.arrow.shaft_width, source=name, marker_start=head_marker(preset, start=True, variant=variant),
                      marker_end=head_marker(preset, variant=variant))
     return Group(name, [shaft])
+
+
+def retro_arrow(tail: Point, head: Point, preset: Preset, name: str = "retro-arrow", variant: str | None = None) -> Group:
+    """Retrosynthetic arrow (⇒) from `tail` to the chevron's tip at `head` (module docstring).
+    Group: the two shafts, then the two arms."""
+    r = preset.retro_head(variant)
+    L = length(sub(head, tail))
+    if L <= r.arm_reach:
+        raise ValueError(f"arrow {name} is shorter than its head ({L:.2f} pt)")
+    u = unit(sub(head, tail))
+    n = perp(u)
+    half = r.shaft_spacing / 2
+    end = half  # where the shaft meets its 45° arm: as far behind the tip as it is off the axis
+    shafts = [Polyline([add(tail, mul(n, k * half)), add(add(head, mul(u, -end)), mul(n, k * half))],
+                       preset.arrow.shaft_width, source=name) for k in (-1.0, 1.0)]
+    arms = [Polyline([add(add(head, mul(u, -r.arm_reach)), mul(n, k * r.arm_reach)), head], preset.retro.chevron_width,
+                     source=name) for k in (-1.0, 1.0)]
+    return Group(name, shafts + arms)
+
+
+def _bar(a: Point, b: Point, width: float, source: str) -> Polygon:
+    n = mul(perp(unit(sub(b, a))), width / 2)
+    return Polygon([add(a, n), add(b, n), sub(b, n), sub(a, n)], source=source)
+
+
+def no_reaction_mark(center: Point, u: Point, preset: Preset, mark: str = "cross", variant: str | None = None,
+                     source: str = "") -> list[Polygon]:
+    """The no-reaction mark's two bars round `center`, the arrow running along unit `u` (module docstring)."""
+    size, nr = preset.no_reaction_mark(variant).mark_size, preset.no_reaction
+    h = size / 2
+    n = perp(u)
+
+    def at(du: float, dv: float) -> Point:
+        return add(center, add(mul(u, du), mul(n, dv)))
+    if mark == "cross":
+        return [_bar(at(-h, -h), at(h, h), nr.cross_width, source), _bar(at(-h, h), at(h, -h), nr.cross_width, source)]
+    if mark == "hash":
+        run = size * preset.ratios.hash_mark_run_per_height / 2  # half the run: each bar leans forward, up
+        gap = size * preset.ratios.hash_mark_spacing_per_size / 2
+        return [_bar(at(c - run, h), at(c + run, -h), nr.hash_width, source) for c in (-gap, gap)]
+    raise ValueError(f"no-reaction mark {mark!r}: cross or hash")
+
+
+def mark_reach(preset: Preset, mark: str = "cross", variant: str | None = None) -> float:
+    """How far the no-reaction mark's ink reaches off the axis."""
+    return max(abs(p[1]) for b in no_reaction_mark((0.0, 0.0), (1.0, 0.0), preset, mark, variant) for p in b.points)
+
+
+def no_reaction_arrow(tail: Point, head: Point, preset: Preset, name: str = "no-reaction-arrow", mark: str = "cross",
+                      variant: str | None = None) -> Group:
+    """A reaction arrow with the no-reaction mark on the middle of tail -> tip (module docstring)."""
+    g = reaction_arrow(tail, head, preset, name, variant)
+    c = mul(add(tail, head), 0.5)
+    g.children.append(Group(f"{name}-mark", no_reaction_mark(c, unit(sub(head, tail)), preset, mark, variant, name)))
+    return g
 
 
 def equilibrium_arrow(tail: Point, head: Point, preset: Preset, name: str = "equilibrium-arrow",
@@ -226,24 +296,46 @@ def step_arrow(kind: str, tail: Point, head: Point, preset: Preset, name: str, v
     """A scheme step's arrow by its spec arrow_type (ARROW_TYPES)."""
     if kind == "forward":
         return reaction_arrow(tail, head, preset, name, variant)
+    if kind == "retro":
+        return retro_arrow(tail, head, preset, name, variant)
+    if kind in NO_REACTION_MARKS:
+        return no_reaction_arrow(tail, head, preset, name, NO_REACTION_MARKS[kind], variant)
     favors = {"equilibrium": None, "equilibrium_products": "products", "equilibrium_reactants": "reactants"}[kind]
     return equilibrium_arrow(tail, head, preset, name, favors, variant)
 
 
-def heads_along(kind: str) -> int:
-    """Notches a step arrow's conditions must clear: the forward arrow's one, an equilibrium
-    arrow's two (one at each end)."""
-    return 1 if kind == "forward" else 2
+def head_room(kind: str, preset: Preset, variant: str | None = None) -> float:
+    """How much of the arrow's length its conditions must leave to the heads: a head_inset (the
+    notch) at a forward or no-reaction arrow's tip, one at each end of an equilibrium arrow, and a
+    retrosynthetic arrow's arm_reach (the chevron's back)."""
+    if kind == "retro":
+        return preset.retro_head(variant).arm_reach
+    return preset.head(variant).head_inset * (2 if kind.startswith("equilibrium") else 1)
 
 
-def notch_x(tail: Point, head: Point, preset: Preset, variant: str | None = None) -> float:
-    """x of the head's notch for a horizontal arrow."""
-    return head[0] - preset.head(variant).head_inset * (1 if head[0] >= tail[0] else -1)
+def shaft_offset(kind: str, preset: Preset, variant: str | None = None) -> float:
+    """How far off the axis the conditions' baselines are measured from (style-spec.md §3.6, §3.8):
+    0 for a forward arrow; the outer shafts' centers for an equilibrium or retrosynthetic arrow; for
+    a no-reaction arrow, the mark's ink reach less half a shaft, so the conditions clear the mark by
+    the gap they keep from a shaft."""
+    if kind.startswith("equilibrium"):
+        return preset.equilibrium.shaft_spacing / 2
+    if kind == "retro":
+        return preset.retro_head(variant).shaft_spacing / 2
+    if kind in NO_REACTION_MARKS:
+        return max(0.0, mark_reach(preset, NO_REACTION_MARKS[kind], variant) - preset.arrow.shaft_width / 2)
+    return 0.0
+
+
+def notch_x(tail: Point, head: Point, preset: Preset, variant: str | None = None, kind: str = "forward") -> float:
+    """x of the head's notch for a horizontal arrow (a retrosynthetic arrow: its arms' back ends)."""
+    back = preset.retro_head(variant).arm_reach if kind == "retro" else preset.head(variant).head_inset
+    return head[0] - back * (1 if head[0] >= tail[0] else -1)
 
 
 def conditions_mid(tail: Point, head: Point, preset: Preset, kind: str = "forward", variant: str | None = None) -> float:
-    """x the conditions are centered on: tail -> notch for a forward arrow, the middle of an
-    equilibrium arrow (symmetric; unmeasured rule, style-spec.md §3.6)."""
-    if kind == "forward":
-        return (tail[0] + notch_x(tail, head, preset, variant)) / 2
+    """x the conditions are centered on: tail -> notch for a forward, no-reaction or retrosynthetic
+    arrow, the middle of an equilibrium arrow (symmetric; unmeasured rule, style-spec.md §3.6)."""
+    if not kind.startswith("equilibrium"):
+        return (tail[0] + notch_x(tail, head, preset, variant, kind)) / 2
     return (tail[0] + head[0]) / 2

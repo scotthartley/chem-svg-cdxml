@@ -39,7 +39,8 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   and bonds as lines, as shared dot pairs, or as electrons assigned to atoms by formal charge or
   oxidation state. Each center takes its VSEPR shape (linear, trigonal, bent, square planar,
   trigonal bipyramidal, octahedral), which you can override per atom.
-- **Schemes:** reaction and equilibrium arrows (balanced or favoring one side) with conditions
+- **Schemes:** reaction and equilibrium arrows (balanced or favoring one side), retrosynthetic
+  (⇒) and no-reaction arrows, with conditions
   above and below (true subscripts and superscripts, italics), multistep arrows, plus signs,
   bold compound numbers, products aligned to their reactants, rows wrapped to a page width.
 - **Mechanisms:** two-electron and fishhook curved arrows, lone pairs, radicals, carbenes and
@@ -262,6 +263,8 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 - `polymer`: not in a mechanism (curved arrows: use `chain_ends` on a SMILES species instead) or
   as a resonance contributor. Not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`.
 - `arrow_type: equilibrium`: not in resonance (↔ only).
+- `arrow_type: retro`: (likewise `no_reaction` and `no_reaction_hash`) not on a mechanism step (curved
+  arrows), in resonance (↔ only) or in a cycle (no arc form).
 - `salt`: not with `lewis`, `chair` or `polymer`; `{atom}` needs an uncharged labeled atom whose
   label runs horizontally.
 - `kekule`: the pairs must give every aromatic ring its double bonds.

@@ -26,6 +26,11 @@ scheme_basic_x* and scheme_multi_x*, user decision 2026-10-24):
   above/below baselines measured from the outer shafts (equilibrium.shaft_spacing / 2 off the
   axis), the conditions centered on the arrow, and a head_inset at each end in the length
   (unmeasured rules, style-spec.md §3.6). Heads: spec arrow_head, else the preset's default.
+- Retrosynthetic and no-reaction arrows (arrows.retro_arrow, no_reaction_arrow; style-spec.md §3.8):
+  the same rules, the conditions centered on tail -> notch (a retro arrow's notch: its arms' back
+  ends, arm_reach behind the tip), the baselines measured from a retro arrow's outer shafts, and
+  from a no-reaction arrow's mark (its ink reach less half a shaft: the same visible gap as from a
+  shaft), so they clear it (unmeasured rules, arrows.shaft_offset).
 - Compound numbers: bold, ink-centered under each structure, on one baseline: the tallest
   number's ink top is number_gap below the lowest structure ink in the row.
 
@@ -46,7 +51,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import electrons, richtext
-from .arrows import conditions_mid, heads_along, resonance_arrow, step_arrow
+from .arrows import conditions_mid, head_room, resonance_arrow, shaft_offset, step_arrow
 from .brackets import bracket_pair, bracket_ys
 from .chem import Molecule
 from .draw_mol import DotSet, Drawer
@@ -77,8 +82,8 @@ class StepLayout:
         self.tail, self.head = add(self.tail, (dx, dy)), add(self.head, (dx, dy))
 
     def shaft_offset(self, preset: Preset) -> float:
-        """How far the outer shafts sit off the axis (0 for a forward arrow)."""
-        return 0.0 if self.kind == "forward" else preset.equilibrium.shaft_spacing / 2
+        """How far off the axis the conditions' baselines are measured from (arrows.shaft_offset)."""
+        return shaft_offset(self.kind, preset, self.variant)
 
     def mid_x(self, preset: Preset) -> float:
         """x the conditions (and reactants drawn above the arrow) are centered on."""
@@ -418,7 +423,7 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
                 put_species(extra, st.coefficients, i, kept)
         unit("step", i, s.arrow_gap, glue=bool(st.arrows))
         staged = bool(st.stages)
-        inset = heads_along(st.arrow_type) * preset.head(spec.arrow_head).head_inset
+        inset = head_room(st.arrow_type, preset, spec.arrow_head)
         floor = s.arrow_min_length - inset  # what the arrow needs without its conditions
         boxes = [out.species[n].group.ink_bbox() for n in over]
         if over:
@@ -501,7 +506,7 @@ def _condition_limits(units: list[Unit], out: SchemeLayout, width: float) -> dic
         if alone <= 1e-9 and beside <= 1e-9:
             continue
         st = next(sl for sl in out.steps if sl.n == steps[0])
-        room = st.head[0] - st.tail[0] - heads_along(st.kind) * preset.head(st.variant).head_inset
+        room = st.head[0] - st.tail[0] - head_room(st.kind, preset, st.variant)
         limits[st.n] = (([room - beside] if beside > 1e-9 else []) + [room - alone if alone > 1e-9 else None], width)
     return limits
 
@@ -620,7 +625,7 @@ def arrow_parts(g: Group) -> Parts:
     outlines of its heads."""
     out = Parts(reaction_arrow=True)
     for shaft in g.leaves():
-        for leaf in [shaft, *shaft.head_leaves()]:
+        for leaf in [shaft, *getattr(shaft, "head_leaves", list)()]:
             pts = leaf.points
             closed = not isinstance(leaf, Polyline)
             hw = leaf.width / 2 if isinstance(leaf, Polyline) else 0.0

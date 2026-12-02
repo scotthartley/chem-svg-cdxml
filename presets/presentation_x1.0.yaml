@@ -69,7 +69,11 @@ derived:
   - cdxml.circled_box_dx
   - cdxml.electron_box_reach
   - cdxml.lone_pair_box_reach
+  - cdxml.mark_box_pad
   - cdxml.resonance_box_pad
+  - cdxml.retro_box_tip
+  - cdxml.retro_heads.large
+  - cdxml.retro_heads.standard
   - chair.axial_up
   - chair.equatorial_deg
   - chair.heteroatom_vertex
@@ -101,6 +105,10 @@ derived:
   - lengths.label_outline_offset_y
   - lewis.bond_length
   - lone_pair.gap
+  - no_reaction.cross_width
+  - no_reaction.hash_width
+  - no_reaction.marks.large.mark_size
+  - no_reaction.marks.standard.mark_size
   - polymer.block_gap
   - polymer.coefficient_gap
   - polymer.crossing_stretch
@@ -122,6 +130,8 @@ derived:
   - ratios.arrow_back_control_per_half_width
   - ratios.crossing_clearance_per_margin
   - ratios.equilibrium_long_per_short
+  - ratios.hash_mark_run_per_height
+  - ratios.hash_mark_spacing_per_size
   - ratios.label_band_per_size
   - ratios.label_baseline_per_size
   - ratios.label_clearance_per_margin
@@ -133,6 +143,11 @@ derived:
   - ratios.wedge_end_per_bold
   - resonance.arrow_gap
   - resonance.arrow_length
+  - retro.chevron_width
+  - retro.heads.large.arm_reach
+  - retro.heads.large.shaft_spacing
+  - retro.heads.standard.arm_reach
+  - retro.heads.standard.shaft_spacing
   - salt.gap
   - scheme.arrow_gap
   - scheme.arrow_min_length
@@ -178,6 +193,8 @@ ratios:
   superscript_raise_per_size: 0.3586  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
   arrow_back_control_per_half_width: 0.4375  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
   equilibrium_long_per_short: 3.0  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
+  hash_mark_run_per_height: 0.5  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
+  hash_mark_spacing_per_size: 0.5  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
   crossing_clearance_per_margin: 1.0  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
 
 angles:
@@ -222,6 +239,25 @@ equilibrium:
   shaft_spacing: 6.48  # probe: style_probe_presentation_x1.0.cdxml: shaft center to center (equilibrium_summary)
   stagger: 3.24  # probe: style_probe_presentation_x1.0.cdxml: butt behind the other tip (equilibrium_summary)
   back_control_shift: 2.15  # probe: style_probe_presentation_x1.0.cdxml: half-head control shift (equilibrium_summary)
+
+retro:
+  chevron_width: 1.62  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+  heads:
+    standard:
+      shaft_spacing: 12.992  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+      arm_reach: 12.992  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+    large:
+      shaft_spacing: 25.988  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+      arm_reach: 25.988  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+
+no_reaction:
+  cross_width: 2.29  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+  hash_width: 2.174  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+  marks:
+    standard:
+      mark_size: 21.658  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+    large:
+      mark_size: 32.483  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
 
 curved_arrow:
   stroke_width: 2.15  # probe: style_probe_presentation_x1.0.cdxml: stroked cubic (mech_summary)
@@ -322,6 +358,11 @@ cdxml:
   arrow_heads:
     standard: [1000, 875, 250]  # probe: style_probe_presentation_x1.0.cdxml: HeadSize, ArrowheadCenterSize, ArrowheadWidth
     large: [1500, 1313, 375]  # probe: style_probe_presentation_x1.0.cdxml: HeadSize, ArrowheadCenterSize, ArrowheadWidth
+  retro_heads:
+    standard: [600, 600, 150, 600]  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
+    large: [1200, 1200, 300, 1200]  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
+  mark_box_pad: 1.08  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
+  retro_box_tip: 2.16  # derived: derived from acs1996 x 3.600 (LineWidth), unmeasured
   arrow_box_pad: 0.5  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
   resonance_box_pad: 0.18  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
   bracket_lip_size: 60  # probe: style_probe_presentation_x1.0.cdxml: LipSize

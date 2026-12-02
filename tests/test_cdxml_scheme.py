@@ -179,3 +179,36 @@ def test_stacked_scripts_are_split():
         assert all(t.get("Justification") == "Center" and t.get("LineStarts") is None for t in ts)
         (x0, y0), (x1, y1) = (_floats(t.get("p")) for t in ts)
         assert x0 == pytest.approx(x1, abs=0.01) and y1 > y0
+
+
+@needs_refs
+def test_retro_and_no_reaction_reference_diff():
+    """arrows_retro_x1.0 (style-spec.md §3.8): each retrosynthetic and no-reaction <arrow> and its
+    <graphic> as ChemDraw wrote it: head attributes (ArrowheadType Angle and ArrowShaftSpacing for
+    ⇒, NoGo Cross / Hash), points and BoundingBox within 0.1 pt (no KNOWN misses)."""
+    bad, nums = scheme_pairs("arrows_retro_x1.0")
+    bad += [f"{cat} {key}: ChemDraw {a} ours {b}" for cat, (_, key), a, b in nums if abs(b - a) > TOL]
+    assert not bad, "\n".join(bad)
+    assert sum(1 for c, *_ in nums if c == "arrow box") == 12 * 4
+
+
+@pytest.mark.parametrize("spec", ["examples/m2/m2_retro_x1.0.yaml", "examples/m2/m2_retro_x0.6.yaml"])
+def test_retro_and_no_reaction_spec_export(spec):
+    """m2_retro_x*: ⇒ with the head variant's HeadSize (1200 at x1.0, 600 at x0.6), the
+    no-reaction arrows NoGo Cross then Hash with the reaction heads; every species and step reads
+    back (check_scheme_round_trip; the ⇒ step reads target -> precursors)."""
+    root = etree.fromstring(exported(spec).encode(), PARSER)
+    arrows = list(root.iter("arrow"))
+    big = spec.endswith("x1.0.yaml")
+    assert [(a.get("ArrowheadType"), a.get("HeadSize"), a.get("NoGo")) for a in arrows] == [
+        ("Angle", "1200" if big else "600", None), ("Solid", "1500" if big else "1000", "Cross"),
+        ("Solid", "1500" if big else "1000", "Hash")]
+    graphics = {g.get("SupersededBy"): g.get("ArrowType") for g in root.iter("graphic") if g.get("SupersededBy")}
+    assert [graphics[a.get("id")] for a in arrows] == ["RetroSynthetic", "FullHead", "FullHead"]
+    check_scheme_round_trip(spec)
+
+
+@needs_dtd
+@pytest.mark.parametrize("spec", ["examples/m2/m2_retro_x1.0.yaml", "examples/m2/m2_retro_x0.6.yaml"])
+def test_retro_spec_exports_validate(spec):
+    _check_structure(exported(spec))

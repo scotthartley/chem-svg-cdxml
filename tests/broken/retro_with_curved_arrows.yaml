@@ -1,0 +1,14 @@
+# expect: arrow_type retro can't carry curved `arrows`
+preset: acs1996
+species:
+  meo: {smiles: "C[O-:1]"}
+  mei: {smiles: "[CH3:2][I:3]"}
+  ether: {smiles: "C[O:1][CH3:2]"}
+  iodide: {smiles: "[I-:3]"}
+steps:
+  - from: [meo, mei]
+    to: [ether, iodide]
+    arrow_type: retro
+    arrows:
+      - {from: "lp(1)", to: "between(1,2)"}
+      - {from: "bond(2-3)", to: "atom(3)"}

@@ -377,6 +377,52 @@ def test_equilibrium_half_heads_barb_outward():
         assert ctl[1] == pytest.approx(-(p.ratios.arrow_back_control_per_half_width * h.head_half_width - shift))
 
 
+@pytest.mark.parametrize("preset", ["acs1996", "acs1996_x0.6", "presentation_x1.0"])
+@pytest.mark.parametrize("arrow_head", [None, "standard", "large"])
+def test_retro_step(preset, arrow_head):
+    """⇒ (style-spec.md §3.8): two shafts shaft_spacing apart ending on the 45° arms, the arms
+    arm_reach back and out from the tip; conditions centered on tail -> the arms' back ends, their
+    baselines from the outer shafts, and the length leaves arm_reach to the chevron."""
+    lay = _step("retro", above="a fairly long disconnection label", below="FGI", preset=preset, arrow_head=arrow_head)
+    p, st = lay.preset, lay.steps[0]
+    r, s = p.retro_head(arrow_head), p.scheme
+    top, bottom, arm_a, arm_b = st.group.children
+    assert [q[1] for q in top.points + bottom.points] == pytest.approx([-r.shaft_spacing / 2] * 2 + [r.shaft_spacing / 2] * 2)
+    assert top.points[1][0] == pytest.approx(st.head[0] - r.shaft_spacing / 2)
+    for arm, k in ((arm_a, -1), (arm_b, 1)):
+        assert arm.points == [pytest.approx((st.head[0] - r.arm_reach, k * r.arm_reach)), pytest.approx(st.head)]
+        assert arm.width == p.retro.chevron_width and arm.cap == "butt"
+    notch = st.head[0] - r.arm_reach
+    assert notch_x(st.tail, st.head, p, arrow_head, "retro") == pytest.approx(notch)
+    for ln in st.above + st.below:
+        assert ln.x0 + ln.advance / 2 == pytest.approx((st.tail[0] + notch) / 2)
+    assert st.above[-1].baseline == pytest.approx(-r.shaft_spacing / 2 - s.conditions_above_baseline)
+    assert st.below[0].baseline == pytest.approx(r.shaft_spacing / 2 + s.conditions_below_baseline)
+    assert st.head[0] - st.tail[0] == pytest.approx(st.above[0].advance + 2 * s.conditions_pad + r.arm_reach)
+    assert not check_scheme(lay)
+
+
+@pytest.mark.parametrize("preset", ["acs1996", "acs1996_x0.6", "presentation_x1.0"])
+@pytest.mark.parametrize("arrow_type", ["no_reaction", "no_reaction_hash"])
+def test_no_reaction_step_conditions_clear_the_mark(preset, arrow_type):
+    """No-reaction arrows (§3.8): the reaction arrow plus two bars centered on the middle of tail ->
+    tip; the conditions' ink (subscripts and descenders included) clears the mark by at least the
+    gap it keeps from a plain shaft: conditions_above_baseline less half a shaft above, minus the
+    lines' own ink below the baseline."""
+    lay = _step(arrow_type, above="K2CO3, py", below="Δ, (2 h)", preset=preset)
+    p, st = lay.preset, lay.steps[0]
+    mark = [g for g in st.group.children if isinstance(g, Group) and g.id.endswith("-mark")][0]
+    assert len(mark.children) == 2
+    mb = mark.ink_bbox()
+    assert (mb[0] + mb[2]) / 2 == pytest.approx((st.tail[0] + st.head[0]) / 2)
+    assert (mb[1] + mb[3]) / 2 == pytest.approx(st.tail[1])
+    gap = p.scheme.conditions_above_baseline - p.arrow.shaft_width / 2
+    above, below = st.above[-1], st.below[0]
+    assert above.baseline == pytest.approx(mb[1] - gap)
+    assert above.ink()[3] < mb[1] and below.ink()[1] > mb[3]
+    assert not check_scheme(lay)
+
+
 @pytest.mark.parametrize("stem,pairs", [
     ("m3_radical_propagation_x1.0", [("br", "isobutane", True), ("hbr", "tbu", False)]),
     ("m3_carbonyl_addition_x1.0", [("cyanide", "acetone", False)]),  # a two-electron arrow aims at the atom

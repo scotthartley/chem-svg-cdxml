@@ -63,12 +63,17 @@ PROBE_KEYS = ("lengths.hash_line_width", "lengths.wedge_wide_end", "charge.bar_l
 COPIED_PREFIXES = ("ratios.",)
 COPIED = ("lengths.label_outline_offset_x", "lengths.label_outline_offset_y", "charge.digit_scale", "text.line_pitch_extra",
           "cdxml.arrow_box_pad", "cdxml.resonance_box_pad", "chair.axial_up", "chair.equatorial_deg", "chair.heteroatom_vertex",
-          "polymer.lip_per_height", "polymer.crossing_stretch")
+          "polymer.lip_per_height", "polymer.crossing_stretch", "cdxml.retro_heads.standard", "cdxml.retro_heads.large")
 # acs1996 x k, 3 decimals. ChemDraw draws a bracket's lip at 0.0726 x its bar's height, whatever the style (resonance_x*,
 # gate re-saves): a probe's lip would report the probe's bracket, so the default keeps acs1996's proportion to the bond.
 SCALED = ("bracket.lip_length", "polymer.wave_length", "polymer.wave_half_period", "polymer.wave_amplitude")
 # acs1996 x LabelSize / its LabelSize: a text pitch follows the text, not the bonds
 SCALED_BY_LABEL = ("text.line_pitch_sub_upper", "text.line_pitch_sub_lower", "polymer.label_size")
+# acs1996 x LineWidth / its LineWidth: arrows_retro_x1.0's retro and no-reaction sizes are HeadSize x LineWidth / 100
+# x 1.003, its strokes 0.75 / 1.06 x LineWidth (style-spec.md §3.8); the probe has no specimen of them yet
+SCALED_BY_LINE_WIDTH = ("retro.chevron_width", "no_reaction.cross_width", "no_reaction.hash_width", "cdxml.mark_box_pad",
+                        "cdxml.retro_box_tip")
+SCALED_BY_LINE_WIDTH_PREFIXES = ("retro.heads.", "no_reaction.marks.")
 
 
 class MissingSpecimen(ValueError):
@@ -382,6 +387,7 @@ def derive(base: dict[str, object], placement: list[str], known: dict[str, Value
     the bond length ratio. Raises if a value has no rule."""
     k = known["lengths.bond_length"].value / BASE_BOND_LENGTH
     k_label = known["text.label_size"].value / base["text.label_size"]
+    k_lw = known["lengths.line_width"].value / base["lengths.line_width"]
     out: dict[str, Value] = {}
     dr, sp = known["lone_pair.dot_radius"].value, known["lone_pair.dot_spacing"].value
     circled = round(FRESH_SIGN_BOX * known["text.label_size"].value, 3)
@@ -410,6 +416,8 @@ def derive(base: dict[str, object], placement: list[str], known: dict[str, Value
             out[key] = d(v0, "(not scaled at any ACS scale)")
         elif key in SCALED:
             out[key] = d(round(k * v0, 3), f"x {k:.3f}")
+        elif key in SCALED_BY_LINE_WIDTH or key.startswith(SCALED_BY_LINE_WIDTH_PREFIXES):
+            out[key] = d(round(k_lw * v0, 3), f"x {k_lw:.3f} (LineWidth)")
         elif key in SCALED_BY_LABEL:
             out[key] = d(round(k_label * v0, 3), f"x {k_label:.3f} (LabelSize)")
         else:

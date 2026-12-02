@@ -21,6 +21,10 @@ has no dated section here (`scripts/check_changelog.py`).
   every species with those atoms, and `color:` on a curved arrow. Colours are the Okabe–Ito palette by
   name (default vermillion), a CSS colour name (`red`) or `'#RRGGBB'`. A coloured atom is coloured whole (label, H's, charge,
   dots); a bond with all its lines. The CDXML adds the colours to its colour table (style-spec.md §18).
+- Retrosynthetic and no-reaction arrows: `arrow_type: retro` draws ⇒ (from the target to its
+  precursors), `no_reaction` → crossed out and `no_reaction_hash` → with two slashes, measured from
+  ChemDraw's own tools (style-spec.md §3.8) and exported to CDXML as ChemDraw's arrows; the
+  conditions clear the ⇒ shafts and the mark. Not on mechanism steps or in cycles.
 - README "Limits" and SKILL.md "Known limits" list every combination that raises an error and the
   per-species exclusions of `references/feature-matrix.md` (a test keeps README in step with it).
 - Charges: a multi-character sign (a `charge_labels` text such as +1 or +2, or

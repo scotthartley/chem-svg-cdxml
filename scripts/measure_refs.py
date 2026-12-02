@@ -27,6 +27,7 @@ Usage:
     uv run python scripts/measure_refs.py --arc           # arc arrows: circle, sweep, head on the chord (§15.1)
     uv run python scripts/measure_refs.py --nh            # where an NH's H goes: beside, above, below (§2)
     uv run python scripts/measure_refs.py --polymer       # polymer brackets, subscripts, slash, wavy end (§17)
+    uv run python scripts/measure_refs.py --retro         # retrosynthetic and no-reaction arrows (§3.8)
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ import json
 import sys
 from pathlib import Path
 
-from chemdraw_refs import arcs, cdxml, chair, clip, core, labels, measurements, mech, scheme
+from chemdraw_refs import arcs, cdxml, chair, clip, core, labels, measurements, mech, retro, scheme
 from chemdraw_refs.core import all_names, load
 from chemdraw_refs.measurements import measure
 from chemdraw_refs.clip import clip_rows, fit_label_clip, summarize
@@ -52,10 +53,11 @@ from chemdraw_refs.cdxml import (
 from chemdraw_refs.chair import CHAIR_REFS, chair_summary, crossing_summary
 from chemdraw_refs.arcs import ARC_EQ_REFS, ARC_REFS, arc_eq_summary, arc_summary
 from chemdraw_refs.polymer import POLYMER_REFS, polymer_summary
+from chemdraw_refs.retro import RETRO_REFS, retro_summary
 
 # Re-export every module's names, helpers included: compare.py, cdxml_gate.py, cdxml_to_molfile.py
 # and the tests use `mr.<name>` (mr._caption_glyphs, mr._dot_sets, ...).
-for _m in (core, measurements, clip, scheme, mech, labels, cdxml, chair, arcs):
+for _m in (core, measurements, clip, scheme, mech, labels, cdxml, chair, arcs, retro):
     globals().update({k: v for k, v in vars(_m).items() if not k.startswith('__') and k not in globals()})
 
 
@@ -90,7 +92,11 @@ def main(argv=None) -> int:
     ap.add_argument("--arc-eq", action="store_true", help="arc equilibrium arrows: shafts, butts, notches, tips (§15.1)")
     ap.add_argument("--nh", action="store_true", help="where an NH's H goes: beside, above, below (§2)")
     ap.add_argument("--polymer", action="store_true", help="polymer brackets, subscripts, slash, wavy end (§17)")
+    ap.add_argument("--retro", action="store_true", help="retrosynthetic and no-reaction arrows: shafts, chevron, marks (§3.8)")
     args = ap.parse_args(argv)
+    if args.retro:
+        print(json.dumps({n: retro_summary(n) for n in args.names or RETRO_REFS}, indent=1, ensure_ascii=False))
+        return 0
     if args.polymer:
         print(json.dumps({n: polymer_summary(n) for n in args.names or POLYMER_REFS}, indent=1, ensure_ascii=False))
         return 0

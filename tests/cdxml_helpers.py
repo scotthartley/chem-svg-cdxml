@@ -297,7 +297,7 @@ def scheme_pairs(ref: str) -> tuple[list[str], list[tuple[str, str, float, float
         o2t[og.get("id")] = tg.get("id")
         key = f"arrow {ta.get('id')}"
         for attr in ("FillType", "ArrowheadHead", "ArrowheadTail", "ArrowheadType", "HeadSize", "ArrowheadCenterSize",
-                     "ArrowheadWidth", "ArrowShaftSpacing", "ArrowEquilibriumRatio"):
+                     "ArrowheadWidth", "ArrowShaftSpacing", "ArrowEquilibriumRatio", "NoGo"):
             if oa.get(attr) != ta.get(attr):
                 bad.append(f"{key} {attr}: ChemDraw {ta.get(attr)} ours {oa.get(attr)}")
         for attr in ("ArrowType", "HeadSize"):
