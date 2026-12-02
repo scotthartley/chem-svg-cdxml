@@ -1,0 +1,8 @@
+# expect: this spec needs schema 2; this chem-svg-cdxml supports schema 1: upgrade chem-svg-cdxml
+schema: 2
+preset: acs1996
+species:
+  a: {smiles: "CCO"}
+  b: {smiles: "CC=O"}
+steps:
+  - {from: a, to: b, above: PCC}

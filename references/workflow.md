@@ -4,6 +4,29 @@ The procedure in SKILL.md "Mechanisms", applied to: *"Draw the full arrow-pushin
 the nitration of benzene with HNO3 and H2SO4."* Commands are `uv run --project <repo> python
 <repo>/scripts/<script>`.
 
+## Minimal spec (SN2)
+
+The smallest mechanism spec: hydroxide displaces bromide from methyl bromide. Every atom an
+arrow touches has a map number, kept from reactants to products.
+
+```yaml
+species:
+  hydroxide: {smiles: "[H][O-:1]"}
+  mebr:      {smiles: "[CH3:2][Br:3]", show_carbons: terminal}
+  methanol:  {smiles: "[OH:1][CH3:2]", show_carbons: terminal}
+  bromide:   {smiles: "[Br-:3]"}
+steps:
+  - from: [hydroxide, mebr]
+    to: [methanol, bromide]
+    arrows:
+      - {from: "lp(1)", to: "between(1,2)"}            # type: two_electron (default) | fishhook
+      - {from: "bond(2-3)", to: "atom(3)"}
+overrides:
+  arrows: [{step: 1, index: 1, bow: right}]           # index counts the step's arrows from 0
+```
+
+The rest of this page builds a larger mechanism step by step.
+
 ## 1. Steps in words
 
 1. HNO3's OH takes H+ from H2SO4 (lp of O4 to H10; the O9–H10 bond goes to O9).

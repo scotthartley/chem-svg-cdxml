@@ -236,6 +236,17 @@ Paths in a spec are relative to the spec's own folder. You can ask Claude to set
 these abbreviations for the project", "write a script that draws the whole ester series"). The
 details, with a sample script, are in [`references/extending.md`](references/extending.md).
 
+## Compatibility
+
+A spec that works on 1.0 keeps working on every 1.x release. A 1.x release may correct a style
+value against a new ChemDraw measurement (so a drawing can move slightly), add keys, and refuse
+with an error a combination that used to draw wrongly. It won't rename or remove a key (that
+waits for 2.0, and the old key first keeps working with a `deprecated:` warning from the
+validator), and it won't change a default that moves a drawing without saying so in
+[`CHANGELOG.md`](CHANGELOG.md). A spec may say which format it was written for with `schema: 1`
+at the top; a newer version than the skill knows is an error that says to upgrade. The full rule
+is at the top of [`references/scheme-schema.md`](references/scheme-schema.md).
+
 ## Limits
 
 - Not yet supported: explicit CH₂/CH labels on internal carbons, condensed labels that aren't

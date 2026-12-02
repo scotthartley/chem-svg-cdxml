@@ -1,0 +1,128 @@
+# 1.0 release plan
+
+Drafted 2026-12-01, from 0.5.0 (commit 650c259). Items marked **[decide]** need the user's call
+before work starts.
+
+## What 1.0 promises
+
+1. **Specs keep working.** A spec that validates on 1.0 still validates on every 1.x and renders
+   the same up to style-spec corrections (noted in the CHANGELOG). Keys are removed only in 2.0;
+   until then a deprecated key still works and `validate.py` warns about it.
+2. **No silent wrong drawings.** Every combination in `references/feature-matrix.md` either works
+   (✓, covered by an example or gallery case) or is refused by a schema error (✗). There are no `?` cells.
+3. **The documented install paths work for a first-time user:** the claude.ai chat zip, the Claude
+   Code plugin and the per-project symlink, each tried by a fresh agent.
+
+New drawing features are optional for 1.0 (Phase C). Phases A, B and D are the release.
+
+## Phase A: stability contract
+
+**Done 2026-12-01** (A1–A7). A5's check also requires a date in the version's heading, so D6 must date `## 1.0.0`.
+
+| # | Task | Done when |
+|---|---|---|
+| A1 | Optional top-level `schema: 1` key. A missing key means 1. A higher number is an error that names the version needed. | `scheme-schema.md` documents it; there's a test for a missing key, `1`, and `2` |
+| A2 | Deprecation mechanism: a table of old key → new key in `spec.py`; `validate.py` prints `deprecated:` lines and still accepts the old key. | One test with a made-up deprecated key |
+| A3 | Compatibility rule written in `scheme-schema.md` (top) and README: what 1.x may change (measured corrections, new keys, new errors for combinations that drew wrongly) and what it won't (renaming or removing keys, changing defaults that move approved renders without a CHANGELOG entry) | Written |
+| A4 | `CHANGELOG.md`: a "1.0.0" entry summarising what's in it (milestones M1–M7, CDXML export, the chat and plugin builds) and an empty "Unreleased" section. Add to CLAUDE.md's Rules: every user-visible change adds a line under Unreleased; a release renames it. | File exists; CLAUDE.md rule added |
+| A5 | Release workflow: the tag job fails if CHANGELOG.md has no section for the tag's version. | `release.yml` checks it |
+| A6 | Make room in SKILL.md (151 lines, limit ~150): move the Mechanisms YAML example into `references/workflow.md`, keeping the numbered steps and a pointer. Target ≤ 135 lines so Phase C has room. | `wc -l SKILL.md` ≤ 135; `chat_skill.py --check` passes for both targets (CHAT_EDITS / PLUGIN_EDITS updated if they break) |
+| A7 | Public API for scripts (decided: the five `extending.md` lists: `build_figure`, `Figure.root` / `Figure.cdxml`, `to_svg`, `rasterize`, `load_spec`) stable in 1.x, everything else internal. | Listed in `extending.md`; `chem_svg_cdxml/__init__.py` re-exports them |
+
+## Phase B: coverage
+
+### B1. Close every `?` in the feature matrix
+
+There are 25 `?` cells and 7 `✓ p` cells (tried, not covered). Each one gets an example or gallery
+case (✓) or a schema error (✗). Gallery additions need the user to approve the renders, so batch them
+into one or two review rounds (`scripts/gallery.py --review`).
+
+| Feature | `?` cells |
+|---|---|
+| `labels` | scheme step, resonance |
+| `charges.circled` | scheme step, mechanism |
+| `charge_labels` | scheme step, mechanism, resonance |
+| `chair` | resonance, cycle |
+| `polymer` | mechanism, resonance, cycle |
+| `kekule` | single species, scheme step, resonance, cycle |
+| `molfile` | mechanism, resonance, cycle |
+| `triplet` | scheme step, mechanism, resonance, cycle |
+| `salt` | mechanism, resonance |
+
+`✓ p` to cover: `abbreviate` in a mechanism, `charges.circled` in resonance and cycle,
+`charge_labels` in a cycle, `chair` in a scheme step, `polymer` with `new_row`, `salt` in a cycle.
+
+Probable ✗ (refuse rather than build): `chair` and `polymer` in resonance, `polymer` in a mechanism
+(the `chain_ends` route already covers propagation). **[decide]** each of these.
+
+One gallery case can cover several cells. For example, a scheme with a Kekulé, circled-charge,
+labelled species covers three. Aim for about 8 new cases, not 32.
+
+### B2. Undefined behaviour
+
+- **Conditions wider than the row width** (style-spec Open 13). **[decide]**: an error naming the
+  step and the width needed (recommended: it matches "raise errors rather than guess"), or
+  wrapping the conditions text.
+- Sweep `NotImplementedError`s and bare exceptions reachable from a spec: each should be a schema
+  error that names the key, not a traceback. Add a broken spec to `tests/broken/` for each.
+
+### B3. Docs match the matrix
+
+- README "Limits" and SKILL.md "Known limits" list exactly the ✗ cells and the exclusions in
+  `feature-matrix.md`. Add a test that every ✗ feature named in the matrix appears in README Limits.
+- Remove "Known rough edges" items that are fixed (the free-anion entry was fixed on 2026-11-30).
+
+## Phase C: features (optional for 1.0) **[decide] which go in**
+
+The ones that need ChemDraw references can't start until the user supplies them (CLAUDE.md:
+numbers come from measurement only). Ask for all the references at once.
+
+| # | Feature | Reference needed | Size | Recommendation |
+|---|---|---|---|---|
+| C1 | **Formula check:** `validate.py` prints each species' molecular formula. Optional `formula:` on a species is checked against the SMILES. SKILL.md step 2: compare the formula with the named compound. | None | Small | **In 1.0**: it catches SMILES written wrong from memory, the most likely silent error |
+| C2 | **Retrosynthetic arrow (⇒)** `arrow_type: retro`; **no-reaction arrow** (crossed shaft) `arrow_type: no_reaction` | `arrows_retro_x1.0/x0.8/x0.6` (both arrows, with conditions) | Small–medium; CDXML gate | **In 1.0** |
+| C3 | **Interhalogens** (ClF₃, BrF₅, IF₇) in Lewis structures: valence override before RDKit sanitisation | None (shapes already measured) | Small | In 1.0 |
+| C4 | **Highlighting:** `highlight: {atoms: [maps], bonds: ["1-2"], color: red}` per species or step | `highlight_x1.0` (coloured atoms, bonds, label) for the CDXML colour table | Medium; CDXML gate | 1.1 unless wanted for teaching this term |
+| C5 | **Transition states:** partial bonds (dashed), δ+/δ−, ‡ bracket | `ts_x1.0/x0.8/x0.6` (SN2 TS, E2 TS) | Large: needs new bond kinds and bookkeeping rules | 1.1 |
+
+Leave for after 1.0 (already refused with errors): fused and spiro chairs, boats, Lewis species in
+schemes, aromatic circles, internal CH₂/CH labels.
+
+Each feature that goes in follows the usual path: reference → `measure_refs.py` method →
+style-spec section → preset keys → schema section → feature-matrix row (no `?`) → gallery case
+(approved) → CDXML gate passed (`cdxml_gate.py --phase …`, ChemDraw re-save) → SKILL.md
+Features row.
+
+## Phase D: release candidate
+
+| # | Task | Done when |
+|---|---|---|
+| D1 | Bump to `1.0.0rc1` (pyproject), build both targets | `chat_skill.py --check` passes for both |
+| D2 | **M5 round r4** on the frozen RC (`examples/benchmarks/README.md`). Keep the 15 r3 prompts for comparison, and add about 6 new ones unlike any doc example, which exercise features added since r3: salts, `flip_about` / `wedge_on`, `cycle.start_at` and list positions, and the Phase C features that went in. | `trial.md` for each; totals compared with r3 (34/30) in `lessons.md`; all delivered |
+| D3 | **Install-path trials:** run ≥ 3 of the r4 prompts through the chat zip (claude.ai) and ≥ 3 through the plugin, by a fresh agent with only the install instructions | Each delivers; friction goes to the inbox |
+| D4 | Triage the r4 / D3 inbox. Fix anything that drew wrong; changes that only affect docs go into SKILL.md / schema. Repeat D2 only for prompts whose result changed. | Inbox empty |
+| D5 | Full pre-commit checks (`pytest`, `check_rasterizer.py`, gallery) with `reference_renders/` present; `cdxml_gate.py --diff` for every phase | All pass |
+| D6 | Update `docs/design.md` §10 (status line, "Later" row), README (version, install), CHANGELOG 1.0.0 date | Written |
+| D7 | Bump to `1.0.0`, commit, tag `v1.0.0` on main | Release workflow green; plugin branch and GitHub release published |
+
+## Order and dependencies
+
+```
+A1–A3 ─┐
+A4–A5 ─┼─> B1 ─> B3 ─┐
+A6 ────┤   B2 ───────┼─> D1 ─> D2, D3 ─> D4 ─> D5 ─> D6 ─> D7
+A7 ────┘   C1, C3 ───┤
+           C2 (after its reference) ─┘
+```
+
+Ask for the Phase C references (C2, and C4/C5 if they're in 1.0) at the start, so they arrive while A
+and B are underway. Start with A6 (it unblocks SKILL.md edits) and A1–A4. B1 is the largest piece
+of work: about 8 gallery cases, in two approval rounds.
+
+## Decisions needed
+
+1. ~~A7: which Python calls are public in 1.x.~~ Decided: the five in `extending.md`.
+2. B1: confirm the probable ✗ cells (chair / polymer in resonance, polymer in a mechanism).
+3. B2: conditions wider than the row: error (recommended) or wrap.
+4. Phase C: which features are in 1.0 (recommended: C1, C2, C3), and the references for those that
+   need them.

@@ -6,6 +6,26 @@ Validated by `src/chem_svg_cdxml/spec.py` (pydantic). Unknown keys are errors. S
 species (a spec without `steps`: its species are drawn side by side), with Lewis structures and
 chairs; drawn conventions.
 
+## Compatibility
+
+This is schema 1, read by every chem-svg-cdxml 1.x. A spec that validates on 1.0 validates on
+every 1.x and draws the same, up to the corrections below.
+
+- **1.x may:** correct a style value against a ChemDraw measurement (noted in `CHANGELOG.md`);
+  add keys; add errors for combinations that drew wrongly.
+- **1.x won't:** rename or remove a key (only in schema 2 / release 2.0, after a 1.x release has
+  accepted the old key with a warning); change a default that moves an approved render without a
+  `CHANGELOG.md` entry.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `schema` | whole number ≥ 1 (default 1) | The schema the spec is written for, at the top level of any spec (scheme, mechanism, resonance, cycle, polymers, single species). A higher number than this version reads is an error: `this spec needs schema 2; this chem-svg-cdxml supports schema 1: upgrade chem-svg-cdxml to draw it`. |
+
+**Deprecated keys** (`DEPRECATED_KEYS` in `spec.py`; none in schema 1 so far) still work: the
+spec is read with the new key, and `validate.py` prints `deprecated: <old> → use <new>` (e.g.
+`deprecated: steps.2.old_key → use steps.2.new_key`). Giving both the old and the new key is an
+error. Update the spec when you see one.
+
 ## Schemes
 
 ```yaml

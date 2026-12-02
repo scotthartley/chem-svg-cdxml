@@ -94,9 +94,7 @@ uv run --project <repo> python scripts/make_figures.py
 ```python
 from pathlib import Path
 
-from chem_svg_cdxml.figure import build_figure
-from chem_svg_cdxml.preview import rasterize
-from chem_svg_cdxml.svg_writer import to_svg
+from chem_svg_cdxml import build_figure, rasterize, to_svg
 
 for spec in sorted(Path("figures").glob("*.yaml")):
     fig = build_figure(spec)                 # validates and lays out the spec
@@ -106,6 +104,12 @@ for spec in sorted(Path("figures").glob("*.yaml")):
     spec.with_suffix(".cdxml").write_text(fig.cdxml(offset))  # CdxmlUnsupported if it can't
 ```
 
-The public calls are `figure.build_figure`, `Figure.root` / `Figure.cdxml`, `svg_writer.to_svg`,
-`preview.rasterize` and `spec.load_spec`. Everything else in `chem_svg_cdxml` is internal and may
-change. For the electron and geometry checks, run `scripts/validate.py` on the spec first.
+The public API is what `chem_svg_cdxml` exports (`__all__`): `build_figure`, `Figure` (its `root`
+and `cdxml`), `to_svg`, `rasterize` and `load_spec`. These are stable across 1.x: they are removed or
+changed incompatibly only in 2.0. Import them from `chem_svg_cdxml`, not from the modules that define
+them. Everything else in the package, other modules and names included, is internal and may change in
+any release.
+
+`Figure.cdxml` raises `CdxmlUnsupported` for a figure it can't write to CDXML (the SVG is still good).
+That class is internal; it subclasses `ValueError`, so a script that should go on without the CDXML
+catches `ValueError`. For the electron and geometry checks, run `scripts/validate.py` on the spec first.

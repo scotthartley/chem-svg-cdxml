@@ -15,6 +15,9 @@ chain mechanism's carrier stays): a chemist omits it (omit: [...]) and, if the l
 with a small extra fragment (".Cl", ".O": a salt or solvate drawn wherever the layout puts it),
 pointing to `salt:`.
 
+A deprecated key (spec.DEPRECATED_KEYS) is accepted as its new key and printed as a
+`deprecated: <old> → use <new>` line, whether or not the spec passes.
+
 Usage: uv run python scripts/validate.py [--suggest] spec.yaml [...]
 """
 
@@ -24,6 +27,7 @@ import argparse
 import sys
 from pathlib import Path
 
+import yaml
 from pydantic import ValidationError
 
 from chem_svg_cdxml.cycle import build_cycle, check_cycle
@@ -31,7 +35,7 @@ from chem_svg_cdxml.electrons import StepCheck, check_spec
 from chem_svg_cdxml.geometry_checks import (check_labels, check_lewis, check_line_end_dots, check_mechanism,
                                           check_scheme)
 from chem_svg_cdxml.layout import SchemeLayout, build_scheme, m1_drawers
-from chem_svg_cdxml.spec import ResonanceStep, Spec, _parsed, load_spec
+from chem_svg_cdxml.spec import ResonanceStep, Spec, _parsed, load_spec, upgrade_keys
 
 
 def validate(path: Path) -> list[str]:
@@ -73,6 +77,15 @@ def checked_layout(path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout
     except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
         return electrons + [f"chemistry/layout: {e}"], checks, None
     return electrons + [f"geometry: {p}" for p in check_scheme(lay) + check_mechanism(lay)], checks, lay
+
+
+def deprecations(path: Path) -> list[str]:
+    """`deprecated: <old> → use <new>` per deprecated key in the spec at `path` (spec.DEPRECATED_KEYS).
+    A spec that doesn't load gives none: checked() reports it."""
+    try:
+        return [f"deprecated: {old} → use {new}" for old, new in upgrade_keys(yaml.safe_load(path.read_text()))]
+    except (OSError, ValueError, yaml.YAMLError):
+        return []
 
 
 def notes(spec: Spec, base_dir: Path | None = None) -> list[str]:
@@ -169,7 +182,7 @@ def main(argv=None) -> int:
         problems, checks = checked(p)
         bad += bool(problems)
         print(f"{p}: {'OK' if not problems else f'{len(problems)} problem(s)'}")
-        for msg in problems:
+        for msg in deprecations(p) + problems:
             print(f"  {msg}")
         if not problems:
             for msg in notes(load_spec(p), p.parent):

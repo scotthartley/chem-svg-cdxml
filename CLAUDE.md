@@ -42,6 +42,8 @@ they disagree, `style-spec.md` (the ChemDraw references) wins.
 - **Before every commit,** run `uv run pytest`, `uv run python scripts/check_rasterizer.py`,
   and (from M1) the regression gallery.
 - **Gallery changes** (`tests/gallery/`) require the user's approval of the rendered images.
+- **CHANGELOG.md:** every user-visible change adds a line under `## Unreleased`. A release renames
+  that section to `## <version> (<YYYY-MM-DD>)` and starts a new empty `## Unreleased` above it.
 - **Keep SKILL.md under ~150 lines.** Push detail into `references/`.
 - **One rasterizer:** resvg via `chem_svg_cdxml.preview.rasterize`, with explicit font files only.
   Text metrics come from `chem_svg_cdxml.fontmetrics`, which applies the same pair kerning as resvg.
@@ -71,8 +73,9 @@ they disagree, `style-spec.md` (the ChemDraw references) wins.
   `${CLAUDE_PLUGIN_ROOT}` with the venv in `${CLAUDE_PLUGIN_DATA}`; plugin.json from pyproject.toml), runtime files only.
   When a SKILL.md edit breaks one of the edits, the build stops; update the edit. `--check` renders every shipped example
   from a read-only copy of the build and compares the SVGs with the repo's (`tests/test_chat_skill.py` runs one per target).
-- Releases: bump `version` in pyproject.toml, commit, push a tag `v<version>` on main. `.github/workflows/release.yml`
-  checks packaging only (tag on main and matching the version, lock file, both builds' `--check`; pytest runs locally,
+- Releases: bump `version` in pyproject.toml, date its CHANGELOG.md section, commit, push a tag `v<version>` on main.
+  `.github/workflows/release.yml` checks packaging only (tag on main and matching the version, a dated CHANGELOG.md
+  section for it: `python3 scripts/check_changelog.py <version>`, tested by `tests/test_check_changelog.py`; lock file, both builds' `--check`; pytest runs locally,
   not there), commits the plugin to the `plugin` branch
   (tag `plugin-v<version>`; `.claude-plugin/marketplace.json` on main points at it) and attaches the zip to a GitHub release.
 - `uv run python scripts/readme_images.py` re-renders the README's example images (`docs/images/`).

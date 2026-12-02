@@ -74,7 +74,7 @@ combine (and which raise an error): `references/feature-matrix.md`.
 
 ## Mechanisms (curved arrows)
 
-Worked example and common mistakes: `references/workflow.md`.
+Minimal spec (SN2), worked example and common mistakes: `references/workflow.md`.
 1. Write the steps in words (who attacks what, what leaves).
 2. Assign map numbers once, in a table, to every atom an arrow touches (`[O-:1]`); keep them
    for the whole scheme. Map each H that moves as an atom (`[H:4][CH2:3]…`). Writing one of a
@@ -90,27 +90,13 @@ Worked example and common mistakes: `references/workflow.md`.
 6. Render with `--maps` (map numbers beside the atoms, preview only): it shows which end of
    each species faces its partner.
 7. Orient, render, inspect. `render.py` prints each arrow's default `bow`; if an arrow crosses
-   something, try `overrides` (the other `bow`, then `tail_side`, `curvature`, `shape: arc|tangent`), or turn a species
-   (`orientation`) or swap the reactants (`from: [mebr, hydroxide]`) so the atoms face each other.
+   something, try `overrides: {arrows: [{step: 1, index: 0, bow: right}]}` (index counts the step's arrows
+   from 0; the other `bow`, then `tail_side`, `curvature`, `shape: arc|tangent`), or turn a species
+   (`orientation`) or swap the reactants (`from: [b, a]`) so the atoms face each other.
 
-```yaml
-species:
-  hydroxide: {smiles: "[H][O-:1]"}
-  mebr:      {smiles: "[CH3:2][Br:3]", show_carbons: terminal}
-  methanol:  {smiles: "[OH:1][CH3:2]", show_carbons: terminal}
-  bromide:   {smiles: "[Br-:3]"}
-steps:
-  - from: [hydroxide, mebr]
-    to: [methanol, bromide]
-    arrows:
-      - {from: "lp(1)", to: "between(1,2)"}            # type: two_electron (default) | fishhook
-      - {from: "bond(2-3)", to: "atom(3)"}
-overrides:
-  arrows: [{step: 1, index: 1, bow: right}]           # index counts the step's arrows from 0
-```
 - Endpoints: from `lp(n)`, `bond(a-b)` / `bond(a=b)` / `bond(a#b)`, `electron(n)` (a radical);
-  to `atom(n)` or `between(a,b)` (a new or stronger bond). Full vocabulary and drawing rules:
-  `references/scheme-schema.md` (Mechanisms).
+  to `atom(n)` or `between(a,b)` (a new or stronger bond). `type: fishhook` for one electron (default
+  `two_electron`). Full vocabulary and drawing rules: `references/scheme-schema.md` (Mechanisms).
 - Lone pairs the arrows don't involve: `show_lone_pairs: [n]` per species.
 - `[C]`/`[CH2]`/`[N]` are singlet carbenes/nitrenes (a drawn pair, `lp(n)`); `triplet: [id]` for two unpaired dots.
 
@@ -142,10 +128,7 @@ steps:
 - Never edit `src/`, `scripts/`, `presets/`, or `references/` from a use session.
   A project's own style, shared groups, molfiles and scripts go in the project: `references/extending.md`.
 - Keep the user's preset (default acs1996), even when rows wrap; raise `layout.width` only on request.
-- Problems and workarounds go to `<repo>/issues/inbox.md` (create it if missing), appended, with:
-  - the date,
-  - a spec excerpt,
-  - the symptom,
-  - the workaround.
+- Problems and workarounds go to `<repo>/issues/inbox.md` (create it if missing), appended, with
+  the date, a spec excerpt, the symptom and the workaround.
 - Validation proves internal consistency, not mechanistic correctness. Say so for
   research-level mechanisms.

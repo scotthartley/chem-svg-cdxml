@@ -786,6 +786,64 @@ def kept_products(src: list[str], prev: list[str]) -> int:
     return k
 
 
+SCHEMA_VERSION = 1  # the spec schema this version reads: a spec's optional top-level `schema:` (missing: 1)
+
+# Deprecated spec keys (references/scheme-schema.md, Compatibility): old dotted path -> new dotted
+# path with the same parent, `*` for every entry of a mapping or list ("species.*.old_key" ->
+# "species.*.new_key"). A spec with an old key still validates, rewritten to the new key, and
+# validate.py prints `deprecated: <old> → use <new>`. Keys are removed only in schema 2. Empty:
+# nothing has been renamed in schema 1.
+DEPRECATED_KEYS: dict[str, str] = {}
+
+
+def _check_schema(data: dict) -> None:
+    """The top-level `schema:` (removed from `data`): a whole number ≥ 1, at most SCHEMA_VERSION."""
+    if "schema" not in data:
+        return
+    v = data.pop("schema")
+    if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+        raise ValueError(f"schema: {v!r} must be a whole number ≥ 1 (the spec schema version; "
+                         f"this chem-svg-cdxml reads schema {SCHEMA_VERSION}, and a missing `schema:` means 1)")
+    if v > SCHEMA_VERSION:
+        raise ValueError(f"this spec needs schema {v}; this chem-svg-cdxml supports schema {SCHEMA_VERSION}: "
+                         "upgrade chem-svg-cdxml to draw it")
+
+
+def _renames(node, old: list[str], new_key: str, where: str, hits: list[tuple[str, str]]) -> None:
+    """Rename `old` (the remaining path segments) to `new_key` under `node`, in place; each rename's
+    (old path, new path) goes to `hits`. Both keys present is an error."""
+    head, rest = old[0], old[1:]
+    if head == "*":  # never the last segment (upgrade_keys)
+        items = node.items() if isinstance(node, dict) else enumerate(node, 1) if isinstance(node, list) else []
+        for k, child in items:
+            _renames(child, rest, new_key, f"{where}.{k}".lstrip("."), hits)
+        return
+    if not isinstance(node, dict) or head not in node:
+        return
+    path = f"{where}.{head}".lstrip(".")
+    if rest:
+        _renames(node[head], rest, new_key, path, hits)
+        return
+    new_path = f"{where}.{new_key}".lstrip(".")
+    if new_key in node:
+        raise ValueError(f"{path} is deprecated and {new_path} is also given; keep only {new_path}")
+    node[new_key] = node.pop(head)
+    hits.append((path, new_path))
+
+
+def upgrade_keys(data) -> list[tuple[str, str]]:
+    """Rewrite DEPRECATED_KEYS in the raw spec `data`, in place: (old path, new path) per key renamed."""
+    hits: list[tuple[str, str]] = []
+    if not isinstance(data, dict):
+        return hits
+    for old, new in DEPRECATED_KEYS.items():
+        o, n = old.split("."), new.split(".")
+        if o[:-1] != n[:-1] or "*" in (o[-1], n[-1]):
+            raise AssertionError(f"DEPRECATED_KEYS: {old} -> {new} must keep the parent path and end in a key")
+        _renames(data, o, n[-1], "", hits)
+    return hits
+
+
 class Spec(BaseModel):
     model_config = ConfigDict(extra="forbid")
     preset: str = "acs1996"
@@ -805,13 +863,18 @@ class Spec(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _files(cls, data, info: ValidationInfo):
-        """A `preset:` path and `abbreviations:` files, resolved against the spec's folder (load_spec's
+        """The `schema:` version and deprecated keys (DEPRECATED_KEYS, rewritten to the new ones); a
+        `preset:` path and `abbreviations:` files, resolved against the spec's folder (load_spec's
         context `base_dir`; the working directory without one). `abbreviations:` is a dict, a path, or a
         list of paths and dicts, merged in order (references/extending.md)."""
         if not isinstance(data, dict):
             return data
         base = Path((info.context or {}).get("base_dir", "."))
         data = dict(data)
+        _check_schema(data)
+        if DEPRECATED_KEYS:
+            data = copy.deepcopy(data)
+            upgrade_keys(data)
         p = data.get("preset")
         if isinstance(p, str) and is_path(p):
             data["preset"] = str((base / Path(p).expanduser()).resolve())
