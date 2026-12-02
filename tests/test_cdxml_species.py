@@ -327,3 +327,15 @@ def test_carbon_on_a_metal_is_written_with_its_label(tmp_path):
     assert msgs == [] and len(carbons) == 1
     assert "".join(s.text for s in carbons[0].iter("s")) in ("CH2", "H2C")
     assert carbons[0].get("NumHydrogens") == "2"
+
+
+def test_lone_right_label_is_pinned(tmp_path):
+    """A lone HO- (or H2O) drawn H first carries LabelDisplay="Right": ChemDraw re-lays an Auto label with no
+    bonds as OH on open (phase 11 gate, 2026-12-02). A one-letter label (O2-) and bonded atoms don't."""
+    from lxml import etree
+    from chem_svg_cdxml.figure import spec_cdxml
+    path = tmp_path / "s.yaml"
+    path.write_text('species:\n  a: {smiles: "[OH-]"}\n  b: {smiles: "O"}\n  c: {smiles: "[O-2]"}\n  d: {smiles: "CO"}\n')
+    root = etree.fromstring(spec_cdxml(path, warn=lambda m: None).encode())
+    pinned = {(n.get("NumHydrogens"), n.get("Charge")) for n in root.iter("n") if n.get("LabelDisplay") == "Right"}
+    assert pinned == {("1", "-1"), ("2", None)}

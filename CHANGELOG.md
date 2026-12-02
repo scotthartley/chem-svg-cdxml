@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- CDXML: a lone HO⁻ or H2O (no bonds, drawn H first) now carries LabelDisplay="Right", so ChemDraw
+  keeps it as HO⁻ instead of re-laying it as OH⁻ on open.
 - Schemes: a species that is one label without bonds (H2O, Br−, HO−) sits on the same baseline as
   its neighbours; its subscripts and charges no longer shift it up or down.
 - README "Limits" and SKILL.md "Known limits" list every combination that raises an error and the

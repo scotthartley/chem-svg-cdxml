@@ -527,6 +527,11 @@ class _Writer:
                 attrs["Radical"] = "Singlet"
             if lab is not None:
                 attrs["NeedsClean"] = "yes"
+                if lab.h_side == "left" and not mol.neighbors(a.idx) and len(label_text(a.element, a.num_h)) > 1:
+                    # a lone atom drawn H first (HO-): ChemDraw re-lays an Auto label with no bonds as
+                    # OH on open (phase 11 gate, 2026-12-02); LabelDisplay pins it (DTD; ChemDraw
+                    # writes LabelDisplay="Center" itself, phase 2's H3O+)
+                    attrs["LabelDisplay"] = "Right"
             n = etree.SubElement(frag, "n", attrs)
             if lab is not None:
                 if lab.salt is not None and lab.h_side == "left":
