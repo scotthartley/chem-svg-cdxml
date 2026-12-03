@@ -248,3 +248,23 @@ def test_charge_label_beside_a_near_label_reads_as_its_own():
     lb = d.labels[l].elem_ink_box()
     d.charge_center = lambda k: ((lb[0] + lb[2]) / 2 + 3.0, lb[1] - 4.0) if k == i else Drawer.charge_center(d, k)
     assert any("nearer the label" in p for p in check_labels("cu1", d.draw("cu1"), d.mol, d))
+
+
+@pytest.mark.parametrize("smiles", ["O=[Cr:1](=O)([O-])[O-]", "O=[Cr:1](=O)(Cl)[O-]", "Cl[Cr:1](Cl)(Cl)Cl",
+                                    "CO[Cr:1](=O)(=O)O"])
+def test_charge_label_on_a_crowded_four_coordinate_centre(smiles):
+    """A 4-coordinate Cr with bonds up, down and to both sides (inbox 2026-12-02): no superscript
+    or over-the-symbol spot cleared, and the +6 fell back to the corner rules, nearer an O than the
+    Cr; CrCl4's +4 sat level with the left Cl. It now sits over the symbol, moved right off the
+    upper bond, nearer its own symbol than any other label by CHARGE_SUP_OWNER_MARGIN."""
+    from chem_svg_cdxml.draw_mol import CHARGE_SUP_OWNER_MARGIN
+    from chem_svg_cdxml.geometry_checks import check_labels
+    d = label_drawer(smiles, charge_labels={1: "+6"})
+    i = next(a.idx for a in d.mol.atoms if a.map == 1)
+    sign = d.charge_sign(i)
+    assert d._ranked_charge_spot(i, sign, need_own=False) is not None
+    x0, y0, x1, y1 = d.labels[i].elem_ink_box()
+    sx0, sy0, sx1, sy1 = sign_ink(d, i)
+    assert sy1 < y0 and d.mol.atoms[i].x < sx0 < x1
+    assert d.charge_label_owner(i, sign, d.charge_center(i), CHARGE_SUP_OWNER_MARGIN) == i
+    assert check_labels("x", d.draw("x"), d.mol, d) == []

@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A `charge_labels` text on a crowded 4-coordinate centre (chromate's Cr, CrCl4) sits over the
+  symbol beside the upper bond, instead of nearer an O or level with a neighboring Cl.
 - A SMILES with both mapped and unmapped atoms (`C[C:1](C)(C)[Br:2]`) no longer gives two atoms the
   same id: an unmapped atom whose number is taken by a map gets the next free one. Validate no longer
   confuses the two atoms' bonds (a false "label overlaps bond").

@@ -502,6 +502,7 @@ DELTA_GAP = 1.0  # unmeasured rule (user review 2026-12-02, m2_ts_e2 / m2_ts_sn2
 CHARGE_SUP_STEP_PT = 0.25  # unmeasured: ... raised this much at a time while a bond or a label is in the way
 CHARGE_SUP_EXTRA_PT = 4.0  # unmeasured: ... up to this much above the superscript height
 CHARGE_SUP_CLEARANCE = 0.5  # unmeasured: ... its ink this far from the atom's own bonds and dots and from other ink
+CHARGE_SUP_OWNER_MARGIN = 0.25  # unmeasured (inbox 2026-12-02, CrCl4's +4 level with a Cl): ... and this much nearer its own symbol's ink than any other label's
 DELTA_CLEARANCE = 1.0  # unmeasured rule (user decision 2026-12-02, m2_ts_sn2 review): a δ+ / δ− keeps its ink this far (pt) from its atom's own bonds and dots, and takes each ranked spot as it is (no stepping out): a crowded spot passes to the next, over the symbol as ts_x1.0
 CHARGE_DOT_STEP_DEG = 5.0  # unmeasured: directions tried around the atom, this far apart
 CHARGE_DOT_STEP_PT = 0.5  # unmeasured: ... at the first position, then this much farther each round
@@ -1146,7 +1147,8 @@ class Drawer:
         sign's extra extent beyond a plain ±1 added), then centered below the element, then the
         lower right and lower left corners (user rule 2026-12-02; placement defaults, unmeasured).
         A sign with digits starts as a superscript instead: snug right of the symbol at the
-        superscript height, then over the symbol's right half, then the same two on the left."""
+        superscript height, then over the symbol's right half, then over the symbol moved right
+        off an upper bond (a digit charge, not δ±), then the same on the left."""
         c = self.preset.charge
         ex, ey = sign.extent((1.0, 0.0)), sign.extent((0.0, 1.0))
         x0, y0, x1, y1 = self.labels[i].elem_ink_box()
@@ -1162,10 +1164,18 @@ class Drawer:
             cy = base - (run[1] if run else 0.0)
             top = [y for a, b, hw in sign.clash_segments((0.0, 0.0)) for y in (a[1] + hw, b[1] + hw)]
             over = y0 - gap - max(top)  # ink bottom just above the symbol's ink
-            up = [((0.0, -1.0), (x1 + gap - min(ink), cy)),  # superscript
-                  ((0.0, -1.0), ((x0 + x1) / 2 - min(ink), over)),  # over the symbol's right half: a neighbor's label beside it
-                  ((0.0, -1.0), (x0 - gap - max(ink), cy)),  # mirrored
-                  ((0.0, -1.0), ((x0 + x1) / 2 - max(ink), over))]
+            right = [((0.0, -1.0), (x1 + gap - min(ink), cy)),  # superscript
+                     ((0.0, -1.0), ((x0 + x1) / 2 - min(ink), over))]  # over the symbol's right half: a neighbor's label beside it
+            left = [((0.0, -1.0), (x0 - gap - max(ink), cy)),  # mirrored
+                    ((0.0, -1.0), ((x0 + x1) / 2 - max(ink), over))]
+            up = right + left
+            if not sign.text:
+                # a crowded centre (bonds up and to both sides: chromate's Cr, CrCl4): over the
+                # symbol, moved aside off the upper bond, where it stays nearer its own symbol
+                # than the side labels; the right before the left side's spots (inbox 2026-12-02:
+                # raised or diagonal it read as the O's, and on the left it sat level with a Cl)
+                up = (right + [((1.0, 0.0), ((x0 + x1) / 2 - min(ink), over))]
+                      + left + [((-1.0, 0.0), ((x0 + x1) / 2 - max(ink), over))])
             if sign.text:  # δ±: below too with its ink DELTA_GAP from the symbol's
                 under = y1 + gap - min(a[1] - hw for a, b, hw in sign.clash_segments((0.0, 0.0)))
                 mid = (x0 + x1) / 2 - (min(ink) + max(ink)) / 2
@@ -1208,19 +1218,20 @@ class Drawer:
                 segs = sign.clash_segments(q)
                 if (self.charge_clearance(i, segs) >= clear - 1e-9
                         and self._charge_ink_gap(i, sign, q) >= ink - 1e-9
-                        and (not sign.superscript or self.charge_label_owner(i, sign, q) == i)):
+                        and (not sign.superscript or self.charge_label_owner(i, sign, q, CHARGE_SUP_OWNER_MARGIN) == i)):
                     return q
         return None
 
-    def charge_label_owner(self, i: int, sign: ChargeSign, p: Point) -> int:
+    def charge_label_owner(self, i: int, sign: ChargeSign, p: Point, margin: float = 0.0) -> int:
         """The atom whose label ink is nearest the ink of atom i's sign centered at p (atom i's
         element symbol; another atom's whole label): a digit charge must read as its own atom's
-        (user review 2026-12-02, round 2: m6_atrp_cycle's +1 looked like the Br's)."""
+        (user review 2026-12-02, round 2: m6_atrp_cycle's +1 looked like the Br's). With a
+        margin, atom i's symbol counts as that much farther (a tie is another atom's)."""
         segs = sign.clash_segments(p)
 
         def gap(box) -> float:
             return min(self._box_gap(a, b, box) - hw for a, b, hw in segs)
-        best = (gap(self.labels[i].elem_ink_box()), i)
+        best = (gap(self.labels[i].elem_ink_box()) + margin, i)
         for j, lab in self.labels.items():
             if j != i:
                 for run in lab.runs:
