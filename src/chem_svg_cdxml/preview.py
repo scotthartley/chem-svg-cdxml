@@ -17,18 +17,23 @@ from pathlib import Path
 import resvg_py
 from lxml import etree
 
-from .fontmetrics import FALLBACK_FILES, GLYPH_FALLBACK_FILE, SYSTEM_HELVETICA
+from .fontmetrics import FALLBACK_FILES, GLYPH_FALLBACK_FILE, SYSTEM_HELVETICA, system_arial_path
 
 _LEN = re.compile(r"^\s*([0-9.]+)\s*(pt|px)?\s*$")
 _FACE_FAMILIES = ("Helvetica Bold", "Helvetica Oblique")
 
 
 def default_font_files() -> list[str]:
-    files = [str(p) for p in FALLBACK_FILES.values()]
+    """The files fontmetrics.load_face measures with: Helvetica, else system Arial (loaded only
+    when Helvetica is missing, so resvg can't pick Arial over the face measured), then Heros and
+    its prime glyph."""
+    if SYSTEM_HELVETICA.exists():
+        files = [str(SYSTEM_HELVETICA)]
+    else:
+        files = [str(p) for p in map(system_arial_path, ("Regular", "Bold", "Oblique")) if p is not None]
+    files += [str(p) for p in FALLBACK_FILES.values()]
     if GLYPH_FALLBACK_FILE.exists():  # ′ for Heros (fontmetrics.GLYPH_FALLBACK_FILE)
         files.append(str(GLYPH_FALLBACK_FILE))
-    if SYSTEM_HELVETICA.exists():
-        files.insert(0, str(SYSTEM_HELVETICA))
     return files
 
 

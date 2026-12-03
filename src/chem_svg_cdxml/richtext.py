@@ -130,8 +130,9 @@ def check_glyphs(parts: list[Run], text: str, source: str = "") -> None:
             in_face, in_fallback = face_for(p.style).has_char(ch), fallback_for(p.style).has_char(ch)
             if in_face and in_fallback:
                 continue
-            fonts = ("in neither Helvetica nor the TeX Gyre Heros fallback" if not (in_face or in_fallback)
-                     else "not in Helvetica" if in_fallback else "not in the TeX Gyre Heros fallback")
+            fam = face_for(p.style).family
+            fonts = (f"in neither {fam} nor the TeX Gyre Heros fallback" if not (in_face or in_fallback)
+                     else f"not in {fam}" if in_fallback else "not in the TeX Gyre Heros fallback")
             prefix = f"{source}: " if source else ""
             raise ValueError(f"{prefix}{text}: {ch!r} (U+{ord(ch):04X}) is {fonts}; write it another way, "
                              "or draw the species as a structure (in: {species: …})")

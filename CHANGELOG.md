@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Without system Helvetica, text is measured and previewed with the system Arial when it is
+  installed (Windows, Linux with the Microsoft core fonts) before the bundled TeX Gyre Heros, and
+  the SVG's font list asks for Arial second (`Helvetica, Arial, 'TeX Gyre Heros', …`), so a viewer
+  on Windows draws the font the layout was measured with.
 - A generic label's apostrophe is drawn as a prime: `labels: {6: "R'"}` shows R′ (U+2032) in the
   SVG and the CDXML label text. Without system Helvetica, the bundled `fonts/prime-fallback.ttf`
   supplies the glyph Heros lacks.

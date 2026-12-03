@@ -26,7 +26,7 @@ from xml.sax.saxutils import escape
 from .geometry import Point
 from .scene import Circle, Group, Marker, Path, Polygon, Polyline, TextRun
 
-FONT_FAMILY = "Helvetica, 'TeX Gyre Heros', 'Nimbus Sans', Arial, sans-serif"
+FONT_FAMILY = "Helvetica, Arial, 'TeX Gyre Heros', 'Nimbus Sans', sans-serif"
 # Affinity takes bold and italic only from a bare face name in font-family (user checks:
 # 2026-10-24, family list + font-weight="bold" imported regular; 2026-10-26, the face name
 # first in the family list also imported regular; "Helvetica Bold" / "Helvetica Oblique",

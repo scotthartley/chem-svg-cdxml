@@ -1,8 +1,10 @@
 """Glyph metrics for label and caption layout (M0 scope).
 
-Faces are loaded with fontTools. System Helvetica is preferred; the bundled
-TeX Gyre Heros (fonts/, GUST license) is the fallback. Every FontFace records
-the file it came from so renders can report which font was measured.
+Faces are loaded with fontTools. System Helvetica is preferred, then system Arial
+(Windows, macOS without Helvetica, Linux with the MS core fonts), then the bundled
+TeX Gyre Heros (fonts/, GUST license). The SVG's family list asks for the same order
+(svg_writer.FONT_FAMILY), so a viewer without Helvetica draws the font we measured.
+Every FontFace records the file it came from so renders can report which font was measured.
 
 All public measurements are in pt for a given font size in pt. Runs are
 kerned (GPOS pairs, else the legacy 'kern' table), matching resvg.
@@ -26,6 +28,17 @@ logging.getLogger("fontTools").setLevel(logging.ERROR)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SYSTEM_HELVETICA = Path("/System/Library/Fonts/Helvetica.ttc")
+# System Arial per subfamily: candidate files, the first that exists wins (macOS, Windows,
+# Debian/Ubuntu msttcorefonts, other Linux packagings). Arial's oblique face is "Italic".
+_ARIAL_DIRS = (Path("/System/Library/Fonts/Supplemental"), Path("/Library/Fonts"), Path("C:/Windows/Fonts"),
+               Path("/usr/share/fonts/truetype/msttcorefonts"), Path("/usr/share/fonts/msttcore"),
+               Path("/usr/share/fonts/TTF"))
+_ARIAL_NAMES = {
+    "Regular": ("Arial.ttf", "arial.ttf"),
+    "Bold": ("Arial Bold.ttf", "arialbd.ttf", "Arial_Bold.ttf"),
+    "Oblique": ("Arial Italic.ttf", "ariali.ttf", "Arial_Italic.ttf"),
+}
+SYSTEM_ARIAL = {sub: tuple(d / n for d in _ARIAL_DIRS for n in names) for sub, names in _ARIAL_NAMES.items()}
 FALLBACK_FILES = {
     "Regular": REPO_ROOT / "fonts" / "texgyreheros-regular.otf",
     "Bold": REPO_ROOT / "fonts" / "texgyreheros-bold.otf",
@@ -237,6 +250,20 @@ def load_system_helvetica(subfamily: str) -> FontFace:
     raise LookupError(f"No Helvetica {subfamily} face in {SYSTEM_HELVETICA}")
 
 
+def system_arial_path(subfamily: str) -> Path | None:
+    """The system Arial file for `subfamily` ("Regular", "Bold" or "Oblique"), or None."""
+    return next((p for p in SYSTEM_ARIAL[subfamily] if p.is_file()), None)
+
+
+@lru_cache(maxsize=None)
+def load_system_arial(subfamily: str) -> FontFace:
+    path = system_arial_path(subfamily)
+    if path is None:
+        raise LookupError(f"No system Arial {subfamily} file")
+    f = TTFont(str(path))
+    return FontFace(path, None, *_names(f), f)
+
+
 @lru_cache(maxsize=None)
 def load_fallback(subfamily: str) -> FontFace:
     path = FALLBACK_FILES[subfamily]
@@ -250,12 +277,16 @@ def load_fallback(subfamily: str) -> FontFace:
 
 
 def load_face(subfamily: str = "Regular", allow_fallback: bool = True) -> FontFace:
-    """Helvetica `subfamily` ("Regular", "Bold" or "Oblique"), else the bundled fallback."""
+    """Helvetica `subfamily` ("Regular", "Bold" or "Oblique"), else system Arial, else the bundled
+    Heros. `allow_fallback=False` means Helvetica only."""
     try:
         return load_system_helvetica(subfamily)
     except (OSError, LookupError):
         if not allow_fallback:
             raise
-    face = load_fallback(subfamily)
+    try:
+        face = load_system_arial(subfamily)
+    except (OSError, LookupError):
+        face = load_fallback(subfamily)
     warnings.warn(f"System Helvetica unavailable; measuring with {face.describe()}", stacklevel=2)
     return face

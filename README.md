@@ -163,9 +163,10 @@ To update, `git -C ~/tools/chem-svg-cdxml pull`.
 Don't link the skill into the repository itself (a link back to the repo makes test
 collection loop); development sessions there don't need it.
 
-**Fonts.** On macOS, text is measured with the system Helvetica. Elsewhere the bundled TeX
-Gyre Heros (a Helvetica clone, `fonts/`) is used, and Claude tells you so; the SVG still asks
-for Helvetica, so it looks right on a machine that has it.
+**Fonts.** On macOS, text is measured with the system Helvetica. Without it, the system Arial
+is used (Windows, Linux with the Microsoft core fonts), else the bundled TeX Gyre Heros (a
+Helvetica clone, `fonts/`), and Claude tells you which. The SVG asks for Helvetica, then Arial,
+so a viewer without Helvetica draws the Arial the layout was measured with.
 
 ## Using it
 

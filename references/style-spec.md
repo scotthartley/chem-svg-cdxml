@@ -649,6 +649,18 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
     doesn't matter for ChemDraw-style labels, which split runs at every subscript.
   - **Verdict:** use the fallback only when Helvetica is missing; Nimbus Sans was not needed.
   - Reproduce with `uv run python scripts/compare_fonts.py`.
+- **System Arial comes before Heros** (2026-12-03): `fontmetrics.load_face` takes Helvetica, else
+  system Arial (`SYSTEM_ARIAL`: macOS Supplemental, Windows, Linux msttcorefonts), else Heros, and
+  `svg_writer.FONT_FAMILY` asks for Helvetica, then Arial, so a Windows viewer draws the font measured.
+  - **Advances:** identical to Helvetica (max |Δ| **0.000 pt** at 10 pt) for the label set above,
+    Regular, Bold and Italic (vs Oblique); macOS Arial 5.x, 2048 upm.
+  - **Kerning:** Arial kerns only "11" in the label set, −0.742 pt (Bold −0.552), vs Helvetica's
+    −0.737 (−0.547): max |Δ kern| **0.005 pt**. Ink boxes differ: max per-edge |Δ| at 10 pt is
+    + 1.16 pt and − 0.98 pt (Bold 1.03, 0.89), then ) t R r 1 at 0.2–0.37 pt; cap height 7.163 vs
+    7.173 pt (Bold 7.158 vs 7.197). Layout measures the face in use, so clips and charge signs
+    follow Arial's ink; only the SVG drawn with a different font would be off.
+  - Arial has the prime ′ (U+2032), so it needs no glyph fallback. `richtext.check_glyphs` still
+    requires every character in Heros too, so a spec stays portable.
 - **Rasterizer: resvg 0.48.1 via resvg-py 0.5.0** (`chem_svg_cdxml.preview.rasterize`).
   - **Font database:** the rasterizer loads only explicit font files (`skip_system_fonts`).
   - **Pt workaround:** resvg-py rejects root `width`/`height` in `pt`, so `rasterize()`
@@ -659,7 +671,10 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
     match the fontTools predictions within **0.006 pt**. This holds for Helvetica Regular and
     Bold and for Heros Regular and Bold (tolerance 0.1 pt). M2 adds Helvetica Oblique and Heros
     Italic (worst 0.012 pt), and Oblique through the default font list: `font-style="italic"` with
-    our family list picks Helvetica Oblique, not Heros Italic.
+    our family list picks Helvetica Oblique, not Heros Italic. System Arial Regular, Bold and
+    Italic pass too (worst 0.015 pt), alone and through the default family with Helvetica absent
+    from the font db (Arial + Heros loaded), where the family list must pick Arial over Heros (a
+    Heros prediction misses that render by 0.39–0.48 pt, so the check discriminates).
   - **Bold and italic encoding depends on the editor.** Affinity imports bold and italic only
     from a bare face name in font-family (user checks: 2026-10-24, `Helvetica Bold` and
     `Helvetica Oblique` work, a family list with `font-weight="bold"` / `font-style="italic"`

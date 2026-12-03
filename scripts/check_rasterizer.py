@@ -3,7 +3,8 @@
 Renders kerned <text> runs with resvg (resvg-py), with the font database restricted to
 one exact font file, and compares the ink box of each run in the PNG with the
 fontTools prediction. Passes when every edge lands within TOL_PT, for system
-Helvetica Regular/Bold/Oblique and for the TeX Gyre Heros fallback. Oblique is also
+Helvetica Regular/Bold/Oblique, for system Arial (when installed) and for the TeX Gyre Heros
+fallback. Without Helvetica in the font db, the default family list must pick Arial. Oblique is also
 checked with the full default font list, as renders use it: font-style="italic" must pick
 Helvetica Oblique, not the upright face or Heros Italic. A negative
 control (no fonts loaded) must render no ink, which proves that resvg is not
@@ -23,14 +24,15 @@ from PIL import Image
 
 from chem_svg_cdxml.preview import default_font_files, rasterize
 
-from chem_svg_cdxml.fontmetrics import SYSTEM_HELVETICA, FontFace, load_fallback, load_system_helvetica
+from chem_svg_cdxml.fontmetrics import (FALLBACK_FILES, GLYPH_FALLBACK_FILE, SYSTEM_HELVETICA, FontFace, load_fallback,
+                                        load_system_arial, load_system_helvetica, system_arial_path)
 
 SIZE = 10.0  # pt
 ZOOM = 20  # px per pt -> 0.05 pt per px
 TOL_PT = 0.1
 # CH3 exercises Heros GPOS kerning (C-H); 11 exercises Helvetica legacy kern; n for n-BuLi
 RUNS = ["H", "O", "NH", "OH", "Cl", "Br", "CH3", "H2N", "(1)", "12", "11", "n", "t-Bu"]
-DEFAULT_FAMILY = "Helvetica, 'TeX Gyre Heros', 'Nimbus Sans', Arial, sans-serif"  # svg_writer.FONT_FAMILY
+DEFAULT_FAMILY = "Helvetica, Arial, 'TeX Gyre Heros', 'Nimbus Sans', sans-serif"  # svg_writer.FONT_FAMILY
 
 
 def _svg(family: str, weight: str, runs: list[str], style: str = "normal") -> tuple[str, list[tuple[float, float]]]:
@@ -115,6 +117,10 @@ def main() -> int:
         h = load_system_helvetica(sub)
         print(f"\nHelvetica {sub}: font db = [{SYSTEM_HELVETICA}]")
         results.append(check(h, "Helvetica", weight, style))
+        if system_arial_path(sub):
+            arial = load_system_arial(sub)
+            print(f"\nArial {sub}: font db = [{arial.path}]")
+            results.append(check(arial, "Arial", weight, style))
         fb = load_fallback(sub)
         print(f"\nFallback {sub}: font db = [{fb.path.name}]")
         results.append(check(fb, "TeX Gyre Heros", weight, style))
@@ -127,6 +133,16 @@ def main() -> int:
     results.append(check(load_system_helvetica("Bold"), "Helvetica Bold", "bold", "normal", default_font_files()))
     print("\nHelvetica Oblique as written for Affinity (font-family=\"Helvetica Oblique\"):")
     results.append(check(load_system_helvetica("Oblique"), "Helvetica Oblique", "normal", "italic", default_font_files()))
+    # preview.default_font_files() without Helvetica: Arial, then Heros; the family list must pick Arial
+    arial_files = [str(p) for p in map(system_arial_path, ("Regular", "Bold", "Oblique")) if p]
+    if len(arial_files) == 3:
+        no_helvetica = arial_files + [str(p) for p in FALLBACK_FILES.values()] + [str(GLYPH_FALLBACK_FILE)]
+        for sub, weight, style in (("Regular", "normal", "normal"), ("Bold", "bold", "normal"),
+                                   ("Oblique", "normal", "italic")):
+            print(f"\nArial {sub} via the default family, Helvetica absent (Arial + Heros in the font db):")
+            results.append(check(load_system_arial(sub), DEFAULT_FAMILY, weight, style, no_helvetica))
+    else:
+        print("\nSystem Arial not installed: Arial checks skipped")
     passed = all(results)
     print(f"\nOVERALL: {'PASS' if passed else 'FAIL'}")
     return 0 if passed else 1

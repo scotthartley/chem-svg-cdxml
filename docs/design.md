@@ -169,9 +169,9 @@ RDKit provides parsing, sanitization, 2D coordinates, ring info, stereo-bond ass
 Label layout and clearance require real glyph metrics.
 
 - Default font: **Helvetica**. On macOS, measure with `fontTools` from the system Helvetica (`/System/Library/Fonts/Helvetica.ttc`, a TrueType collection; select the Regular and Bold faces by name). **[VERIFY]** the path and face names on the user's macOS version.
-- Fallback for environments without Helvetica (e.g., cloud sessions): a freely redistributable Helvetica clone such as TeX Gyre Heros or Nimbus Sans, bundled in `fonts/`. **[VERIFY]** that its advance widths match system Helvetica closely enough. Compare widths for the label character set (C H N O S P F Cl Br I, digits, +, −, parentheses) and record the maximum deviation in pt at 10 pt.
+- Fallback for environments without Helvetica: system Arial where installed (Windows, Linux with the MS core fonts), so the SVG's second family is the font measured; else (e.g., cloud sessions) a freely redistributable Helvetica clone such as TeX Gyre Heros or Nimbus Sans, bundled in `fonts/`. **[VERIFY]** that its advance widths match system Helvetica closely enough. Compare widths for the label character set (C H N O S P F Cl Br I, digits, +, −, parentheses) and record the maximum deviation in pt at 10 pt.
 - `fontmetrics.py` records which font file was actually used for every render, and warns when the fallback was used.
-- Emit real `<text>` elements with `font-family="Helvetica, 'TeX Gyre Heros', 'Nimbus Sans', Arial, sans-serif"`, so text stays editable.
+- Emit real `<text>` elements with `font-family="Helvetica, Arial, 'TeX Gyre Heros', 'Nimbus Sans', sans-serif"`, so text stays editable.
 - Previews must render with the same font that was used for measurement. Point the rasterizer at the same font file, or the PNG will not match the metrics.
 - **[VERIFY]** that Affinity's SVG import positions `<text>` identically, including baseline and `dominant-baseline`. If not, use `x`/`y` baselines only (no `dominant-baseline`), or provide an optional text-to-outlines export.
 
