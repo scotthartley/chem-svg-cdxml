@@ -630,7 +630,11 @@ class _Writer:
         if mol.polymer is not None:  # a random copolymer's slashes: <curve>s in the fragment (polymer_x1.0)
             for _, a, b in mol.polymer.slashes:
                 p0, p1 = add(a, off), add(b, off)
-                etree.SubElement(frag, "curve", {"id": self.ids.new(), "Z": self.ids.next_z(), "ArrowheadType": "Solid",
+                # no head said explicitly: without it ChemDraw applies its current curve default
+                # (an arrowhead after the user had drawn curved arrows; phase 7 re-save 2026-12-03)
+                etree.SubElement(frag, "curve", {"id": self.ids.new(), "Z": self.ids.next_z(), "CurveType": "0",
+                                                 "ArrowheadHead": "None", "ArrowheadTail": "None",
+                                                 "ArrowheadType": "Solid",
                                                  "CurvePoints": pts(*p0, *p0, *p0, *p1, *p1, *p1)})
         self.frag_ids = (node_ids, bond_ids)
         # ChemDraw's fragment box: the drawn ink (strokes, second lines, signs), the stored label

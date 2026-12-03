@@ -64,6 +64,8 @@ def test_chain_ends_slash_and_captions():
     root = _root(POLYMERS)
     slash = [c for f in root.iter("fragment") for c in f.findall("curve")]
     assert len(slash) == 1 and len(slash[0].get("CurvePoints").split()) == 12
+    # no head at either end, said explicitly: ChemDraw otherwise applies its current curve default
+    assert (slash[0].get("CurveType"), slash[0].get("ArrowheadHead"), slash[0].get("ArrowheadTail")) == ("0", "None", "None")
     texts = ["".join(s.text for s in t.iter("s")) for t in root.find("page").findall("t")]
     assert "70:30" in texts
     wavy = _root("examples/m7/m7_chain_end_x1.0.yaml")

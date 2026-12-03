@@ -150,7 +150,7 @@
       <b id="118" Z="101" B="102" E="103"/>
       <b id="119" Z="102" B="103" E="104"/>
       <b id="120" Z="103" B="90" E="96"/>
-      <curve id="121" Z="104" ArrowheadType="Solid" CurvePoints="268.03 9.31 268.03 9.31 268.03 9.31 274.92 21.49 274.92 21.49 274.92 21.49"/>
+      <curve id="121" Z="104" CurveType="0" ArrowheadHead="None" ArrowheadTail="None" ArrowheadType="Solid" CurvePoints="268.03 9.31 268.03 9.31 268.03 9.31 274.92 21.49 274.92 21.49 274.92 21.49"/>
     </fragment>
     <fragment id="130" BoundingBox="343.15 9.45 456.93 67.31" Z="142">
       <n id="131" p="343.30 23.85" Z="109"/>

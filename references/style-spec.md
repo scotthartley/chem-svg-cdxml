@@ -1674,7 +1674,11 @@ BracketUsage="MultipleGroup" RepeatCount>` per pair with the enclosed atoms' nod
 bond is a crossing bond of both groups. ChemDraw writes RepeatCount 1 for n and 10 for 10. A bare chain end
 is a plain carbon node (as ChemDraw's); a wavy one `NodeType="ExternalConnectionPoint"
 ExternalConnectionType="Wavy" ExternalConnectionNum`. The slash is a `<curve>` inside the fragment with
-CurvePoints p0 p0 p0 p1 p1 p1 and ArrowheadType Solid. The ratio and the coefficient are free captions; the
+CurvePoints p0 p0 p0 p1 p1 p1 and ArrowheadType Solid. We also write `CurveType="0" ArrowheadHead="None"
+ArrowheadTail="None"` (DTD values): polymer_x1.0's slash has no head attributes, and ChemDraw then applies its
+current curve default. On 2026-12-03, with an arrowhead as the user's default, ChemDraw opened polymer_x1.0
+itself with an arrow on the slash. With the explicit attributes our slash opens plain, but saving still writes
+the default (`CurveType="8" ArrowheadHead="Full"`). Re-save gate files with no arrowhead as the curve default. The ratio and the coefficient are free captions; the
 step cites only the fragment. The fragment's BoundingBox leaves the brackets out (polymer_x1.0's).
 
 Gate (`cdxml_gate.py --phase 7 --diff`): passed (the user's ChemDraw 26.1 re-saves of 2026-11-25 in

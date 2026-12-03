@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- CDXML: a random copolymer's slash says it has no arrowheads. ChemDraw had drawn it as an arrow when
+  its curve default was an arrowhead.
 - `show_h` with `molfile` is an error (the H landed at the molfile's origin, and its wedge stayed
   on another bond): draw the H atom in the molfile.
 - A highlighted atom colours its unmapped H atoms too (`show_h`, `[H]`), as it colours the H's in

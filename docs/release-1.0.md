@@ -159,15 +159,17 @@ Features row.
 | D6 | Update `docs/design.md` §10 (status line, "Later" row), README (version, install), CHANGELOG: fold the `## Unreleased` items into the `## 1.0.0` section (one 1.0.0 heading, dated) and start an empty `## Unreleased` | Written |
 | D7 | Bump to `1.0.0`, commit, tag `v1.0.0` on main | Release workflow green; plugin branch and GitHub release published |
 
-**D5 re-saves (found 2026-12-03).** `--diff` now undoes a translation of the whole layout since the
-re-save (the exact-ink canvas, aa4a291, moved files by 0.15–8 pt): phases 4b, 4c, 5 and 8–12 report what
-they did before it. But 23 files no longer pair with their re-saves, from layout changes made
-since their gates passed (October–November), and need fresh ChemDraw re-saves before D5 can pass:
-phase 1 m1_smiles; phase 2 m2_equilibrium, m2_scheme_basic, m2_stages3, m2_suzuki; phase 3
-m3_carbonyl_addition, m3_radical_initiation, m3_radical_propagation, m3_sn2; phase 4a m1_abbrev,
-m2_sequence, m4_nitration, m4_wrap; phase 4b m1_charges; phase 4c label_variants, m1_abbrev2,
-m1_free_anions; phase 5 m1_chair; phase 6 both cycles; phase 7 m7_polymers, m7_propagation, m7_scheme
-(all x1.0). Phase 13 (`show_h`: m1_show_h, m3_sn2_inversion) is new and has no re-saves yet.
+**D5 re-saves (done 2026-12-03).** `--diff` now undoes a translation of the whole layout since the
+re-save (the exact-ink canvas, aa4a291, moved files by 0.15–8 pt). The 23 files that no longer paired
+(layout changes since their gates passed) were re-saved; the old re-saves are in
+`reference_renders/resaves/phase<N>_pre1.0/`. Every phase (1–13) pairs every node and shows only what its
+gate already accepted. Each new re-save has the element and attribute counts of the one it replaces, or
+differs only where our output changed. One fix came out of it: ChemDraw applies its current curve
+default to a curve without head attributes, and with an arrowhead as the default it drew the copolymer
+slash as an arrow (ChemDraw's own polymer_x1.0 too), so the slash now says it has no heads (style-spec
+§17). ChemDraw still writes the default on save (a ChemDraw bug); the phase 7 re-save was made with the
+arrowhead removed by hand. Phase 13 (`show_h`) passed the same day. D5 still needs its full run before
+the release.
 
 ## Order and dependencies
 
