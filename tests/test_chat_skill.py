@@ -36,8 +36,11 @@ def test_layout_and_contents(zip_path):
     assert not any(f.startswith(("tests/", "templates/", "reference_renders/", "build/", "docs/")) for f in rel)
     assert not any("__pycache__" in f for f in rel)
     examples = [f for f in rel if f.startswith("examples/")]
-    assert examples and all(f.endswith(".yaml") for f in examples)
-    assert not any("molfile:" in read(zip_path, f) for f in examples)
+    assert examples and all(f.endswith((".yaml", ".mol")) for f in examples)
+    assert not any("molfile: templates/" in read(zip_path, f) for f in examples if f.endswith(".yaml"))
+    # an example's own molfiles ship with it
+    assert {"examples/m3/m3_bf3_x1.0.yaml", "examples/m3/m3_bf3_ketone.mol",
+            "examples/m6/m6_sensitizer_cycle_x1.0.yaml", "examples/m6/m6_sensitizer_benzophenone.mol"} <= rel
 
 
 def test_chat_skill_md(zip_path):

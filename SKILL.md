@@ -55,8 +55,10 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
 
 ## Features
 
-Read the named section of `references/scheme-schema.md` before using a feature. Which features
-combine (and which raise an error): `references/feature-matrix.md`.
+Read the named section of `references/scheme-schema.md` before using a feature, not the whole
+file: `grep -n '^#' references/scheme-schema.md` gives each section's line, then read that range.
+Which features combine (and which raise an error), with a working example spec for each
+(`examples/mN/<name>_x1.0.yaml`, a good starting point): `references/feature-matrix.md`.
 
 | Need | Key (minimal form) | Schema section |
 |---|---|---|

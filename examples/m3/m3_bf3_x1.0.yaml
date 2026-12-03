@@ -5,10 +5,10 @@
 preset: acs1996
 charges: {circled: true}
 species:
-  ketone:    {molfile: m3_bf3_ketone.mol}
+  ketone:    {molfile: examples/m3/m3_bf3_ketone.mol}
   bf3:       {smiles: "[F:7][B:3]([F:8])[F:9]", salt: OEt2}
-  complex_a: {molfile: m3_bf3_complex_a.mol}
-  complex_b: {molfile: m3_bf3_complex_b.mol}
+  complex_a: {molfile: examples/m3/m3_bf3_complex_a.mol}
+  complex_b: {molfile: examples/m3/m3_bf3_complex_b.mol}
 labels: {5: R, 6: "R'"}
 steps:
   - from: [ketone, bf3]

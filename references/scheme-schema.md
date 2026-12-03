@@ -3,8 +3,9 @@
 Validated by `src/chem_svg_cdxml/spec.py` (pydantic). Unknown keys are errors. Sections: schemes
 (one row of species, plus signs, reaction arrows with conditions, compound numbers); mechanisms
 (curved arrows, lone pairs, radicals); resonance, sequences and rows; catalytic cycles; single
-species (a spec without `steps`: its species are drawn side by side), with Lewis structures and
-chairs; drawn conventions.
+species (every species key; a spec without `steps` draws its species side by side), with salts,
+bracketed ions, the formula check, highlighting, transition states, polymers, chairs and Lewis
+structures; drawn conventions. Read one section at a time: `grep -n '^#'` on this file lists them.
 
 ## Compatibility
 
@@ -102,8 +103,8 @@ chemistry, and overlaps.
 
 ## Mechanisms
 
-A step's `arrows:` list its curved arrows, drawn on the step's reactants; the worked SN2 example
-is in SKILL.md ("Mechanisms"), a full mechanism in `examples/m4/m4_nitration_x1.0.yaml`.
+A step's `arrows:` list its curved arrows, drawn on the step's reactants; the minimal SN2 spec
+and a worked example are in `references/workflow.md`, a full mechanism in `examples/m4/m4_nitration_x1.0.yaml`.
 `overrides.arrows` (below) adjusts one arrow: `{step: 1, index: 0, bow: left, curvature: 0.6, tail_side: top}`.
 
 | Key | Type | Meaning |
@@ -340,7 +341,6 @@ species:
 | `species.<name>.lewis` | `true` \| `{electrons: shared \| formal_charge \| oxidation_state, bonds: dots \| lines, geometry: vsepr \| lattice, shapes: {<map>: <shape>}}` | Draw a Lewis structure (below). `true` = `{electrons: shared, bonds: dots, geometry: vsepr}`; `bonds: lines` needs `shared`. SMILES only, specs without `steps` only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs` (the last two are implied). `orientation.rotate` must be a multiple of 90; `flip_h` / `flip_v` are allowed. |
 | `species.<name>.chair` | `true` \| `{ring, flip, axial, equatorial, start}` | Draw the six-membered ring as a chair (below). SMILES only; not with `lewis`, `molfile` or `orientation`. Atoms are atom-map numbers. |
 | `species.<name>.front` | list of `"m-n"` (atom-map numbers of a bond) | Where two bonds cross at equal depth, draw these whole and cut the other (default: the later bond in the SMILES). A chair sets its own front/back from depth. |
-
 | `species.<name>.polymer` | `{units, start, end, kind, label, ratio}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below). |
 | `species.<name>.chain_ends` | list of atom-map numbers | Draw these `[*:k]` atoms (one bond each) as wavy chain ends: a squiggle across the bond's end (style-spec.md §17). Electron bookkeeping treats `*` as R. |
 | `species.<name>.bond_lengths` | map `"m-n"` → factor | Make that acyclic bond factor x the bond length (0.5–5), along its own direction; the side with fewer atoms moves. A ring bond is an error. |
@@ -431,6 +431,7 @@ differs.
 - Generic atoms (`*`, `[*:1]`, an atom drawn as a `labels:` text such as X or L) can't be counted: validate
   prints the formula of the rest plus the number of generic atoms, and `formula:` on such a species is a
   schema error.
+
 ### Highlighting (`highlight`)
 
 ```yaml

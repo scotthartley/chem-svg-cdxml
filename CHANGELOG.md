@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- The chat zip and the plugin ship the examples whose molfiles sit beside them (`m3_bf3`,
+  `m6_sensitizer_cycle`): the feature matrix's examples for molfiles in mechanisms, resonance and cycles.
+- Docs: SKILL.md says how to read one schema section and points to the feature matrix's example
+  specs; the matrix and README Limits list the `flip_about`, `wedge_on` and `show_h` exclusions.
 - `show_h: [ids]` draws an atom's implicit H's as H atoms, a stereocenter's with its wedge or hash
   (`smiles: "CO[C@H:1]1[C@@H:2]..."`, `show_h: [1, 2]`). The stereo is kept as written, where a
   hand edit to `[C@@:2]1([H])` could invert the center. Not with `lewis` or `polymer`.
@@ -133,13 +137,17 @@ The first stable release. It gathers the work of milestones M1–M7 (0.1.0–0.5
   abbreviations (groups, formulas, ligands, your own definitions) that reverse when the bond
   leaves to the right; free anions (TfO⁻, AcO⁻, …) as one label; generic atoms (X, R, Z).
 - **Salts:** "·HCl" and similar after a structure or inside an amine's label (display only).
-- **Charges:** plain or circled signs, multiple charges (2+), display texts (+3), oxidation states.
+- **Charges:** plain or circled signs, multiple charges (2+), display texts (+3), oxidation states;
+  bracketed ions ([NH₄]⁺, [SO₄]²⁻) with the overall charge at the ']'.
 - **Lewis structures** of small acyclic molecules: bonds as lines, shared pairs or assigned
-  electrons, with VSEPR shapes.
+  electrons, with VSEPR shapes (up to seven domains: interhalogens such as ClF₃ and IF₇).
 - **Chairs:** single six-membered rings as chairs, axial/equatorial from the SMILES stereo;
   ChemDraw-style gaps where bonds cross.
-- **Schemes (M2):** reaction, equilibrium and multistep arrows, conditions with sub- and
-  superscripts, plus signs, bold compound numbers, aligned products, rows wrapped to a width.
+- **Schemes (M2):** reaction, equilibrium, retrosynthetic (⇒), no-reaction and multistep arrows, conditions with sub- and
+  superscripts, plus signs, bold compound numbers, aligned products, rows wrapped to a width
+  (conditions too wide for the row wrap too).
+- **Transition states:** partial and hydrogen bonds, δ+ / δ− and [ ]‡, as ChemDraw draws them.
+- **Highlighting:** coloured atoms, bonds and curved arrows (Okabe–Ito palette, CSS names, hex).
 - **Mechanisms (M3):** two-electron and fishhook curved arrows, lone pairs, radicals, carbenes and
   nitrenes (singlet or triplet), with electron bookkeeping checked by `validate.py`.
 - **Resonance (M4):** structures in brackets joined by ↔ arrows, in multi-row mechanisms.
@@ -148,7 +156,7 @@ The first stable release. It gathers the work of milestones M1–M7 (0.1.0–0.5
   several species at one position.
 - **Polymers (M7):** repeat units in brackets with a subscript, end groups or bare ends, random
   and block copolymers, wavy chain ends and "n monomer" coefficients.
-- **Layout edits:** `flip_about` and `wedge_on` species options; curved-arrow overrides (bow side,
+- **Layout edits:** `flip_about`, `wedge_on` and `show_h` species options; curved-arrow overrides (bow side,
   curvature, shape).
 
 ### Output
@@ -156,14 +164,16 @@ The first stable release. It gathers the work of milestones M1–M7 (0.1.0–0.5
 - Editable SVG with real Helvetica text and named groups; arrowheads as markers, or as separate
   shapes with `--affinity`.
 - **CDXML export** of every spec kind (species, schemes, mechanisms, abbreviations, resonance,
-  charges and Lewis structures, chairs, cycles, polymers, salts), each checked against ChemDraw
+  charges and Lewis structures, chairs, cycles, polymers, salts, ⇒ and no-reaction arrows,
+  highlighting, transition states, bracketed ions), each checked against ChemDraw
   re-saves.
 - PNG previews through resvg, and zoomed crops (`render.py --crops`) for inspection.
 
 ### Workflow and installation
 
-- Natural-language workflow (M5): Claude writes a YAML spec, validates it, renders it and reviews
-  the image; benchmark prompts in `examples/benchmarks/`.
+- Natural-language workflow (M5): Claude writes a YAML spec, validates it (schema, chemistry,
+  electron bookkeeping, overlaps, and each species' molecular formula, checked against an optional
+  `formula:`), renders it and reviews the image; benchmark prompts in `examples/benchmarks/`.
 - Install as a **claude.ai chat skill** (zip on each GitHub release), as a **Claude Code plugin**
   (this repo's marketplace) or linked into a project folder from a clone.
 - New styles from one ChemDraw file (`scripts/new_preset.py`); project-local presets,

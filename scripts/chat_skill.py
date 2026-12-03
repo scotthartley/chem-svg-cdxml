@@ -150,8 +150,11 @@ def included(path: str) -> bool:
     if path in SKIP_FILES or path.startswith(SKIP_PREFIXES) or not path.startswith(KEEP_PREFIXES):
         return False
     if path.startswith("examples/"):
-        # specs that load ChemDraw reference molfiles (templates/, not shipped) are left out
-        return path.endswith(".yaml") and "molfile:" not in (ROOT / path).read_text()
+        # specs that load ChemDraw reference molfiles (templates/, not shipped) are left out; an
+        # example's own molfiles beside it (m3_bf3, m6_sensitizer_cycle) ship with it
+        if path.endswith(".mol"):
+            return True
+        return path.endswith(".yaml") and "molfile: templates/" not in (ROOT / path).read_text()
     return True
 
 

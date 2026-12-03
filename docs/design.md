@@ -36,7 +36,9 @@ chem-svg-cdxml/
 ├── SKILL.md                 # Entry point for use sessions (keep < ~150 lines)
 ├── CLAUDE.md                # Instructions for development sessions in this repo
 ├── README.md                # Introduction and installation
+├── CHANGELOG.md             # User-visible changes, per release
 ├── docs/design.md           # This file (design brief)
+├── docs/release-1.0.md      # The 1.0 release plan (phases A–D)
 ├── pyproject.toml / uv.lock # Pinned environment
 ├── fonts/                   # Metric font(s) for label measurement (see §4.3)
 ├── presets/
@@ -47,6 +49,7 @@ chem-svg-cdxml/
 │   ├── style-spec.md        # Numeric style spec + drawing conventions
 │   ├── scheme-schema.md     # Authoritative YAML schema with examples
 │   ├── workflow.md          # Worked example: request to mechanism
+│   ├── feature-matrix.md    # Which features work in which contexts (✓ / ✗)
 │   ├── extending.md         # Project-side styles, groups, molfiles, scripts
 │   ├── renderer-spike.md    # M0 spike result (§4.1)
 │   └── lessons.md           # Curated, dated lessons (dev sessions only)
@@ -61,12 +64,15 @@ chem-svg-cdxml/
 │   ├── layout.py            # Scheme layout: species, arrows, text, brackets
 │   ├── mechanism.py         # Lone pairs, radicals, curved-arrow geometry
 │   ├── geometry_checks.py   # Collisions, crossings, clearances
-│   ├── abbrev.py, chair.py, cycle.py, polymer.py   # Abbreviations, chairs, catalytic cycles, polymers
+│   ├── abbrev.py, chair.py, cycle.py, polymer.py, ts.py   # Abbreviations, chairs, cycles, polymers, transition states
+│   ├── arrows.py, brackets.py # Reaction arrows; square brackets
+│   ├── richtext.py, colors.py, formula.py   # Conditions and label text; highlight colours; formula check
+│   ├── scene.py, geometry.py, placed.py, preset.py   # Scene graph, 2D helpers, placed species, preset access
 │   ├── figure.py            # Spec → laid-out figure (shared by render.py and the gallery)
 │   ├── svg_writer.py        # Scene graph → SVG
 │   ├── cdxml_writer.py      # Same layout → CDXML (style-spec.md §13)
 │   └── preview.py           # SVG → PNG, zoomed crops, side-by-side comparisons
-├── scripts/                 # CLI: render, validate, compare, measure_refs, cdxml_gate, new_preset, gallery
+├── scripts/                 # CLI: render, validate, compare, measure_refs, cdxml_gate, new_preset, gallery, chat_skill (CLAUDE.md, Tools)
 ├── templates/               # Curated molfiles with hand-set 2D coordinates
 ├── examples/                # Specs by milestone (m1/ … m7/) and M5 benchmarks (benchmarks/)
 ├── tests/
@@ -358,6 +364,15 @@ draws wavy ends, `bond_lengths` stretches any acyclic bond, and `coefficients` s
 reactant. The CDXML writes ChemDraw's bracketed groups (`<bracketedgroup>`, crossing bonds,
 parameterized labels); its gate (`cdxml_gate.py --phase 7`) passed on ChemDraw's re-saves of 2026-11-25 (§17.1). ×0.8 / ×0.6 values
 are acs1996's x k (no references); new styles derive them too (no probe specimen).
+
+Toward 1.0 (`docs/release-1.0.md`, 2026-12-01 to 2026-12-03): the stability contract (`schema:` key,
+deprecations, compatibility rule, public Python API, CHANGELOG), every cell of
+`references/feature-matrix.md` covered or refused, conditions wrapped to the row width, and the five
+Phase C features: the formula check, ⇒ and no-reaction arrows, interhalogens in Lewis structures,
+colour highlighting and transition states (style-spec.md §3.8, §18, §19), each with its CDXML gate
+passed. Since then: salts (`salt:`), bracketed ions (`bracket:`, §20), `flip_about` / `wedge_on` /
+`show_h` and the presentation preset's probe re-saves. Open: Phase D (release candidate, M5 round
+r4, install-path trials).
 ---
 
 ## 11. Sources

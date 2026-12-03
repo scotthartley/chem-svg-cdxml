@@ -156,7 +156,7 @@ Features row.
 | D3 | **Install-path trials:** run ≥ 3 of the r4 prompts through the chat zip (claude.ai) and ≥ 3 through the plugin, by a fresh agent with only the install instructions | Each delivers; friction goes to the inbox |
 | D4 | Triage the r4 / D3 inbox. Fix anything that drew wrong; changes that only affect docs go into SKILL.md / schema. Repeat D2 only for prompts whose result changed. | Inbox empty |
 | D5 | Full pre-commit checks (`pytest`, `check_rasterizer.py`, gallery) with `reference_renders/` present; `cdxml_gate.py --diff` for every phase | All pass |
-| D6 | Update `docs/design.md` §10 (status line, "Later" row), README (version, install), CHANGELOG 1.0.0 date | Written |
+| D6 | Update `docs/design.md` §10 (status line, "Later" row), README (version, install), CHANGELOG: fold the `## Unreleased` items into the `## 1.0.0` section (one 1.0.0 heading, dated) and start an empty `## Unreleased` | Written |
 | D7 | Bump to `1.0.0`, commit, tag `v1.0.0` on main | Release workflow green; plugin branch and GitHub release published |
 
 ## Order and dependencies

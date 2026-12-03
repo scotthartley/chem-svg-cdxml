@@ -11,7 +11,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | Feature | Single species | Scheme step | Mechanism (curved arrows) | Resonance | Cycle |
 |---|---|---|---|---|---|
 | `abbreviate` | ✓ m1_abbrev, m1_abbrev2 | ✓ m2_sequence | ✓ m4_carbene (Ph) | ✓ m4_resonance (NO₂) | ✓ m6_suzuki_cycle (PMe₃) |
-| `labels` (X, R, L, dppf) | ✓ m1_abbrev2 | ✓ m2_rows (R, X) | ✓ tests/specs/phenol_x_abstraction | ✓ m3_bf3 (R, R′) | ✓ sonogashira_cycle, m6_atrp_cycle (L) |
+| `labels` (X, R, L, dppf) | ✓ m1_abbrev2 | ✓ m2_rows (R, X) | ✓ tests/specs/phenol_x_abstraction | ✓ m3_bf3 (R, R′) | ✓ tests/specs/sonogashira_cycle, m6_atrp_cycle (L) |
 | `charges.circled` | ✓ m1_charges | ✓ m2_rows | ✓ m3_silver_sn1 | ✓ m3_bf3, m4_resonance_display | ✓ m6_dmap_cycle |
 | `charge_labels` | ✓ m1_charges | ✓ m2_rows (Mn) | ✓ m3_silver_sn1 (Ag; display only: the bookkeeping uses the SMILES charge) | ✓ m4_resonance_display (Ag) | ✓ m6_atrp_cycle (Cu) |
 | `lewis` | ✓ m1_lewis, m1_lewis_lines, m1_lewis_geometry, m1_lewis_geometry_lines, m1_lewis_interhalogens | ✗ | ✗ | ✗ | ✗ |
@@ -24,7 +24,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `formula` (checked, never drawn) | ✓ m1_salts | ✓ m2_salt | ✓ m3_silver_sn1 | ✓ m4_resonance | ✓ m6_dmap_cycle |
 | `highlight` (and a curved arrow's `color`) | ✓ m1_highlight, m1_highlight_labels | ✓ tests/test_highlight (test_scheme_step) | ✓ m3_highlight | ✓ tests/test_highlight (m4_resonance + highlight) | ✓ tests/test_highlight (m6_fueled_cycle, mapped) |
 | `transition_state` (partial / H-bonds, δ, [ ]‡) | ✓ tests/test_ts.py (δ+ on a carbon) | ✓ m2_ts_sn2, m2_ts_e2, m1_hbond | ✗ (no electron bookkeeping through partial bonds: draw it between plain steps) | ✗ (not a molecule) | ✗ (a cycle's species are intermediates) |
-| `bracket` ([ ]ⁿ± ions) | ✓ m1_bracket_charge, m1_bracket_lewis | ✓ m2_bracket | ✓ (by hand: m3_sn2 with bracketed HO⁻ / Br⁻) | ✗ (contributors already sit in the resonance brackets) | ✓ (by hand: m6_enamine_cycle's iminium) |
+| `bracket` ([ ]ⁿ± ions) | ✓ m1_bracket_charge, m1_bracket_lewis | ✓ m2_bracket | ✓ tests/test_bracket_charge (m3_sn2, HO⁻ and Br⁻ bracketed) | ✗ (contributors already sit in the resonance brackets) | ✓ tests/test_bracket_charge (m6_enamine_cycle's iminium) |
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
 | `arrow_type: retro` / `no_reaction` / `no_reaction_hash` | n/a | ✓ m2_retro | ✗ (no curved arrows on ⇒ or a failed step) | ✗ (↔ only) | ✗ (no arc form) |
 
@@ -48,6 +48,9 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
   `align_to` or `triplet`; aligns to nothing (a product after it aligns to the species before it); a
   δ label and `charge_labels` or a formal charge not on the same atom.
 - `bracket`: not with `transition_state`, `polymer` or `salt`; not on a resonance contributor.
+- `flip_about`: not with `lewis`, `chair` or `polymer`.
+- `wedge_on`: not with `lewis`.
+- `show_h`: not with `lewis` (it draws every H already) or `polymer` (write the H in the unit's SMILES).
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
 
 ## Adding a feature

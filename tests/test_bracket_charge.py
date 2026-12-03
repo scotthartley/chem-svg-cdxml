@@ -151,3 +151,26 @@ def test_cdxml_circled_is_a_free_symbol():
 @pytest.mark.parametrize("path", [CHARGE, LEWIS, SCHEME], ids=["charge", "lewis", "scheme"])
 def test_cdxml_passes_the_dtd(path):
     _check_structure(spec_cdxml(path, warn=lambda m: None))
+
+
+@pytest.mark.parametrize("example, names", [("examples/m3/m3_sn2_x1.0.yaml", ["hydroxide", "bromide"]),
+                                            ("examples/m6/m6_enamine_cycle_x1.0.yaml", ["iminium"])],
+                         ids=["mechanism", "cycle"])
+def test_mechanism_and_cycle(tmp_path, example, names):
+    """feature-matrix.md: bracketed ions in a mechanism step (SN2's HO⁻ and Br⁻, curved arrows
+    still checked) and on a cycle species (the enamine cycle's iminium); both validate and export."""
+    import yaml
+
+    from chem_svg_cdxml import build_figure, to_svg
+
+    data = yaml.safe_load((mr.REPO / example).read_text())
+    for n in names:
+        data["species"][n]["bracket"] = True
+    p = tmp_path / "t.yaml"
+    p.write_text(yaml.safe_dump(data, allow_unicode=True))
+    assert validate(p) == []
+    f = build_figure(p)
+    svg, off = to_svg(f.root)
+    assert svg.count("-bracket") >= len(names)
+    cdx = etree.fromstring(f.cdxml(off).encode())
+    assert len(cdx.xpath("//bracketedgroup")) == len(names)

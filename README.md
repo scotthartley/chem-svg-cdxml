@@ -38,7 +38,7 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
 - **Lewis structures** of small acyclic molecules: every atom labeled, all lone pairs drawn,
   and bonds as lines, as shared dot pairs, or as electrons assigned to atoms by formal charge or
   oxidation state. Each center takes its VSEPR shape (linear, trigonal, bent, square planar,
-  trigonal bipyramidal, octahedral), which you can override per atom.
+  trigonal bipyramidal, octahedral, pentagonal bipyramidal for IF₇), which you can override per atom.
 - **Schemes:** reaction and equilibrium arrows (balanced or favoring one side), retrosynthetic
   (⇒) and no-reaction arrows, with conditions
   above and below (true subscripts and superscripts, italics), multistep arrows, plus signs,
@@ -47,6 +47,10 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   nitrenes (singlet by default, triplet on request), charges (plain or circled ⊕/⊖, multiple
   charges such as 2+, display texts such as +3), and resonance structures in brackets joined
   by ↔.
+- **Transition states** in [ ]‡ with partial (dashed) and hydrogen (dotted) bonds and δ+ / δ−,
+  and **bracketed ions** ([NH₄]⁺, [SO₄]²⁻) with the overall charge at the bracket.
+- **Highlighting:** atoms, bonds and curved arrows in colour (a colour-blind-safe palette by
+  default, or any CSS colour or hex value).
 - **Catalytic cycles:** species around a circle joined by arc arrows (reaction or equilibrium),
   with reagents and products entering and leaving on tails, step labels and center text.
   Two-step cycles (such as fueled activation and deactivation) work too, the start can sit at any
@@ -275,6 +279,9 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
   `transition_state`, `polymer` or `salt`.
 - `kekule`: the pairs must give every aromatic ring its double bonds.
 - `formula`: not on a species with generic atoms (X, R, `*`) or on a random or block copolymer.
+- `flip_about`: not with `lewis`, `chair` or `polymer`.
+- `wedge_on`: not with `lewis`.
+- `show_h`: not with `lewis` or `polymer`.
 - `cycle`: at least 2 steps.
 - Not yet supported: explicit CH₂/CH labels on internal carbons, condensed labels that aren't
   abbreviations (CH₃Cl as text), and aromatic circles.
@@ -288,9 +295,11 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 | [`SKILL.md`](SKILL.md) | What Claude reads when it uses the skill |
 | [`references/scheme-schema.md`](references/scheme-schema.md) | The YAML spec format |
 | [`references/workflow.md`](references/workflow.md) | Worked example: from a request to a mechanism |
+| [`references/feature-matrix.md`](references/feature-matrix.md) | Which features work together, with an example of each |
 | [`references/extending.md`](references/extending.md) | Your own styles, groups, structures and scripts in a project folder |
 | [`references/style-spec.md`](references/style-spec.md) | The measured style (ChemDraw ACS Document 1996), with the ChemDraw reference behind each number |
 | [`docs/design.md`](docs/design.md) | Design brief: architecture, validation, milestones |
+| [`CHANGELOG.md`](CHANGELOG.md) | Changes in each release |
 | [`CLAUDE.md`](CLAUDE.md) | Rules for development sessions in this repository |
 
 ## Development
