@@ -142,6 +142,18 @@ def faces_used(root: Group) -> list[str]:
     return [f"{d}{' [FALLBACK]' if fb else ''}" for d, fb in seen.items()]
 
 
+def ink_box(root: Group) -> tuple[float, float, float, float]:
+    """The drawing's exact ink box (Group.ink_bbox: a curved arrow's curve, not its control
+    hull; a stroke's miter tips, not a pad), what to_svg fits the canvas to."""
+    return root.ink_bbox() or root.bbox() or (0.0, 0.0, 0.0, 0.0)
+
+
+def svg_offset(root: Group, padding: float = PADDING) -> Point:
+    """The (dx, dy) to_svg adds by default: the drawing's ink box `padding` from the top-left."""
+    box = ink_box(root)
+    return (padding - box[0], padding - box[1])
+
+
 def to_svg(root: Group, padding: float = PADDING, size: tuple[float, float] | None = None,
            offset: Point | None = None, affinity: bool = False) -> tuple[str, Point]:
     """Serialize `root`. By default the drawing is moved so its ink box sits `padding`
@@ -149,9 +161,9 @@ def to_svg(root: Group, padding: float = PADDING, size: tuple[float, float] | No
     fixed canvas instead (the compare script uses the ChemDraw page). `affinity`: write for
     Affinity (heads as separate shapes after their paths, bold/italic as bare face names).
     Returns the SVG text and the (dx, dy) that was added to every scene coordinate."""
-    box = root.bbox() or (0.0, 0.0, 0.0, 0.0)
+    box = ink_box(root)
     if offset is None:
-        offset = (padding - box[0], padding - box[1])
+        offset = svg_offset(root, padding)
     dx, dy = offset
     if size is None:
         size = (box[2] - box[0] + 2 * padding, box[3] - box[1] + 2 * padding)

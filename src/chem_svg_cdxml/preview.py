@@ -18,6 +18,7 @@ import resvg_py
 from lxml import etree
 
 from .fontmetrics import FALLBACK_FILES, GLYPH_FALLBACK_FILE, SYSTEM_HELVETICA, system_arial_path
+from .svg_writer import FONT_FAMILY
 
 _LEN = re.compile(r"^\s*([0-9.]+)\s*(pt|px)?\s*$")
 _FACE_FAMILIES = ("Helvetica Bold", "Helvetica Oblique")
@@ -42,7 +43,7 @@ def _pt(value: str) -> float:
     if not m:
         raise ValueError(f"Unsupported root length {value!r}")
     v = float(m.group(1))
-    return v if m.group(2) in (None, "pt") or m.group(2) == "pt" else v * 0.75
+    return v if m.group(2) in (None, "pt") else v * 0.75
 
 
 def rasterize(svg: str | bytes, px_per_pt: float = 4.0, font_files: list[str] | None = None,
@@ -58,8 +59,6 @@ def rasterize(svg: str | bytes, px_per_pt: float = 4.0, font_files: list[str] | 
         _, _, w, h = (float(v) for v in vb.replace(",", " ").split())
     else:
         w, h = _pt(root.get("width")), _pt(root.get("height"))
-    from .svg_writer import FONT_FAMILY
-
     for el in root.iter("{http://www.w3.org/2000/svg}text"):
         if el.get("font-family") in _FACE_FAMILIES:
             el.set("font-family", FONT_FAMILY)

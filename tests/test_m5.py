@@ -42,8 +42,7 @@ def test_reuse_renders_the_same_pixels_as_numbered_copies(tmp_path):
 def test_maps_overlay_leaves_the_svg_unchanged(tmp_path):
     from render import maps_svg
 
-    from chem_svg_cdxml.layout import build_scheme
-    from chem_svg_cdxml.spec import load_spec
+    from chem_svg_cdxml.figure import build_figure
 
     path = ROOT / "examples" / "m3" / "m3_carbonyl_addition_x1.0.yaml"
     plain = render(path, tmp_path / "plain")
@@ -51,9 +50,9 @@ def test_maps_overlay_leaves_the_svg_unchanged(tmp_path):
     assert plain[0].read_text() == with_maps[0].read_text()
     assert "atom-maps" not in with_maps[0].read_text()
     assert with_maps[-1].name == "m3_carbonyl_addition_x1.0_maps.png" and with_maps[-1].stat().st_size
-    lay = build_scheme(load_spec(path), path.parent, path.stem)
-    drawn = sorted(str(a.map) for p in lay.species.values() for a in p.mol.atoms if a.map)
-    overlay = maps_svg(lay).split('<g id="atom-maps">')[1]
+    fig = build_figure(path)
+    drawn = sorted(str(a.map) for p in fig.species.values() for a in p.mol.atoms if a.map)
+    overlay = maps_svg(fig).split('<g id="atom-maps">')[1]
     assert sorted(re.findall(r">(\d+)</text>", overlay)) == drawn
 
 

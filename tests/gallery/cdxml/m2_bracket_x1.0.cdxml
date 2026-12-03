@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
-<CDXML CreationProgram="chem-svg-cdxml 0.5.0" Name="m2_bracket_x1.0.cdxml" BoundingBox="2.00 2.30 181.30 38.10" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+<CDXML CreationProgram="chem-svg-cdxml 0.5.0" Name="m2_bracket_x1.0.cdxml" BoundingBox="2.00 2.05 181.30 37.85" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
   <colortable>
     <color r="1" g="1" b="1"/>
     <color r="0" g="0" b="0"/>
@@ -17,17 +17,17 @@
     <font id="310" charset="x-mac-roman" name="Helvetica Bold"/>
   </fonttable>
   <page id="1" BoundingBox="0 0 540 720" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="1">
-    <fragment id="2" BoundingBox="2.00 5.43 30.09 34.92" Z="13">
-      <n id="3" p="29.79 12.97" Z="1"/>
-      <n id="4" p="17.32 5.77" Z="2"/>
-      <n id="5" p="4.85 12.97" Z="3"/>
-      <n id="6" p="4.85 27.37" Z="4" Element="7" NumHydrogens="0" NeedsClean="yes">
-        <t p="1.24 30.96" BoundingBox="2.00 23.79 7.69 30.96" LabelJustification="Left">
+    <fragment id="2" BoundingBox="2.00 5.18 30.09 34.67" Z="13">
+      <n id="3" p="29.79 12.72" Z="1"/>
+      <n id="4" p="17.32 5.52" Z="2"/>
+      <n id="5" p="4.85 12.72" Z="3"/>
+      <n id="6" p="4.85 27.12" Z="4" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t p="1.24 30.71" BoundingBox="2.00 23.54 7.69 30.71" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">N</s>
         </t>
       </n>
-      <n id="7" p="17.32 34.57" Z="5"/>
-      <n id="8" p="29.79 27.37" Z="6"/>
+      <n id="7" p="17.32 34.32" Z="5"/>
+      <n id="8" p="29.79 27.12" Z="6"/>
       <b id="9" Z="7" B="3" E="4" Order="2"/>
       <b id="10" Z="8" B="4" E="5"/>
       <b id="11" Z="9" B="5" E="6" Order="2"/>
@@ -35,17 +35,17 @@
       <b id="13" Z="11" B="7" E="8" Order="2"/>
       <b id="14" Z="12" B="8" E="3"/>
     </fragment>
-    <fragment id="15" BoundingBox="96.39 6.31 131.68 35.80" Z="26">
-      <n id="16" p="131.38 13.85" Z="14"/>
-      <n id="17" p="118.91 6.65" Z="15"/>
-      <n id="18" p="106.44 13.85" Z="16"/>
-      <n id="19" p="106.44 28.25" Z="17" Element="7" NumHydrogens="1" Charge="1" NeedsClean="yes">
-        <t p="110.05 31.84" BoundingBox="96.39 24.67 109.28 31.84" LabelJustification="Right" Justification="Right" LabelAlignment="Right">
+    <fragment id="15" BoundingBox="96.39 6.06 131.68 35.55" Z="26">
+      <n id="16" p="131.38 13.60" Z="14"/>
+      <n id="17" p="118.91 6.40" Z="15"/>
+      <n id="18" p="106.44 13.60" Z="16"/>
+      <n id="19" p="106.44 28.00" Z="17" Element="7" NumHydrogens="1" Charge="1" NeedsClean="yes">
+        <t p="110.05 31.59" BoundingBox="96.39 24.42 109.28 31.59" LabelJustification="Right" Justification="Right" LabelAlignment="Right">
           <s font="21" size="10" color="0" face="96">NH</s>
         </t>
       </n>
-      <n id="20" p="118.91 35.45" Z="18"/>
-      <n id="21" p="131.38 28.25" Z="19"/>
+      <n id="20" p="118.91 35.20" Z="18"/>
+      <n id="21" p="131.38 28.00" Z="19"/>
       <b id="22" Z="20" B="16" E="17" Order="2"/>
       <b id="23" Z="21" B="17" E="18"/>
       <b id="24" Z="22" B="18" E="19" Order="2"/>
@@ -53,35 +53,35 @@
       <b id="26" Z="24" B="20" E="21" Order="2"/>
       <b id="27" Z="25" B="21" E="16"/>
     </fragment>
-    <fragment id="34" BoundingBox="169.00 14.14 181.30 24.05" Z="32">
-      <n id="35" p="172.17 20.18" Z="30" Element="17" NumHydrogens="0" Charge="-1" NeedsClean="yes">
-        <t p="168.56 23.86" BoundingBox="169.00 16.49 177.33 24.05" LabelJustification="Left" LabelAlignment="Left">
+    <fragment id="34" BoundingBox="169.00 13.89 181.30 23.80" Z="32">
+      <n id="35" p="172.17 19.93" Z="30" Element="17" NumHydrogens="0" Charge="-1" NeedsClean="yes">
+        <t p="168.56 23.61" BoundingBox="169.00 16.24 177.33 23.80" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">Cl</s>
         </t>
       </n>
-      <graphic id="36" BoundingBox="179.33 14.39 171.83 14.39" Z="31" GraphicType="Symbol" SymbolType="Minus">
+      <graphic id="36" BoundingBox="179.33 14.14 171.83 14.14" Z="31" GraphicType="Symbol" SymbolType="Minus">
         <represent attribute="Charge" object="35"/>
       </graphic>
     </fragment>
-    <t id="28" p="139.69 6.13" BoundingBox="140.03 2.30 143.85 6.13" Z="27" InterpretChemically="no" LineHeight="auto">
+    <t id="28" p="139.69 5.88" BoundingBox="140.03 2.05 143.85 5.88" Z="27" InterpretChemically="no" LineHeight="auto">
       <s font="21" size="7.5" color="0">+</s>
     </t>
-    <t id="37" p="153.46 22.73" BoundingBox="153.91 17.62 159.00 22.73" Z="33" LineHeight="auto">
+    <t id="37" p="153.46 22.48" BoundingBox="153.91 17.37 159.00 22.48" Z="33" LineHeight="auto">
       <s font="21" size="10" color="0">+</s>
     </t>
-    <t id="38" p="56.15 14.67" BoundingBox="48.60 7.31 63.81 14.86" Z="34" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+    <t id="38" p="56.15 14.42" BoundingBox="48.60 7.06 63.81 14.61" Z="34" CaptionJustification="Center" Justification="Center" LineHeight="auto">
       <s font="21" size="10" color="0">HCl</s>
     </t>
-    <t id="39" p="56.15 32.67" BoundingBox="46.31 25.31 66.45 34.97" Z="35" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+    <t id="39" p="56.15 32.42" BoundingBox="46.31 25.06 66.45 34.72" Z="35" CaptionJustification="Center" Justification="Center" LineHeight="auto">
       <s font="21" size="10" color="0">Et</s>
       <s font="21" size="10" color="0" face="32">2</s>
       <s font="21" size="10" color="0">O</s>
     </t>
-    <graphic id="40" SupersededBy="41" BoundingBox="80.09 20.17 40.09 20.17" Z="36" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
-    <graphic id="29" BoundingBox="137.68 4.31 137.68 37.80" Z="28" GraphicType="Bracket" BracketType="Square" LipSize="60">
+    <graphic id="40" SupersededBy="41" BoundingBox="80.09 19.92 40.09 19.92" Z="36" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
+    <graphic id="29" BoundingBox="137.68 4.06 137.68 37.55" Z="28" GraphicType="Bracket" BracketType="Square" LipSize="60">
       <objecttag id="1" TagType="Unknown" Name="bracketusage"/>
     </graphic>
-    <graphic id="30" BoundingBox="90.39 37.80 90.39 4.31" Z="29" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
+    <graphic id="30" BoundingBox="90.39 37.55 90.39 4.06" Z="29" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
     <scheme id="42">
       <step id="43" ReactionStepReactants="2" ReactionStepProducts="15 34" ReactionStepArrows="40" ReactionStepObjectsAboveArrow="38" ReactionStepObjectsBelowArrow="39"/>
     </scheme>
@@ -89,6 +89,6 @@
       <bracketattachment id="32" GraphicID="30"/>
       <bracketattachment id="33" GraphicID="29"/>
     </bracketedgroup>
-    <arrow id="41" BoundingBox="40.09 17.42 80.09 22.42" Z="36" FillType="None" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1500" ArrowheadCenterSize="1313" ArrowheadWidth="375" Head3D="80.09 20.17 0" Tail3D="40.09 20.17 0" Center3D="60.09 20.17 0" MajorAxisEnd3D="100.09 20.17 0" MinorAxisEnd3D="60.09 60.17 0"/>
+    <arrow id="41" BoundingBox="40.09 17.17 80.09 22.17" Z="36" FillType="None" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1500" ArrowheadCenterSize="1313" ArrowheadWidth="375" Head3D="80.09 19.92 0" Tail3D="40.09 19.92 0" Center3D="60.09 19.92 0" MajorAxisEnd3D="100.09 19.92 0" MinorAxisEnd3D="60.09 59.92 0"/>
   </page>
 </CDXML>

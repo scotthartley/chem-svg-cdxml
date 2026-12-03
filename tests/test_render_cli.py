@@ -32,7 +32,7 @@ def test_no_cdxml_writes_none_and_the_same_svg(tmp_path):
 def test_flags(tmp_path, capsys):
     assert main([str(SPECIES), "--out", str(tmp_path / "a"), "--no-cdxml"]) == 0
     assert not list((tmp_path / "a").glob("*.cdxml"))
-    assert main([str(SPECIES), "--out", str(tmp_path / "b"), "--cdxml"]) == 0  # old commands still work
+    assert main([str(SPECIES), "--out", str(tmp_path / "b")]) == 0
     assert list((tmp_path / "b").glob("*.cdxml"))
 
 
@@ -80,3 +80,22 @@ def test_spec_error_is_one_line_not_a_traceback(capsys):
     assert main([str(broken / "rotate_nan.yaml"), "--out", "unused"]) == 1
     assert "error: schema: ('species', 'ethanol', 'orientation', 'rotate', 'float'): Input should be a finite number" \
         in capsys.readouterr().err
+
+
+def test_maps_cover_single_species(tmp_path):
+    """--maps on a spec without steps wrote nothing before 1.0 (m1_highlight has 14 mapped atoms)."""
+    paths = render.render(ROOT / "examples" / "m1" / "m1_highlight_x1.0.yaml", tmp_path, with_maps=True, with_cdxml=False)
+    assert paths[-1].name == "m1_highlight_x1.0_maps.png" and paths[-1].stat().st_size
+
+
+def test_cycles_get_species_crops_maps_and_chair_lines(tmp_path, capsys):
+    """A cycle's species were left out of --crops, --maps and the chair lines (only its arcs and
+    tails got crops). m6_dmap_cycle has charged species and two chairs."""
+    paths = render.render(ROOT / "examples" / "m6" / "m6_dmap_cycle_x1.0.yaml", tmp_path,
+                          with_crops=True, with_maps=True, with_cdxml=False)
+    names = {p.name for p in paths}
+    assert any(n.startswith("m6_dmap_cycle_x1.0_crop_acylpyr-atom") for n in names)
+    assert any(n.startswith("m6_dmap_cycle_x1.0_crop_cycle-arc-") for n in names)
+    assert "m6_dmap_cycle_x1.0_maps.png" in names
+    err = capsys.readouterr().err
+    assert "chair menthol:" in err and "chair ester:" in err

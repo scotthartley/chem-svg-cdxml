@@ -97,7 +97,7 @@ same bond as our SVG, and does moving an atom keep it? --diff reports, besides p
 11. every crossing ChemDraw records (CrossingBonds) with the bond it draws in front (higher Z),
    against ours, by node positions.
 
-Phase 6 (--phase 6, style-spec.md §15.1; files in build/cdxml_gate/phase6/): render.py --cdxml's
+Phase 6 (--phase 6, style-spec.md §15.1; files in build/cdxml_gate/phase6/): render.py's CDXML
 output for the catalytic cycles (m6_suzuki_cycle_x1.0, m6_enamine_cycle_x1.0). Every arrow and
 tail is a ChemDraw arc arrow (<arrow> with AngularSize, as arcs_x*); an equilibrium arrow is two
 half-headed arcs, an entering tail a headless one (neither is in arcs_x*). By hand in ChemDraw,

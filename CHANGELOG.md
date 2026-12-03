@@ -6,6 +6,15 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- The canvas fits the drawing's exact ink: a curved arrow's curve, not its control points, and
+  bond ends without the miter pad. Mechanisms lose up to ~20 pt of empty space at the top or side
+  (m3_silver_sn1, m4_cyclopropanation); other drawings shrink by under 0.5 pt at an edge. The
+  CDXML moves with the SVG, and render.py's printed size is this box.
+- `render.py --maps` writes `<stem>_maps.png` for species-only specs and catalytic cycles too
+  (it wrote nothing for them).
+- `render.py --crops` on a catalytic cycle also crops its species' charged or dotted atoms, δ
+  labels, TS bonds and polymer brackets, and render.py prints a cycle's chairs (axial / equatorial).
+- `render.py --cdxml` is gone: the CDXML is written by default (`--no-cdxml` skips it).
 - The chat zip and the plugin ship the examples whose molfiles sit beside them (`m3_bf3`,
   `m6_sensitizer_cycle`): the feature matrix's examples for molfiles in mechanisms, resonance and cycles.
 - Docs: SKILL.md says how to read one schema section and points to the feature matrix's example

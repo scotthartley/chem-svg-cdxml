@@ -29,7 +29,7 @@ Cases:
 
 - m1_kekule_x1.0, m2_rows_x1.0, m3_silver_sn1_x1.0, m3_bf3_x1.0, m4_carbene_x1.0,
   m4_resonance_display_x1.0, m6_dmap_cycle_x1.0, m6_atrp_cycle_x1.0, m6_sensitizer_cycle_x1.0: species
-  features in each context of references/feature-matrix.md (release-1.0.md B1; PENDING until approved).
+  features in each context of references/feature-matrix.md (release-1.0.md B1).
 - Phase C (release-1.0.md): m1_lewis_interhalogens_x1.0 (hypervalent halogens), m1_highlight_x1.0,
   m1_highlight_labels_x1.0, m3_highlight_x1.0 (colour), m2_retro_x1.0 / x0.6 and arrows_retro_x1.0 (⇒ and
   no-reaction arrows), m2_ts_sn2_x1.0, m2_ts_e2_x1.0 (transition states), m1_hbond_x1.0 (a hydrogen bond).
@@ -37,22 +37,8 @@ Cases:
   charge (style-spec.md §20; approved 2026-12-03).
 - m7_*.png: examples/m7/m7_*.yaml polymers (style-spec.md §17: brackets, a random and a block
   copolymer, subscripts, a wavy chain end, n styrene, radical propagation).
-- cdxml/m1_smiles_x1.0.cdxml, cdxml/m1_charges_x1.0.cdxml, cdxml/m2_scheme_basic_x1.0.cdxml,
-  cdxml/m2_equilibrium_x1.0.cdxml, cdxml/m3_sn2_x1.0.cdxml, cdxml/m3_radical_propagation_x1.0.cdxml,
-  cdxml/m3_carbonyl_addition_x1.0.cdxml, cdxml/m3_proton_transfer_x1.0.cdxml,
-  cdxml/m1_abbrev_x1.0.cdxml, cdxml/m4_resonance_x1.0.cdxml, cdxml/m4_wrap_x1.0.cdxml,
-  cdxml/m4_nitration_x1.0.cdxml, cdxml/m1_lewis_x1.0.cdxml, cdxml/m1_lewis_lines_x1.0.cdxml,
-  cdxml/m1_lewis_assigned_x1.0.cdxml, cdxml/m1_lewis_geometry_x1.0.cdxml, cdxml/m1_lewis_geometry_lines_x1.0.cdxml,
-  cdxml/m1_carbenes_x1.0.cdxml, cdxml/m1_chair_x1.0.cdxml,
-  cdxml/m6_suzuki_cycle_x1.0.cdxml, cdxml/m6_enamine_cycle_x1.0.cdxml, cdxml/m6_fueled_cycle_x1.0.cdxml,
-  cdxml/m6_anhydride_cycle_x1.0.cdxml, cdxml/m7_polymers_x1.0.cdxml,
-  cdxml/m7_scheme_x1.0.cdxml, cdxml/m7_raft_x1.0.cdxml, cdxml/m1_free_anions_x1.0.cdxml,
-  cdxml/m1_salts_x1.0.cdxml, cdxml/m2_salt_x1.0.cdxml, cdxml/m2_wrap_conditions_x1.0.cdxml,
-  cdxml/m1_lewis_interhalogens_x1.0.cdxml, cdxml/m1_highlight_labels_x1.0.cdxml, cdxml/m3_highlight_x1.0.cdxml,
-  cdxml/m2_retro_x1.0.cdxml, cdxml/m2_ts_sn2_x1.0.cdxml, cdxml/m2_ts_e2_x1.0.cdxml,
-  cdxml/m1_hbond_x1.0.cdxml, cdxml/m1_bracket_charge_x1.0.cdxml, cdxml/m1_bracket_lewis_x1.0.cdxml,
-  cdxml/m2_bracket_x1.0.cdxml: render.py's CDXML
-  output for those specs (cdxml_writer), compared as text after lxml C14N.
+- cdxml/<stem>.cdxml: render.py's CDXML output for the specs in CDXML_SPECS (cdxml_writer),
+  compared as text after lxml C14N.
 
 All PNGs are rendered at 4 px/pt with a transparent background. tests/test_gallery.py re-renders
 every case and compares pixels (the CDXML cases, canonical text). Rewriting the gallery needs the user's approval of the new
