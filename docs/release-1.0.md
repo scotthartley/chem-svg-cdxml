@@ -99,9 +99,9 @@ stores its own. The style probe holds the specimens (⇒, both no-reaction arrow
 E2 transition states, and a sweep of dashed bonds at 0.5–2.5 × bond length, into labels, partial doubles and
 H-bonds). The user's re-saves at x1.0, x0.8, x0.6 and presentation (2026-12-03) settled the dash count rule
 (odd count nearest span / 1.3 x HashSpacing, at every style), the hydrogen bond's scaling, the centered partial
-double and the m1_hbond label shift (explained; ours keeps the O on its atom, user decision); the presets and `new_preset.py`'s rules follow them (§3.8, §19). Open, not
-blocking: the side of a centered partial double at other orientations, and ChemDraw's ⇒ / no-reaction stroke widths
-(hundredths of a point); the m1_hbond acceptor label shift (§19.2 Open).
+double and the m1_hbond label shift (explained; ours keeps the O on its atom, user decision); the presets and `new_preset.py`'s rules follow them (§3.8, §19). Nothing
+open: a centered partial double's side is the drawer's choice in ChemDraw, and the ⇒ / no-reaction stroke widths
+(hundredths of a point) aren't pursued (user, 2026-12-03). Phase C is done.
 
 **References** (supplied 2026-12-02, `reference_renders/chemdraw/`, ACS x1.0 only, CDXML + SVG + PNG):
 `arrows_retro_x1.0` (⇒ at HeadSize 600 / 1200 and no-reaction arrows with a cross and with a hash, at

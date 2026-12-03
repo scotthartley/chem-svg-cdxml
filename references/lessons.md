@@ -1169,7 +1169,10 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
 - **Stroke widths in ChemDraw's SVG aren't only the settings.** The probe's ⇒ chevron and cross bars come
   out 0.40 / 0.566 where arrows_retro_x1.0 (same settings and attributes) has 0.45 / 0.636; the files
   differ only in Magnification (250 vs 666). Sizes along and across the arrow are unaffected. Keep
-  references saved at high zoom for stroke widths.
+  references saved at high zoom for stroke widths. (Not pursued: hundredths of a point, user decision 2026-12-03.)
+- **Not every ChemDraw difference is a rule.** The centered partial double's dashed side looked like an
+  open measurement; the user confirmed it is the drawer's choice in ChemDraw (either side, or centered).
+  Ask whether a variation is a rule or a preference before asking for more references.
 - **A hydrogen bond places a double bond but isn't a substituent for the label.** m1_hbond's acceptor O
   moved 1.3 pt in ChemDraw: the C=O became a side double because of the H-bond ring, and the O, terminal
   apart from the H-bond, centered between the lines as acetaldehyde's does. Matching it was one line in
