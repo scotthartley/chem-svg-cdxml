@@ -92,6 +92,15 @@ inside one amine's label by atom-map number.
     species:
       pen:  {smiles: "CC(C)(S)[C@H](N)C(=O)O", salt: HCl}             # structure·HCl
       bnam: {smiles: "[NH2:1]Cc1ccccc1", salt: {atom: 1, text: HCl}}   # NH2·HCl (HCl·H2N facing left)
+
+Bracketed ions (display only): [ structure ] with the overall charge at the ']' top right, by
+default the SMILES's net charge; the atoms' own charges are hidden unless atom_charges: true.
+
+    species:
+      sulfate:  {smiles: "[O-]S(=O)(=O)[O-]", bracket: true}             # [SO4]2−
+      ammonium: {smiles: "[NH4+]", lewis: true, bracket: true}           # [NH4]+, plain N
+      copper:   {smiles: "N->[Cu](<-N)(<-N)<-N", bracket: {charge: "2+"}}  # override
+      nitrate:  {smiles: "[O-][N+](=O)[O-]", bracket: {atom_charges: true}}
 """
 
 from __future__ import annotations
@@ -388,6 +397,45 @@ class Salt(BaseModel):
         return v
 
 
+def charge_text(n: int) -> str:
+    """A net charge as drawn text: 1 -> "+", -2 -> "2−" (digits first, U+2212); 0 is an error."""
+    if not n:
+        raise ValueError("a charge of 0 has no text")
+    return f"{abs(n) if abs(n) > 1 else ''}{'+' if n > 0 else '−'}"
+
+
+class Bracket(BaseModel):
+    """A species drawn in square brackets with its overall charge at the ']' top right ([NH4]⁺,
+    [SO4]²⁻; style-spec.md §20, user decisions 2026-12-03, unmeasured placement). Display only."""
+    model_config = ConfigDict(extra="forbid")
+    # None: the SMILES's net formal charge (none drawn when neutral); else a charge text ("2-", "+3")
+    charge: str | None = None
+    atom_charges: bool = False  # true: the atoms' own charges are drawn inside the bracket as well
+
+    @model_validator(mode="before")
+    @classmethod
+    def _short(cls, data):
+        return {} if data is True else data
+
+    @field_validator("charge", mode="before")
+    @classmethod
+    def _charge(cls, v):
+        if v is None:
+            return v
+        if isinstance(v, bool):
+            raise ValueError(f"bracket.charge: {v!r} is not a charge text (write \"2-\", \"+\", \"3+\")")
+        if isinstance(v, int):  # charge: -2 (YAML reads it as a number)
+            if v == 0:
+                raise ValueError("bracket.charge: 0: leave charge out for a neutral species (no charge is drawn)")
+            return charge_text(v)
+        v = str(v).strip()
+        try:
+            parse_charge_text(v)
+        except ValueError as e:
+            raise ValueError(f"bracket.charge: {e}") from None
+        return v.replace("-", "−")
+
+
 class Highlight(BaseModel):
     """One colour's highlighted atoms and bonds (style-spec.md §18). An atom is coloured whole: its
     label with its H's, its charge sign and its dots; a bond with all its lines (a wedge, a hash).
@@ -546,6 +594,26 @@ class Species(BaseModel):
         return self
 
     transition_state: TransitionState | None = None  # partial / hydrogen bonds, δ labels, [ ]‡ (ts.py)
+    # [ structure ] with the overall charge at the top right (style-spec.md §20): true = {} (the net charge)
+    bracket: Bracket | None = None
+
+    @field_validator("bracket", mode="before")
+    @classmethod
+    def _bracket_off(cls, v):
+        return None if v is False else v
+
+    @model_validator(mode="after")
+    def _bracket(self):
+        if self.bracket is None:
+            return self
+        clash = [k for k, on in (("transition_state", self.transition_state is not None),
+                                 ("polymer", self.polymer is not None), ("salt", self.salt is not None)) if on]
+        if clash:
+            why = {"transition_state": "a transition state already has its brackets",
+                   "polymer": "a polymer has its own brackets",
+                   "salt": "the salt's text would land inside the bracket"}[clash[0]]
+            raise ValueError(f"bracket can't be combined with {', '.join(clash)} ({why})")
+        return self
 
     @model_validator(mode="after")
     def _ts(self):
@@ -1208,6 +1276,9 @@ class Spec(BaseModel):
                     if sp.transition_state is not None:
                         raise ValueError(f"step {i}: transition_state species {n!r} can't be a resonance contributor "
                                          "(its partial bonds carry no electron bookkeeping)")
+                    if sp.bracket is not None:
+                        raise ValueError(f"step {i}: bracket species {n!r} can't be a resonance contributor: the "
+                                         "contributors already sit in the resonance brackets (leave bracket out)")
                     if sp.chair is not None:
                         raise ValueError(f"step {i}: chair species {n!r} can't be a resonance contributor: contributors "
                                          "are aligned to each other, and a chair aligns to nothing (draw the "
@@ -1591,12 +1662,25 @@ def with_highlight(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
 
 def _for_display(spec: Spec, name: str, mol: chem.Molecule, lewis: bool = False) -> chem.Molecule:
     """A built species decorated for drawing: show_carbons, labels, charges, triplet, front bonds,
-    highlight (a Lewis structure: labels, charges, triplet and highlight only)."""
+    highlight, bracket (a Lewis structure: labels, charges, triplet, highlight and bracket only)."""
     if lewis:
-        return with_highlight(spec, name, with_spin(spec, name, with_charges(spec, name, relabel(spec, mol))))
+        return with_bracket(spec, name, with_highlight(spec, name, with_spin(spec, name, with_charges(
+            spec, name, relabel(spec, mol)))))
     sp = spec.species[name]
-    return with_highlight(spec, name, with_ts(spec, name, with_salt(spec, name, with_geometry(spec, name, with_front(
-        name, sp, with_spin(spec, name, with_charges(spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons)))))))))
+    return with_bracket(spec, name, with_highlight(spec, name, with_ts(spec, name, with_salt(spec, name, with_geometry(spec, name, with_front(
+        name, sp, with_spin(spec, name, with_charges(spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons))))))))))
+
+
+def with_bracket(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
+    """The species' bracket (Species.bracket, style-spec.md §20): the flag, the charge drawn at the
+    ']' (the override, else the net formal charge of the drawn atoms; None when neutral) and
+    whether the atoms' own charges are hidden. Display only."""
+    b = spec.species[name].bracket
+    if b is None:
+        return mol
+    net = sum(a.charge for a in mol.atoms)
+    text = b.charge if b.charge is not None else (charge_text(net) if net else None)
+    return replace(mol, bracket=True, bracket_charge=text, hide_atom_charges=not b.atom_charges)
 
 
 def with_ts(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:

@@ -271,6 +271,8 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 - `transition_state`: a single species or a scheme step only, not in a mechanism (curved arrows),
   resonance or a cycle. SMILES only; not with `molfile`, `polymer`, `lewis`, `chair`,
   `chain_ends`, `salt`, `align_to` or `triplet`.
+- `bracket`: not as a resonance contributor (the resonance brackets already enclose it); not with
+  `transition_state`, `polymer` or `salt`.
 - `kekule`: the pairs must give every aromatic ring its double bonds.
 - `formula`: not on a species with generic atoms (X, R, `*`) or on a random or block copolymer.
 - `cycle`: at least 2 steps.

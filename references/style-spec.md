@@ -1002,7 +1002,7 @@ Unmeasured user decisions (2026-10-26), round defaults on the 0.5 pt grid, **app
 | Charges on a Lewis atom: on the lattice (every bond and drawn pair on an axis) the upper right corner first (every lattice bond is 45° from each corner, so only the 45° limit applies); off it (a VSEPR shape, an outer atom's turned pairs) the bisector between two neighboring domains (bonds, drawn pairs, radical): nearest the direction away from the bonds (the outside of the structure), then nearest straight up, then the right one; the sign's ink as far from the element ink box as at the upper right corner (nitrate's O⁻: 165° and 15°, between the pairs away from the N; trigonal N⁺, balanced: 30°). Then the clearance search along that direction; if the sign's ink still lies on a dot (ICl₄⁻ at x1.0: the first bisector is between the top pair and a bond 30° off it), the search runs over every bisector in that order (2026-12-02, unmeasured) | — | `draw_mol.Drawer.charge_center`, `_lewis_charge_dirs` (user review 2026-10-28: the user put every sign at the upper right, "aim for consistency"; user review 2026-12-01: the sign turns with the pairs, nestled between them, on the outside of the structure; unmeasured) |
 | Checks: shared dots ≥ 2 × gap from labels; assigned dots on the owner's half; dot sets ≥ `dot_spacing` apart | — | `geometry_checks.check_lewis` |
 
-## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18, phase 10: ⇒ and no-reaction arrows §3.8, phase 11: transition states §19.2; source: every reference's .cdxml)
+## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18, phase 10: ⇒ and no-reaction arrows §3.8, phase 11: transition states §19.2, phase 12: bracketed ions §20.1; source: every reference's .cdxml)
 
 `chem_svg_cdxml.cdxml_writer` writes what ChemDraw writes for its own structures, so ChemDraw can
 edit a figure. These are file conventions, not drawn geometry. They are measured from the CDXML
@@ -1816,3 +1816,49 @@ to this unlabeled Carbon"), as on its own ts_x1.0. Two findings:
   The same shift, x k, in every style probe's copy. Ours keeps the O on its atom (user decision 2026-12-03:
   it looks better); ChemDraw re-lays the label from the node on opening, so the CDXML is unaffected. Deliberate
   difference, not Open.
+
+## 20. Bracketed charged species (no ChemDraw reference; user decisions 2026-12-03)
+
+`bracket:` on a species draws it in square brackets with its overall charge at the ']' top right:
+[NH₄]⁺, [SO₄]²⁻, [C₅H₅]⁻. It generalises the transition state's [ ]‡ (§19): the same brackets, with a charge
+where the ‡ goes. There is no ChemDraw reference: the bracket values are §19's (user decisions), and the
+charge position is a placement default derived from the ‡ keys, so no number is new. Unmeasured.
+
+- **Brackets**: as §19: bars `bracket.gap_x` beyond the structure's ink, lips `bracket.gap_above` /
+  `gap_below`, lip `polymer.lip_per_height` x the bar. They enclose every drawn atom charge and dot.
+- **Charge**: by default the net formal charge of the drawn atoms (none drawn when it is 0: brackets only);
+  `bracket: {charge: "3+"}` overrides it (display only, as `charge_labels`). Drawn as an atom's charge is
+  (§2.2): the bars, digits at `charge.digit_scale` x the label size (2−, 3+), and a ±1 circled when the
+  species circles its charges (`charges.circled` / `circled_charges`); digits are never circled.
+- **Placement** (`Drawer.place_brackets`; placement default): the sign's ink left edge where the ‡'s ink left
+  edge would be (‡ origin `(]` bar + `polymer.label_dx`, top lip + `polymer.label_drop)` plus the ‡'s ink box at
+  `polymer.label_size`), the sign's ink vertical center on the ‡'s.
+- **Atom charges**: hidden inside the bracket ([NH₄]⁺ shows a plain N); `bracket: {atom_charges: true}` draws
+  them again. A `charge_labels` text (or a Lewis oxidation state) is always drawn. A hidden charge frees its
+  spot for lone pairs (`Drawer.charge_sign` returns None).
+- **Allowed** with `lewis`, `chair`, `highlight`, abbreviations, in schemes, mechanisms and cycles. **Refused**
+  with `transition_state` (it has its brackets), `polymer` (its own brackets), `salt` (the salt's text would
+  land inside the bracket; may come later) and on a resonance contributor (the resonance brackets already
+  enclose it).
+
+### 20.1 CDXML (gate phase 12: `cdxml_gate.py --phase 12`)
+
+The brackets, the ']''s `bracketusage` objecttag and the `<bracketedgroup>` exactly as a transition state's
+(§19.2). The charge, for the ‡: a free `<t>` ("+", "−", "2−", "+3") with `InterpretChemically="no"` at the
+digit size, its ink centered where the drawing centers the sign (`cdxml_writer.sign_text`, shared with charge
+digits, §13.4). Even a plain ±1 is text, never a Symbol: ChemDraw binds a free sign symbol to the nearest atom
+and resets that atom's charge (§13.4). A circled ±1 is a free CirclePlus / CircleMinus `<graphic>` with no
+`<represent>` (it survives: gate below). Hidden atom charges write no symbol; the nodes keep the
+SMILES `Charge`.
+
+Gate (re-saves 2026-12-03 in `reference_renders/resaves/phase12/`, ChemDraw 26.1.0.6801): **passed** for the
+drawing; the re-saved SVGs match ours.
+- The free charge texts ("2−", "−", "2+", "+") stay free texts: no node gains a `Charge` from them.
+- The free CirclePlus stays free and unmoved (largest move 0.000), with ChemDraw's warning "Chemical symbol is not
+  associated with an atom" (harmless, as for Lewis structures' free LonePairs).
+- Each `<bracketedgroup>` still holds every node of its fragment and the brackets don't move; ChemDraw reorders
+  the groups and drops the ']''s `bracketusage` objecttag (harmless, as §19.2).
+- **Hidden atom charges are lost on open**: a node with `Charge` and no sign symbol opens neutral, as §13.4
+  found for Fe2+ (sulfate's two O, Cp's CH, [NH4]⁺'s N, hydroxide's O, pyridinium's N), and ChemDraw then
+  warns of invalid valences. The drawing is unchanged; the CDXML is for appearance, not chemistry (§13.4). Atom charges kept with `atom_charges: true` keep their bound symbols and `Charge`.
+- In m2_bracket_x1.0 the HCl and Et₂O captions became formula fragments, as every chemical caption does (§13.1).

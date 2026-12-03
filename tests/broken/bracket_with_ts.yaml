@@ -1,0 +1,7 @@
+# expect: bracket can't be combined with transition_state
+preset: acs1996
+species:
+  ts:
+    smiles: "[OH:1][CH3:2]"
+    transition_state: {partial: ["1-2"]}
+    bracket: true

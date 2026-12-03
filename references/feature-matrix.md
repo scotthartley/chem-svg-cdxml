@@ -24,6 +24,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `formula` (checked, never drawn) | ✓ m1_salts | ✓ m2_salt | ✓ m3_silver_sn1 | ✓ m4_resonance | ✓ m6_dmap_cycle |
 | `highlight` (and a curved arrow's `color`) | ✓ m1_highlight, m1_highlight_labels | ✓ tests/test_highlight (test_scheme_step) | ✓ m3_highlight | ✓ tests/test_highlight (m4_resonance + highlight) | ✓ tests/test_highlight (m6_fueled_cycle, mapped) |
 | `transition_state` (partial / H-bonds, δ, [ ]‡) | ✓ tests/test_ts.py (δ+ on a carbon) | ✓ m2_ts_sn2, m2_ts_e2, m1_hbond | ✗ (no electron bookkeeping through partial bonds: draw it between plain steps) | ✗ (not a molecule) | ✗ (a cycle's species are intermediates) |
+| `bracket` ([ ]ⁿ± ions) | ✓ m1_bracket_charge, m1_bracket_lewis | ✓ m2_bracket | ✓ (by hand: m3_sn2 with bracketed HO⁻ / Br⁻) | ✗ (contributors already sit in the resonance brackets) | ✓ (by hand: m6_enamine_cycle's iminium) |
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
 | `arrow_type: retro` / `no_reaction` / `no_reaction_hash` | n/a | ✓ m2_retro | ✗ (no curved arrows on ⇒ or a failed step) | ✗ (↔ only) | ✗ (no arc form) |
 
@@ -46,6 +47,7 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
 - `transition_state`: SMILES only; not with `molfile`, `polymer`, `lewis`, `chair`, `chain_ends`, `salt`,
   `align_to` or `triplet`; aligns to nothing (a product after it aligns to the species before it); a
   δ label and `charge_labels` or a formal charge not on the same atom.
+- `bracket`: not with `transition_state`, `polymer` or `salt`; not on a resonance contributor.
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
 
 ## Adding a feature

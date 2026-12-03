@@ -449,6 +449,17 @@ def label_text(element: str, num_h: int) -> str:
     return element + ("H" + (str(num_h) if num_h > 1 else "") if num_h else "")
 
 
+def sign_text(sign, center: Point, off: Point) -> tuple[str, Point, tuple]:
+    """A ChargeSign as one text ("2+", "+3", "−", δ−): the text, its origin with its ink centered
+    on `center` (plus `off`), and its ink box."""
+    mark = "+" if sign.sign > 0 else "\u2212"
+    text = sign.text or (sign.digits + mark if sign.digits_first else mark + sign.digits)  # \u03b4\u2212: its text
+    b = sign.face.text_ink_bounds(text, sign.size)
+    x = center[0] - (b[0] + b[2]) / 2 + off[0]
+    y = center[1] + (b[1] + b[3]) / 2 + off[1]
+    return text, (x, y), (x + b[0], y - b[3], x + b[2], y - b[1])
+
+
 class _Writer:
     def __init__(self, header: etree._ElementTree, preset_name: str, warn: Callable[[str], None]):
         self.root = header.getroot()
@@ -626,7 +637,7 @@ class _Writer:
         # boxes, and each dot center plus cdxml.*_box_reach
         drawn = Group("ink", [g for g in d.draw(mol.name).children
                               if not g.id.endswith(("-labels", "-lone-pairs", "-radicals", "-bonding-pairs", "-bond-electrons",
-                                                    "-polymer", "-salt", "-ts"))])  # a salt: its own caption; TS brackets: graphics
+                                                    "-polymer", "-salt", "-ts", "-bracket"))])  # a salt: its own caption; brackets: graphics
         b = drawn.ink_bbox()
         box = union_box(([shift_box(b, off)] if b else [])
                         + label_boxes + dot_boxes)
@@ -637,13 +648,15 @@ class _Writer:
     def digit_text(self, d: Drawer, a, off: Point) -> tuple[str, Point, tuple]:
         """Atom a's drawn charge digits and sign ("2+", "+3"): the text, its origin with its ink
         centered where the drawing centers it, and its ink box."""
-        sign, center = d.charge_sign(a.idx), d.charge_center(a.idx)
-        mark = "+" if sign.sign > 0 else "\u2212"
-        text = sign.text or (sign.digits + mark if sign.digits_first else mark + sign.digits)  # \u03b4\u2212: its text
-        b = sign.face.text_ink_bounds(text, sign.size)
-        x = center[0] - (b[0] + b[2]) / 2 + off[0]
-        y = center[1] + (b[1] + b[3]) / 2 + off[1]
-        return text, (x, y), (x + b[0], y - b[3], x + b[2], y - b[1])
+        return sign_text(d.charge_sign(a.idx), d.charge_center(a.idx), off)
+
+    def free_text(self, text: str, p: Point, box: tuple, size: float, color: str | None = None):
+        """A free <t> that ChemDraw must not read as a charge (InterpretChemically="no")."""
+        t = etree.Element("t", {"id": self.ids.new(), "p": pts(*p), "BoundingBox": pts(*box),
+                                "Z": self.ids.next_z(), "InterpretChemically": "no", "LineHeight": "auto"})
+        etree.SubElement(t, "s", {"font": self.s_attrs["font"], "size": f"{size:g}",
+                                  "color": color or self.s_attrs["color"]}).text = text
+        return t
 
     def charge(self, frag, d: Drawer, a, off: Point, nid: str) -> None:
         """Atom a's drawn charge (§13.4). A plain ±1 or circled sign is ChemDraw's symbol bound to
@@ -659,12 +672,8 @@ class _Writer:
             # free text: ChemDraw binds any sign symbol to the nearest atom and resets its charge
             # to the symbol's (phase 4b gate: Fe2+ came back Fe+, every oxidation-state H a H+),
             # and reads a "+" text beside an atom as a charge unless told not to (gate round 2)
-            text, (x, y), box = self.digit_text(d, a, off)
-            t = etree.Element("t", {"id": self.ids.new(), "p": pts(x, y), "BoundingBox": pts(*box),
-                                    "Z": self.ids.next_z(), "InterpretChemically": "no", "LineHeight": "auto"})
-            etree.SubElement(t, "s", {"font": self.s_attrs["font"], "size": f"{sign.size:g}",
-                                      "color": ink or self.s_attrs["color"]}).text = text
-            self.digit_texts.append(t)
+            text, p, box = self.digit_text(d, a, off)
+            self.digit_texts.append(self.free_text(text, p, box, sign.size, ink))
             return
         segs, _ = sign._layout(center)
         p, q = segs[0]
@@ -1094,29 +1103,50 @@ class _Writer:
             boxes.append(b)
         return boxes, groups
 
-    # ------------------------------------------------------------------ transition states
+    # ------------------------------------------------------------------ transition states, bracketed ions
 
-    def ts(self, mol: Molecule, d: Drawer, off: Point) -> tuple[list[tuple], list, list, list]:
+    def brackets(self, mol: Molecule, d: Drawer, off: Point) -> tuple[list[tuple], list, list, list]:
         """A transition state's brackets and ‡ as ts_x1.0 holds them (style-spec.md §19.2): the ']'
         <graphic GraphicType="Bracket" BracketType="Square" LipSize> with an <objecttag Name="bracketusage">
         (BoundingBox top first), then the '[' (bottom first); ‡ a free <t> at polymer.label_size; a
         <bracketedgroup> with every node of the fragment and a <bracketattachment> per bracket ('[' first).
+        A bracketed ion (§20.1) the same, with its charge for the ‡: a free <t> ("+", "2−",
+        InterpretChemically="no", never a Symbol, which ChemDraw binds to the nearest atom), or a free
+        CirclePlus / CircleMinus <graphic> with no <represent> for a circled ±1.
         Returns (ink boxes, texts, graphics, bracketed groups), written where the page order puts them.
         Uses the ids of the fragment written last."""
         node_ids, _ = self.frag_ids
         t = d.ts_marks
         top, bottom = t.top + off[1], t.bottom + off[1]
         xl, xr = t.x[0] + off[0], t.x[1] + off[0]
-        face = load_face("Regular")
-        size = self.preset.polymer.label_size
-        from .draw_mol import DAGGER
-        ox, oy = t.dagger[0] + off[0], t.dagger[1] + off[1]
-        ink = face.text_ink_bounds(DAGGER, size)
-        dbox = (ox + ink[0], oy - ink[3], ox + ink[2], oy - ink[1])
-        txt = etree.Element("t", {"id": self.ids.new(), "p": pts(ox, oy), "BoundingBox": pts(*dbox),
-                                  "Z": self.ids.next_z(), "LineHeight": "auto"})
-        etree.SubElement(txt, "s", {"font": self.s_attrs["font"], "size": f"{size:g}",
-                                    "color": self.s_attrs["color"]}).text = DAGGER
+        texts, marks, dboxes = [], [], []
+        if t.dagger is not None:
+            face = load_face("Regular")
+            size = self.preset.polymer.label_size
+            from .draw_mol import DAGGER
+            ox, oy = t.dagger[0] + off[0], t.dagger[1] + off[1]
+            ink = face.text_ink_bounds(DAGGER, size)
+            dbox = (ox + ink[0], oy - ink[3], ox + ink[2], oy - ink[1])
+            txt = etree.Element("t", {"id": self.ids.new(), "p": pts(ox, oy), "BoundingBox": pts(*dbox),
+                                      "Z": self.ids.next_z(), "LineHeight": "auto"})
+            etree.SubElement(txt, "s", {"font": self.s_attrs["font"], "size": f"{size:g}",
+                                        "color": self.s_attrs["color"]}).text = DAGGER
+            texts, dboxes = [txt], [dbox]
+        elif t.charge is not None and t.charge.circled:  # a free ring symbol, bound to nothing
+            segs, _ = t.charge._layout(t.charge_center)
+            c = add(mul(add(*segs[0]), 0.5), off)
+            g = etree.Element("graphic", {"id": self.ids.new(),
+                                          "BoundingBox": pts(c[0], c[1], c[0] - self.preset.cdxml.circled_box_dx, c[1]),
+                                          "Z": self.ids.next_z(), "GraphicType": "Symbol",
+                                          "SymbolType": "CirclePlus" if t.charge.sign > 0 else "CircleMinus"})
+            marks.append(g)
+            hw = t.charge.half_size()
+            dboxes.append(shift_box((t.charge_center[0] - hw[0], t.charge_center[1] - hw[1],
+                                     t.charge_center[0] + hw[0], t.charge_center[1] + hw[1]), off))
+        elif t.charge is not None:
+            text, p, box = sign_text(t.charge, t.charge_center, off)
+            texts.append(self.free_text(text, p, box, t.charge.size))
+            dboxes.append(box)
         lip = str(self.preset.cdxml.bracket_lip_size)
         gr = etree.Element("graphic", {"id": self.ids.new(), "BoundingBox": pts(xr, top, xr, bottom), "Z": self.ids.next_z(),
                                        "GraphicType": "Bracket", "BracketType": "Square", "LipSize": lip})
@@ -1128,8 +1158,8 @@ class _Writer:
         for g in (gl, gr):
             etree.SubElement(bg, "bracketattachment", {"id": self.ids.new(), "GraphicID": g.get("id")})
         boxes = [square_bracket(x, top, bottom, side, self.preset, lip=t.lip).ink_bbox()
-                 for x, side in ((xl, "left"), (xr, "right"))] + [dbox]
-        return boxes, [txt], [gr, gl], [bg]
+                 for x, side in ((xl, "left"), (xr, "right"))] + dboxes
+        return boxes, texts, [gr, gl] + marks, [bg]
 
     # ------------------------------------------------------------------ curved arrows
 
@@ -1213,8 +1243,8 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
             boxes += b
             polymer_graphics += list(holder)
             bracketed += groups
-        if mol.transition_state and d.ts_marks is not None:  # ts_x1.0: ‡ with the free texts, brackets with the graphics
-            b, texts, graphics, groups = w.ts(mol, d, off)
+        if (mol.transition_state or mol.bracket) and d.ts_marks is not None:  # ts_x1.0: ‡ / charge with the free texts, brackets with the graphics
+            b, texts, graphics, groups = w.brackets(mol, d, off)
             boxes += b
             w.digit_texts += texts
             polymer_graphics += graphics

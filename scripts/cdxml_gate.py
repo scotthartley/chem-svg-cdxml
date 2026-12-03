@@ -158,6 +158,16 @@ count, is the hydrogen bond dotted inside one fragment (or does ChemDraw split i
 drop it), does the partial double stay solid + dashed, do the brackets move with the structure, and does
 Analysis give anything for the TS (it shouldn't matter: the CDXML is for appearance)? --diff reports
 phase 2's items, the TS bonds, the δ / ‡ texts and the bracket objects (ts_diff).
+Phase 12 (--phase 12, style-spec.md §20.1; files in build/cdxml_gate/phase12/): render.py's CDXML output
+for bracketed ions (m1_bracket_charge_x1.0, m1_bracket_lewis_x1.0, m2_bracket_x1.0). The brackets,
+bracketusage objecttag and <bracketedgroup> as for a transition state; the charge at the ']' a free <t>
+("+", "−", "2−", "2+") with InterpretChemically="no" at the digit size, a circled ±1 a free CirclePlus /
+CircleMinus <graphic> with no <represent>; the hidden atom charges write no symbol, their nodes keep Charge.
+By hand in ChemDraw, besides the re-saves (CDXML and SVG): does the free "+" / "−" text stay a text or
+become an atom's charge, is the free ⊕ rebound to an atom (and that atom's charge changed), do the hidden
+atoms keep their Charge (Analysis: [NH4]+ still NH4+), and does the bracketed group hold (the brackets move
+with the structure)? --diff reports phase 2's items, the symbols and free texts (symbol_diff) and the
+bracket objects (polymer_diff).
 
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
@@ -217,7 +227,9 @@ PHASE9_SPECS = ["examples/m1/m1_highlight_x1.0.yaml", "examples/m1/m1_highlight_
 PHASE10_REFS = ["arrows_retro_x1.0"]
 PHASE10_SPECS = ["examples/m2/m2_retro_x1.0.yaml", "examples/m2/m2_retro_x0.6.yaml"]
 PHASE11_SPECS = ["examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml"]
-PHASES = {"11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE12_SPECS = ["examples/m1/m1_bracket_charge_x1.0.yaml", "examples/m1/m1_bracket_lewis_x1.0.yaml",
+                 "examples/m2/m2_bracket_x1.0.yaml"]
+PHASES = {"12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1126,6 +1138,10 @@ def diff(phase: str = "1") -> int:
                 print(f"{path.stem}: transition-state bonds, texts and brackets (ours -> ChemDraw's re-save)")
                 for line in ts_diff(ours, theirs):
                     print(line)
+            if phase == "12":
+                print(f"{path.stem}: charge symbols, free texts and brackets (ours -> ChemDraw's re-save)")
+                for line in symbol_diff(ours, theirs) + polymer_diff(ours, theirs):
+                    print(line)
             if phase == "5":
                 print(f"{path.stem}: crossings (front bond by Z; ours -> ChemDraw's re-save)")
                 for line in crossing_diff(ours, theirs):
@@ -1157,11 +1173,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "
-                         "10: retrosynthetic and no-reaction arrows; 11: transition states")
+                         "10: retrosynthetic and no-reaction arrows; 11: transition states; 12: bracketed ions")
     args = ap.parse_args(argv)
     if args.lewis_draft:
         for p in lewis_draft():

@@ -151,6 +151,9 @@ class Molecule:
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
     salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only
     transition_state: bool = False  # drawn in square brackets with ‡ (ts.py, spec transition_state)
+    bracket: bool = False  # drawn in square brackets with its overall charge top right (spec bracket, style-spec.md §20)
+    bracket_charge: str | None = None  # that charge as text ("+", "2−", "3+"); None: neutral, brackets only
+    hide_atom_charges: bool = False  # atom charges not drawn inside the bracket (spec bracket.atom_charges false)
 
     def neighbors(self, i: int) -> list[tuple[int, Bond]]:
         return [(b.other(i), b) for b in self.bonds if i in (b.a, b.b)]

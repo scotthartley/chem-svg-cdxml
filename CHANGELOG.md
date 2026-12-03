@@ -6,6 +6,11 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `bracket:` draws a species in square brackets with its overall charge at the ']' top right
+  ([NH4]⁺, [SO4]²⁻, cyclopentadienide), bond-line or Lewis: by default the SMILES's net charge
+  (`bracket: {charge: "3+"}` overrides it), drawn as atom charges are (2− digits, ⊕ with circled
+  charges); the atoms' own charges are hidden unless `atom_charges: true`. In the CDXML the
+  brackets are a bracketed group and the charge a free text.
 - Without system Helvetica, text is measured and previewed with the system Arial when it is
   installed (Windows, Linux with the Microsoft core fonts) before the bundled TeX Gyre Heros, and
   the SVG's font list asks for Arial second (`Helvetica, Arial, 'TeX Gyre Heros', …`), so a viewer

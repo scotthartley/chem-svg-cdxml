@@ -1,0 +1,10 @@
+# A bracketed ion in a scheme (style-spec.md §20): pyridine and HCl give [pyH]⁺ Cl⁻, the pyridinium
+# in brackets with its net charge (the N's own + hidden); the "+" and the arrow clear the bracket
+# and its sign.
+preset: acs1996
+species:
+  py:   {smiles: "c1ccncc1"}
+  pyh:  {smiles: "c1cc[nH+]cc1", bracket: true}
+  cl:   {smiles: "[Cl-]"}
+steps:
+  - {from: py, to: [pyh, cl], above: HCl, below: Et2O}

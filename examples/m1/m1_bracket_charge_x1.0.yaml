@@ -1,0 +1,8 @@
+# M1 bracketed ions (style-spec.md §20, user decisions 2026-12-03): [ structure ] with the overall
+# charge at the ']' top right, drawn as an atom's charge is. Display only.
+preset: acs1996
+species:
+  sulfate: {smiles: "[O-]S(=O)(=O)[O-]", bracket: true}                   # auto: 2−, the O⁻ signs hidden
+  cyclopentadienide: {smiles: "[cH-]1cccc1", bracket: true}               # auto: −
+  tetraamminecopper: {smiles: "N->[Cu](<-N)(<-N)<-N", bracket: {charge: "2+"}}  # override: dative bonds, a neutral SMILES
+  tropylium: {smiles: "[CH+]1C=CC=CC=C1", bracket: true, circled_charges: true}  # ±1 circled

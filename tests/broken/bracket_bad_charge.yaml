@@ -1,0 +1,4 @@
+# expect: bracket.charge: charge text '2' must be digits with one sign before or after them
+preset: acs1996
+species:
+  sulfate: {smiles: "[O-]S(=O)(=O)[O-]", bracket: {charge: "2"}}

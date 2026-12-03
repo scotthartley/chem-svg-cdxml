@@ -555,7 +555,8 @@ class Drawer:
         self._bond_dots: list[DotSet] | None = None
         self.salt_line: richtext.Line | None = None  # Molecule.salt as placed by the last draw() (place_salt)
         self.color_joins: list[tuple] = []  # set by main_segments
-        self.ts_marks: TsMarks | None = None  # a transition state's brackets and ‡ as placed by the last draw() (place_ts)
+        # a transition state's or bracketed ion's brackets and mark as placed by the last draw() (place_brackets)
+        self.ts_marks: BracketMarks | None = None
 
     def label_hits(self, i: int, label: Label) -> bool:
         """Does atom i's label overlap another atom's label, or a bond not on atom i (its
@@ -1099,8 +1100,11 @@ class Drawer:
 
     def charge_sign(self, i: int) -> ChargeSign | None:
         """Atom i's drawn charge: its charge_label text (spec charge_labels), else its formal
-        charge (2+ for [Fe+2]); None when it draws none. Only a plain ±1 sign is circled."""
+        charge (2+ for [Fe+2]); None when it draws none. Only a plain ±1 sign is circled. Inside a
+        bracket (Molecule.hide_atom_charges, style-spec.md §20) only a charge_label text is drawn."""
         a = self.mol.atoms[i]
+        if self.mol.hide_atom_charges and a.charge_label is None and a.partial_charge is None:
+            return None
         c = self.preset.charge
         size = c.digit_scale * self.preset.text.label_size
         if a.partial_charge is not None:  # δ+ / δ− (transition states, §19): text at the digits' size, placed as they are
@@ -1573,7 +1577,7 @@ class Drawer:
         blocked += self.lewis_facing(i) + self.label_tail(i)
         if lab.num_h:
             blocked.append(SIDES[lab.h_side])
-            if a.charge and lab.h_side == "right":
+            if a.charge and lab.h_side == "right" and self.charge_sign(i) is not None:
                 blocked.append(SIDES["top"])  # NH₃⁺: the sign sits above the element
         clearance = {k: min((angle_deg(d, b) for b in blocked), default=180.0) for k, d in cands.items()}
         free = [k for k in cands if clearance[k] > SIDE_BLOCK_DEG]
@@ -1940,13 +1944,24 @@ class Drawer:
         if self.salt_line is not None:
             groups.append(Group(f"species-{name}-salt", [replace(r) for r in self.salt_line.runs]))
         self.ts_marks = None
-        if self.mol.transition_state:
-            self.ts_marks = self.place_ts(Group("ink", groups).ink_bbox())
-            groups.append(self.ts_group(name))
+        if self.mol.transition_state or self.mol.bracket:
+            self.ts_marks = self.place_brackets(Group("ink", groups).ink_bbox())
+            groups.append(self.bracket_group(name))
         return Group(f"species-{name}", groups)
 
-    def place_ts(self, box) -> "TsMarks":
-        """A transition state's brackets round the ink box (style-spec.md §19): bars bracket.gap_x
+    def bracket_charge_sign(self) -> ChargeSign | None:
+        """A bracketed ion's charge (Molecule.bracket_charge) drawn as an atom's charge is: bars,
+        digits at charge.digit_scale x the label size, a ±1 circled when the species circles its
+        charges (style-spec.md §20)."""
+        if not self.mol.bracket or self.mol.bracket_charge is None:
+            return None
+        sign, digits, first = parse_charge_text(self.mol.bracket_charge)
+        c = self.preset.charge
+        return ChargeSign(sign, digits, first, self.mol.circled_charges and not digits, c, self.face,
+                          c.digit_scale * self.preset.text.label_size)
+
+    def place_brackets(self, box) -> "BracketMarks":
+        """A transition state's or bracketed ion's brackets round the ink box (style-spec.md §19, §20): bars bracket.gap_x
         beyond it, lips bracket.gap_above / gap_below (stroke centers), lips polymer.lip_per_height x
         the bar (ChemDraw's LipSize 60); ‡ at polymer.label_size, its origin polymer.label_dx right of
         the ']' bar and its baseline polymer.label_drop below the top, as a polymer's subscript is
@@ -1954,19 +1969,34 @@ class Drawer:
         b, pol = self.preset.bracket, self.preset.polymer
         top, bottom = box[1] - b.gap_above, box[3] + b.gap_below
         x = (box[0] - b.gap_x, box[2] + b.gap_x)
-        return TsMarks(x, top, bottom, pol.lip_per_height * (bottom - top), (x[1] + pol.label_dx, top + pol.label_drop))
+        mark = (x[1] + pol.label_dx, top + pol.label_drop)
+        if self.mol.transition_state:
+            return BracketMarks(x, top, bottom, pol.lip_per_height * (bottom - top), mark)
+        # a bracketed ion (§20, placement default, unmeasured): the sign's ink left edge where the
+        # ‡'s would be, its ink vertical center on the ‡'s
+        sign = self.bracket_charge_sign()
+        center = None
+        if sign is not None:
+            ink = self.face.text_ink_bounds(DAGGER, pol.label_size)
+            center = (mark[0] + ink[0] + sign.half_size()[0], mark[1] - (ink[1] + ink[3]) / 2)
+        return BracketMarks(x, top, bottom, pol.lip_per_height * (bottom - top), None, sign, center)
 
-    def ts_group(self, name: str) -> Group:
+    def bracket_group(self, name: str) -> Group:
+        """The brackets and their mark: species-<name>-ts (‡) or species-<name>-bracket (the charge)."""
         from .brackets import square_bracket
         t = self.ts_marks
-        out = Group(f"species-{name}-ts")
+        kind = "ts" if t.dagger is not None else "bracket"
+        out = Group(f"species-{name}-{kind}")
         for x, side in zip(t.x, ("left", "right")):
-            br = square_bracket(x, t.top, t.bottom, side, self.preset, f"species-{name}-ts-bracket-{side}", lip=t.lip)
+            br = square_bracket(x, t.top, t.bottom, side, self.preset, f"species-{name}-{kind}-bracket-{side}", lip=t.lip)
             for leaf in br.children:
-                leaf.source = "ts-bracket"
+                leaf.source = f"{kind}-bracket" if kind == "ts" else "bracket"
             out.children.append(br)
-        out.children.append(TextRun(t.dagger[0], t.dagger[1], self.preset.polymer.label_size, DAGGER, self.face,
-                                    source="ts-dagger"))
+        if t.dagger is not None:
+            out.children.append(TextRun(t.dagger[0], t.dagger[1], self.preset.polymer.label_size, DAGGER, self.face,
+                                        source="ts-dagger"))
+        elif t.charge is not None:
+            out.children += t.charge.parts(t.charge_center, "bracket-charge")
         return out
 
     def place_salt(self, box) -> richtext.Line | None:
@@ -1986,13 +2016,16 @@ DAGGER = "‡"  # ‡
 
 
 @dataclass
-class TsMarks:
-    """A transition state's brackets and ‡ as placed by Drawer.place_ts (molecule coordinates)."""
+class BracketMarks:
+    """A transition state's or bracketed ion's brackets and top-right mark as placed by
+    Drawer.place_brackets (molecule coordinates)."""
     x: tuple[float, float]  # '[' and ']' bar stroke centers
     top: float  # lips' stroke centers
     bottom: float
     lip: float
-    dagger: Point  # ‡ origin (x, baseline)
+    dagger: Point | None  # ‡ origin (x, baseline); None for a bracketed ion
+    charge: "ChargeSign | None" = None  # a bracketed ion's charge (None: a TS, or neutral)
+    charge_center: Point | None = None
 
 
 CHARGE_TEXT = re.compile(r"^([+−-]?)(\d*)([+−-]?)$")

@@ -347,6 +347,7 @@ species:
 | `species.<name>.flip_about` | list of `"m-n"` (atom maps) | Mirror the side of acyclic bond m–n with fewer atoms (n's on a tie) across the line through m and n: a terminal ring or side chain turned over (`["5-6"]`). Lengths and the angles at m and n are kept; applied in list order, after alignment, and a product aligned to this species takes the flipped positions. Wedges are worked out again, so the stereo stays right. A ring bond, a missing map or unbonded atoms are errors. Not with `lewis`, `chair` or `polymer`. |
 | `species.<name>.wedge_on` | list of `"c-n"` (atom maps) | Draw stereocenter c's wedge or hash on its bond to n, narrow end at c (instead of RDKit's choice, e.g. a ring bond). The kind is worked out from the SMILES or molfile stereo; c's other marks go, other centers keep theirs. To wedge an H, write it as an atom: `[C@@H:2]` → `[C@@:2]([H:9])`, then `wedge_on: ["2-9"]`. Errors: c not a stereocenter, no such bond, a bond already carrying another center's mark (name that center too), c in a chair ring. Not with `lewis`. |
 | `species.<name>.salt` | string \| `{text, atom}` | A salt or solvate drawn after a middle dot (below). Display only: the SMILES is the free base, and the bookkeeping ignores it. Not with `lewis`, `chair` or `polymer`. |
+| `species.<name>.bracket` | `true` \| `{charge, atom_charges}` | Draw the species in square brackets with its overall charge at the ']' top right (below). Display only. Not with `transition_state`, `polymer` or `salt`, nor on a resonance contributor. |
 | `species.<name>.formula` | string | The molecular formula the structure should have (`C8H8O2`, `C2H3O2-`): `validate.py` checks it against the SMILES / molfile (below). Never drawn. |
 | `species.<name>.highlight` | `{atoms, bonds, color}` or a list of them | Colour these atoms (map numbers) and bonds (`"m-n"`) of this species (below). Display only. |
 | `highlight` | `{atoms, bonds, color}` or a list of them | Spec-wide: colour these atoms and bonds in every species that has them (below). |
@@ -377,6 +378,27 @@ species:
   Use the whole-structure form for those.
 - CDXML: a salt in a label is part of the node's label text ("NH2·HCl"); a salt after the structure is a
   free caption beside the fragment.
+
+### Bracketed ions (`bracket`)
+
+```yaml
+species:
+  sulfate:  {smiles: "[O-]S(=O)(=O)[O-]", bracket: true}                 # [SO4]2−: the net charge
+  ammonium: {smiles: "[NH4+]", lewis: true, bracket: true}               # [NH4]+, the N drawn plain
+  copper:   {smiles: "N->[Cu](<-N)(<-N)<-N", bracket: {charge: "2+"}}    # override (the SMILES is neutral)
+  nitrate:  {smiles: "[O-][N+](=O)[O-]", bracket: {atom_charges: true}}  # keep the atoms' charges too
+```
+
+- `charge`: default the net formal charge of the SMILES; a neutral species gets brackets and no charge.
+  A text (`"+"`, `"-"`, `"2-"`, `"+3"`; quote it) or a number (`-2`) overrides it. Display only: the
+  bookkeeping and `formula` see the SMILES.
+- `atom_charges`: default `false`, the atoms' own charges are hidden inside the bracket; `charge_labels`
+  texts are still drawn.
+- Drawn as an atom's charge (bars, 2− digits at the digit size, ⊕ when the species circles its charges and
+  the charge is ±1), at the ']' top right where a transition state's ‡ goes (style-spec.md §20).
+- Works with `lewis`, `chair`, `highlight` and abbreviations, and in schemes, mechanisms and cycles.
+- CDXML: the brackets and `<bracketedgroup>` of a transition state; the charge a free `<t>` (a circled
+  one a free symbol); the nodes keep their SMILES charges.
 
 ### Formula check (`formula`)
 

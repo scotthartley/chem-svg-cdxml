@@ -1,0 +1,7 @@
+# expect: bracket species 'a' can't be a resonance contributor
+preset: acs1996
+species:
+  a: {smiles: "C=CC=C[CH2+]", bracket: true}
+  b: {smiles: "C=C[CH+]C=C"}
+steps:
+  - resonance: [a, b]
