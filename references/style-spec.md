@@ -1539,8 +1539,14 @@ style rewrites their boxes, and their sizes are measured (below). Tidy nothing e
 `presets/cdxml/X.nicknames.xml`. It prints each value, its source and its departure from what acs1996 predicts. Choices that aren't
 measurements are options: `--wrap-width`, `--default-head` (default standard, ChemDraw's own), `--number-weight`.
 
-**Sources** (`scripts/chemdraw_refs/probe.py`). The generated YAML states each value's source in its comment, and lists
+**Sources** (`scripts/chemdraw_refs/probe.py`; the derivation rules in `src/chem_svg_cdxml/derive.py`). The generated YAML states each value's source in its comment, and lists
 the derived ones under `derived:`.
+
+**An older preset** (built before a release added sections or keys, as 1.0 added `retro`, `no_reaction`, `ts`): `load_preset`
+fills each value acs1996 has and the file lacks by the same derivation rules (`derive.fill_missing`; a value with no rule is
+scaled by the bond length ratio), adds those keys to `derived`, and warns on stderr and in `validate.py` (`warning: preset …
+is older than this version`). Tested on presentation_x1.0 and acs1996_x0.6 without their 1.0 sections: the filled values
+are the shipped ones (within 0.02 pt; `tests/test_preset_fallback.py`).
 
 | Source | Values |
 |---|---|

@@ -38,6 +38,7 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
    RDKit chemistry, abbreviations, electron bookkeeping, overlaps, curved arrows crossing
    bonds or labels, dots on bonds, conditions wider than their arrow). Compare each printed
    `formula: <name>: …` with the compound named; to pin it, add `formula: C9H8O4` to the species.
+   A `warning: preset … is older` line: tell the user their style needs rebuilding (README).
 3. **Render:** `scripts/render.py spec.yaml --out DIR [--crops] [--maps]` writes `spec.svg`,
    `spec.png` (4 px/pt; `--px-per-pt 10` for close inspection) and `spec.cdxml`; `--crops` adds
    close-ups of arrows, charged labels and bracket corners.

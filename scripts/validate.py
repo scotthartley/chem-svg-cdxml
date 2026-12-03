@@ -41,6 +41,7 @@ from chem_svg_cdxml.electrons import StepCheck, check_spec
 from chem_svg_cdxml.geometry_checks import (check_labels, check_lewis, check_line_end_dots, check_mechanism,
                                           check_scheme)
 from chem_svg_cdxml.layout import SchemeLayout, build_scheme, m1_drawers
+from chem_svg_cdxml.preset import load_preset, stale_warning
 from chem_svg_cdxml.spec import ResonanceStep, Spec, _parsed, formula_mols, load_spec, upgrade_keys
 
 
@@ -153,6 +154,17 @@ def formula_problems(spec: Spec, base_dir: Path) -> list[str]:
     return out
 
 
+def stale_presets(spec: Spec | None) -> list[str]:
+    """`warning: <text>` when the spec's preset predates this release (preset.stale_warning)."""
+    if spec is None:
+        return []
+    try:
+        msg = stale_warning(load_preset(spec.preset), str(spec.preset))
+    except (OSError, ValueError):
+        return []  # reported by the checks
+    return [f"warning: {msg.removeprefix('WARNING: ')}"] if msg else []
+
+
 def deprecations(path: Path) -> list[str]:
     """`deprecated: <old> → use <new>` per deprecated key in the spec at `path` (spec.DEPRECATED_KEYS).
     A spec that doesn't load gives none: checked() reports it."""
@@ -256,12 +268,12 @@ def main(argv=None) -> int:
         problems, checks = checked(p)
         bad += bool(problems)
         print(f"{p}: {'OK' if not problems else f'{len(problems)} problem(s)'}")
-        for msg in deprecations(p) + problems:
-            print(f"  {msg}")
         try:
             spec = load_spec(p)
         except (ValidationError, OSError, ValueError):
             spec = None
+        for msg in stale_presets(spec) + deprecations(p) + problems:
+            print(f"  {msg}")
         for line in formula_lines(spec, p.parent) if spec is not None else []:
             print(f"  {line}")
         if not problems:

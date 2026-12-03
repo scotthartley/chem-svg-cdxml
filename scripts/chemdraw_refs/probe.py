@@ -20,8 +20,11 @@ from pathlib import Path
 
 from lxml import etree
 
-from chem_svg_cdxml.draw_mol import element_x
-from chem_svg_cdxml.fontmetrics import load_face
+from chem_svg_cdxml.derive import (  # noqa: F401  (re-exported for new_preset.py and the tests)
+    BASE_BOND_LENGTH, BASE_PRESET, COPIED, COPIED_PREFIXES, FRESH_SIGN_BOX, RESTYLED_SIGN_BOX, SCALED, SCALED_BY_LABEL,
+    SCALED_BY_LINE_WIDTH, SCALED_BY_LINE_WIDTH_PREFIXES, UNSCALED_PLACEMENT, Value, bar_length_of_box, derive,
+    lewis_bond_length, ring_radius_of_box, rounded_placement, scale_of,
+)
 from chem_svg_cdxml.geometry import length, sub
 
 from .cdxml import charges_lewis, cdxml_symbols
@@ -31,18 +34,10 @@ from .measurements import measure
 from .mech import mech_summary
 from .scheme import equilibrium_summary
 
-BASE_PRESET = "acs1996"
-BASE_BOND_LENGTH = 14.4  # acs1996's lengths.bond_length: scale = bond length / this
 SUPPORTED_FONT = "Helvetica"  # fontmetrics, svg_writer and preview draw only this (style-spec.md §16, open)
 RESTYLE_TOL = 0.1  # pt: specimens vs the file's settings; M1's tolerance
 RULE_TOL = 0.05  # pt: a measured value vs its rule, in the report
-# A sign's box dx per LabelSize: ChemDraw's tool draws one at the first, applying a style rewrites it to the second x LabelSize^2.
-# They agree at 10 pt and part quickly away from it, and the sign's bars and ring follow the box (style-spec.md §16).
-FRESH_SIGN_BOX, RESTYLED_SIGN_BOX = 0.75, 0.075
 ROLES = ("settings", "stereo", "charges", "circled", "mech", "arrows", "large", "equilibrium", "brackets", "nh", "tail")
-# dimensionless placement defaults: not scaled
-UNSCALED_PLACEMENT = ("curved_arrow.curvature", "curved_arrow.loop_curvature", "cycle.tail_join_in", "cycle.tail_join_out",
-                      "cycle.tail_turn", "polymer.slash_angle")
 # Choices, not measurements: value when new_preset.py isn't given one (None: acs1996's). Large heads are a
 # user decision for acs1996 alone, so the default is ChemDraw's own head.
 OPTIONS = {"text.number_weight": None, "arrow.default_head": "standard", "scheme.wrap_width": None}
@@ -59,23 +54,6 @@ PROBE_KEYS = ("lengths.hash_line_width", "lengths.wedge_wide_end", "charge.bar_l
               "equilibrium.shaft_spacing", "equilibrium.stagger", "equilibrium.back_control_shift",
               "bracket.stroke_width", "cdxml.bracket_lip_size",
               "lengths.label_h_line_pitch", "cdxml.h_above_rise", "lengths.label_tail_above_pitch", "cdxml.tail_above_rise")
-# carried over unchanged, unmeasured: dimensionless, or constant in pt at every ACS scale
-COPIED_PREFIXES = ("ratios.",)
-COPIED = ("lengths.label_outline_offset_x", "lengths.label_outline_offset_y", "charge.digit_scale", "text.line_pitch_extra",
-          "cdxml.arrow_box_pad", "cdxml.resonance_box_pad", "chair.axial_up", "chair.equatorial_deg", "chair.heteroatom_vertex",
-          "polymer.lip_per_height", "polymer.crossing_stretch", "cdxml.retro_heads.standard", "cdxml.retro_heads.large",
-          "ts.partial_length")
-# acs1996 x k, 3 decimals. ChemDraw draws a bracket's lip at 0.0726 x its bar's height, whatever the style (resonance_x*,
-# gate re-saves): a probe's lip would report the probe's bracket, so the default keeps acs1996's proportion to the bond.
-SCALED = ("bracket.lip_length", "polymer.wave_length", "polymer.wave_half_period", "polymer.wave_amplitude")
-# acs1996 x LabelSize / its LabelSize: a text pitch follows the text, not the bonds
-SCALED_BY_LABEL = ("text.line_pitch_sub_upper", "text.line_pitch_sub_lower", "polymer.label_size")
-# acs1996 x LineWidth / its LineWidth: arrows_retro_x1.0's retro and no-reaction sizes are HeadSize x LineWidth / 100
-# x 1.003, its strokes 0.75 / 1.06 x LineWidth (style-spec.md §3.8). The probes (2026-12-03) hold the sizes at LineWidth
-# 0.6 and 2.16 and keep HeadSize; their strokes come out a few hundredths off (Open), so they set nothing.
-SCALED_BY_LINE_WIDTH = ("retro.chevron_width", "no_reaction.cross_width", "no_reaction.hash_width", "cdxml.mark_box_pad",
-                        "cdxml.retro_box_tip")
-SCALED_BY_LINE_WIDTH_PREFIXES = ("retro.heads.", "no_reaction.marks.")
 
 
 class MissingSpecimen(ValueError):
@@ -98,13 +76,6 @@ class Source:
     @property
     def label(self) -> str:
         return f"{self.name}.cdxml"
-
-
-@dataclass(frozen=True)
-class Value:
-    value: object
-    source: str  # settings | probe | derived | option
-    note: str
 
 
 def single_file(path: Path) -> dict[str, Source]:
@@ -351,92 +322,6 @@ def measure_specimens(sources: dict[str, Source]) -> dict[str, Value]:
 
 
 # --------------------------------------------------------------------------- derivation
-
-
-def lewis_bond_length(label_size: float, dot_spacing: float, dot_radius: float, gap: float) -> float:
-    """lewis.bond_length (the base preset's comment, tests/test_lewis.py): the smallest 0.5 pt value where
-    three shared-pair columns fit between two Cl or Br labels with 2 x lone_pair.gap to each box."""
-    face = load_face("Regular")
-    need = 0.0
-    for el in ("Cl", "Br"):
-        b = face.text_ink_bounds(el, label_size)
-        ex = element_x(face, el, label_size, "right")
-        need = max(need, (ex + b[2]) - (ex + b[0]) + 2 * dot_spacing + 2 * dot_radius + 4 * gap)
-    return math.ceil(2 * need) / 2
-
-
-def ring_radius_of_box(dx: float, line_width: float) -> float:
-    """ChemDraw's circled-sign ring from its box dx and the line width: 7.5 -> 3.59, 6 -> 2.89, 4.8 -> 2.39,
-    4.5 -> 2.24 at LineWidth 0.6 (charges_lewis_x*, style_probe_x0.8), 13.5 -> 6.864 at 2.16 (the presentation
-    probe), all within 0.03 pt."""
-    return round(0.4 * line_width + 4 / 9 * dx, 3)
-
-
-def bar_length_of_box(dx: float, line_width: float) -> float:
-    """ChemDraw's sign bars from the box dx and the line width: exact on 7.5, 6, 4.8, 4.5 and 2.7 at LineWidth 0.6
-    (charges_lewis_x*) and on 13.5 at 2.16 (the presentation probe)."""
-    return round(line_width + 4 / 9 * dx, 3)
-
-
-def scale_of(bond_length: float) -> float:
-    return round(bond_length / BASE_BOND_LENGTH, 3)
-
-
-def rounded_placement(v0: float, k: float) -> float:
-    return math.floor(2 * k * v0 + 0.5) / 2
-
-
-def derive(base: dict[str, object], placement: list[str], known: dict[str, Value]) -> dict[str, Value]:
-    """The values `known` (settings, specimens, options) doesn't hold, from the flat base preset and
-    the bond length ratio. Raises if a value has no rule."""
-    k = known["lengths.bond_length"].value / BASE_BOND_LENGTH
-    k_label = known["text.label_size"].value / base["text.label_size"]
-    k_lw = known["lengths.line_width"].value / base["lengths.line_width"]
-    out: dict[str, Value] = {}
-    dr, sp = known["lone_pair.dot_radius"].value, known["lone_pair.dot_spacing"].value
-    circled = round(FRESH_SIGN_BOX * known["text.label_size"].value, 3)
-    hs = known["lengths.hash_spacing"].value
-
-    def d(v, why: str) -> Value:
-        return Value(v, "derived", f"derived from {BASE_PRESET} {why}, unmeasured")
-    rules = {"cdxml.lone_pair_box_reach": d(round(dr + 0.137, 2), "lone_pair.dot_radius + 0.137 (three ACS scales)"),
-             "cdxml.electron_box_reach": d(round(dr + 0.067, 2), "lone_pair.dot_radius + 0.067 (three ACS scales)"),
-             "cdxml.circled_box_dx": d(circled, "rule: a circled sign drawn fresh, 0.75 x LabelSize (three ACS scales)"),
-             "charge.circle_radius": d(ring_radius_of_box(circled, known["lengths.line_width"].value),
-                                       "rule: 0.4 x LineWidth + 4/9 x cdxml.circled_box_dx (charges_lewis_x*, the probes)"),
-             # the style probes' sweep (style-spec.md §19): a dash count from 1.3 x HashSpacing, the hydrogen bond's
-             # dash 0.5 x HashSpacing, its stroke 1.2 x LineWidth on ChemDraw's 0.05 pt SVG grid (0.70 at 0.60, 2.6 at 2.16)
-             "ts.dash_length": d(round(1.3 * hs, 3), "rule: 1.3 x HashSpacing (the style probes, four styles)"),
-             "ts.hbond_dash": d(round(0.5 * hs, 3), "rule: 0.5 x HashSpacing (the style probes, four styles)"),
-             "ts.hbond_width": d(round(round(1.2 * known["lengths.line_width"].value / 0.05) * 0.05, 2),
-                                 "rule: 1.2 x LineWidth on the 0.05 pt grid (the style probes: 0.70 at 0.60, 2.6 at 2.16)")}
-    for key, v0 in base.items():
-        if key in known or key in ("name", "scale"):
-            continue
-        if rules.get(key):
-            out[key] = rules[key]
-        elif key == "lewis.bond_length":
-            continue  # after lone_pair.gap
-        elif key == "chair.vertices":
-            out[key] = d([[round(k * x, 2), round(k * y, 2)] for x, y in v0], f"x {k:.3f} (a template, exact in the bond length)")
-        elif key in UNSCALED_PLACEMENT:
-            out[key] = d(v0, "(dimensionless placement default)")
-        elif key in placement:
-            out[key] = d(rounded_placement(v0, k), f"x {k:.3f}, on the 0.5 pt grid (placement default)")
-        elif key.startswith(COPIED_PREFIXES) or key in COPIED:
-            out[key] = d(v0, "(not scaled at any ACS scale)")
-        elif key in SCALED:
-            out[key] = d(round(k * v0, 3), f"x {k:.3f}")
-        elif key in SCALED_BY_LINE_WIDTH or key.startswith(SCALED_BY_LINE_WIDTH_PREFIXES):
-            out[key] = d(round(k_lw * v0, 3), f"x {k_lw:.3f} (LineWidth)")
-        elif key in SCALED_BY_LABEL:
-            out[key] = d(round(k_label * v0, 3), f"x {k_label:.3f} (LabelSize)")
-        else:
-            raise ValueError(f"no source for preset value {key!r}: measure it, or give it a rule")
-    gap = out["lone_pair.gap"].value
-    out["lewis.bond_length"] = d(lewis_bond_length(known["text.label_size"].value, sp, dr, gap),
-                                 "rule: three shared-pair columns between Cl or Br labels (tests/test_lewis.py)")
-    return out
 
 
 def restyled_signs(values: dict[str, Value]) -> bool:

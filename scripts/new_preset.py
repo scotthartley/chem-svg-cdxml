@@ -35,6 +35,7 @@ from chemdraw_refs.probe import (  # noqa: E402
 )
 
 from chem_svg_cdxml.cdxml_writer import HEADER_DIR  # noqa: E402
+from chem_svg_cdxml.derive import LISTS, base_values, flat  # noqa: E402
 from chem_svg_cdxml.figure import spec_cdxml  # noqa: E402
 from chem_svg_cdxml.preset import PRESET_DIR, Preset, load_preset  # noqa: E402
 
@@ -45,25 +46,8 @@ SWEEP = {"cc": [round(0.5 + 0.1 * i, 1) for i in range(21)], "co": [1.0, 1.5, 2.
          "cnh": [1.0, 1.5, 2.0], "double": [1.0, 1.5, 2.0], "side": None, "ring": None, "hbond": [1.0, 1.5, 2.0, 2.5],
          "ring_h": None}
 SWEEP_GAP_X, SWEEP_GAP_Y = 15.0, 20.0  # pt between the copies; below the drawing
-LISTS = ("exempt", "nonlinear", "assumed_exempt", "approx", "placement", "derived")
 DEPARTURE_PT = 0.5  # pt: the report flags values this far from scaled ACS (the placement tolerance)
 PARSER = etree.XMLParser(load_dtd=False, no_network=True)
-
-
-def flat(d: dict, prefix: str = "") -> dict:
-    out = {}
-    for k, v in d.items():
-        if isinstance(v, dict):
-            out.update(flat(v, f"{prefix}{k}."))
-        else:
-            out[f"{prefix}{k}"] = v
-    return out
-
-
-def base_values() -> tuple[dict, dict]:
-    """The base preset as loaded: its nested dict, and flat without the lists."""
-    raw = yaml.safe_load((PRESET_DIR / f"{BASE_PRESET}.yaml").read_text())
-    return raw, flat({k: v for k, v in raw.items() if k not in LISTS})
 
 
 # --------------------------------------------------------------------------- probe

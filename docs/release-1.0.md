@@ -197,3 +197,7 @@ of work: about 8 gallery cases, in two approval rounds.
   specimen, users with their own styles need to re-save the probe. Needed: the probe's version
   recorded in each generated preset, a warning when a preset predates a specimen (naming the keys
   carried over from acs1996 instead of measured), and README instructions for the re-save.
+  **Partly done (2026-12-03, user decision: fall back with a prominent warning):** a preset missing
+  sections or keys loads with them derived from acs1996 (`derive.fill_missing`), and render.py /
+  validate.py warn, naming the sections. Still open: the probe's version in each generated preset,
+  for a specimen whose key already exists (a change of rule rather than a new key).

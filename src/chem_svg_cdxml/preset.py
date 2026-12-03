@@ -5,11 +5,14 @@ Values are used as written; nothing is derived from `scale` here. The `exempt`,
 relates to the x1.0 preset (tests/test_presets.py checks them); the renderer does not read them.
 `placement` keys are round defaults (0.5 pt grid) for hand-placed positions. `derived` is empty in
 the measured ACS presets; a preset built from a style probe (scripts/new_preset.py) lists there the
-values carried over from acs1996 instead of measured (style-spec.md §16).
+values carried over from acs1996 instead of measured (style-spec.md §16). A preset file older than
+this release (missing sections or keys) gets them the same way when it loads (derive.fill_missing,
+Preset.filled), with a warning.
 """
 
 from __future__ import annotations
 
+import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -286,6 +289,7 @@ class Preset(_Section):
     approx: list[str]
     placement: list[str]
     derived: list[str] = []  # generated presets: values derived from acs1996, not measured
+    filled: list[str] = []  # set by load_preset: values the file lacked, derived from acs1996 (an older preset)
     lengths: Lengths
     ratios: Ratios
     angles: Angles
@@ -355,4 +359,25 @@ def load_preset(name: str = "acs1996") -> Preset:
         if is_path(name):
             raise FileNotFoundError(f"preset file {str(name)!r} not found")
         raise FileNotFoundError(f"Unknown preset {name!r}; available: {', '.join(available())}")
-    return Preset.model_validate(yaml.safe_load(path.read_text()))
+    from .derive import fill_missing  # derive -> draw_mol -> preset
+
+    raw, filled = fill_missing(yaml.safe_load(path.read_text()))
+    preset = Preset.model_validate({**raw, "filled": filled} if filled else raw)
+    if filled:
+        print(stale_warning(preset, str(name)), file=sys.stderr)
+    return preset
+
+
+def stale_warning(preset: Preset, name: str) -> str | None:
+    """The warning for a preset that predates this release's sections (load_preset filled them), or None.
+    validate.py prints it as its `warning:` line; load_preset prints it on stderr, once per process."""
+    if not preset.filled:
+        return None
+    sections = {}
+    for key in preset.filled:
+        sections[key.split(".")[0]] = sections.get(key.split(".")[0], 0) + 1
+    listed = ", ".join(f"{s} ({n})" for s, n in sections.items())
+    return (f"WARNING: preset {name!r} is older than this version of chem-svg-cdxml: it lacks {len(preset.filled)} "
+            f"values ({listed}), filled in from acs1996 and not measured for this style. Drawings that use them "
+            f"(new features) may not match the style. Rebuild the preset from a new style probe "
+            f"(README, \"Adding a style\").")
