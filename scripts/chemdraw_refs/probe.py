@@ -67,12 +67,12 @@ COPIED = ("lengths.label_outline_offset_x", "lengths.label_outline_offset_y", "c
           "ts.partial_length")
 # acs1996 x k, 3 decimals. ChemDraw draws a bracket's lip at 0.0726 x its bar's height, whatever the style (resonance_x*,
 # gate re-saves): a probe's lip would report the probe's bracket, so the default keeps acs1996's proportion to the bond.
-SCALED = ("bracket.lip_length", "polymer.wave_length", "polymer.wave_half_period", "polymer.wave_amplitude",
-          "ts.dash_length", "ts.hbond_dash")  # the dash patterns: x k at x0.8 / x0.6 too (unmeasured, style-spec.md §19)
+SCALED = ("bracket.lip_length", "polymer.wave_length", "polymer.wave_half_period", "polymer.wave_amplitude")
 # acs1996 x LabelSize / its LabelSize: a text pitch follows the text, not the bonds
 SCALED_BY_LABEL = ("text.line_pitch_sub_upper", "text.line_pitch_sub_lower", "polymer.label_size")
 # acs1996 x LineWidth / its LineWidth: arrows_retro_x1.0's retro and no-reaction sizes are HeadSize x LineWidth / 100
-# x 1.003, its strokes 0.75 / 1.06 x LineWidth (style-spec.md §3.8); the probe has no specimen of them yet
+# x 1.003, its strokes 0.75 / 1.06 x LineWidth (style-spec.md §3.8). The probes (2026-12-03) hold the sizes at LineWidth
+# 0.6 and 2.16 and keep HeadSize; their strokes come out a few hundredths off (Open), so they set nothing.
 SCALED_BY_LINE_WIDTH = ("retro.chevron_width", "no_reaction.cross_width", "no_reaction.hash_width", "cdxml.mark_box_pad",
                         "cdxml.retro_box_tip")
 SCALED_BY_LINE_WIDTH_PREFIXES = ("retro.heads.", "no_reaction.marks.")
@@ -395,6 +395,7 @@ def derive(base: dict[str, object], placement: list[str], known: dict[str, Value
     out: dict[str, Value] = {}
     dr, sp = known["lone_pair.dot_radius"].value, known["lone_pair.dot_spacing"].value
     circled = round(FRESH_SIGN_BOX * known["text.label_size"].value, 3)
+    hs = known["lengths.hash_spacing"].value
 
     def d(v, why: str) -> Value:
         return Value(v, "derived", f"derived from {BASE_PRESET} {why}, unmeasured")
@@ -403,8 +404,12 @@ def derive(base: dict[str, object], placement: list[str], known: dict[str, Value
              "cdxml.circled_box_dx": d(circled, "rule: a circled sign drawn fresh, 0.75 x LabelSize (three ACS scales)"),
              "charge.circle_radius": d(ring_radius_of_box(circled, known["lengths.line_width"].value),
                                        "rule: 0.4 x LineWidth + 4/9 x cdxml.circled_box_dx (charges_lewis_x*, the probes)"),
-             # ChemDraw's hydrogen bond is 0.70 at LineWidth 0.60 (ts_x1.0): a stroke follows the line width
-             "ts.hbond_width": d(round(known["lengths.line_width"].value * 0.7 / 0.6, 3), "rule: 7/6 x LineWidth (ts_x1.0: 0.70 at 0.60)")}
+             # the style probes' sweep (style-spec.md §19): a dash count from 1.3 x HashSpacing, the hydrogen bond's
+             # dash 0.5 x HashSpacing, its stroke 1.2 x LineWidth on ChemDraw's 0.05 pt SVG grid (0.70 at 0.60, 2.6 at 2.16)
+             "ts.dash_length": d(round(1.3 * hs, 3), "rule: 1.3 x HashSpacing (the style probes, four styles)"),
+             "ts.hbond_dash": d(round(0.5 * hs, 3), "rule: 0.5 x HashSpacing (the style probes, four styles)"),
+             "ts.hbond_width": d(round(round(1.2 * known["lengths.line_width"].value / 0.05) * 0.05, 2),
+                                 "rule: 1.2 x LineWidth on the 0.05 pt grid (the style probes: 0.70 at 0.60, 2.6 at 2.16)")}
     for key, v0 in base.items():
         if key in known or key in ("name", "scale"):
             continue

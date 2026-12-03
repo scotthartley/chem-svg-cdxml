@@ -1153,3 +1153,25 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
 - **ICl₄⁻'s sign landed on its top pair** at x1.0: the first bisector (60°, between the pair and
   the bond at 30°) only slides the sign along the pair as it moves out. A sign whose ink still
   touches a dot now searches every bisector (it goes right, between the two right bonds).
+
+## 2026-12-03 (style probes with the Phase C specimens)
+
+- **A fit over a handful of lines can pick the wrong rule family.** ts_x1.0's five dashed lines gave "the
+  odd count whose segment is nearest t" with t in 3.42–4.13, and its interval formula mixed up segment
+  space and count space. The probe's sweep (C···C at 0.5–2.5 x the bond in 0.1 steps) rules out every
+  segment rule; the count is the odd number nearest span / t, t = 1.3 x HashSpacing, at four styles.
+  A sweep across lengths settles in one save what scattered specimens can't.
+- **Dashes look like charge bars.** A dash is a short filled bar as thin as a minus; the probe's charge
+  search took nine of the centered partial doubles' dashes for minus signs (bar length 3.2 instead of
+  3.93). `chemdraw_refs.core.assign` now claims every dashed bond's ink first, off-axis lines included.
+- **Measurement windows fitted to LineWidth 0.6 fail at 2.16** (the TS and retro summaries found no
+  dashes, chevron or mark bars at presentation): scale them with the line width, as `_line_scale` does.
+- **Stroke widths in ChemDraw's SVG aren't only the settings.** The probe's ⇒ chevron and cross bars come
+  out 0.40 / 0.566 where arrows_retro_x1.0 (same settings and attributes) has 0.45 / 0.636; the files
+  differ only in Magnification (250 vs 666). Sizes along and across the arrow are unaffected. Keep
+  references saved at high zoom for stroke widths.
+- **A hydrogen bond places a double bond but isn't a substituent for the label.** m1_hbond's acceptor O
+  moved 1.3 pt in ChemDraw: the C=O became a side double because of the H-bond ring, and the O, terminal
+  apart from the H-bond, centered between the lines as acetaldehyde's does. Matching it was one line in
+  our terminal-label rule, but the user preferred the O on its atom (2026-12-03): where ChemDraw re-lays
+  something on opening, our SVG may keep the better-looking form. Show the before/after first.

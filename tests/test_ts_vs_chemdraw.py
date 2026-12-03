@@ -93,14 +93,58 @@ def test_hydrogen_bond_matches(drawn):
     assert math.dist(line.points[0], h) < math.dist(line.points[-1], h)
 
 
+PROBES = mr.REPO / "reference_renders" / "probes"
+
+
 @needs_refs
 def test_dash_rule_fits_every_reference_line():
-    """ts.dash_length lies inside the interval the reference lines allow for the nearest-count rule."""
+    """ts.dash_length lies inside the interval the reference lines allow for the nearest-count rule, and
+    dash_spans gives each line ChemDraw's count."""
     ref = ts_summary("ts_x1.0")
-    lo, hi = ref["dash_rule"]["nearest"]
+    lo, hi = ref["dash_rule"]
     assert lo < load_preset("acs1996").ts.dash_length < hi
     for r in ref["partial"] + [x["inner"] for x in ref["partial_double"]]:
         assert 2 * len(dash_spans(r["start"], r["end"], load_preset("acs1996").ts.dash_length)) - 1 == r["segments"]
+
+
+PROBE_PRESETS = {"x1.0": "acs1996", "x0.8": "acs1996_x0.8", "x0.6": "acs1996_x0.6", "presentation_x1.0": "presentation_x1.0"}
+
+
+@pytest.mark.parametrize("style,name", PROBE_PRESETS.items())
+def test_dash_rule_on_the_style_probes(style, name):
+    """The style probes' sweep (dashed C-C at 0.5-2.5 x the bond length, into labels, partial doubles): every line has
+    the count dash_spans gives at the preset's dash_length, 1.3 x HashSpacing (style-spec.md §19)."""
+    path = PROBES / f"style_probe_{style}.cdxml"
+    if not path.exists():
+        pytest.skip(f"no {path.name}")
+    ref = ts_summary(path.stem, PROBES)
+    lines = ref["partial"] + [x["inner"] for x in ref["partial_double"]]
+    assert len(lines) >= 40
+    lo, hi = ref["dash_rule_per_hash_spacing"]
+    assert lo <= 1.3 <= hi
+    p = load_preset(name)
+    assert p.ts.dash_length == pytest.approx(1.3 * p.lengths.hash_spacing, abs=0.001)
+    for r in lines:
+        assert 2 * len(dash_spans(r["start"], r["end"], p.ts.dash_length)) - 1 == r["segments"], r
+    for r in ref["hbond"]:
+        if "missing" not in r:  # the 1.0 x copy's stroke is too short to follow
+            assert r["stroke_width"] == pytest.approx(p.ts.hbond_width, abs=0.01)
+            assert r["dash"] == pytest.approx(p.ts.hbond_dash, abs=0.03)
+
+
+@pytest.mark.parametrize("style", PROBE_PRESETS)
+def test_centered_partial_double_on_the_style_probes(style):
+    """A partial double with no substituents isn't centered: the solid line on the axis, the dashed one a full spacing
+    to the right of B -> E (+v), the whole bond long (style-spec.md §19)."""
+    path = PROBES / f"style_probe_{style}.cdxml"
+    if not path.exists():
+        pytest.skip(f"no {path.name}")
+    ref = ts_summary(path.stem, PROBES)
+    centered = [x for x in ref["partial_double"] if x["inner"]["span"] > x["length"] - 0.05]
+    assert len(centered) == 3
+    for x in centered:
+        assert x["main"][0] == pytest.approx(0, abs=0.01) and x["main"][1] == pytest.approx(x["length"], abs=0.01)
+        assert x["inner_v"] > 0
 
 
 @needs_refs

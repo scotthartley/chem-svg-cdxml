@@ -229,14 +229,12 @@ def _perms(xs: list[int]):
 
 
 def dash_spans(u0: float, u1: float, target: float) -> list[tuple[float, float]]:
-    """A dashed line from u0 to u1 as ChemDraw draws it (style-spec.md §19, ts_x1.0): an odd number of
-    equal segments, dash first and last, dashes and gaps alike; the count whose segment is nearest
-    `target` (ts.dash_length)."""
+    """A dashed line from u0 to u1 as ChemDraw draws it (style-spec.md §19): an odd number of equal
+    segments, dash first and last, dashes and gaps alike; the odd count nearest span / `target`
+    (ts.dash_length, 1.3 x HashSpacing: the style probe's sweep at four styles)."""
     span = u1 - u0
     if span <= 0:
         return []
-    n = max(1, 2 * round((span / target - 1) / 2) + 1)
-    cands = [k for k in (n - 2, n, n + 2) if k >= 1]
-    n = min(cands, key=lambda k: (abs(span / k - target), k))
+    n = max(1, 2 * math.floor((span / target - 1) / 2 + 0.5) + 1)
     s = span / n
     return [(u0 + 2 * k * s, u0 + (2 * k + 1) * s) for k in range((n + 1) // 2)]

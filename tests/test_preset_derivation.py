@@ -37,8 +37,10 @@ KNOWN_DERIVED_MISSES = {"cdxml.resonance_box_pad"}  # 0.18 / 0.67 / 0.67 (not dr
 KNOWN_MEASURED_MISSES = {"charge.bar_length"}
 # A real probe's signs and dots are drawn fresh, at 0.75 x LabelSize (style-spec.md §13.4); the ACS presets keep the
 # references' symbols (m1_set_x*, mech_basic_x*, resonance_x*: 2.7 / 4.8 / 2.40 at x0.6), so a probe isn't compared on them
-# (user decision 2026-11-25; its rule checks still hold them to each other).
-FRESH_SYMBOL_KEYS = {"charge.bar_length", "cdxml.charge_box_dx", "cdxml.electron_box_dx", "lone_pair.dot_radius", "lone_pair.dot_spacing"}
+# (user decision 2026-11-25; its rule checks still hold them to each other). The values derived from the dots follow
+# them (x0.8's fresh dots, 2026-12-02: radius 0.667 against 0.533, Lewis bond 21.0 against 19.5).
+FRESH_SYMBOL_KEYS = {"charge.bar_length", "cdxml.charge_box_dx", "cdxml.electron_box_dx", "lone_pair.dot_radius", "lone_pair.dot_spacing",
+                     "cdxml.lone_pair_box_reach", "cdxml.electron_box_reach", "lewis.bond_length"}
 
 
 def _committed(name):

@@ -592,7 +592,9 @@ class Drawer:
     def center_terminal_labels(self) -> None:
         """A label on a degree-1 atom at the end of an offset double bond sits centered
         between the two lines: moved bond_spacing/2 toward the second line (double_bonds_2,
-        acetaldehyde O, 1.30 pt at both orientations). The bond lines don't move."""
+        acetaldehyde O, 1.30 pt at both orientations). The bond lines don't move. Not at an atom with a
+        hydrogen bond: ChemDraw centers m1_hbond_x1.0's acceptor O between its C=O lines too (1.30 toward the
+        ring), but ours stays on its atom (user decision 2026-12-03: it looks better; ChemDraw re-lays it)."""
         for b in self.mol.bonds:
             if b.order != 2 or b.ring or b.stereo:
                 continue
@@ -715,6 +717,11 @@ class Drawer:
             g.lines = [(-s, u0, u1), (s, u0, u1)]
         elif b.order == 2:
             kind, side = self.double_placement(b, fr)
+            if kind == "centered" and b.ts == "partial":
+                # ChemDraw never centers an Order 1.5 bond: the solid line stays on the axis and the dashed one a
+                # full spacing to the right of B -> E, untrimmed between unlabeled ends (style probe x1.0 / x0.8 /
+                # x0.6 / presentation, 2026-12-03; one orientation measured, style-spec.md §19)
+                kind, side = "partial_offset", 1
             g.placement = kind
             if kind == "centered":
                 h = s / 2
@@ -740,7 +747,7 @@ class Drawer:
                 g.lines.append((side * s, ends[0], fr.L - ends[1]))
         else:
             raise ValueError(f"bond order {b.order} not supported")
-        if b.ts == "partial":  # a partial double (Order 1.5): the second line dashed (ts_x1.0); centered: the v < 0 one (unmeasured)
+        if b.ts == "partial":  # a partial double (Order 1.5): the second line dashed (ts_x1.0, the style probe)
             v, l0, l1 = min(g.lines, key=lambda ln: ln[0])
             g.lines.remove((v, l0, l1))
             g.dashed_lines.append((v, dash_spans(l0, l1, self.preset.ts.dash_length)))

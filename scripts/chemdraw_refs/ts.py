@@ -78,24 +78,21 @@ def _segments(spans) -> dict:
             "segments": 2 * len(spans) - 1, "segment": round(span / (2 * len(spans) - 1), 3)}
 
 
-def _dash_rule(lines: list[dict]) -> dict:
-    """The dash_length interval each count rule allows on these lines: n odd with the segment nearest t
-    (round), the largest n with segment >= t (floor), the smallest with segment <= t (ceil)."""
-    lo = {"nearest": 0.0, "floor": 0.0, "ceil": 0.0}
-    hi = {"nearest": math.inf, "floor": math.inf, "ceil": math.inf}
+def _dash_rule(lines: list[dict]) -> list[float]:
+    """[lo, hi]: the t for which every line's count is the odd number nearest span / t (ts.dash_spans).
+    A line of n segments allows t from span / (n + 1) to span / (n - 1) (no upper bound for n = 1)."""
+    lo, hi = 0.0, math.inf
     for ln in lines:
         span, n = ln["span"], ln["segments"]
-        s, up, down = span / n, span / (n + 2), (span / (n - 2) if n > 2 else math.inf)
-        lo["nearest"], hi["nearest"] = max(lo["nearest"], (s + up) / 2), min(hi["nearest"], (s + down) / 2)
-        lo["floor"], hi["floor"] = max(lo["floor"], up), min(hi["floor"], s)
-        lo["ceil"], hi["ceil"] = max(lo["ceil"], s), min(hi["ceil"], down)
-    return {k: [round(lo[k], 3), round(hi[k], 3)] for k in lo}
+        lo, hi = max(lo, span / (n + 1)), min(hi, span / (n - 1) if n > 1 else math.inf)
+    return [round(lo, 3), round(hi, 3)]
 
 
 def ts_summary(name: str = "ts_x1.0", ref_dir=REF_DIR) -> dict:
     doc, root, nodes, bonds = cdxml_bonds(name, ref_dir)
     bl = float(root.get("BondLength"))
     spacing = bl * float(root.get("BondSpacing")) / 100
+    half = max(0.5, float(root.get("LineWidth")) / 2 + 0.2)  # a centerline polygon's reach off the axis
     out = {"bond_length": bl, "partial": [], "partial_double": [], "hbond": [], "deltas": [], "daggers": [],
            "brackets": [], "dtd_notes": []}
     lines = []
@@ -106,6 +103,10 @@ def ts_summary(name: str = "ts_x1.0", ref_dir=REF_DIR) -> dict:
         if b["display2"] == "DottedHydrogen":
             strokes = [s for s in doc.shapes if s.kind == "stroke" and len(s.pts) == 2
                        and all(abs(fr.local(p)[1]) < 0.3 and -0.5 < fr.local(p)[0] < fr.L + 0.5 for p in s.pts)]
+            if not strokes:
+                row["missing"] = "no straight stroke along it"
+                out["hbond"].append(row)
+                continue
             st = strokes[0]
             us = sorted(fr.local(p)[0] for p in st.pts)
             row.update({"display": b["display"], "parent": b["parent"], "stroke_width": round(st.width, 3),
@@ -114,19 +115,23 @@ def ts_summary(name: str = "ts_x1.0", ref_dir=REF_DIR) -> dict:
                         "path_starts_at": ends[0] if math.dist(st.pts[0], fr.o) < math.dist(st.pts[1], fr.o) else ends[1]})
             out["hbond"].append(row)
         elif b["display"] == "Dash":
-            spans = _polys_on(doc, fr, -0.5, 0.5)
+            spans = _polys_on(doc, fr, -half, half)
+            if not spans:
+                continue
             row.update(_segments(spans))
             lines.append(row)
             out["partial"].append(row)
         elif b["order"] == "1.5" and b["display2"] == "Dash":
-            main = _polys_on(doc, fr, -0.5, 0.5)
-            inner = [s for s in _polys_on(doc, fr, -spacing - 0.6, spacing + 0.6) if abs(s[2]) > 1.0]
+            main = _polys_on(doc, fr, -half, half)
+            inner = [s for s in _polys_on(doc, fr, -2 * spacing - half, 2 * spacing + half) if abs(s[2]) > 2 * half]
             row.update({"main": [main[0][0], main[0][1]], "inner_v": round(statistics.fmean(s[2] for s in inner), 3),
                         "inner_v_per_length": round(abs(statistics.fmean(s[2] for s in inner)) / fr.L, 4),
                         "inner": _segments(inner)})
             lines.append(row["inner"])
             out["partial_double"].append(row)
-    out["dash_rule"] = _dash_rule(lines)
+    out["dash_rule"] = _dash_rule(lines)  # in pt; / HashSpacing below (1.3 at every style probe, style-spec.md §19)
+    hs = float(root.get("HashSpacing"))
+    out["dash_rule_per_hash_spacing"] = [round(v / hs, 4) for v in out["dash_rule"]]
     # δ and ‡ captions: their offsets from the nearest atom's ink and the right bracket
     brackets = [g for g in root.iter("graphic") if g.get("GraphicType") == "Bracket"]
     bars = []

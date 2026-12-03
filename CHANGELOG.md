@@ -9,6 +9,10 @@ has no dated section here (`scripts/check_changelog.py`).
 - The style probe (`new_preset.py probe`) adds ⇒, both no-reaction arrows, the SN2 and E2 transition
   states, and a sweep of dashed, partial double and hydrogen bonds at several lengths
   (`presets/probe/dash_sweep.yaml`).
+- Transition states draw ChemDraw's dash count (the odd count nearest the span / 1.3 x HashSpacing, measured
+  at x1.0, x0.8, x0.6 and presentation): x0.8, x0.6 and presentation take their own dash lengths and
+  hydrogen-bond dashes, and presentation its hydrogen-bond width (2.6). A partial double with no substituents
+  is drawn as ChemDraw draws it, solid on the axis and dashed beside it, not centered.
 - CDXML: a lone HO⁻ or H2O (no bonds, drawn H first) is stored as ChemDraw stores its own (the text
   as drawn, left-justified, the atom on the H), so ChemDraw keeps it as HO⁻ instead of OH⁻.
 - Schemes: a species that is one label without bonds (H2O, Br−, HO−) sits on the same baseline as

@@ -20,6 +20,7 @@ from validate import validate
 SN2 = mr.REPO / "examples/m2/m2_ts_sn2_x1.0.yaml"
 E2 = mr.REPO / "examples/m2/m2_ts_e2_x1.0.yaml"
 HBOND = mr.REPO / "examples/m1/m1_hbond_x1.0.yaml"
+SWEEP = mr.REPO / "presets/probe/dash_sweep.yaml"
 
 
 def _ts(path):
@@ -52,12 +53,26 @@ def test_parse_keeps_the_rest_honest():
         parse("[OH:1][CH2:2]C(C)(C)(C)(C)C", [(1, 2)], [])
 
 
-def test_dash_count_is_odd_and_nearest():
-    for span in (5.0, 9.9, 12.807, 15.5, 17.3, 30.0):
-        spans = dash_spans(0.0, span, 3.75)
+def test_dash_count_is_the_odd_count_nearest_span_over_t():
+    """ChemDraw's rule (style-spec.md §19, the style probes): the odd count nearest span / t."""
+    for span in (2.0, 5.0, 9.9, 12.807, 15.5, 17.3, 30.0):
+        spans = dash_spans(0.0, span, 3.25)
         n = 2 * len(spans) - 1
-        assert all(abs(span / n - 3.75) <= abs(span / k - 3.75) + 1e-9 for k in range(1, 30, 2))
+        assert all(abs(span / 3.25 - n) <= abs(span / 3.25 - k) + 1e-9 for k in range(1, 30, 2))
         assert spans[0][0] == 0.0 and spans[-1][1] == pytest.approx(span)
+
+
+def test_partial_double_without_substituents_is_not_centered():
+    """As ChemDraw draws Order 1.5 (the style probes): the solid line on the axis, the dashed one a full bond
+    spacing to the right of a -> b (+v), the whole bond long."""
+    m = _ts_named(SWEEP, "double")
+    p = load_preset("acs1996")
+    b = next(b for b in m.bonds if b.ts == "partial")
+    g = Drawer(m, p).bond_geometry(b)
+    assert g.main == pytest.approx((0.0, g.frame.L)) and g.lines == []
+    (v, spans), = g.dashed_lines
+    assert v == pytest.approx(p.lengths.bond_spacing)
+    assert spans[0][0] == pytest.approx(0.0) and spans[-1][1] == pytest.approx(g.frame.L)
 
 
 def test_sn2_center_is_straight_with_the_other_bonds_round_it():

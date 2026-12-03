@@ -61,6 +61,7 @@ class Bond:
     display: str = ""
     ring: bool = False
     frag: str = ""
+    display2: str = ""  # Display2: Dash on a partial double's second line, DottedHydrogen on a hydrogen bond
 
 
 @dataclass
@@ -345,7 +346,7 @@ def load_cdxml(doc: Doc, path: Path, off):
             order = b.get("Order", "1")
             doc.bonds.append(Bond(b.get("id"), b.get("B"), b.get("E"),
                                   int(float(order)) if order.replace(".", "").isdigit() else 1,
-                                  b.get("Display", ""), frag=fid))
+                                  b.get("Display", ""), frag=fid, display2=b.get("Display2", "")))
     _mark_rings(doc)
     for a in root.iter("arrow"):
         doc.arrows.append({
@@ -493,6 +494,27 @@ def assign(doc: Doc):
         for sh, _ in mine:
             sh.owner = b.id
         result[b.id] = {"frame": fr, "stereo": b.display, "shapes": mine}
+    # dashed bonds and a partial double's dashed second line (ts_x1.0, the style probe's sweep): each dash is a short
+    # filled bar, which the plain-line test below may leave to the charge-sign search. A partial double's solid line
+    # runs most of the bond: not a dash
+    for b in doc.bonds:
+        if b.display != "Dash" and b.display2 != "Dash":
+            continue
+        fr = frame(doc, b.a, b.b)
+        reach = 2 * spacing + bold if b.display2 == "Dash" else bold  # probe x1.0: a centered one 1.5 x spacing off
+        mine = []
+        for sh in polys:
+            if sh.owner:
+                continue
+            loc = [fr.local(p) for p in sh.pts]
+            us, vs = [p[0] for p in loc], [p[1] for p in loc]
+            if min(us) >= -1.0 and max(us) <= fr.L + 1.0 and max(abs(v) for v in vs) <= reach \
+                    and max(vs) - min(vs) < max(us) - min(us) < (0.6 * fr.L if b.display2 == "Dash" else fr.L + 2.0):
+                mine.append(sh)
+        for sh in mine:
+            sh.owner = b.id
+        if mine:
+            result[b.id] = {"frame": fr, "dashes": [_line_from_shape(sh, fr) for sh in mine]}
     # plain lines
     for sh in polys:
         if sh.owner:

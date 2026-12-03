@@ -62,12 +62,13 @@ def arrow_kind(arr) -> str | None:
 
 def _retro_entry(doc: Doc, arr) -> dict:
     tail, head, u, n, L = _frame(arr)
+    k = max(1.0, float(doc.settings.get("LineWidth") or 0.6) / 0.6)  # the windows grow with HeadSize x LineWidth
     segs = []
     for sh in doc.shapes:
         if sh.kind != "stroke" or sh.curved or len(sh.pts) != 2:
             continue
         p, q = (_loc(x, tail, u, n) for x in sh.pts)
-        if all(-1 < x[0] < L + 1 and abs(x[1]) < 12 for x in (p, q)):
+        if all(-1 < x[0] < L + 1 and abs(x[1]) < 12 * k for x in (p, q)):
             segs.append((p, q, sh.width))
     shafts = [(p, q, w) for p, q, w in segs if abs(p[1] - q[1]) < 0.01 and abs(p[0] - q[0]) > 3]
     chevron = [(p, q, w) for p, q, w in segs if (p, q, w) not in shafts]
@@ -133,6 +134,7 @@ def add2(a, b):
 def _no_reaction_entry(doc: Doc, arr, kind: str) -> dict:
     tail, head, u, n, L = _frame(arr)
     c = mul(add2(tail, head), 0.5)
+    k = max(1.0, float(doc.settings.get("LineWidth") or 0.6) / 0.6)
     rec = {"kind": kind, "length": L}
     bars = []
     for sh in doc.shapes:
@@ -140,7 +142,7 @@ def _no_reaction_entry(doc: Doc, arr, kind: str) -> dict:
             continue
         loc = [_loc(p, c, u, n) for p in sh.pts]
         us, vs = [x for x, _ in loc], [v for _, v in loc]
-        if max(abs(x) for x in us) < 8 and max(abs(v) for v in vs) < 8 and max(vs) - min(vs) > 2:
+        if max(abs(x) for x in us) < 8 * k and max(abs(v) for v in vs) < 8 * k and max(vs) - min(vs) > 2 * k:
             bars.append(_bar(sh.pts, c, u, n))
     entry = _arrow_entry(doc, arr)
     rec["head"] = next(iter(entry["heads"].values()), None)

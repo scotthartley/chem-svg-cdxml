@@ -156,10 +156,7 @@ derived:
   - polymer.wave_length
   - polymer.wave_half_period
   - polymer.wave_amplitude
-  - ts.dash_length
   - ts.partial_length
-  - ts.hbond_width
-  - ts.hbond_dash
 
 lengths:
   bond_length: 11.52                # m1_set_x0.8: CDXML atom distances, median 11.520 (n=32)
@@ -312,11 +309,11 @@ polymer:                            # polymer_x1.0 (measure_refs.py --polymer); 
   wave_half_period: 0.778           # derived x 0.8 from acs1996 0.972
   wave_amplitude: 0.4               # derived x 0.8 from acs1996 0.5
 
-ts:                                 # transition states (style-spec.md §19); no ts_x0.8 reference: acs1996's x k (derived)
-  dash_length: 3.0                  # derived x 0.8 from acs1996 3.75 (whether ChemDraw scales its dash pattern with the bond length is unmeasured)
+ts:                                 # transition states (style-spec.md §19): style_probe_x0.8 (reference_renders/probes, 2026-12-03; measure_refs.py --ts)
+  dash_length: 2.6                  # rule: 1.3 x HashSpacing 2.0; the probe's 41 dashed lines hold it (1.296-1.325)
   partial_length: 1.5               # derived x 0.8 from acs1996 1.5 (not scaled: a bond-length ratio)
-  hbond_width: 0.70                 # derived x 0.8 from acs1996 0.70 (not scaled: LineWidth is 0.60 at every ACS scale)
-  hbond_dash: 1.0                  # derived x 0.8 from acs1996 1.25 (unmeasured)
+  hbond_width: 0.70                 # style_probe_x0.8: the hydrogen bond's stroke 0.70 (n=4), as ts_x1.0
+  hbond_dash: 1.0                   # style_probe_x0.8: stroke-dasharray 1.0 (n=4) = 0.5 x HashSpacing
 
 salt:                               # a species' salt after the structure (spec salt: HCl; style-spec.md §3.7); no ChemDraw reference
   gap: 2.0                           # unmeasured (user decision 2026-12-01): structure ink -> '·' ink

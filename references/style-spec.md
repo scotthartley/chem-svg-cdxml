@@ -534,6 +534,14 @@ x0.6 come back with the same objects in every step and scheme and only 0.01–0.
 Exact check: `tests/test_retro_vs_chemdraw.py` (our arrows on ChemDraw's Tail3D / Head3D, both measured by
 `retro_summary`: shafts, chevron, tip, arm ends, heads, every mark bar; all within 0.1 pt, worst 0.04).
 
+Other styles (the style probes, 2026-12-03, §16): applying a style keeps each arrow's HeadSize (600 / 1000), and the shaft
+spacing, arm reach, mark size and box pads follow HeadSize x LineWidth exactly (LineWidth 0.6 and 2.16). The strokes don't
+quite: the chevron 0.40 and the cross bars 0.566 at x1.0 / x0.8 / x0.6 (arrows_retro_x1.0: 0.45, 0.636, same settings and
+attributes; the probes were saved at Magnification 250, the reference at 666), and at presentation (saved at 666) chevron
+1.55, cross 2.19, hash 2.17 against 1.62, 2.29, 2.17 by the rule. **Open:** what sets ChemDraw's mark and chevron strokes
+beyond the settings (screen magnification is the one difference at x1.0, but doesn't explain presentation). Up to 0.1 pt;
+the presets keep arrows_retro_x1.0's values x LineWidth.
+
 ## 4. Mechanisms and resonance (source: mech_basic_x1.0 / x0.8 / x0.6, resonance_x1.0 / x0.8 / x0.6)
 
 Method: `uv run python scripts/measure_refs.py --mech` (per preset). Dots are ChemDraw's
@@ -1522,7 +1530,7 @@ the derived ones under `derived:`.
 |---|---|
 | Settings (CDXML root) | bond length, line width, bold width, margin, hash spacing, bond spacing, chain angle, label and caption size, font; ring inset (spacing x tan 30) |
 | Probe (a specimen, the ACS methods) | hash thickness, wedge end, charge bars (ChemDraw's as drawn, not k-scaled as in the ACS family: user decision 2026-11-06), curved-arrow heads, dot radius and spacing, reaction heads (standard and large), shaft, outline, equilibrium offsets, bracket stroke and LipSize, NH and tail pitches, symbol boxes |
-| Derived from acs1996, unmeasured | placement defaults (x k on the 0.5 pt grid), chair vertices (x k), `ratios.*`, bracket lip (x k; drawn at 0.0726 x the bar's height, lessons.md), `lewis.bond_length` (its rule), lone-pair and electron box reach (dot radius + 0.137 / + 0.067), circled signs (box 0.75 x LabelSize, ring 0.4 x LineWidth + 4/9 x box: a sign drawn fresh, with the probe's own ring as a check), sub-line text pitch (x LabelSize / 10), every `polymer.*` key (§17: placement x k on the 0.5 pt grid, the wave x k, the subscript x LabelSize / 10, lip ratio, stretch and slash angle copied; the probe has no polymer specimen), every `retro.*` and `no_reaction.*` size and `cdxml.mark_box_pad` / `retro_box_tip` (§3.8: x LineWidth / 0.6; `cdxml.retro_heads` copied; no probe specimen yet), every `ts.*` key (§19: dash length and hydrogen-bond dash x k, the hydrogen bond's width 7/6 x LineWidth, partial_length copied; no TS specimen yet) |
+| Derived from acs1996, unmeasured | placement defaults (x k on the 0.5 pt grid), chair vertices (x k), `ratios.*`, bracket lip (x k; drawn at 0.0726 x the bar's height, lessons.md), `lewis.bond_length` (its rule), lone-pair and electron box reach (dot radius + 0.137 / + 0.067), circled signs (box 0.75 x LabelSize, ring 0.4 x LineWidth + 4/9 x box: a sign drawn fresh, with the probe's own ring as a check), sub-line text pitch (x LabelSize / 10), every `polymer.*` key (§17: placement x k on the 0.5 pt grid, the wave x k, the subscript x LabelSize / 10, lip ratio, stretch and slash angle copied; the probe has no polymer specimen), every `retro.*` and `no_reaction.*` size and `cdxml.mark_box_pad` / `retro_box_tip` (§3.8: x LineWidth / 0.6; `cdxml.retro_heads` copied; the probes confirm the sizes and box pads and that a style keeps HeadSize), every `ts.*` key (§19 rules from the probes' sweep: dash length 1.3 x HashSpacing, hydrogen-bond dash 0.5 x HashSpacing, its width 1.2 x LineWidth on the 0.05 pt grid; partial_length copied) |
 
 **A sign's size is its box, and the box has two values.** ChemDraw's tool draws a sign or radical at box dx 0.75 x LabelSize and a lone pair at half that, and
 applying a style rewrites the sign and radical boxes to 0.075 x LabelSize². They agree at 10 pt only: at 8 pt 6.0 against 4.8, at 18 pt 13.5 against 24.3, and
@@ -1721,9 +1729,10 @@ One reference at x1.0: x0.8 and x0.6 take acs1996's values x k (§16), listed un
 |---|---|---|---|
 | Dashed bond (Display Dash) | an odd number of equal segments, dash = gap, dash first and last, from the clipped end at a label (§2.1) to the atom center at an unlabeled atom; counts 5, 5, 5, 5 on spans 15.50, 15.52, 16.57, 17.30 (segments 3.10, 3.10, 3.31, 3.46) | exact | — |
 | Partial double's second line (Order 1.5, Display2 Dash) | placed as any double's second line (§1.1: v = −2.578, 0.18 x its 14.29 bond, i.e. BondSpacing of the bond's own length; inset 1.487 at the end with a substituent on its side, 0 at the other), dashed by the same rule: 3 segments of 4.27 on 12.81; the main line solid | exact | — |
-| Dash count rule | the five lines allow, for "the odd count whose segment is nearest t": t in 3.42–4.13; for "the largest count whose segment ≥ t": 2.56–3.10; for "the smallest with segment ≤ t": 4.27–5.17. The rule family is not pinned; we use the first | fit | `ts.dash_length` 3.75 (x0.8 3.0, x0.6 2.25: derived x k, unmeasured) |
+| Dash count rule | the odd count nearest span / t, with t = 1.3 x HashSpacing: the style probes' sweep (2026-12-03; C···C at 0.5–2.5 x the bond length in 0.1 steps, into OH, Br and NH, partial doubles; 41 lines per style) bounds t / HashSpacing to 1.296–1.325 at x1.0, x0.8 and x0.6 and 1.25–1.31 at presentation (HashSpacing 5.67). The count follows the bond-length multiple (3, 5, 7, 9, 11 segments from 0.5, 1.0, 1.4, 1.9, 2.3 x the bond), so the pattern scales with the style; ts_x1.0's five lines hold. Our 2026-12-02 fit (3.75, segment nearest t) was wrong: no segment rule fits the sweep | fit (rule) | `ts.dash_length` 1.3 x HashSpacing: 3.25 / 2.6 / 1.95 / 7.371 |
 | Dash joins | the first or last dash at an unlabeled atom joins the next bond like a line (miter with C=C at C42; pointed at the SN2 carbon, degree 5); ours joins it in the chain (§1) | exact | — |
-| Hydrogen bond (Display Dash, Display2 DottedHydrogen) | one stroked path, 0.70 wide, stroke-dasharray 1.25 (dash = gap), from the H end; its ends 6.19 from H and 5.50 from O (the §2.1 clip gives 6.11 / 5.42: within 0.08) | exact | `ts.hbond_width` 0.70, `ts.hbond_dash` 1.25 (x0.8 / x0.6: width the same, dash x k, derived) |
+| Hydrogen bond (Display Dash, Display2 DottedHydrogen) | one stroked path, 0.70 wide, stroke-dasharray 1.25 (dash = gap), from the H end; its ends 6.19 from H and 5.50 from O (the §2.1 clip gives 6.11 / 5.42: within 0.08). The style probes (n=4 each): width 0.70 at x0.8 and x0.6, 2.6 at presentation (1.2 x LineWidth on the SVG's 0.05 pt grid); dash 1.0 / 0.75 / 2.85 = 0.5 x HashSpacing | exact | `ts.hbond_width` 0.70 (presentation 2.6), `ts.hbond_dash` 0.5 x HashSpacing |
+| Partial double with no substituents (the style probes) | not centered: the solid line on the axis, the dashed line a full BondSpacing to the right of B → E (below, for B left of E), the bond's whole length; at 1.5 and 2.0 x the bond its offset is BondSpacing% of the bond's own length (ACS) or BondSpacingAbs (presentation: 5.67 at every length). One orientation measured | exact | — |
 | Partial and hydrogen bonds' length | 21.55–21.60 = 1.497–1.500 x the bond length (n=5); the partial double 14.29 (0.99 x) | placement (drawn) | `ts.partial_length` 1.5 |
 | Bracket lips | 2.77 on a 38.0 bar, 5.10 on 70.25: 0.0729 / 0.0725 x the bar (LipSize 60) | exact | `polymer.lip_per_height` |
 | δ− | free `<t>` "δ−" (U+03B4 U+2212), label font, 10 pt; origins (1.5, −4.2), (3.4, −4.0), (3.8, −2.4), (4.4, −4.2) from the atom | by eye | user decision 2026-12-02: 0.75 x label size (`charge.digit_scale`), the §2.2 digit spots |
@@ -1732,7 +1741,8 @@ One reference at x1.0: x0.8 and x0.6 take acs1996's values x k (§16), listed un
 
 **Our rules** (`ts.py`, `draw_mol`; unmeasured unless the table says so):
 - A partial single bond is dashed; a partial double bond is a double bond (§1.1 placement) whose second line
-  is dashed (a centered double: its v < 0 line, unmeasured); a hydrogen bond is the dotted stroke. Dashes use
+  is dashed; one that would be centered is drawn as ChemDraw draws Order 1.5, solid on the axis and dashed a full
+  spacing to the right of a → b (B → E in the CDXML; other orientations unmeasured); a hydrogen bond is the dotted stroke. Dashes use
   the clip of §2.1 at labels; a wedge or hash is never partial.
 - δ+ / δ− are text at `charge.digit_scale` x label size, placed by the ranked superscript spots of §2.2
   (top right snug first; below the symbol as well), each spot as it is (no stepping out), its ink 1.0 pt
@@ -1746,11 +1756,10 @@ One reference at x1.0: x0.8 and x0.6 take acs1996's values x k (§16), listed un
   `ts.partial_length` (the smaller side moves). Without `orientation` the first such center with other bonds
   is turned horizontal, its first partial neighbour on the left.
 
-**Open (specimens in the style probe since 2026-12-02, §16; waiting for its re-saves at x1.0, x0.8, x0.6 and presentation):** dashed bonds between two unlabeled carbons at several
-lengths (0.5–2.5 x the bond length in 0.1 steps) at x1.0, x0.8 and x0.6, to pin the count rule and whether
-the pattern scales with k; a few into labels (O, Br, NH); partial doubles of several lengths, ring and centered
-placements (which line is dashed when centered); hydrogen bonds of several lengths at x0.8 / x0.6 (does the
-0.70 width or the 1.25 dash scale?); a hydrogen bond drawn inside one fragment (ours) to see whether ChemDraw keeps it.
+**Settled by the style probes** (`reference_renders/probes/style_probe_{x1.0,x0.8,x0.6,presentation_x1.0}`, 2026-12-03;
+the sweep of `presets/probe/dash_sweep.yaml`, §16): the count rule and its scaling, the centered partial double, the
+hydrogen bond at other scales and line widths (table above); a hydrogen bond inside one fragment survives (the gate,
+§19.2). **Open:** the side ChemDraw picks for a centered partial double at other orientations.
 
 ### 19.1 Validation
 
@@ -1783,6 +1792,10 @@ to this unlabeled Carbon"), as on its own ts_x1.0. Two findings:
 - A lone HO⁻ stored as ChemDraw stores a right-justified label ("OH" on the O) was re-laid as OH on open,
   with `LabelDisplay` Right or Left alike; ChemDraw's own HO⁻ (`ho_label_reference.cdxml`, user-drawn) is
   the drawn text "HO", Left, the node on the H's center: §13, now ours for every lone H-first label.
-- **Open:** in m1_hbond_x1.0 ChemDraw moves the carbonyl O's label 0.65 left and 1.12 up (the O at the
-  H-bond's acceptor end; its node stays). Not understood; a label on an atom with a hydrogen bond may be
-  laid out as if the bond were a substituent.
+- In m1_hbond_x1.0 ChemDraw draws the carbonyl O (the H-bond's acceptor) 0.65 left and 1.12 up of its node:
+  bond_spacing / 2 square to the C=O, toward its second line. The hydrogen bond places the C=O as a side double
+  (main line on the axis, second toward the H-bond ring), but doesn't count toward the O's degree, so the O is
+  a terminal label centered between the lines, as acetaldehyde's O (§1.1, `Drawer.center_terminal_labels`).
+  The same shift, x k, in every style probe's copy. Ours keeps the O on its atom (user decision 2026-12-03:
+  it looks better); ChemDraw re-lays the label from the node on opening, so the CDXML is unaffected. Deliberate
+  difference, not Open.
