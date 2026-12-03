@@ -11,3 +11,6 @@ build/
 reference_renders/
 spike/
 issues/
+
+# Claude Code local settings and worktrees
+.claude/
