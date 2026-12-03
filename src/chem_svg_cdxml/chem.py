@@ -90,7 +90,7 @@ ALIGN_TOL = 1e-4  # A; matched atoms must hold their reference position this clo
 @dataclass
 class Atom:
     idx: int
-    id: str  # atom-map number if set, else idx + 1; used in scene sources
+    id: str  # atom-map number if set, else idx + 1 (or the next free number if a map uses it: atom_ids); scene sources
     element: str
     x: float
     y: float
@@ -731,6 +731,21 @@ def layout_scale(mol: Chem.Mol, bond_length: float) -> float:
     return bond_length / (STANDARD_BOND if abs(med / STANDARD_BOND - 1) < 0.002 else med)
 
 
+def atom_ids(mol: Chem.Mol) -> list[str]:
+    """Each atom's Atom.id: its map number, else idx + 1. An unmapped atom whose idx + 1 is one of
+    the molecule's map numbers (C[C:1]C: idx 0) takes the next number no atom uses, so ids stay
+    unique in mixed mapped / unmapped species (inbox 2026-12-02)."""
+    maps = {a.GetAtomMapNum() for a in mol.GetAtoms()} - {0}
+    taken = maps | {a.GetIdx() + 1 for a in mol.GetAtoms() if not a.GetAtomMapNum() and a.GetIdx() + 1 not in maps}
+    out, nxt = [], max(taken | {0}) + 1
+    for a in mol.GetAtoms():
+        n = a.GetAtomMapNum() or a.GetIdx() + 1
+        if not a.GetAtomMapNum() and n in maps:
+            n, nxt = nxt, nxt + 1
+        out.append(str(n))
+    return out
+
+
 def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | None = None,
                 depth: dict[int, float] | None = None, flat: set[int] | None = None,
                 wedge_on: list[tuple[int, int]] | None = None) -> Molecule:
@@ -741,6 +756,7 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
     k = layout_scale(mol, bond_length) if scale is None else scale
     pts = [(x * k, y * k) for x, y in _coords(mol)]
     stereo = _stereo(mol, wedge_on, flat or ())
+    ids = atom_ids(mol)
     atoms = []
     for a in mol.GetAtoms():
         i = a.GetIdx()
@@ -752,7 +768,7 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
             info = replace(info, element=element)
         end = a.GetProp(POLY_END) if a.HasProp(POLY_END) else None
         if end:  # a chain end: drawn as an unlabeled bond end, written as ChemDraw's (a carbon, or a wavy ECP)
-            atoms.append(Atom(i, str(mp) if mp else str(i + 1), "C", pts[i][0], pts[i][1], map=mp, end=end,
+            atoms.append(Atom(i, ids[i], "C", pts[i][0], pts[i][1], map=mp, end=end,
                               seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None, z=(depth or {}).get(i, 0.0)))
             continue
         lp, rad = nonbonding(a)
@@ -762,7 +778,7 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         singlet = not key and rad != a.GetNumRadicalElectrons()
         if a.GetAtomicNum() in _D_BLOCK:  # a metal's unpaired d electrons are not drawn (Cu(II): no dot)
             rad, singlet = 0, False
-        atoms.append(Atom(i, str(mp) if mp else str(i + 1), element, pts[i][0], pts[i][1],
+        atoms.append(Atom(i, ids[i], element, pts[i][0], pts[i][1],
                           a.GetFormalCharge(), 0 if key else a.GetTotalNumHs(includeNeighbors=False), mp,
                           show, key, info, rad, lp, singlet=singlet,
                           z=(depth or {}).get(i, 0.0), seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None,

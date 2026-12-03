@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A SMILES with both mapped and unmapped atoms (`C[C:1](C)(C)[Br:2]`) no longer gives two atoms the
+  same id: an unmapped atom whose number is taken by a map gets the next free one. Validate no longer
+  confuses the two atoms' bonds (a false "label overlaps bond").
 - The style probe (`new_preset.py probe`) adds ⇒, both no-reaction arrows, the SN2 and E2 transition
   states, and a sweep of dashed, partial double and hydrogen bonds at several lengths
   (`presets/probe/dash_sweep.yaml`).
