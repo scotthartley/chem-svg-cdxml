@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Validate flags a bond clipped to a stub between two labels (under 10% of its length shows, like
+  Cu–Br at 30° between `Cu` and `Br`) and suggests a rotation or a molfile.
 - A `charge_labels` text on a crowded 4-coordinate centre (chromate's Cr, CrCl4) sits over the
   symbol beside the upper bond, instead of nearer an O or level with a neighboring Cl.
 - A SMILES with both mapped and unmapped atoms (`C[C:1](C)(C)[Br:2]`) no longer gives two atoms the
