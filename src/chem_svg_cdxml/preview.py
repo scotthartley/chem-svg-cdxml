@@ -17,7 +17,7 @@ from pathlib import Path
 import resvg_py
 from lxml import etree
 
-from .fontmetrics import FALLBACK_FILES, SYSTEM_HELVETICA
+from .fontmetrics import FALLBACK_FILES, GLYPH_FALLBACK_FILE, SYSTEM_HELVETICA
 
 _LEN = re.compile(r"^\s*([0-9.]+)\s*(pt|px)?\s*$")
 _FACE_FAMILIES = ("Helvetica Bold", "Helvetica Oblique")
@@ -25,6 +25,8 @@ _FACE_FAMILIES = ("Helvetica Bold", "Helvetica Oblique")
 
 def default_font_files() -> list[str]:
     files = [str(p) for p in FALLBACK_FILES.values()]
+    if GLYPH_FALLBACK_FILE.exists():  # ′ for Heros (fontmetrics.GLYPH_FALLBACK_FILE)
+        files.append(str(GLYPH_FALLBACK_FILE))
     if SYSTEM_HELVETICA.exists():
         files.insert(0, str(SYSTEM_HELVETICA))
     return files

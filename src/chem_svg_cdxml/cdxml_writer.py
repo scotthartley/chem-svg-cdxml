@@ -546,7 +546,8 @@ class _Writer:
             if a.generic:  # a spec labels: symbol: ChemDraw's GenericNickname, no Element (equilibrium_x1.0's
                 # "A"; other symbols and a generic label with H, HX, unmeasured: style-spec.md §13, Open 37)
                 attrs["NodeType"] = "GenericNickname"
-                attrs["GenericNickname"] = a.element
+                # the name as typed (R'); its label text shows the prime (R′). Unmeasured: style-spec.md §13
+                attrs["GenericNickname"] = a.element.replace("\u2032", "'")
             elif a.element != "C":
                 attrs["Element"] = str(_PT.GetAtomicNumber(a.element))
             lab = d.labels.get(a.idx)

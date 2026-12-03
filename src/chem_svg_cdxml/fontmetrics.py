@@ -31,6 +31,10 @@ FALLBACK_FILES = {
     "Bold": REPO_ROOT / "fonts" / "texgyreheros-bold.otf",
     "Oblique": REPO_ROOT / "fonts" / "texgyreheros-italic.otf",  # italic runs in conditions (n-BuLi)
 }
+# Glyphs Heros lacks: the prime ′ of a generic label R′, Helvetica Regular's wedge
+# (scripts/build_prime_font.py). The Regular fallback face measures them from here, and
+# preview.rasterize loads it so resvg's per-glyph fallback draws them.
+GLYPH_FALLBACK_FILE = REPO_ROOT / "fonts" / "prime-fallback.ttf"
 
 
 class MissingGlyph(ValueError):
@@ -44,6 +48,7 @@ class FontFace:
     family: str
     subfamily: str
     font: TTFont = field(repr=False)
+    glyph_fallback: FontFace | None = field(default=None, repr=False)  # for characters this face lacks
 
     @property
     def is_fallback(self) -> bool:
@@ -53,6 +58,16 @@ class FontFace:
     def upm(self) -> int:
         return self.font["head"].unitsPerEm
 
+    def _owns(self, ch: str) -> bool:
+        return ord(ch) in self.font.getBestCmap()
+
+    def _face_for(self, ch: str) -> FontFace:
+        """This face, or its glyph fallback for a character it lacks (no kerning across the two,
+        as in resvg)."""
+        if self._owns(ch) or self.glyph_fallback is None or not self.glyph_fallback._owns(ch):
+            return self
+        return self.glyph_fallback
+
     def _glyph_name(self, ch: str) -> str:
         cmap = self.font.getBestCmap()
         try:
@@ -61,19 +76,23 @@ class FontFace:
             raise MissingGlyph(f"{ch!r} (U+{ord(ch):04X}) not in {self.path.name}") from None
 
     def has_char(self, ch: str) -> bool:
-        return ord(ch) in self.font.getBestCmap()
+        return self._face_for(ch)._owns(ch)
 
     def advance(self, text: str, size: float, kern: bool = True) -> float:
         """Advance width of a run in pt, with pair kerning if `kern`."""
-        hmtx = self.font["hmtx"]
-        names = [self._glyph_name(ch) for ch in text]
-        units = sum(hmtx[g][0] for g in names)
+        pt = 0.0
+        for ch in text:
+            f = self._face_for(ch)
+            pt += f.font["hmtx"][f._glyph_name(ch)][0] * size / f.upm
         if kern:
-            units += sum(self._gpos_pair(a, b) for a, b in zip(names, names[1:]))
-        return units * size / self.upm
+            pt += sum(self.kerning(a, b, size) for a, b in zip(text, text[1:]))
+        return pt
 
     def kerning(self, left: str, right: str, size: float) -> float:
-        """GPOS pair adjustment in pt between two characters (0 if none)."""
+        """GPOS pair adjustment in pt between two characters (0 if none, or if either comes
+        from the glyph fallback)."""
+        if self._face_for(left) is not self or self._face_for(right) is not self:
+            return 0.0
         return self._gpos_pair(self._glyph_name(left), self._glyph_name(right)) * size / self.upm
 
     def _gpos_pair(self, g1: str, g2: str) -> int:
@@ -106,7 +125,8 @@ class FontFace:
     def ink_bounds(self, ch: str, size: float) -> tuple[float, float, float, float] | None:
         """Ink box of one glyph as (xmin, ymin, xmax, ymax) in pt, y up, origin at
         the glyph origin on the baseline. None for blank glyphs."""
-        return _ink_bounds_units(self, self._glyph_name(ch), size)
+        f = self._face_for(ch)
+        return _ink_bounds_units(f, f._glyph_name(ch), size)
 
     def text_ink_bounds(self, text: str, size: float) -> tuple[float, float, float, float] | None:
         """Ink box of a kerned run set from x=0 on the baseline, y up, in pt."""
@@ -126,7 +146,8 @@ class FontFace:
     def outline(self, ch: str, size: float, steps: int = 8) -> list[list[tuple[float, float]]]:
         """Glyph contours flattened to closed polylines, in pt, y up, origin at
         the glyph origin on the baseline."""
-        return _outline_units(self, self._glyph_name(ch), size, steps)
+        f = self._face_for(ch)
+        return _outline_units(f, f._glyph_name(ch), size, steps)
 
     def cap_height(self, size: float) -> float:
         os2 = self.font["OS/2"]
@@ -221,7 +242,11 @@ def load_fallback(subfamily: str) -> FontFace:
     path = FALLBACK_FILES[subfamily]
     f = TTFont(str(path))
     fam, sub = _names(f)
-    return FontFace(path, None, fam, sub, f)
+    extra = None
+    if subfamily == "Regular" and GLYPH_FALLBACK_FILE.exists():
+        g = TTFont(str(GLYPH_FALLBACK_FILE))
+        extra = FontFace(GLYPH_FALLBACK_FILE, None, *_names(g), g)
+    return FontFace(path, None, fam, sub, f, extra)
 
 
 def load_face(subfamily: str = "Regular", allow_fallback: bool = True) -> FontFace:

@@ -118,6 +118,7 @@ ArrowType = Literal["forward", "equilibrium", "equilibrium_products", "equilibri
                     "no_reaction_hash"]  # arrows.ARROW_TYPES
 STRAIGHT_ONLY = ("retro", "no_reaction", "no_reaction_hash")  # arrows.STRAIGHT_ONLY: scheme steps only, no curved arrows
 LABEL_TEXT = re.compile(r"^[A-Z][a-z]?'*$")  # a generic atom label: X, R, Nu, R'
+PRIME = "\u2032"  # ′: a generic label's apostrophe as drawn (R' → R′)
 
 
 @dataclass(frozen=True)
@@ -1541,7 +1542,8 @@ def relabel(spec: Spec, mol: chem.Molecule) -> chem.Molecule:
     """The drawing's atoms with `labels` symbols in place of their stand-in elements. A registry
     text label (L, Ln, dppf; abbrev.py) on an atom without H is drawn as an abbreviation (Lₙ,
     reversed and centered by §3.5); a plain symbol (X, R) as an element, marked `generic` (its
-    CDXML node is a GenericNickname, not that element: Y is not yttrium)."""
+    CDXML node is a GenericNickname, not that element: Y is not yttrium). An apostrophe is drawn
+    as a prime: R' as R′ (U+2032; fontmetrics.GLYPH_FALLBACK_FILE where Heros stands in)."""
     if not spec.labels or not any(a.map in spec.labels for a in mol.atoms):
         return mol
     reg = spec.registry
@@ -1551,7 +1553,7 @@ def relabel(spec: Spec, mol: chem.Molecule) -> chem.Molecule:
         e = reg.get(t)
         if e is not None and e.kind == "text" and not a.num_h:
             return replace(a, abbrev=t, abbrev_info=abbrev.info(t, reg), lone_pairs=0, radicals=0)
-        return replace(a, element=t, generic=True)
+        return replace(a, element=t.replace("'", PRIME), generic=True)
     return replace(mol, atoms=[one(a) if a.map in spec.labels else a for a in mol.atoms])
 
 

@@ -58,6 +58,7 @@ they disagree, `style-spec.md` (the ChemDraw references) wins.
   (polymers); file names keep the `mN_` prefix. M5's benchmark prompts are in `examples/benchmarks/`.
 - The CDXML export tests are `tests/test_cdxml_{species,scheme,mech,resonance,abbrev,cycle,polymer}.py`, sharing `tests/cdxml_helpers.py`.
 - `uv run python scripts/compare_fonts.py` compares Helvetica with the Heros fallback (advances, kerning).
+- `uv run python scripts/build_prime_font.py` rebuilds `fonts/prime-fallback.ttf`, the ′ glyph Heros lacks (Helvetica's wedge; `fontmetrics.GLYPH_FALLBACK_FILE`).
 - `uv run python scripts/check_rasterizer.py` is the rasterizer/font acceptance test.
 - `uv run python scripts/measure_refs.py --fit-clip` refits the bond-to-label clip model (style-spec.md §2.1).
 - `uv run python scripts/measure_refs.py --scheme` prints the scheme parameters per preset (style-spec.md §3).

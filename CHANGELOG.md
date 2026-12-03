@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A generic label's apostrophe is drawn as a prime: `labels: {6: "R'"}` shows R′ (U+2032) in the
+  SVG and the CDXML label text. Without system Helvetica, the bundled `fonts/prime-fallback.ttf`
+  supplies the glyph Heros lacks.
 - Validate flags a bond clipped to a stub between two labels (under 10% of its length shows, like
   Cu–Br at 30° between `Cu` and `Br`) and suggests a rotation or a molfile.
 - A `charge_labels` text on a crowded 4-coordinate centre (chromate's Cr, CrCl4) sits over the

@@ -326,7 +326,7 @@ def test_generic_labels_export_as_generic_nicknames(tmp_path):
     assert sorted(n.get("GenericNickname") for n in nodes) == sorted(["Z", "X", "R'", "Y"])
     for n in nodes:
         assert n.get("Element") is None and n.get("NumHydrogens") == "0" and n.get("NeedsClean") == "yes"
-        assert _text(n.find("t")) == n.get("GenericNickname")
+        assert _text(n.find("t")) == n.get("GenericNickname").replace("'", "\u2032")  # R' shows R′ (test_prime.py)
     root = etree.fromstring(text.encode(), PARSER)
     assert all(n.get("Element") not in ("17", "35", "53", "39") for n in root.iter("n"))
     if DTD_PATH.exists():
