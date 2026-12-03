@@ -375,7 +375,7 @@ species:
   centered on it vertically. Pluses, arrows and the compound number clear it.
 - `atom`: a map number on one uncharged, labeled atom (an amine N, or an abbreviation such as NMe₂) whose
   label runs horizontally: the salt goes on the label's free end (NH₂·HCl; HCl·H₂N when the bond leaves
-  to the right). A label centered between two bonds or a ring NH with its H above / below is an error.
+  to the right). A label centered between two bonds, a ring NH with its H above / below, or an atom with a bond leaving on the salt's side (a tertiary amine N in a chain: R₂N·HCl would cross it) is an error.
   Use the whole-structure form for those.
 - CDXML: a salt in a label is part of the node's label text ("NH2·HCl"); a salt after the structure is a
   free caption beside the fragment.

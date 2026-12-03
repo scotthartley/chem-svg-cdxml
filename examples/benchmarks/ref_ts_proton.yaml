@@ -1,0 +1,16 @@
+# Benchmark reference (prompts.yaml: ts_proton): transition state with a highlighted H.
+preset: acs1996
+species:
+  acoh:      {smiles: "C[C](=O)[O:1][H:2]"}
+  hydroxide: {smiles: "[H][O-:3]"}
+  ts:
+    smiles: "CC(=O)[O:1][H:2][O:3][H]"
+    transition_state:
+      partial: ["1-2", "2-3"]
+      partial_charges: {1: "-", 3: "-"}
+  acetate:   {smiles: "CC(=O)[O-:1]"}
+  water:     {smiles: "[H:2][O:3][H]"}
+highlight: {atoms: [2], color: blue}
+steps:
+  - {from: [acoh, hydroxide], to: ts}
+  - {to: [acetate, water]}

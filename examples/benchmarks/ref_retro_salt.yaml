@@ -1,0 +1,10 @@
+# Benchmark reference (prompts.yaml: retro_salt): retrosynthetic arrow + salt after the structure
+# (a salt on the chain N is an error: tests/broken/salt_atom_bond_blocks.yaml).
+preset: acs1996
+species:
+  procaine: {smiles: "Nc1ccc(cc1)C(=O)OCCN(CC)CC", salt: HCl, formula: C13H20N2O2}
+  paba:     {smiles: "Nc1ccc(cc1)C(=O)O", formula: C7H7NO2}
+  aminoalc: {smiles: "OCCN(CC)CC", formula: C6H15NO}
+steps:
+  - {from: procaine, to: [paba, aminoalc], arrow_type: retro, above: "ester"}
+numbers: {procaine: 1, paba: 2, aminoalc: 3}

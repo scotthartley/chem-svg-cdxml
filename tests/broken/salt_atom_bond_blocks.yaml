@@ -1,0 +1,5 @@
+# expect: has a bond leaving to the right
+# A tertiary amine N in a chain (procaine) has bonds on both sides: NEt2·HCl would run across one.
+preset: acs1996
+species:
+  procaine: {smiles: "Nc1ccc(cc1)C(=O)OCC[N:1](CC)CC", salt: {atom: 1, text: HCl}}

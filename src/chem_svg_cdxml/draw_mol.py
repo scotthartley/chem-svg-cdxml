@@ -31,6 +31,7 @@ HORIZONTAL_CLIP_DEG = 15.0
 # centered_label (metals_x*; the user, 2026-10-30 / 2026-11-25): two bonds 165-195° apart, at any orientation.
 # The centered_label_probe re-save (2026-12-01): 160° apart is not centered, 170° and 190° are.
 CENTER_PAIR_DEG = 165.0
+SALT_BLOCK_COS = 0.5  # a bond within 60° of a label salt's direction runs through the salt text (add_salt)
 H_SIDE_TIE = 1e-3  # sum of bond unit-vector x below which h_side calls a tie (numerical, not a style value)
 # A lone atom with H drawn H-first: ChemDraw 26 re-justified our bondless OH2 to H2O (CDXML gate,
 # m2_equilibrium_x1.0 re-save, 2026-10-28). Measured for O only; other elements keep the tie rule.
@@ -201,6 +202,14 @@ def layout_label(mol: Molecule, i: int, preset: Preset, face: FontFace, side: st
         how = {"center": "centered between two bonds", "top": "with its H above", "bottom": "with its H below"}[side]
         raise ValueError(f"species {mol.name}: salt: atom {atom.id}'s label is drawn {how}, so it has no end for '·{atom.salt}'; "
                          f"write salt: {atom.salt} for the salt after the whole structure")
+    if atom.salt is not None:
+        # The salt runs along the baseline on the label's `side`: a bond leaving within 60° of that
+        # direction would run through it (a tertiary amine N in a chain: R2N·HCl across a bond).
+        sign = 1.0 if side == "right" else -1.0
+        if any(sign * unit(sub(mol.atoms[j].p, atom.p))[0] >= SALT_BLOCK_COS for j, _ in mol.neighbors(i)):
+            raise ValueError(f"species {mol.name}: salt: atom {atom.id} has a bond leaving to the {side}, where "
+                             f"'·{atom.salt}' would go, so its label has no free end; "
+                             f"write salt: {atom.salt} for the salt after the whole structure")
     if atom.abbrev is not None:
         return add_salt(layout_abbreviation(mol, i, preset, face, side, base), atom, preset)
     ex = atom.x + element_x(face, atom.element, size, side)

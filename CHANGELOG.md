@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `salt: {atom: n}` on an atom with a bond leaving on the salt's side (a tertiary amine N in a chain)
+  is an error; it drew R₂N·HCl across that bond. Write `salt: HCl` after the whole structure.
 - CDXML: a random copolymer's slash says it has no arrowheads. ChemDraw had drawn it as an arrow when
   its curve default was an arrowhead.
 - `show_h` with `molfile` is an error (the H landed at the molfile's origin, and its wedge stayed

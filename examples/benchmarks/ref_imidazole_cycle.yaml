@@ -1,0 +1,12 @@
+# Benchmark reference (prompts.yaml: imidazole_cycle): a list position in a cycle.
+preset: acs1996
+species:
+  imidazole: {smiles: "c1c[nH]cn1"}
+  ester:     {smiles: "CC(=O)Oc1ccc(cc1)[N+](=O)[O-]"}
+  acylim:    {smiles: "CC(=O)n1ccnc1"}
+  phenoxide: {smiles: "[O-]c1ccc(cc1)[N+](=O)[O-]"}
+cycle:
+  start: imidazole
+  steps:
+    - {from: [imidazole, ester], to: acylim, label: acyl transfer, out: {species: phenoxide}}
+    - {from: acylim, to: [imidazole, ester], label: hydrolysis, in: H2O, out: AcOH}

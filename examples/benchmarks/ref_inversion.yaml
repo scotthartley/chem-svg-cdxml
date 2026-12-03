@@ -1,0 +1,10 @@
+# Benchmark reference (prompts.yaml: inversion): stereocenters through a scheme.
+preset: acs1996
+species:
+  alcohol:  {smiles: "C[C@@H](O)c1ccccc1", formula: C8H10O}
+  mesylate: {smiles: "C[C@@H](OS(C)(=O)=O)c1ccccc1", abbreviate: [Ms]}
+  azide:    {smiles: "C[C@H](N=[N+]=[N-])c1ccccc1", abbreviate: [N3]}
+steps:
+  - {from: alcohol, to: mesylate, above: "MsCl, Et3N", below: CH2Cl2}
+  - {to: azide, above: NaN3, below: DMF}
+numbers: {alcohol: 1, mesylate: 2, azide: 3}

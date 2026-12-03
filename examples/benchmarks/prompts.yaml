@@ -65,3 +65,30 @@
   prompt: "Draw the SN2 mechanism for phenoxide reacting with methyl triflate, with the triflate abbreviated."
   preset: acs1996
   reference: [examples/benchmarks/ref_metf_sn2.yaml]
+# Round r4 additions (2026-12-03, on 1.0.0rc1): features added since r3 (salts, flip_about / wedge_on,
+# cycle start_at and list positions, Phase C: formula check, ⇒ and no-reaction arrows, highlighting,
+# transition states), each unlike every doc example.
+- id: retro_salt
+  prompt: "Draw a retrosynthetic analysis of procaine hydrochloride, disconnecting the ester into 4-aminobenzoic acid and 2-(diethylamino)ethanol; number the compounds."
+  preset: acs1996
+  reference: [examples/benchmarks/ref_retro_salt.yaml]
+- id: no_reaction
+  prompt: "Draw a two-row scheme contrasting bromoethane, which gives azidoethane with NaN3 in DMF, with neopentyl bromide, which does not react under the same conditions."
+  preset: acs1996
+  reference: [examples/benchmarks/ref_no_reaction.yaml]
+- id: ts_proton
+  prompt: "Draw acetic acid and hydroxide going through the proton-transfer transition state, with partial bonds and partial charges, to acetate and water; colour the transferred proton blue."
+  preset: acs1996
+  reference: [examples/benchmarks/ref_ts_proton.yaml]
+- id: heck_cycle
+  prompt: "Draw the catalytic cycle of the Heck reaction of iodobenzene with methyl acrylate catalyzed by Pd(PPh3)2 with Et3N as the base, with Pd(0) at the left of the cycle and the palladium coloured blue in every complex."
+  preset: acs1996
+  reference: [examples/benchmarks/ref_heck_cycle.yaml]
+- id: imidazole_cycle
+  prompt: "Draw a catalytic cycle for the imidazole-catalyzed hydrolysis of 4-nitrophenyl acetate: imidazole and the ester, drawn together at the top, give N-acetylimidazole and release 4-nitrophenoxide; water then regenerates imidazole and releases acetic acid."
+  preset: acs1996
+  reference: [examples/benchmarks/ref_imidazole_cycle.yaml]
+- id: inversion
+  prompt: "Draw a two-step scheme in which (R)-1-phenylethanol is converted to its mesylate with MsCl and Et3N in CH2Cl2, then to (S)-1-phenylethyl azide with NaN3 in DMF, with wedges at the stereocenters; number the compounds."
+  preset: acs1996
+  reference: [examples/benchmarks/ref_inversion.yaml]
