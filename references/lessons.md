@@ -1178,3 +1178,13 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   apart from the H-bond, centered between the lines as acetaldehyde's does. Matching it was one line in
   our terminal-label rule, but the user preferred the O on its atom (2026-12-03): where ChemDraw re-lays
   something on opening, our SVG may keep the better-looking form. Show the before/after first.
+
+## 2026-12-03 (inbox: show_h for stereocenter H's)
+
+- **`show_h: [ids]` adds an atom's implicit H's with Chem.AddHs(onlyOnAtoms)** after parsing (every
+  path: chem.show_hs from spec._parsed, from_smiles, from_molfile), so the chirality is RDKit's and
+  not a hand-edited SMILES's: moving the H of `[C@@H:2]` past ring-closure digits changes the neighbor
+  order, and a wrong @ / @@ inverts the center with the same formula. A use session had fallen back
+  to ad-hoc RDKit in `python -c` (a permission prompt).
+- **WedgeMolBonds already prefers the new C–H bond** for the center's mark, so `show_h` needs no
+  `wedge_on`; the H's stay unmapped (a mapped H, written by hand, is still the way to name one).

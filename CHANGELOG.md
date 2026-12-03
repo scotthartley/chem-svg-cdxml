@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `show_h: [ids]` draws an atom's implicit H's as H atoms, a stereocenter's with its wedge or hash
+  (`smiles: "CO[C@H:1]1[C@@H:2]..."`, `show_h: [1, 2]`). The stereo is kept as written, where a
+  hand edit to `[C@@:2]1([H])` could invert the center. Not with `lewis` or `polymer`.
 - `bracket:` draws a species in square brackets with its overall charge at the ']' top right
   ([NH4]⁺, [SO4]²⁻, cyclopentadienide), bond-line or Lewis: by default the SMILES's net charge
   (`bracket: {charge: "3+"}` overrides it), drawn as atom charges are (2− digits, ⊕ with circled

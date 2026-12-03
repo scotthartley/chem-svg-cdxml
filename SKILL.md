@@ -45,7 +45,8 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
    sides, wedges, charges, conditions centered on their arrows, numbers on one line; for
    mechanisms, that each arrow leaves its lone pair or bond and points at its target.
 5. **Adjust** the spec only (orientation, abbreviations, line breaks, `align`, `overrides`,
-   `flip_about` for a group turned over, `wedge_on` for the wedged bond), never the SVG. At most
+   `flip_about` for a group turned over, `wedge_on` for the wedged bond, `show_h` for a
+   stereocenter's H), never the SVG. At most
    3 tries per curved arrow and 5 render rounds overall; then deliver and report what is left.
 6. **Deliver** `.svg` (editable text, named groups; `--affinity` writes for Affinity: separate
    arrowhead shapes, bold/italic face names), `.yaml`, `.png`, and `.cdxml` for ChemDraw (every spec

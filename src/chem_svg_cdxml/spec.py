@@ -556,6 +556,8 @@ class Species(BaseModel):
     # carbenes / nitrenes ([C], [CH2], [N]) kept as two unpaired electrons; others are singlets (a lone pair).
     # Atom ids as in show_carbons.
     triplet: list[int | str] = Field(default_factory=list)
+    # atoms whose implicit H's are drawn as H atoms (a stereocenter's H with its wedge); ids as in show_carbons
+    show_h: list[int | str] = Field(default_factory=list)
     # display only, like coefficients: "HCl" (after the structure) or {atom: <map>, text: HCl} (in that label)
     salt: Salt | None = None
     # the molecular formula the structure should have (C8H8O2, C2H3O2-); checked by validate.py (formula.py)
@@ -687,6 +689,16 @@ class Species(BaseModel):
                                        ("polymer", self.polymer is not None)) if set_ and k in kinds]
             if clash:
                 raise ValueError(f"{key} can't be combined with {', '.join(clash)}")
+        return self
+
+    @model_validator(mode="after")
+    def _show_h(self):
+        if not self.show_h:
+            return self
+        clash = [k for k, on in (("lewis", self.lewis not in (None, False)), ("polymer", self.polymer is not None)) if on]
+        if clash:
+            why = "a Lewis structure already draws every H" if clash[0] == "lewis" else "give the H in the unit's SMILES"
+            raise ValueError(f"show_h can't be combined with {clash[0]} ({why})")
         return self
 
     def map_pairs(self, key: str) -> list[tuple[int, int]]:
@@ -1465,6 +1477,7 @@ def _parsed(sp: Species, base_dir: Path, name: str = ""):
             mol, from_file = chem.parse_smiles(sp.smiles, sp.kekule, hypervalent=sp.lewis not in (None, False)), False
         else:
             mol, from_file = chem.parse_molfile(resolve_molfile(sp.molfile, base_dir).read_text(), sp.kekule), True
+        mol = chem.show_hs(mol, sp.show_h)
         mark_triplets(mol, sp.triplet)
         mark_chain_ends(mol, sp.chain_ends)
     except ValueError as e:
@@ -1776,7 +1789,7 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
                 mol = chem.from_smiles(sp.smiles, name, bl, sp.kekule, rot, o.flip_h, o.flip_v, sp.abbreviate,
                                        chair=chair_spec(sp, preset), registry=spec.registry,
                                        chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                       wedge_on=sp.map_pairs("wedge_on"))
+                                       wedge_on=sp.map_pairs("wedge_on"), show_h=sp.show_h)
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         else:
@@ -1784,7 +1797,8 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
             try:
                 mol = chem.from_molfile(resolve_molfile(sp.molfile, base_dir), name, bl, sp.kekule,
                                         rot, o.flip_h, o.flip_v, sp.abbreviate, registry=spec.registry,
-                                        flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"))
+                                        flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"),
+                                        show_h=sp.show_h)
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         out.append(_for_display(spec, name, mol))

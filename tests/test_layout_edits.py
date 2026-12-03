@@ -10,10 +10,10 @@ from lxml import etree
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
-from chem_svg_cdxml import chem
+from chem_svg_cdxml import chem, formula
 from chem_svg_cdxml.figure import spec_cdxml
 from chem_svg_cdxml.geometry import reflect
-from chem_svg_cdxml.spec import Spec, molecules, scheme_molecules
+from chem_svg_cdxml.spec import Spec, formula_mols, molecules, scheme_molecules
 
 BIARYL = "c1ccccc1[c:1]1[cH:2]c[c:4]([CH2:5][CH3:6])cc1"
 ALANINE = "[CH3:1][C@@:2]([H:9])([NH2:3])[C:4](=O)[OH:5]"
@@ -228,6 +228,61 @@ def test_wedge_on_a_bond_with_another_centers_mark():
     marks = {b23: ("wedge", 1)}  # center 2's mark on 2-3
     with pytest.raises(ValueError, match="carries stereocenter 2's mark"):
         chem._wedge_on(mol, marks, [(3, 2)])
+
+
+# --------------------------------------------------------------------------- show_h
+
+# inbox 2026-12-03: two ring stereocenters, one with an odd number of ring-closure digits after it
+# (where a hand edit [C@@H:2]1 -> [C@@:2]1([H]) inverts the center)
+RING = "CO[C@H:1]1[C@@H:2](O)CC[C@@H:3]2CCCC[C@H:4]12"
+
+
+def _h_marks(m: chem.Molecule) -> dict[int, str]:
+    """center map -> kind, for marks drawn on a bond from a mapped center to an H atom."""
+    by_idx = {a.idx: a for a in m.atoms}
+    return {by_idx[b.a].map: b.stereo for b in m.bonds
+            if b.stereo and by_idx[b.b].element == "H" and by_idx[b.a].map}
+
+
+@pytest.mark.parametrize("ids", [[1, 2], [3], [1, 2, 3]])
+def test_show_h_draws_the_h_with_the_mark(ids):
+    m = _one({"smiles": RING, "show_h": ids})
+    assert sum(a.element == "H" for a in m.atoms) == len(ids)
+    assert set(_h_marks(m)) == set(ids)
+    mol = chem.show_hs(chem.parse_smiles(RING), ids)
+    assert _drawn_smiles(mol, m) == _want(mol)
+    plain = chem.parse_smiles(RING)
+    assert Chem.MolToSmiles(Chem.RemoveHs(mol)) == Chem.MolToSmiles(plain)  # the same stereo as written
+
+
+def test_show_h_in_a_scheme_and_its_formula():
+    spec = _spec({"a": {"smiles": RING, "show_h": [1, 2]}, "b": {"smiles": RING, "show_h": [1, 2]}},
+                 steps=[{"from": "a", "to": "b"}])
+    ms = scheme_molecules(spec, Path("."))
+    for m in ms.values():
+        assert set(_h_marks(m)) == {1, 2}
+    mol, = formula_mols(spec.species["a"], Path("."))  # the shown H's count once
+    assert formula.hill(*formula.count(mol)[:2]) == "C11H20O2"
+
+
+def test_show_h_on_a_non_stereo_atom():
+    m = _one({"smiles": "CC[CH:1]=O", "show_h": [1]})
+    assert [a.element for a in m.atoms].count("H") == 1
+    assert not any(b.stereo for b in m.bonds)
+
+
+@pytest.mark.parametrize("species, msg", [
+    ({"smiles": RING, "show_h": [99]}, "show_h: no atom with id 99"),
+    ({"smiles": "CC(=O)[OH:1]", "show_h": ["2"]}, r"show_h: atom 2 \(C\) has no implicit H"),
+])
+def test_show_h_refused(species, msg):
+    with pytest.raises(ValueError, match=msg):
+        _one(species)
+
+
+def test_show_h_lewis_refused():
+    with pytest.raises(ValueError, match="show_h can't be combined with lewis"):
+        _spec({"x": {"smiles": "[CH4:1]", "lewis": True, "show_h": [1]}})
 
 
 # --------------------------------------------------------------------------- CDXML

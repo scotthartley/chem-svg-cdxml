@@ -4,6 +4,8 @@ The output is a plain `Molecule` in pt, y down, so drawing never touches RDKit.
 
 - A SMILES carbon with one H written as an atom ([H:6][CH2:5]...) gets all its H's as atoms
   (unmapped), so a drawn C–H never hides the others. Molfiles keep their own H atoms.
+- `show_h` (atom ids) turns an atom's implicit H's into H atoms (show_hs): a stereocenter's H drawn
+  with its wedge or hash, without hand-editing the SMILES (inbox 2026-12-03).
 - Kekulé bonds are kept as written. Aromatic SMILES are kekulized by RDKit, or
   per `kekule` (pairs of atom-map numbers that are double bonds).
 - SMILES get CoordGen 2D coordinates. A molfile keeps its layout. A four-coordinate d-block
@@ -292,6 +294,27 @@ def parse_smiles(smiles: str, kekule: list[str] | None = None, hypervalent: bool
     partial = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == "C" and a.GetTotalNumHs(includeNeighbors=False)
                and any(n.GetAtomicNum() == 1 for n in a.GetNeighbors())]
     return Chem.AddHs(mol, onlyOnAtoms=partial) if partial else mol
+
+
+def show_hs(mol: Chem.Mol, ids) -> Chem.Mol:
+    """`mol` with the implicit H's of the atoms `ids` names (atom-map number, else 1-based index;
+    a map number wins over an index equal to it) added as unmapped H atoms. Chem.AddHs keeps each
+    center's chirality, which a hand edit of the SMILES ([C@@H:2]3 -> [C@@:2]3([H])) can invert,
+    and WedgeMolBonds then prefers the new C-H bond for the mark."""
+    want = [str(x) for x in ids]
+    if not want:
+        return mol
+    by_id = {str(a.GetAtomMapNum() or a.GetIdx() + 1): a
+             for a in sorted(mol.GetAtoms(), key=lambda a: a.GetAtomMapNum() > 0)}
+    idx = []
+    for x in want:
+        a = by_id.get(x)
+        if a is None:
+            raise ValueError(f"show_h: no atom with id {x} (the atom-map number, else the 1-based atom index)")
+        if not a.GetTotalNumHs(includeNeighbors=False):
+            raise ValueError(f"show_h: atom {x} ({a.GetSymbol()}) has no implicit H to show")
+        idx.append(a.GetIdx())
+    return Chem.AddHs(mol, onlyOnAtoms=idx)
 
 
 def parse_molfile(text: str, kekule: list[str] | None = None) -> Chem.Mol:
@@ -1176,15 +1199,16 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                 abbreviate: list[str] | None = None, lewis: str | None = None, lewis_lines: bool = False,
                 chair: ChairSpec | None = None, registry: abbrev.Registry | None = None,
                 chicken_foot: bool = True, lewis_geometry: str = "vsepr",
-                lewis_shapes: dict[int, str] | None = None, flips=(), wedge_on=()) -> Molecule:
+                lewis_shapes: dict[int, str] | None = None, flips=(), wedge_on=(), show_h=()) -> Molecule:
     """`lewis` (a LEWIS_MODES value): a Lewis structure with every H an atom and every atom
     labeled, laid out by lewis_layout with `bond_length` as the bond length (lewis.bond_length),
     `lewis_geometry` (vsepr | lattice) and `lewis_shapes` (atom map -> shape);
     `lewis_lines`: its bonds drawn as lines (shared only). `chair`: drawn as a chair (chair.py).
     `chicken_foot` false skips _chicken_feet. `flips`: (m, n) atom maps for flip_about, in order;
-    `wedge_on`: (center, neighbor) atom maps for the wedges (_wedge_on)."""
+    `wedge_on`: (center, neighbor) atom maps for the wedges (_wedge_on). `show_h`: atom ids whose
+    H's are drawn (show_hs)."""
     if chair is not None:
-        p = prepare(parse_smiles(smiles, kekule), name, bond_length, abbreviate, chair=chair, registry=registry,
+        p = prepare(show_hs(parse_smiles(smiles, kekule), show_h), name, bond_length, abbreviate, chair=chair, registry=registry,
                     flips=flips, wedge_on=wedge_on)
         return p.molecule()
     if lewis is not None:
@@ -1202,7 +1226,7 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                 if ox:
                     a.charge_label = f"{abs(ox) if abs(ox) > 1 else ''}{'+' if ox > 0 else '-'}"
         return m
-    mol = condense(parse_smiles(smiles, kekule), abbreviate, name, registry)
+    mol = condense(show_hs(parse_smiles(smiles, kekule), show_h), abbreviate, name, registry)
     layout_2d(mol, chicken_foot)
     orient(mol, rotate_deg, flip_h, flip_v)
     apply_flips(mol, flips)
@@ -1223,9 +1247,9 @@ class ChairSpec:
 def from_molfile(path_or_text: str | Path, name: str, bond_length: float, kekule: list[str] | None = None,
                  rotate_deg: float | str | None = None, flip_h: bool = False, flip_v: bool = False,
                  abbreviate: list[str] | None = None, registry: abbrev.Registry | None = None,
-                 flips=(), wedge_on=()) -> Molecule:
+                 flips=(), wedge_on=(), show_h=()) -> Molecule:
     text = Path(path_or_text).read_text() if isinstance(path_or_text, Path) else path_or_text
-    mol = condense(parse_molfile(text, kekule), abbreviate, name, registry)
+    mol = condense(show_hs(parse_molfile(text, kekule), show_h), abbreviate, name, registry)
     _orient_molfile(mol, rotate_deg, flip_h, flip_v)
     apply_flips(mol, flips)
     return to_molecule(mol, name, bond_length, wedge_on=list(wedge_on))
