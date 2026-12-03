@@ -695,9 +695,11 @@ class Species(BaseModel):
     def _show_h(self):
         if not self.show_h:
             return self
-        clash = [k for k, on in (("lewis", self.lewis not in (None, False)), ("polymer", self.polymer is not None)) if on]
+        clash = [k for k, on in (("lewis", self.lewis not in (None, False)), ("polymer", self.polymer is not None),
+                                 ("molfile", self.molfile is not None)) if on]
         if clash:
-            why = "a Lewis structure already draws every H" if clash[0] == "lewis" else "give the H in the unit's SMILES"
+            why = {"lewis": "a Lewis structure already draws every H", "polymer": "give the H in the unit's SMILES",
+                   "molfile": "draw the H atom in the molfile, with its wedge or hash"}[clash[0]]
             raise ValueError(f"show_h can't be combined with {clash[0]} ({why})")
         return self
 
@@ -1668,6 +1670,10 @@ def with_highlight(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
     atoms.update(own_atoms)
     bonds.update(own_bonds)
     atom_ink = {by_map[m]: colors.ink(c) for m, c in atoms.items() if m in by_map}
+    for b in mol.bonds:  # its H's: an unmapped H atom beside a coloured atom (show_h, [H]) takes its colour
+        for h, a in ((b.a, b.b), (b.b, b.a)):
+            if a in atom_ink and mol.atoms[h].element == "H" and not mol.atoms[h].map and h not in atom_ink:
+                atom_ink[h] = atom_ink[a]
     bond_ink = {drawn[p]: colors.ink(c) for p, c in bonds.items() if p in drawn}
     return replace(mol, atoms=[replace(a, color=atom_ink[a.idx]) if a.idx in atom_ink else a for a in mol.atoms],
                    bonds=[replace(b, color=bond_ink[b.idx]) if b.idx in bond_ink else b for b in mol.bonds])

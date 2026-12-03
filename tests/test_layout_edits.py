@@ -6,12 +6,13 @@ import math
 from pathlib import Path
 
 import pytest
+import yaml
 from lxml import etree
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
-from chem_svg_cdxml import chem, formula
-from chem_svg_cdxml.figure import spec_cdxml
+from chem_svg_cdxml import chem, colors, formula
+from chem_svg_cdxml.figure import build_figure, spec_cdxml
 from chem_svg_cdxml.geometry import reflect
 from chem_svg_cdxml.spec import Spec, formula_mols, molecules, scheme_molecules
 
@@ -285,6 +286,63 @@ def test_show_h_lewis_refused():
         _spec({"x": {"smiles": "[CH4:1]", "lewis": True, "show_h": [1]}})
 
 
+def test_show_h_molfile_refused():
+    # Chem.AddHs would put the H at the origin, and the molfile's own wedges stay where they are
+    with pytest.raises(ValueError, match=r"show_h can't be combined with molfile \(draw the H atom in the molfile"):
+        _spec({"x": {"molfile": "x.mol", "show_h": [1]}})
+
+
+def _figure_h_marks(tmp_path: Path, data: dict) -> dict[str, dict[int, str]]:
+    """species -> {center map: mark on its shown H}, from the built figure."""
+    p = tmp_path / "f.yaml"
+    p.write_text(yaml.safe_dump({"preset": "acs1996", **data}))
+    return {n: _h_marks(pl.mol) for n, pl in build_figure(p).species.items()}
+
+
+PROLINE = "OC(=O)[C@@H:1]1CCCN1"
+
+
+def test_show_h_in_resonance(tmp_path):
+    # the sigma complex's sp3 C with its H shown in each contributor (the H isn't mapped: alignment by maps)
+    sig = "[CH:1]1([N+:8](=[O:9])[O-:10])"
+    species = {"a": f"{sig}[CH:2]=[CH:3][CH:4]=[CH:5][CH+:6]1", "b": f"{sig}[CH:2]=[CH:3][CH+:4][CH:5]=[CH:6]1",
+               "c": f"{sig}[CH+:2][CH:3]=[CH:4][CH:5]=[CH:6]1"}
+    p = tmp_path / "r.yaml"
+    p.write_text(yaml.safe_dump({"preset": "acs1996", "species": {
+        n: {"smiles": s, "abbreviate": ["NO2"], "show_h": [1]} for n, s in species.items()},
+        "steps": [{"resonance": list(species)}]}))
+    f = build_figure(p)
+    for pl in f.species.values():
+        assert [a.element for a in pl.mol.atoms].count("H") == 1
+
+
+def test_show_h_in_a_cycle(tmp_path):
+    marks = _figure_h_marks(tmp_path, {
+        "species": {"proline": {"smiles": PROLINE, "show_h": [1]},
+                    "iminium": {"smiles": "OC(=O)[C@@H:1]1CCC[N+]1=C1CCCCC1", "show_h": [1]}},
+        "cycle": {"steps": [{"from": "proline", "to": "iminium", "in": "cyclohexanone", "out": "H2O"},
+                            {"from": "iminium", "to": "proline", "in": "H2O"}]}})
+    assert all(set(m) == {1} for m in marks.values())
+
+
+def test_show_h_in_a_mechanism_inverts():
+    f = build_figure(Path(__file__).resolve().parents[1] / "examples/m3/m3_sn2_inversion_x1.0.yaml")
+    sub, prod = f.species["bromobutane"].mol, f.species["butanol"].mol
+    assert _h_marks(sub) == {2: "wedge"} and _h_marks(prod) == {2: "hash"}  # the same frame (aligned), inverted
+
+
+def test_highlight_colours_the_shown_h(tmp_path):
+    p = tmp_path / "h.yaml"
+    p.write_text(yaml.safe_dump({"preset": "acs1996", "species": {
+        "x": {"smiles": "CC[C@@H:1](O)C", "show_h": [1], "highlight": {"atoms": [1]}},
+        "y": {"smiles": "CC[C@@H:1](O)[CH3:2]", "show_h": [1, 2], "highlight": {"atoms": [2]}}}}))
+    f = build_figure(p)
+    hs = {n: [a.color for a in pl.mol.atoms if a.element == "H"] for n, pl in f.species.items()}
+    verm = colors.PALETTE["vermillion"]
+    assert hs["x"] == [verm]
+    assert (hs["y"].count(verm), hs["y"].count(None)) == (3, 1)  # the methyl's three H's; not the center's
+
+
 # --------------------------------------------------------------------------- CDXML
 
 
@@ -301,3 +359,44 @@ def test_wedge_on_in_cdxml(tmp_path):
     assert b.get("Display") == {"wedge": "WedgeBegin", "hash": "WedgedHashBegin"}[kind]
     assert nodes[b.get("B")].get("Element") is None  # the narrow end is the carbon (C has no Element)
     assert nodes[b.get("E")].get("Element") == "7"
+
+
+# --------------------------------------------------------------------------- in each context (feature matrix)
+
+_EDITS = {
+    "mechanism": {
+        "species": {"hydroxide": {"smiles": "[H][O-:1]"},
+                    "bromobutane": {"smiles": "[CH3:5][CH2:4][C@@H:2]([CH3:6])[Br:3]", "wedge_on": ["2-6"], "flip_about": ["2-4"]},
+                    "butanol": {"smiles": "[CH3:5][CH2:4][C@H:2]([CH3:6])[OH:1]", "wedge_on": ["2-6"]},
+                    "bromide": {"smiles": "[Br-:3]"}},
+        "steps": [{"from": ["hydroxide", "bromobutane"], "to": ["butanol", "bromide"], "arrows": [
+            {"type": "two_electron", "from": "lp(1)", "to": "between(1,2)"},
+            {"type": "two_electron", "from": "bond(2-3)", "to": "atom(3)"}]}]},
+    "resonance": {
+        "species": {"a": {"smiles": "[CH3:11][CH2:12][C@@H:13]([CH3:14])[C:1](=[O:2])[CH2-:3]",
+                          "flip_about": ["12-13"], "wedge_on": ["13-14"]},
+                    "b": {"smiles": "[CH3:11][CH2:12][C@@H:13]([CH3:14])[C:1]([O-:2])=[CH2:3]",
+                          "flip_about": ["12-13"], "wedge_on": ["13-14"]}},
+        "steps": [{"resonance": ["a", "b"]}]},
+    "cycle": {
+        "species": {"proline": {"smiles": "[OH:3][C:2](=O)[C@@H:1]1CCC[NH:4]1", "wedge_on": ["1-4"], "flip_about": ["1-2"]},
+                    "iminium": {"smiles": "[OH:3][C:2](=O)[C@@H:1]1CCC[N+:4]1=C1CCCCC1", "wedge_on": ["1-4"]}},
+        "cycle": {"steps": [{"from": "proline", "to": "iminium", "in": "cyclohexanone", "out": "H2O"},
+                            {"from": "iminium", "to": "proline", "in": "H2O"}]}},
+}
+
+
+@pytest.mark.parametrize("context", list(_EDITS))
+def test_wedge_on_and_flip_about_in_context(context, tmp_path):
+    data = _EDITS[context]
+    p = tmp_path / "e.yaml"
+    p.write_text(yaml.safe_dump({"preset": "acs1996", **data}))
+    f = build_figure(p)
+    for name, sp in data["species"].items():
+        if "wedge_on" not in sp:
+            continue
+        m = f.species[name].mol
+        by_idx = {a.idx: a.map for a in m.atoms}
+        marked = {frozenset((by_idx[b.a], by_idx[b.b])) for b in m.bonds if b.stereo}
+        c, n = map(int, sp["wedge_on"][0].split("-"))
+        assert marked == {frozenset((c, n))}, name

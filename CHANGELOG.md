@@ -6,6 +6,15 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `show_h` with `molfile` is an error (the H landed at the molfile's origin, and its wedge stayed
+  on another bond): draw the H atom in the molfile.
+- A highlighted atom colours its unmapped H atoms too (`show_h`, `[H]`), as it colours the H's in
+  its label.
+- New examples `m1_show_h` (ring-fusion, chair, aldehyde and highlighted H's) and `m3_sn2_inversion`
+  (the wedge on a shown H turning into a hash); the feature matrix has rows for `show_h`,
+  `flip_about` and `wedge_on`.
+- README "Adding a style": a preset built from an older style probe doesn't load once a release adds
+  probe specimens; re-save a new probe and rebuild.
 - The canvas fits the drawing's exact ink: a curved arrow's curve, not its control points, and
   bond ends without the miter pad. Mechanisms lose up to ~20 pt of empty space at the top or side
   (m3_silver_sn1, m4_cyclopropanation); other drawings shrink by under 0.5 pt at an edge. The

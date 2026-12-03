@@ -169,6 +169,15 @@ atoms keep their Charge (Analysis: [NH4]+ still NH4+), and does the bracketed gr
 with the structure)? --diff reports phase 2's items, the symbols and free texts (symbol_diff) and the
 bracket objects (polymer_diff).
 
+Phase 13 (--phase 13; files in build/cdxml_gate/phase13/): render.py's CDXML output for show_h
+(m1_show_h_x1.0, m3_sn2_inversion_x1.0): an atom's implicit H's as H atoms (<n Element="1">), a
+stereocenter's with its wedge or hash on the C-H bond (Display="WedgeBegin" / "WedgedHashBegin", narrow
+end at the center); the center's NumHydrogens drops by the H's shown. The highlighted center's H coloured
+(color on the H's <n>, <t>, <s>). By hand in ChemDraw, besides the re-saves (CDXML and SVG): does each
+shown H stay an atom with its mark on the C-H bond (not folded into the carbon as an implicit H), does
+Analysis give the formulas validate.py prints (C11H20O2, C8H16, C3H6O, C4H10O; C4H9Br, C4H10O), and does
+Structure > Show Stereochemistry give (S)-2-bromobutane and (R)-2-butanol? --diff reports phase 2's
+items, the curves and dots (mech_diff) and the colours (color_diff).
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -229,7 +238,8 @@ PHASE10_SPECS = ["examples/m2/m2_retro_x1.0.yaml", "examples/m2/m2_retro_x0.6.ya
 PHASE11_SPECS = ["examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml"]
 PHASE12_SPECS = ["examples/m1/m1_bracket_charge_x1.0.yaml", "examples/m1/m1_bracket_lewis_x1.0.yaml",
                  "examples/m2/m2_bracket_x1.0.yaml"]
-PHASES = {"12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE13_SPECS = ["examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml"]
+PHASES = {"13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -501,6 +511,55 @@ def _top_nodes(root):
 
 def _p(el):
     return tuple(_floats(el.get("p"))[:2])
+
+
+_XY_PAIRS = ("p", "BoundingBox", "CurvePoints")  # x y [x y ...]
+_XYZ = ("Center3D", "MajorAxisEnd3D", "MinorAxisEnd3D", "Head3D", "Tail3D")  # x y z
+
+
+def canvas_shift(ours_root, theirs_root) -> tuple[float, float]:
+    """The translation from our file to the re-save, when the layout moved as a whole since it was saved.
+
+    A render that changed only its canvas (the exact ink box, 2026-12-03: mechanisms moved by up to
+    ~20 pt) moves every object by one offset; the re-saves keep the old positions. Every node pair's
+    offset under 30 pt votes in a 0.01 pt bin, counted with its neighbours (both files round to 0.01).
+    When the best bin holds two thirds of our nodes, the mean offset there, else (0, 0).
+    """
+    on, tn = _top_nodes(ours_root), _top_nodes(theirs_root)
+    bins = collections.defaultdict(list)
+    for o in on:
+        for t in tn:
+            d = sub(_p(t), _p(o))
+            if length(d) < 30.0:
+                bins[(round(d[0] * 100), round(d[1] * 100))].append(d)
+
+    def near(k):
+        return [d for i in (-1, 0, 1) for j in (-1, 0, 1) for d in bins.get((k[0] + i, k[1] + j), ())]
+
+    best = max((near(k) for k in bins), key=len, default=[])
+    if not on or len(best) < 2 * len(on) / 3:
+        return (0.0, 0.0)
+    shift = (sum(e[0] for e in best) / len(best), sum(e[1] for e in best) / len(best))
+    return (0.0, 0.0) if length(shift) < 0.01 else shift
+
+
+def shift_root(root, shift: tuple[float, float]) -> None:
+    """Translate every coordinate attribute of a CDXML tree in place."""
+    dx, dy = shift
+
+    def fmt(vals):
+        # as the writer formats (2 decimals) when the shifted value allows it, so string comparisons hold
+        return " ".join(f"{v:.2f}" if abs(v - round(v, 2)) < 1e-6 else f"{v:.4f}" for v in vals)
+
+    for el in root.iter():
+        for key in _XY_PAIRS:
+            v = _floats(el.get(key))
+            if v and len(v) % 2 == 0:
+                el.set(key, fmt(x + (dy if i % 2 else dx) for i, x in enumerate(v)))
+        for key in _XYZ:
+            v = _floats(el.get(key))
+            if v and len(v) == 3:  # z as written
+                el.set(key, f"{fmt((v[0] + dx, v[1] + dy))} {el.get(key).split()[2]}")
 
 
 def attribute_diff(ours_root, theirs_root) -> list[str]:
@@ -845,11 +904,11 @@ def _drawn_heads(doc) -> list[dict]:
     return out
 
 
-def _our_heads(spec_path: Path) -> list[dict]:
-    """Our MechArrows in the exported file's frame (to_svg's offset, as spec_cdxml writes it)."""
+def _our_heads(spec_path: Path, shift=(0.0, 0.0)) -> list[dict]:
+    """Our MechArrows in the exported file's frame (to_svg's offset, as spec_cdxml writes it), plus `shift`."""
     spec = load_spec(spec_path)
     lay = build_scheme(spec, spec_path.parent, spec_path.stem)
-    _, off = to_svg(lay.root)
+    off = add(to_svg(lay.root)[1], shift)
     out = []
     for m in lay.curved:
         t = unit(sub(m.p3, m.c2 if length(sub(m.p3, m.c2)) > 1e-6 else m.c1))
@@ -857,14 +916,14 @@ def _our_heads(spec_path: Path) -> list[dict]:
     return out
 
 
-def mech_ink_diff(name: str, resaved: Path, ours_root) -> list[str]:
+def mech_ink_diff(name: str, resaved: Path, ours_root, shift=(0.0, 0.0)) -> list[str]:
     """Item 7."""
     b = mr.load(name, resaved)
     drawn = _drawn_heads(b)
     if name in PHASE3_REFS:
         want, what = _drawn_heads(mr.load(name)), "original reference"
     else:
-        want, what = _our_heads(mr.REPO / next(s for s in PHASE3_SPECS if Path(s).stem == name)), "our layout"
+        want, what = _our_heads(mr.REPO / next(s for s in PHASE3_SPECS if Path(s).stem == name), shift), "our layout"
     lines = [f"  {len(want)} heads ({what}), {len(drawn)} drawn in the re-save"]
     worst = collections.defaultdict(float)
     for w in want:
@@ -1108,6 +1167,11 @@ def diff(phase: str = "1") -> int:
         found = True
         if phase in PHASES:
             ours, theirs = (etree.parse(str(f), PARSER).getroot() for f in (path, saved))
+            shift = canvas_shift(ours, theirs)
+            if shift != (0.0, 0.0):
+                shift_root(ours, shift)
+                print(f"{path.stem}: ours moved by ({shift[0]:+.2f}, {shift[1]:+.2f}) pt since the re-save "
+                      "(canvas); compared after that translation")
             print(f"{path.stem}: scheme objects (ours -> ChemDraw's re-save)")
             for line in scheme_diff(ours, theirs):
                 print(line)
@@ -1138,6 +1202,10 @@ def diff(phase: str = "1") -> int:
                 print(f"{path.stem}: transition-state bonds, texts and brackets (ours -> ChemDraw's re-save)")
                 for line in ts_diff(ours, theirs):
                     print(line)
+            if phase == "13":
+                print(f"{path.stem}: curves and dots, colours (ours -> ChemDraw's re-save)")
+                for line in mech_diff(ours, theirs) + color_diff(ours, theirs):
+                    print(line)
             if phase == "12":
                 print(f"{path.stem}: charge symbols, free texts and brackets (ours -> ChemDraw's re-save)")
                 for line in symbol_diff(ours, theirs) + polymer_diff(ours, theirs):
@@ -1152,7 +1220,7 @@ def diff(phase: str = "1") -> int:
                     print(line)
                 if (resaved / f"{path.stem}.svg").exists():
                     print(f"{path.stem}: drawn heads and dots (re-saved SVG)")
-                    for line in mech_ink_diff(path.stem, resaved, ours):
+                    for line in mech_ink_diff(path.stem, resaved, ours, shift):
                         print(line)
             if path.stem in PHASE2_REFS and (resaved / f"{path.stem}.svg").exists():
                 print(f"{path.stem}: caption ink (original reference -> re-save)")
@@ -1160,7 +1228,12 @@ def diff(phase: str = "1") -> int:
                     print(line)
             continue
         print(f"{path.stem}: attributes (ours -> ChemDraw's re-save)")
-        for line in attribute_diff(etree.parse(str(path), PARSER).getroot(), etree.parse(str(saved), PARSER).getroot()):
+        ours, theirs = (etree.parse(str(f), PARSER).getroot() for f in (path, saved))
+        shift = canvas_shift(ours, theirs)
+        if shift != (0.0, 0.0):
+            shift_root(ours, shift)
+            print(f"  ours moved by ({shift[0]:+.2f}, {shift[1]:+.2f}) pt since the re-save (canvas); compared after that translation")
+        for line in attribute_diff(ours, theirs):
             print(line)
         if path.stem in REFS and (resaved / f"{path.stem}.svg").exists():
             print(f"{path.stem}: ink (original reference -> re-save)")
@@ -1173,7 +1246,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "

@@ -35,6 +35,8 @@ Cases:
   no-reaction arrows), m2_ts_sn2_x1.0, m2_ts_e2_x1.0 (transition states), m1_hbond_x1.0 (a hydrogen bond).
 - m1_bracket_charge_x1.0, m1_bracket_lewis_x1.0, m2_bracket_x1.0: bracketed ions with their overall
   charge (style-spec.md §20; approved 2026-12-03).
+- m1_show_h_x1.0, m3_sn2_inversion_x1.0: `show_h` (an atom's H's drawn, a stereocenter's with its mark;
+  in a chair, highlighted, and inverted by an SN2 step).
 - m7_*.png: examples/m7/m7_*.yaml polymers (style-spec.md §17: brackets, a random and a block
   copolymer, subscripts, a wavy chain end, n styrene, radical propagation).
 - cdxml/<stem>.cdxml: render.py's CDXML output for the specs in CDXML_SPECS (cdxml_writer),
@@ -115,7 +117,9 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          "examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml",
          # bracketed ions (style-spec.md §20)
          "examples/m1/m1_bracket_charge_x1.0.yaml", "examples/m1/m1_bracket_lewis_x1.0.yaml",
-         "examples/m2/m2_bracket_x1.0.yaml"]
+         "examples/m2/m2_bracket_x1.0.yaml",
+         # show_h: an atom's H's drawn (feature-matrix.md)
+         "examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml"]
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
@@ -139,7 +143,8 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m3/m3_highlight_x1.0.yaml", "examples/m2/m2_retro_x1.0.yaml",
                "examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml",
                "examples/m1/m1_bracket_charge_x1.0.yaml", "examples/m1/m1_bracket_lewis_x1.0.yaml",
-               "examples/m2/m2_bracket_x1.0.yaml"]
+               "examples/m2/m2_bracket_x1.0.yaml",
+               "examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}

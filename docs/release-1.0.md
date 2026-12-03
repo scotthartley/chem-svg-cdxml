@@ -155,9 +155,19 @@ Features row.
 | D2 | **M5 round r4** on the frozen RC (`examples/benchmarks/README.md`). Keep the 15 r3 prompts for comparison, and add about 6 new ones unlike any doc example, which exercise features added since r3: salts, `flip_about` / `wedge_on`, `cycle.start_at` and list positions, and the Phase C features that went in. | `trial.md` for each; totals compared with r3 (34/30) in `lessons.md`; all delivered |
 | D3 | **Install-path trials:** run ≥ 3 of the r4 prompts through the chat zip (claude.ai) and ≥ 3 through the plugin, by a fresh agent with only the install instructions | Each delivers; friction goes to the inbox |
 | D4 | Triage the r4 / D3 inbox. Fix anything that drew wrong; changes that only affect docs go into SKILL.md / schema. Repeat D2 only for prompts whose result changed. | Inbox empty |
-| D5 | Full pre-commit checks (`pytest`, `check_rasterizer.py`, gallery) with `reference_renders/` present; `cdxml_gate.py --diff` for every phase | All pass |
+| D5 | Full pre-commit checks (`pytest`, `check_rasterizer.py`, gallery) with `reference_renders/` present; `cdxml_gate.py --diff` for every phase, after the re-saves below | All pass |
 | D6 | Update `docs/design.md` §10 (status line, "Later" row), README (version, install), CHANGELOG: fold the `## Unreleased` items into the `## 1.0.0` section (one 1.0.0 heading, dated) and start an empty `## Unreleased` | Written |
 | D7 | Bump to `1.0.0`, commit, tag `v1.0.0` on main | Release workflow green; plugin branch and GitHub release published |
+
+**D5 re-saves (found 2026-12-03).** `--diff` now undoes a translation of the whole layout since the
+re-save (the exact-ink canvas, aa4a291, moved files by 0.15–8 pt): phases 4b, 4c, 5 and 8–12 report what
+they did before it. But 23 files no longer pair with their re-saves, from layout changes made
+since their gates passed (October–November), and need fresh ChemDraw re-saves before D5 can pass:
+phase 1 m1_smiles; phase 2 m2_equilibrium, m2_scheme_basic, m2_stages3, m2_suzuki; phase 3
+m3_carbonyl_addition, m3_radical_initiation, m3_radical_propagation, m3_sn2; phase 4a m1_abbrev,
+m2_sequence, m4_nitration, m4_wrap; phase 4b m1_charges; phase 4c label_variants, m1_abbrev2,
+m1_free_anions; phase 5 m1_chair; phase 6 both cycles; phase 7 m7_polymers, m7_propagation, m7_scheme
+(all x1.0). Phase 13 (`show_h`: m1_show_h, m3_sn2_inversion) is new and has no re-saves yet.
 
 ## Order and dependencies
 
