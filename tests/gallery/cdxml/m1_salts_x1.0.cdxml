@@ -183,66 +183,72 @@
       <b id="103" Z="93" B="93" E="94"/>
       <b id="104" Z="94" B="93" E="88"/>
     </fragment>
-    <fragment id="105" BoundingBox="613.09 9.07 664.29 42.86" Z="112">
-      <n id="106" p="663.12 30.93" Z="96"/>
-      <n id="107" p="650.65 38.13" Z="97"/>
-      <n id="108" p="638.18 30.93" Z="98" Element="7" NumHydrogens="1" Charge="1">
-        <t p="634.57 34.52" BoundingBox="635.33 27.34 641.05 42.86" LabelJustification="Left" LabelAlignment="Below" LineStarts="2 3">
-          <s font="21" size="10" color="0" face="96">NH</s>
+    <fragment id="105" BoundingBox="613.09 6.04 664.29 45.89" Z="114">
+      <n id="106" p="663.12 27.90" Z="96"/>
+      <n id="107" p="650.65 35.10" Z="97"/>
+      <n id="108" p="638.18 27.90" Z="98" Element="7" NumHydrogens="0" Charge="1" NeedsClean="yes">
+        <t p="634.57 31.49" BoundingBox="635.33 24.31 641.03 31.49" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">N</s>
         </t>
       </n>
-      <n id="109" p="638.18 16.53" Z="99"/>
-      <n id="110" p="625.71 9.33" Z="100"/>
-      <n id="111" p="625.71 38.13" Z="101"/>
-      <n id="112" p="613.24 30.93" Z="102"/>
-      <n id="113" p="653.77 21.93" Z="103" Element="35" NumHydrogens="0" Charge="-1" NeedsClean="yes">
-        <t p="650.44 25.52" BoundingBox="651.17 18.34 660.32 25.52" LabelJustification="Left" LabelAlignment="Left">
+      <n id="109" p="638.18 13.50" Z="99"/>
+      <n id="110" p="625.71 6.30" Z="100"/>
+      <n id="111" p="625.71 35.10" Z="101"/>
+      <n id="112" p="613.24 27.90" Z="102"/>
+      <n id="113" p="638.18 42.30" Z="103" Element="1" NumHydrogens="0" NeedsClean="yes">
+        <t p="634.57 45.89" BoundingBox="635.36 38.71 641.05 45.89" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">H</s>
+        </t>
+      </n>
+      <n id="114" p="653.77 18.90" Z="104" Element="35" NumHydrogens="0" Charge="-1" NeedsClean="yes">
+        <t p="650.44 22.49" BoundingBox="651.17 15.31 660.32 22.49" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">Br</s>
         </t>
       </n>
-      <b id="114" Z="104" B="106" E="107"/>
-      <b id="115" Z="105" B="107" E="108"/>
-      <b id="116" Z="106" B="108" E="109"/>
-      <b id="117" Z="107" B="109" E="110"/>
-      <b id="118" Z="108" B="108" E="111"/>
-      <b id="119" Z="109" B="111" E="112"/>
-      <graphic id="120" BoundingBox="643.03 25.34 635.53 25.34" Z="110" GraphicType="Symbol" SymbolType="Plus">
+      <b id="115" Z="105" B="106" E="107"/>
+      <b id="116" Z="106" B="107" E="108"/>
+      <b id="117" Z="107" B="108" E="109"/>
+      <b id="118" Z="108" B="109" E="110"/>
+      <b id="119" Z="109" B="108" E="111"/>
+      <b id="120" Z="110" B="111" E="112"/>
+      <b id="121" Z="111" B="108" E="113"/>
+      <graphic id="122" BoundingBox="643.03 22.31 635.53 22.31" Z="112" GraphicType="Symbol" SymbolType="Plus">
         <represent attribute="Charge" object="108"/>
       </graphic>
-      <graphic id="121" BoundingBox="662.32 16.34 654.82 16.34" Z="111" GraphicType="Symbol" SymbolType="Minus">
-        <represent attribute="Charge" object="113"/>
+      <graphic id="123" BoundingBox="662.32 13.31 654.82 13.31" Z="113" GraphicType="Symbol" SymbolType="Minus">
+        <represent attribute="Charge" object="114"/>
       </graphic>
     </fragment>
-    <fragment id="122" BoundingBox="674.84 5.13 700.39 46.20" Z="125">
-      <n id="123" p="687.60 45.86" Z="113"/>
-      <n id="124" p="700.08 38.67" Z="114"/>
-      <n id="125" p="700.09 24.27" Z="115"/>
-      <n id="126" p="687.62 17.06" Z="116" Element="7" NumHydrogens="1" NeedsClean="yes">
+    <fragment id="124" BoundingBox="674.84 5.13 700.39 46.20" Z="127">
+      <n id="125" p="687.60 45.86" Z="115"/>
+      <n id="126" p="700.08 38.67" Z="116"/>
+      <n id="127" p="700.09 24.27" Z="117"/>
+      <n id="128" p="687.62 17.06" Z="118" Element="7" NumHydrogens="1" NeedsClean="yes">
         <t p="684.01 12.27" BoundingBox="684.77 5.13 690.49 20.64" LabelJustification="Left" LabelAlignment="Above" LineStarts="2 4">
           <s font="21" size="10" color="0" face="96">NH</s>
         </t>
       </n>
-      <n id="127" p="675.15 24.25" Z="117"/>
-      <n id="128" p="675.14 38.65" Z="118"/>
-      <b id="129" Z="119" B="123" E="124"/>
-      <b id="130" Z="120" B="124" E="125"/>
+      <n id="129" p="675.15 24.25" Z="119"/>
+      <n id="130" p="675.14 38.65" Z="120"/>
       <b id="131" Z="121" B="125" E="126"/>
       <b id="132" Z="122" B="126" E="127"/>
       <b id="133" Z="123" B="127" E="128"/>
-      <b id="134" Z="124" B="128" E="123"/>
+      <b id="134" Z="124" B="128" E="129"/>
+      <b id="135" Z="125" B="129" E="130"/>
+      <b id="136" Z="126" B="130" E="125"/>
     </fragment>
-    <t id="135" p="64.16 29.38" BoundingBox="64.90 22.02 82.93 29.57" Z="126" LineHeight="auto">
+    <t id="137" p="64.16 29.38" BoundingBox="64.90 22.02 82.93 29.57" Z="128" LineHeight="auto">
       <s font="21" size="10" color="0">·HCl</s>
     </t>
-    <t id="136" p="349.11 29.38" BoundingBox="349.85 22.02 373.45 29.57" Z="127" LineHeight="auto">
+    <t id="138" p="349.11 29.38" BoundingBox="349.85 22.02 373.45 29.57" Z="129" LineHeight="auto">
       <s font="21" size="10" color="0">·2HCl</s>
     </t>
-    <t id="137" p="561.64 28.20" BoundingBox="562.38 20.83 602.64 30.50" Z="128" LineHeight="auto">
+    <t id="139" p="561.64 28.20" BoundingBox="562.38 20.83 602.64 30.50" Z="130" LineHeight="auto">
       <s font="21" size="10" color="0">·HCl·H</s>
       <s font="21" size="10" color="0" face="32">2</s>
       <s font="21" size="10" color="0">O</s>
     </t>
-    <t id="138" p="702.15 20.64" BoundingBox="702.89 13.27 720.92 20.83" Z="129" LineHeight="auto">
+    <t id="140" p="702.15 20.64" BoundingBox="702.89 13.27 720.92 20.83" Z="131" LineHeight="auto">
       <s font="21" size="10" color="0">·HCl</s>
     </t>
   </page>

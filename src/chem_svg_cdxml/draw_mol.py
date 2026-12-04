@@ -133,8 +133,6 @@ def vertical_h(mol: Molecule, i: int) -> str | None:
     (ring NTs: Ts above / below N, abbrev_2_x*) follows the same rule (measured on N only)."""
     a = mol.atoms[i]
     nbs = mol.neighbors(i)
-    if len(nbs) == 3 and a.element in H_VERTICAL and a.num_h == 1 and a.charge == 1 and a.abbrev is None:
-        return _ammonium_h(mol, i)
     if len(nbs) != 2 or a.charge:
         return None
     if a.abbrev is not None:  # a composed label with two bonds (ring NTs): its tail goes where an NH's H would
@@ -151,25 +149,6 @@ def vertical_h(mol: Molecule, i: int) -> str | None:
     if off >= H_VERTICAL_DEG:
         return None
     return "top" if oy < 0 else "bottom"
-
-
-def _ammonium_h(mol: Molecule, i: int) -> str | None:
-    """"top" / "bottom" for an R3NH+ (a salt drawn as its ion pair, spec.with_salt) when one of the
-    gaps between its three bonds opens within H_VERTICAL_DEG of straight up / down: its H goes there
-    (user, 2026-12-04: the protonated N with a free counterion; unmeasured). Else None."""
-    a = mol.atoms[i]
-    angs = sorted(math.degrees(math.atan2(-(mol.atoms[j].y - a.y), mol.atoms[j].x - a.x)) % 360
-                  for j, _ in mol.neighbors(i))
-    for k, lo in enumerate(angs):
-        hi = angs[(k + 1) % 3] + (360 if k == 2 else 0)
-        if hi - lo < 90:
-            continue
-        mid = (lo + hi) / 2 % 360
-        if abs(mid - 90) < H_VERTICAL_DEG:
-            return "top"
-        if abs(mid - 270) < H_VERTICAL_DEG:
-            return "bottom"
-    return None
 
 
 def element_x(face: FontFace, element: str, size: float, side: str) -> float:

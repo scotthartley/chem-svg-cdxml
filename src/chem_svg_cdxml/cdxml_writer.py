@@ -570,9 +570,7 @@ class _Writer:
                 attrs["Radical"] = "Doublet" if a.radicals == 1 else "Singlet"
             elif a.singlet:  # a carbene's pair (unmeasured)
                 attrs["Radical"] = "Singlet"
-            if lab is not None and not (lab.h_side in ("top", "bottom") and len(mol.neighbors(a.idx)) == 3):
-                # not on an R3NH+ with its H above / below (spec.ion_pair): ChemDraw re-justifies a
-                # NeedsClean NH with three bonds beside N, through a bond (phase 8 re-save, 2026-12-04)
+            if lab is not None:
                 attrs["NeedsClean"] = "yes"
             lone_h_first = (lab is not None and lab.h_side == "left" and lab.salt is None
                             and not mol.neighbors(a.idx) and len(label_text(a.element, a.num_h)) > 1)

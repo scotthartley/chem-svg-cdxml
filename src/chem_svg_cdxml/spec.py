@@ -106,6 +106,7 @@ default the SMILES's net charge; the atoms' own charges are hidden unless atom_c
 from __future__ import annotations
 
 import copy
+import math
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -119,7 +120,7 @@ from rdkit import Chem
 from . import abbrev, chem, colors, polymer, richtext
 from . import formula as formulas
 from . import ts as ts_mod
-from .draw_mol import h_side, is_labeled, parse_charge_text, salt_blocked
+from .draw_mol import is_labeled, parse_charge_text, salt_blocked
 from .geometry import point_box_dist, segment_box_dist
 from .preset import available, is_path, load_preset
 
@@ -1620,53 +1621,56 @@ def with_salt(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
 HYDROHALIDE = re.compile(r"^H(F|Cl|Br|I)$")
 ION_RADII = (1.0, 1.25, 1.5, 1.75, 2.0)  # counterion distances tried, in bond lengths (hand-placed, unmeasured)
 ION_STEP = 15  # degrees between the directions tried
-ION_BOX = (-0.35, -0.4, 0.95, 0.4)  # the X⁻ label around its atom point, in bond lengths (x0, y0, x1, y1; y down)
+ION_BOX = (-0.35, -0.65, 1.25, 0.4)  # the X⁻ label and its sign (upper right) around its atom point, in bond lengths (x0, y0, x1, y1; y down)
 ION_CLEAR = 0.15  # its least distance from a bond or another label's box, in bond lengths
 LABEL_HALF = 0.4  # a label's half-size around its atom for the clearance, in bond lengths
 
 
 def ion_pair(mol: chem.Molecule, i: int, text: str) -> chem.Molecule | None:
-    """A hydrohalide salt (HCl, HBr, HI, HF) on an N whose label has no free end for "·HX" (a chain
-    tertiary amine): the N drawn protonated (NH+, its H in the open gap above or below it,
-    draw_mol.vertical_h) and the halide as a free X⁻ in the open space nearest that gap, the way
-    the salt is drawn by hand (user, 2026-12-04). Display only: the SMILES stays the free base.
-    None when the text is not a hydrohalide, the atom is not N, or no spot is free."""
+    """A hydrohalide salt (HCl, HBr, HI, HF) on a tertiary amine N whose label has no free end for
+    "·HX" (a chain N): the N drawn protonated, N⁺ with an explicit N–H bond (a bond length, on the
+    bisector of its widest gap between bonds), and the halide as a free X⁻ in the open space nearest
+    that H, the way the salt is drawn by hand (user, 2026-12-04). An NH label with three bonds can't
+    be stored: ChemDraw re-lays it with the H beside N, through a bond (phase 8 re-save). Display
+    only: the SMILES stays the free base. None when the text is not a hydrohalide, the atom is not
+    an uncharged N with three bonds and no H, or no spot is free."""
     m = HYDROHALIDE.match(text.strip())
     a = mol.atoms[i]
-    if m is None or a.element != "N" or a.charge or a.abbrev is not None:
+    nbs = mol.neighbors(i)
+    if m is None or a.element != "N" or a.charge or a.num_h or a.abbrev is not None or len(nbs) != 3:
         return None
-    nh = replace(a, num_h=a.num_h + 1, charge=1, lone_pairs=max(0, a.lone_pairs - 1))
-    atoms = [nh if b.idx == i else b for b in mol.atoms]
-    trial = replace(mol, atoms=atoms)
-    side = h_side(trial, i)
-    if side not in ("top", "bottom") and salt_blocked(trial, i, side):
-        return None
-    lengths = [((mol.atoms[b.a].x - mol.atoms[b.b].x) ** 2 + (mol.atoms[b.a].y - mol.atoms[b.b].y) ** 2) ** 0.5
-               for b in mol.bonds]
+    lengths = [math.dist(mol.atoms[b.a].p, mol.atoms[b.b].p) for b in mol.bonds]
     bl = sorted(lengths)[len(lengths) // 2]
-    hdir = {"top": (0.0, -1.0), "bottom": (0.0, 1.0), "left": (-1.0, 0.0), "right": (1.0, 0.0)}[side]
+    angs = sorted(math.atan2(mol.atoms[j].y - a.y, mol.atoms[j].x - a.x) % (2 * math.pi) for j, _ in nbs)
+    gaps = [((angs[(k + 1) % 3] + (2 * math.pi if k == 2 else 0)) - angs[k], angs[k]) for k in range(3)]
+    widest = max(w for w, _ in gaps)  # of (nearly) equal gaps, the most vertical: the H above / below N
+    want = min((lo + w / 2 for w, lo in gaps if w > widest - math.radians(1)), key=lambda t: abs(math.cos(t)))
+    hdir = (math.cos(want), math.sin(want))
+    h = chem.Atom(idx=len(mol.atoms), id="", element="H", x=a.x + hdir[0] * bl, y=a.y + hdir[1] * bl)
+    nh = replace(a, charge=1, lone_pairs=max(0, a.lone_pairs - 1))
+    atoms = [nh if b.idx == i else b for b in mol.atoms] + [h]
+    bonds = mol.bonds + [chem.Bond(idx=len(mol.bonds), a=i, b=h.idx)]
+    trial = replace(mol, atoms=atoms, bonds=bonds)
     boxes = [(b.x - LABEL_HALF * bl, b.y - LABEL_HALF * bl, b.x + LABEL_HALF * bl, b.y + LABEL_HALF * bl)
              for b in atoms if is_labeled(trial, b.idx)]
-    hx, hy = a.x + hdir[0] * 0.6 * bl, a.y + hdir[1] * 0.6 * bl  # the N's H
-    boxes.append((hx - LABEL_HALF * bl, hy - LABEL_HALF * bl, hx + LABEL_HALF * bl, hy + LABEL_HALF * bl))
-    segs = [(mol.atoms[b.a].p, mol.atoms[b.b].p) for b in mol.bonds]
-    import math
+    segs = [(atoms[b.a].p, atoms[b.b].p) for b in bonds]
 
     def free(x: float, y: float) -> bool:
         box = (x + ION_BOX[0] * bl, y + ION_BOX[1] * bl, x + ION_BOX[2] * bl, y + ION_BOX[3] * bl)
         return (all(segment_box_dist(p, q, box) >= ION_CLEAR * bl for p, q in segs)
                 and all(_box_gap(box, o) >= ION_CLEAR * bl for o in boxes))
-    want = math.atan2(hdir[1], hdir[0])
+    ids = [int(b.id) for b in mol.atoms if b.id.isdigit()]
+    h = replace(h, id=str(max(ids, default=0) + 1))
+    atoms[-1] = h
     for r in ION_RADII:
         spots = sorted(range(0, 360, ION_STEP), key=lambda d: abs((math.radians(d) - want + math.pi) % (2 * math.pi)
                                                                    - math.pi))
         for d in spots:
             x, y = a.x + r * bl * math.cos(math.radians(d)), a.y + r * bl * math.sin(math.radians(d))
             if free(x, y):
-                ids = [int(b.id) for b in atoms if b.id.isdigit()]
-                ion = chem.Atom(idx=len(atoms), id=str(max(ids, default=0) + 1), element=m[1], x=x, y=y, charge=-1,
+                ion = chem.Atom(idx=len(atoms), id=str(int(h.id) + 1), element=m[1], x=x, y=y, charge=-1,
                                 lone_pairs=4)
-                return replace(mol, atoms=atoms + [ion])
+                return replace(mol, atoms=atoms + [ion], bonds=bonds)
     return None
 
 

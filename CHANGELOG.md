@@ -28,8 +28,8 @@ has no dated section here (`scripts/check_changelog.py`).
   is the usual "no atom with map number" problem; it was a traceback.
 - `salt: {atom: n}` on an atom whose label has no free end (a tertiary amine N in a chain, a ring NH)
   no longer draws R₂N·HCl across a bond (chain N) or fails (ring NH). A hydrohalide (HCl, HBr, HI, HF)
-  on a tertiary amine N is drawn as its ion pair: the N as NH⁺, with its H in the open gap above or
-  below it, and a free Cl⁻ beside it. Any other salt goes beside the structure on that atom's side,
+  on a tertiary amine N is drawn as its ion pair: N⁺ with an explicit N–H bond into its open gap,
+  and a free Cl⁻ beside it. Any other salt goes beside the structure on that atom's side,
   on its baseline.
 - CDXML: a random copolymer's slash says it has no arrowheads. ChemDraw had drawn it as an arrow when
   its curve default was an arrowhead.

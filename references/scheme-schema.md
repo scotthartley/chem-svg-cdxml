@@ -378,13 +378,13 @@ species:
   label runs horizontally: the salt goes on the label's free end (NH₂·HCl; HCl·H₂N when the bond leaves
   to the right). A label with no free end (centered between two bonds, a ring NH with its H above /
   below, or a bond leaving on the salt's side: a tertiary amine N in a chain) can't take "·HCl":
-  - A hydrohalide (`HCl`, `HBr`, `HI`, `HF`) on a tertiary amine N whose bonds leave a gap above or
-    below it is drawn as its ion pair, the way it is drawn by hand: the N as NH⁺ (its H in that gap)
-    and a free Cl⁻ in the open space beside it (Et₃NH⁺ Br⁻). Display only: the SMILES stays the free
-    base, and the formula and bookkeeping are unchanged. In CDXML the N carries the H and the charge
-    (without `NeedsClean`, so ChemDraw keeps the H above or below), and the X⁻ is an unbonded node in
-    the same fragment: the file reads as the salt.
-  - Any other salt, or an N without such a gap, goes beside the whole structure, on that atom's side
+  - A hydrohalide (`HCl`, `HBr`, `HI`, `HF`) on a tertiary amine N is drawn as its ion pair, the way
+    it is drawn by hand: N⁺ with an explicit N–H bond into its widest gap (above or below N when the
+    gaps are equal) and a free X⁻ in the open space beside it (Et₃N⁺–H Br⁻). Display only: the SMILES
+    stays the free base, and the formula and bookkeeping are unchanged. In CDXML the H is its own node
+    bonded to the N⁺ (ChemDraw re-lays an NH label with three bonds with the H through a bond), and
+    the X⁻ an unbonded node in the same fragment: the file reads as the salt.
+  - Any other salt (or atom) goes beside the whole structure, on that atom's side
     and on its baseline ("HCl·" at the left when the N is on the left), so it still marks the
     protonated site.
 - CDXML: a salt in a label is part of the node's label text ("NH2·HCl"); a salt after the structure is a

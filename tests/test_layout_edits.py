@@ -431,11 +431,14 @@ def _procaine(tmp_path, text):
 
 def test_a_hydrohalide_on_an_n_without_a_free_end_is_drawn_as_its_ion_pair(tmp_path):
     """r4 retro_salt (user, 2026-12-04: the protonated N with the chloride floating near it): procaine's
-    chain N has bonds on both sides, so its HCl is drawn as NH+ (H below, in the open gap) and a free Cl−."""
+    chain N has bonds on both sides, so its HCl is drawn as N+ with an explicit N–H bond into its open gap
+    (below) and a free Cl−. An NH label with three bonds can't be stored: ChemDraw re-lays it (phase 8)."""
     pl = _procaine(tmp_path, "HCl")
     n, = [a for a in pl.mol.atoms if a.map == 1]
-    assert (n.charge, n.num_h) == (1, 1) and pl.mol.salt is None
-    assert pl.drawer.labels[n.idx].h_side == "bottom"
+    assert (n.charge, n.num_h) == (1, 0) and pl.mol.salt is None
+    (j, _), = [(j, b) for j, b in pl.mol.neighbors(n.idx) if pl.mol.atoms[j].element == "H"]
+    h = pl.mol.atoms[j]
+    assert h.y > n.y and abs(h.x - n.x) < 0.5  # below N (y down), in the gap between its three bonds
     cl, = [a for a in pl.mol.atoms if a.element == "Cl"]
     assert cl.charge == -1 and pl.mol.degree(cl.idx) == 0
     assert ((cl.x - n.x) ** 2 + (cl.y - n.y) ** 2) ** 0.5 <= 2.01 * 14.4  # near its N (at most 2 bond lengths)
@@ -509,15 +512,16 @@ def test_wedge_on_and_flip_about_in_context(context, tmp_path):
         assert marked == {frozenset((c, n))}, name
 
 
-def test_an_ion_pairs_nh_is_stored_without_needsclean(tmp_path):
-    """ChemDraw re-justifies a NeedsClean NH with three bonds beside N, through a bond (phase 8 re-save,
-    2026-12-04): the ion pair's NH+ keeps its H below only without NeedsClean; the X− is its own node."""
+def test_an_ion_pairs_nh_is_stored_as_an_explicit_bond(tmp_path):
+    """ChemDraw re-lays an NH label with three bonds beside N, through a bond, whatever is stored (phase 8
+    re-save, 2026-12-04): the ion pair's N+ has no H in its label but a bond to an H node; the X− is its own node."""
     spec = tmp_path / "s.yaml"
     spec.write_text(yaml.safe_dump({"preset": "acs1996", "species": {
         "procaine": {"smiles": PROCAINE_N, "salt": {"atom": 1, "text": "HCl"}}}}))
     root = etree.fromstring(spec_cdxml(spec, warn=lambda s: None).encode())
     nh, = [n for n in root.iter("n") if n.get("Charge") == "1"]
+    hs = {n.get("id") for n in root.iter("n") if n.get("Element") == "1"}
     cl, = [n for n in root.iter("n") if n.get("Element") == "17"]
-    assert nh.get("NumHydrogens") == "1" and nh.get("NeedsClean") is None
-    assert nh.find("t").get("LabelAlignment") == "Below"
+    assert nh.get("NumHydrogens") == "0" and len(hs) == 1
+    assert any({b.get("B"), b.get("E")} == {nh.get("id")} | hs for b in root.iter("b"))
     assert cl.get("Charge") == "-1"
