@@ -367,8 +367,9 @@ def check_step(n: int, reactants: dict[str, Chem.Mol], products: dict[str, Chem.
     model = build_model(reactants)
     out.lp_tails = {a.source.atoms[0] for a in arrows if a.source.kind == "lp"}
     # a d-block acceptor's d electrons are not drawn as lone pairs (Ag+ in AgBr formation)
-    out.targets = {m for a in arrows for m in a.target.atoms
-                   if Chem.GetPeriodicTable().GetAtomicNumber(model.atoms[model.by_map[m]].element) not in _D_BLOCK}
+    # a map the reactants lack is apply_arrows' problem ("no atom with map number"), not a KeyError here (r4)
+    out.targets = {m for a in arrows for m in a.target.atoms if m in model.by_map
+                   and Chem.GetPeriodicTable().GetAtomicNumber(model.atoms[model.by_map[m]].element) not in _D_BLOCK}
     new, problems, _ = apply_arrows(model, arrows, where)
     out.problems += problems
     if problems:

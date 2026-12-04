@@ -1,0 +1,21 @@
+# expect: no atom with map number 4 in the step's reactants
+# r4 carbonyl_addition: an arrow on a map the (unmapped, rough) intermediate lacks was a KeyError traceback
+# in electrons.check_step; it is the step's ordinary missing-map problem.
+preset: acs1996
+species:
+  cyanide: {smiles: "[C-:1]#N"}
+  acetone: {smiles: "C[C:2](=[O:4])C"}
+  alkoxide: {smiles: "N#CC(C)(C)[O-]"}
+  water: {smiles: "[H:7][OH]"}
+  cyanohydrin: {smiles: "N#CC(C)(C)O"}
+  hydroxide: {smiles: "[OH-]"}
+steps:
+  - from: [cyanide, acetone]
+    to: alkoxide
+    arrows:
+      - {from: "lp(1)", to: "between(1,2)"}
+      - {from: "bond(2=4)", to: "atom(4)"}
+  - from: [alkoxide, water]
+    to: [cyanohydrin, hydroxide]
+    arrows:
+      - {from: "lp(4)", to: "between(4,7)"}

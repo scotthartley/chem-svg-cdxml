@@ -1188,3 +1188,25 @@ The measured medians stay in the preset comments and style-spec.md §3 as proven
   to ad-hoc RDKit in `python -c` (a permission prompt).
 - **WedgeMolBonds already prefers the new C–H bond** for the center's mark, so `show_h` needs no
   `wedge_on`; the H's stay unmapped (a mapped H, written by hand, is still the way to name one).
+
+## 2026-12-04 (M5: round r4, on 1.0.0rc1)
+
+Release plan D2. The 15 r3 prompts plus six new ones (retro_salt, no_reaction, ts_proton, heck_cycle,
+imidazole_cycle, inversion: salts, `wedge_on`, cycle `start_at` and list positions, ⇒ / no-reaction
+arrows, highlighting, transition states), on a frozen c99de78. Validate runs / renders (r3 → r4):
+synthesis 1/1 → 2/2, SN2 4/2 → 3/2, E2 2/2 → 2/2, carbonyl 4/4 → 4/2, radical 6/6 → 4/4, nitration
+1/1 → 1/1, lewis 2/2 → 1/1, chair 1/1 → 3/3, suzuki_cycle 2/1 → 1/1, polymers 1/1 → 1/1, protection
+1/1 → 2/1, polymerization 1/1 → 1/1, acetate_resonance 2/2 → 2/2, metf_sn2 3/2 → 2/2, e2_chair 3/3 → 3/1.
+Totals 34/30 → 32/26. New: retro_salt 1/1, no_reaction 4/3, ts_proton 4/4, heck_cycle 2/2,
+imidazole_cycle 2/2, inversion 2/2. All 21 delivered.
+
+- **Two bugs found and fixed before or during the round.** Writing retro_salt's reference: `salt: {atom: n}`
+  on procaine's chain N drew R₂N·HCl across a bond, and validate passed it (now an error,
+  `tests/broken/salt_atom_bond_blocks.yaml`). carbonyl_addition: an arrow on a map an unmapped rough
+  intermediate lacks was a `KeyError` traceback in `electrons.check_step`
+  (`tests/broken/arrow_map_missing_from_unmapped_reactant.yaml`).
+- **The new features were found and used from the docs alone**: every new prompt delivered in ≤ 4 / 4;
+  retro_salt read the new salt rule and used the whole-structure form at once.
+- Copying still inflates nitration, polymers and polymerization (agents say so).
+- Inbox items and their triage: below (D4).
+
