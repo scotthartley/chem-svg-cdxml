@@ -2,6 +2,7 @@
 acyclic bond, `wedge_on` picks the bond that carries a stereocenter's wedge or hash. Both act on
 the RDKit mol before to_molecule (chem.prepare / from_smiles / from_molfile)."""
 
+import copy
 import math
 from pathlib import Path
 
@@ -358,6 +359,96 @@ def test_highlighted_metal_leaves_its_hydride_black(tmp_path):
     assert [a.color for a in pd_atoms if a.element == "Pd"] == [verm]
     ch = [a.color for a in f.species["ch"].mol.atoms if a.element == "H"]
     assert ch and set(ch) == {verm}  # a written [H] draws all the carbon's H's, each coloured
+
+
+PHENOXIDE_SN2 = {"preset": "acs1996", "species": {
+    "phenoxide": {"smiles": "[O-:1]c1ccccc1"},
+    "metf": {"smiles": "[CH3:2][O:3]S(=O)(=O)C(F)(F)F", "abbreviate": ["OTf"], "show_carbons": "terminal"},
+    "anisole": {"smiles": "[O:1]([CH3:2])c1ccccc1", "show_carbons": "terminal"},
+    "triflate": {"smiles": "[O-:3]S(=O)(=O)C(F)(F)F", "abbreviate": ["OTf"]}},
+    "steps": [{"from": ["phenoxide", "metf"], "to": ["anisole", "triflate"],
+               "arrows": [{"from": "lp(1)", "to": "between(1,2)"}, {"from": "bond(2-3)", "to": "atom(3)"}]}]}
+
+
+def _o_side(tmp_path, data) -> float:
+    p = tmp_path / "s.yaml"
+    p.write_text(yaml.safe_dump(data))
+    m = build_figure(p).species["phenoxide"].mol
+    xs = [a.x for a in m.atoms]
+    o, = [a for a in m.atoms if a.map == 1]
+    return o.x - (min(xs) + max(xs)) / 2
+
+
+def test_a_reactant_turns_its_arrow_atom_toward_its_partner(tmp_path):
+    """r4 metf_sn2 (user, 2026-12-04): phenoxide's O- faced away from MeOTf and the arrow arched over
+    the ring. Without `orientation` it is mirrored to face its partner (on its right); an explicit
+    `orientation` keeps the layout as written."""
+    assert _o_side(tmp_path, PHENOXIDE_SN2) > 0
+    pinned = copy.deepcopy(PHENOXIDE_SN2)
+    pinned["species"]["phenoxide"]["orientation"] = {"flip_h": False}
+    assert _o_side(tmp_path, pinned) < 0
+
+
+def _marked_neighbour(smiles: str) -> str:
+    m = _one({"smiles": smiles})
+    b, = [b for b in m.bonds if b.stereo]
+    return "".join(sorted(m.atoms[i].element for i in (b.a, b.b)))  # the center is C: "CO", "CN", "CC"
+
+
+def test_a_centers_mark_goes_on_its_bond_to_a_heteroatom():
+    """r4 inversion (user, 2026-12-04): (R)-1-phenylethanol had its wedge on C-CH3 while its mesylate
+    and azide had theirs on the bond to O / N. ChemDraw's m1_set alanine hashes C-NH2 too."""
+    assert _marked_neighbour("C[C@@H](O)c1ccccc1") == "CO"
+    assert _marked_neighbour("C[C@@H](N)C(=O)O") == "CN"
+
+
+def test_a_new_end_group_takes_the_leaving_groups_place(tmp_path):
+    """r4 no_reaction (user, 2026-12-04): CH3CH2Br -> CH3CH2N3 shares two atoms, too few to align, and
+    the azide was drawn with N3 on the far side. One swapped terminal atom now aligns: N3 where Br was."""
+    p = tmp_path / "s.yaml"
+    p.write_text(yaml.safe_dump({"preset": "acs1996", "species": {
+        "etbr": {"smiles": "CCBr"}, "etn3": {"smiles": "CCN=[N+]=[N-]", "abbreviate": ["N3"]}},
+        "steps": [{"from": "etbr", "to": "etn3"}]}))
+    f = build_figure(p)
+
+    def end_side(name, el):
+        m = f.species[name].mol
+        xs = [a.x for a in m.atoms]
+        end, = [a for a in m.atoms if a.abbrev == "N3" or a.element == el]
+        return end.x < (min(xs) + max(xs)) / 2
+    assert end_side("etbr", "Br") == end_side("etn3", "N3")
+
+
+PROCAINE_N = "Nc1ccc(cc1)C(=O)OCC[N:1](CC)CC"
+
+
+def _procaine(tmp_path, text):
+    p = tmp_path / "s.yaml"
+    p.write_text(yaml.safe_dump({"preset": "acs1996", "species": {
+        "procaine": {"smiles": PROCAINE_N, "salt": {"atom": 1, "text": text}}}}))
+    return build_figure(p).species["procaine"]
+
+
+def test_a_hydrohalide_on_an_n_without_a_free_end_is_drawn_as_its_ion_pair(tmp_path):
+    """r4 retro_salt (user, 2026-12-04: the protonated N with the chloride floating near it): procaine's
+    chain N has bonds on both sides, so its HCl is drawn as NH+ (H below, in the open gap) and a free Cl−."""
+    pl = _procaine(tmp_path, "HCl")
+    n, = [a for a in pl.mol.atoms if a.map == 1]
+    assert (n.charge, n.num_h) == (1, 1) and pl.mol.salt is None
+    assert pl.drawer.labels[n.idx].h_side == "bottom"
+    cl, = [a for a in pl.mol.atoms if a.element == "Cl"]
+    assert cl.charge == -1 and pl.mol.degree(cl.idx) == 0
+    assert ((cl.x - n.x) ** 2 + (cl.y - n.y) ** 2) ** 0.5 <= 2.01 * 14.4  # near its N (at most 2 bond lengths)
+
+
+def test_another_salt_on_an_atom_without_a_free_end_sits_beside_the_structure_on_its_side(tmp_path):
+    """A salt that is not a hydrohalide (no single ion to draw) goes beside the structure on the N's side,
+    on its baseline (place_salt)."""
+    pl = _procaine(tmp_path, "H2SO4")
+    n, = [a for a in pl.mol.atoms if a.map == 1]
+    assert pl.mol.salt == "H2SO4" and pl.mol.atoms[pl.mol.salt_at] is n and n.charge == 0
+    xs = [a.x for a in pl.mol.atoms]
+    assert n.x < (min(xs) + max(xs)) / 2  # the N is on the left: the salt is too
 
 # --------------------------------------------------------------------------- CDXML
 

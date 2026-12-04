@@ -6,6 +6,14 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A small product whose one end group replaced another (CH₃CH₂Br → CH₃CH₂N₃) aligns to its reactant,
+  the new group where the old one was; it was laid out on its own, often mirrored.
+- A stereocenter's wedge or hash goes on its acyclic bond to a heteroatom or label when it has one
+  (C–OH, C–NH₂, as ChemDraw draws alanine), so a series such as alcohol → mesylate → azide marks the same
+  bond; `wedge_on` still decides. Changes m1_smiles (alanine).
+- Mechanisms: a reactant without `orientation` whose curved-arrow atoms face away from their partner
+  in the row is mirrored to face it (the arrow arched over the whole species). Any `orientation` keeps
+  the layout as written. Changes m4_snar and m4_cyclopropanation.
 - validate.py's "drawn and never used again; omit it" note skips every product of a step that makes a
   radical (HBr in a radical chain's propagation step); it fired on HBr.
 - `render.py --crops` removes the spec's crops from an earlier render in the same folder.
@@ -18,8 +26,11 @@ has no dated section here (`scripts/check_changelog.py`).
   the metal's own H (a highlighted carbon still colours its drawn H's).
 - validate.py: a curved arrow on a map number its step's reactants lack (an unmapped rough intermediate)
   is the usual "no atom with map number" problem; it was a traceback.
-- `salt: {atom: n}` on an atom with a bond leaving on the salt's side (a tertiary amine N in a chain)
-  is an error; it drew R₂N·HCl across that bond. Write `salt: HCl` after the whole structure.
+- `salt: {atom: n}` on an atom whose label has no free end (a tertiary amine N in a chain, a ring NH)
+  no longer draws R₂N·HCl across a bond (chain N) or fails (ring NH). A hydrohalide (HCl, HBr, HI, HF)
+  on a tertiary amine N is drawn as its ion pair: the N as NH⁺, with its H in the open gap above or
+  below it, and a free Cl⁻ beside it. Any other salt goes beside the structure on that atom's side,
+  on its baseline.
 - CDXML: a random copolymer's slash says it has no arrowheads. ChemDraw had drawn it as an arrow when
   its curve default was an arrowhead.
 - `show_h` with `molfile` is an error (the H landed at the molfile's origin, and its wedge stayed

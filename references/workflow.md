@@ -130,9 +130,11 @@ that is expected.
   on the bonds. `show_carbons: [n]` labels it; the validator says so.
 - **The H that moves, drawn too early.** Write `[H:17]` only where the H is an arrow end or
   changes partner; on benzene it would be drawn as a stray H.
-- **A partner on the far side.** If an arrow arcs over a whole molecule, swap the reactants
-  (`from: [b, a]`) or flip the species (`orientation: {flip_h: true}`) so the reacting atoms
-  face each other, and check with `--maps`.
+- **A partner on the far side.** A reactant without `orientation` is mirrored automatically
+  when its arrow atoms sit on the far side from their partner in the row. If an arrow still arcs
+  over a whole molecule (the atom faces up or down, or the species is aligned), swap the
+  reactants (`from: [b, a]`) or orient the species yourself, and check with `--maps`. Any
+  `orientation` (even `{flip_h: false}`) turns the automatic mirror off.
 - **A product that disappears.** A product the next step doesn't take (water, HSO4⁻, AcOH)
   drawn and never used again leaves the reader looking for it, and the next step's curved
   arrows have to reach across it. Omit it as SKILL.md "Mechanisms" step 5 says. A loss written

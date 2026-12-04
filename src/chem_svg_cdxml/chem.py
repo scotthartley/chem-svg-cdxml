@@ -152,6 +152,7 @@ class Molecule:
     polymer: object | None = None  # polymer.PolymerMarks: brackets, subscripts, slashes (polymer.finish)
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
     salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only
+    salt_at: int | None = None  # spec salt {atom} whose label has no free end: the atom idx the salt sits beside (place_salt)
     transition_state: bool = False  # drawn in square brackets with ‡ (ts.py, spec transition_state)
     bracket: bool = False  # drawn in square brackets with its overall charge top right (spec bracket, style-spec.md §20)
     bracket_charge: str | None = None  # that charge as text ("+", "2−", "3+"); None: neutral, brackets only
@@ -744,6 +745,44 @@ def _marks(mol: Chem.Mol) -> dict[int, tuple[str, int]]:
         kind = _RDKIT_DIR.get(b.GetBondDir())
         if kind:
             out[b.GetIdx()] = (kind, b.GetBeginAtomIdx())
+    return _marks_on_labels(mol, out)
+
+
+def _label_rank(a: Chem.Atom) -> int:
+    """How much a stereocenter's mark wants this neighbour: a heteroatom 2, a label (abbreviation,
+    generic atom) 1, carbon or H 0."""
+    z = a.GetAtomicNum()
+    return 2 if z not in (0, 1, 6) else 1 if z == 0 else 0
+
+
+def _marks_on_labels(mol: Chem.Mol, marks: dict[int, tuple[str, int]]) -> dict[int, tuple[str, int]]:
+    """RDKit's marks, each moved from a bond to a carbon onto the center's acyclic bond to a
+    heteroatom or label when it has one (r4 inversion, user 2026-12-04: (R)-1-phenylethanol's wedge on
+    C-CH3 beside its mesylate's on C-OMs; the mark on the bond that changes reads best). The kind is
+    worked out again (_wedge_kind). A mark on an H (show_h) stays; the new bond must not touch another
+    stereocenter or carry a mark; wedge_on still decides last."""
+    centers = {st[1] for st in marks.values()}
+    marked_atoms = {i for bi, st in marks.items() for i in (mol.GetBondWithIdx(bi).GetBeginAtomIdx(),
+                                                            mol.GetBondWithIdx(bi).GetEndAtomIdx())}
+    out = dict(marks)
+    for bi, (kind, c) in list(marks.items()):
+        bond = mol.GetBondWithIdx(bi)
+        if _label_rank(bond.GetOtherAtom(mol.GetAtomWithIdx(c))) > 0 or bond.GetOtherAtom(mol.GetAtomWithIdx(c)).GetAtomicNum() == 1:
+            continue
+        if sum(1 for st in out.values() if st[1] == c) != 1:
+            continue
+        best = sorted((b for b in mol.GetAtomWithIdx(c).GetBonds()
+                       if b.GetIdx() != bi and not b.IsInRing() and b.GetBondType() == Chem.BondType.SINGLE
+                       and _label_rank(b.GetOtherAtom(mol.GetAtomWithIdx(c))) > 0
+                       and b.GetOtherAtomIdx(c) not in centers and b.GetOtherAtomIdx(c) not in marked_atoms),
+                      key=lambda b: (-_label_rank(b.GetOtherAtom(mol.GetAtomWithIdx(c))), b.GetIdx()))
+        if not best:
+            continue
+        trial = {b: st for b, st in out.items() if b != bi}
+        n = best[0].GetOtherAtomIdx(c)
+        new = _wedge_kind(mol, trial, c, n)
+        if new is not None:
+            out = trial | {best[0].GetIdx(): (new, c)}
     return out
 
 
@@ -1661,9 +1700,28 @@ def _correspondence(ref: Chem.Mol, mol: Chem.Mol) -> list[tuple[int, int]]:
                          bondCompare=rdFMCS.BondCompare.CompareOrder, ringMatchesRingOnly=True,
                          completeRingsOnly=True, timeout=MCS_TIMEOUT)
     if res.numAtoms < 3:
-        return []
+        return _swapped_end(r, m)
     patt = Chem.MolFromSmarts(res.smartsString)
     return list(zip(r.GetSubstructMatch(patt), m.GetSubstructMatch(patt)))
+
+
+def _swapped_end(r: Chem.Mol, m: Chem.Mol) -> list[tuple[int, int]]:
+    """A small species whose one terminal atom changed (CH3CH2Br -> CH3CH2N3: two atoms in common, too
+    few to align): the match with any element, kept when it differs in exactly one atom, terminal in both,
+    so the new group takes the old one's place (r4 no_reaction, user 2026-12-04: N3 had landed on the far
+    side). r, m: _mcs_copy()s (isotope = element or label code)."""
+    res = rdFMCS.FindMCS([r, m], atomCompare=rdFMCS.AtomCompare.CompareAny,
+                         bondCompare=rdFMCS.BondCompare.CompareOrder, ringMatchesRingOnly=True,
+                         completeRingsOnly=True, timeout=MCS_TIMEOUT)
+    if res.numAtoms < 3:
+        return []
+    patt = Chem.MolFromSmarts(res.smartsString)
+    pairs = list(zip(r.GetSubstructMatch(patt), m.GetSubstructMatch(patt)))
+    swapped = [(i, j) for i, j in pairs if r.GetAtomWithIdx(i).GetIsotope() != m.GetAtomWithIdx(j).GetIsotope()]
+    if len(swapped) != 1:
+        return []
+    i, j = swapped[0]
+    return pairs if r.GetAtomWithIdx(i).GetDegree() == 1 and m.GetAtomWithIdx(j).GetDegree() == 1 else []
 
 
 def _scale_conformer(mol: Chem.Mol, k: float) -> None:

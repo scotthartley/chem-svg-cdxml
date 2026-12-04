@@ -100,7 +100,8 @@ Minimal spec (SN2), worked example and common mistakes: `references/workflow.md`
 7. Orient, render, inspect. `render.py` prints each arrow's default `bow`; if an arrow crosses
    something, try `overrides: {arrows: [{step: 1, index: 0, bow: right}]}` (index counts the step's arrows
    from 0; the other `bow`, then `tail_side`, `curvature`, `shape: arc|tangent`), or turn a species
-   (`orientation`) or swap the reactants (`from: [b, a]`) so the atoms face each other.
+   (`orientation`) or swap the reactants (`from: [b, a]`) so the atoms face each other (a reactant
+   without `orientation` already turns its arrow atoms toward their partner).
 
 - Endpoints: from `lp(n)`, `bond(a-b)` / `bond(a=b)` / `bond(a#b)`, `electron(n)` (a radical);
   to `atom(n)` or `between(a,b)` (a new or stronger bond). `type: fishhook` for one electron (default

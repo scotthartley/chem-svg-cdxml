@@ -119,7 +119,8 @@ from rdkit import Chem
 from . import abbrev, chem, colors, polymer, richtext
 from . import formula as formulas
 from . import ts as ts_mod
-from .draw_mol import is_labeled, parse_charge_text
+from .draw_mol import h_side, is_labeled, parse_charge_text, salt_blocked
+from .geometry import point_box_dist, segment_box_dist
 from .preset import available, is_path, load_preset
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -1611,7 +1612,68 @@ def with_salt(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
                          f"(not in the SMILES, or inside an abbreviation){hint}")
     if not is_labeled(mol, on[0].idx):
         raise ValueError(f"species {name}: salt: atom {salt.atom} has no label to put it in{hint}")
+    if salt_blocked(mol, on[0].idx):  # no free end (a chain N): its ion pair, else beside the structure (user, 2026-12-04)
+        return ion_pair(mol, on[0].idx, salt.text) or replace(mol, salt=salt.text, salt_at=on[0].idx)
     return replace(mol, atoms=[replace(a, salt=salt.text) if a.map == salt.atom else a for a in mol.atoms])
+
+
+HYDROHALIDE = re.compile(r"^H(F|Cl|Br|I)$")
+ION_RADII = (1.0, 1.25, 1.5, 1.75, 2.0)  # counterion distances tried, in bond lengths (hand-placed, unmeasured)
+ION_STEP = 15  # degrees between the directions tried
+ION_BOX = (-0.35, -0.4, 0.95, 0.4)  # the X⁻ label around its atom point, in bond lengths (x0, y0, x1, y1; y down)
+ION_CLEAR = 0.15  # its least distance from a bond or another label's box, in bond lengths
+LABEL_HALF = 0.4  # a label's half-size around its atom for the clearance, in bond lengths
+
+
+def ion_pair(mol: chem.Molecule, i: int, text: str) -> chem.Molecule | None:
+    """A hydrohalide salt (HCl, HBr, HI, HF) on an N whose label has no free end for "·HX" (a chain
+    tertiary amine): the N drawn protonated (NH+, its H in the open gap above or below it,
+    draw_mol.vertical_h) and the halide as a free X⁻ in the open space nearest that gap, the way
+    the salt is drawn by hand (user, 2026-12-04). Display only: the SMILES stays the free base.
+    None when the text is not a hydrohalide, the atom is not N, or no spot is free."""
+    m = HYDROHALIDE.match(text.strip())
+    a = mol.atoms[i]
+    if m is None or a.element != "N" or a.charge or a.abbrev is not None:
+        return None
+    nh = replace(a, num_h=a.num_h + 1, charge=1, lone_pairs=max(0, a.lone_pairs - 1))
+    atoms = [nh if b.idx == i else b for b in mol.atoms]
+    trial = replace(mol, atoms=atoms)
+    side = h_side(trial, i)
+    if side not in ("top", "bottom") and salt_blocked(trial, i, side):
+        return None
+    lengths = [((mol.atoms[b.a].x - mol.atoms[b.b].x) ** 2 + (mol.atoms[b.a].y - mol.atoms[b.b].y) ** 2) ** 0.5
+               for b in mol.bonds]
+    bl = sorted(lengths)[len(lengths) // 2]
+    hdir = {"top": (0.0, -1.0), "bottom": (0.0, 1.0), "left": (-1.0, 0.0), "right": (1.0, 0.0)}[side]
+    boxes = [(b.x - LABEL_HALF * bl, b.y - LABEL_HALF * bl, b.x + LABEL_HALF * bl, b.y + LABEL_HALF * bl)
+             for b in atoms if is_labeled(trial, b.idx)]
+    hx, hy = a.x + hdir[0] * 0.6 * bl, a.y + hdir[1] * 0.6 * bl  # the N's H
+    boxes.append((hx - LABEL_HALF * bl, hy - LABEL_HALF * bl, hx + LABEL_HALF * bl, hy + LABEL_HALF * bl))
+    segs = [(mol.atoms[b.a].p, mol.atoms[b.b].p) for b in mol.bonds]
+    import math
+
+    def free(x: float, y: float) -> bool:
+        box = (x + ION_BOX[0] * bl, y + ION_BOX[1] * bl, x + ION_BOX[2] * bl, y + ION_BOX[3] * bl)
+        return (all(segment_box_dist(p, q, box) >= ION_CLEAR * bl for p, q in segs)
+                and all(_box_gap(box, o) >= ION_CLEAR * bl for o in boxes))
+    want = math.atan2(hdir[1], hdir[0])
+    for r in ION_RADII:
+        spots = sorted(range(0, 360, ION_STEP), key=lambda d: abs((math.radians(d) - want + math.pi) % (2 * math.pi)
+                                                                   - math.pi))
+        for d in spots:
+            x, y = a.x + r * bl * math.cos(math.radians(d)), a.y + r * bl * math.sin(math.radians(d))
+            if free(x, y):
+                ids = [int(b.id) for b in atoms if b.id.isdigit()]
+                ion = chem.Atom(idx=len(atoms), id=str(max(ids, default=0) + 1), element=m[1], x=x, y=y, charge=-1,
+                                lone_pairs=4)
+                return replace(mol, atoms=atoms + [ion])
+    return None
+
+
+def _box_gap(a: tuple, b: tuple) -> float:
+    dx = max(a[0] - b[2], b[0] - a[2], 0.0)
+    dy = max(a[1] - b[3], b[1] - a[3], 0.0)
+    return (dx * dx + dy * dy) ** 0.5
 
 
 def with_spin(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
@@ -1868,14 +1930,65 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
             raise ValueError(f"{name}: orientation is set but the species is aligned to {ref}; "
                              "set align: false to orient it on its own")
         o = sp.orientation or Orientation()
+
+        def build(flip_h: bool) -> chem.Prepared:
+            return chem.prepare(Chem.Mol(mol), name, bl, sp.abbreviate, from_file, o.rotate, flip_h, o.flip_v, cands,
+                                chair=chair_spec(sp, preset), registry=spec.registry,
+                                chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
+                                wedge_on=sp.map_pairs("wedge_on"))
         try:
-            built[name] = chem.prepare(mol, name, bl, sp.abbreviate, from_file, o.rotate, o.flip_h, o.flip_v, cands,
-                                       chair=chair_spec(sp, preset), registry=spec.registry,
-                                       chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                       wedge_on=sp.map_pairs("wedge_on"))
+            built[name] = build(o.flip_h)
+            if (not cands and sp.orientation is None and not from_file and sp.chair is None
+                    and sp.transition_state is None and _faces_away(spec, name, built[name], base_dir)):
+                built[name] = build(True)
         except ValueError as e:
             raise ValueError(f"species {name}: {e}") from None
     return built
+
+
+FACE_AWAY = 0.2  # mean offset of a species' arrow atoms from its center, as a fraction of its half-width
+
+
+def _faces_away(spec: Spec, name: str, prep: chem.Prepared, base_dir: Path) -> bool:
+    """A reactant drawn on its own layout (no `orientation`, aligned to nothing) whose curved-arrow
+    atoms sit on its far side from the partner the arrows join it to, in the same row: mirror it so
+    they face (r4 metf_sn2 and e2: the arrow arched over the whole species; user, 2026-12-04). Atoms
+    are counted per arrow end in this species whose other end is in another species of the row."""
+    if not spec.steps:
+        return False
+    conf = prep.mol.GetConformer()
+    allx = [conf.GetAtomPosition(i).x for i in range(prep.mol.GetNumAtoms())]
+    xs = {a.GetAtomMapNum(): allx[a.GetIdx()] for a in prep.mol.GetAtoms() if a.GetAtomMapNum()}
+    if not xs:
+        return False
+    cx, half = (min(allx) + max(allx)) / 2, (max(allx) - min(allx)) / 2
+    if half <= 0:
+        return False
+    maps_of: dict[str, set[int]] = {}
+
+    def maps(n: str) -> set[int]:
+        if n not in maps_of:
+            m, _ = _parsed(spec.species[n], base_dir, n)
+            maps_of[n] = {a.GetAtomMapNum() for a in m.GetAtoms() if a.GetAtomMapNum()}
+        return maps_of[n]
+    offsets = []
+    for i, st in enumerate(spec.steps, 1):
+        if isinstance(st, ResonanceStep) or not st.arrows:
+            continue
+        over = set(spec.over_names(i))
+        row = [n for n in st.sources if n not in over]
+        if name not in row:
+            continue
+        here = row.index(name)
+        for arr in st.arrows:
+            ends = set(arr.source.atoms) | set(arr.target.atoms)
+            mine, other = ends & xs.keys(), ends - xs.keys()
+            partner = next((n for n in row if n != name and other & maps(n)), None)
+            if not mine or partner is None:
+                continue
+            side = 1 if row.index(partner) > here else -1
+            offsets += [side * (xs[m] - cx) / half for m in mine]
+    return bool(offsets) and sum(offsets) / len(offsets) < -FACE_AWAY
 
 
 def scheme_molecules(spec: Spec, base_dir: Path) -> dict[str, chem.Molecule]:

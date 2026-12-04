@@ -1,4 +1,0 @@
-# expect: label is drawn with its H above, so it has no end for '·HCl'
-# a ring NH draws its H above or below the N: no free end for the salt
-species:
-  pip: {smiles: "C1CC[NH:1]CC1", orientation: {rotate: 240}, salt: {atom: 1, text: HCl}}

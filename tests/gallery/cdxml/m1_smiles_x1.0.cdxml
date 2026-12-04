@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
-<CDXML CreationProgram="chem-svg-cdxml 0.5.0" Name="m1_smiles_x1.0.cdxml" BoundingBox="2.00 2.10 635.16 56.53" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+<CDXML CreationProgram="chem-svg-cdxml 1.0.0rc1" Name="m1_smiles_x1.0.cdxml" BoundingBox="2.00 2.10 635.16 56.53" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
   <colortable>
     <color r="1" g="1" b="1"/>
     <color r="0" g="0" b="0"/>
@@ -75,27 +75,27 @@
       <b id="40" Z="38" B="26" E="28"/>
       <b id="41" Z="39" B="25" E="20"/>
     </fragment>
-    <fragment id="42" BoundingBox="121.17 9.49 176.29 49.39" Z="52">
-      <n id="43" p="147.86 9.49" Z="41"/>
-      <n id="44" p="147.85 23.89" Z="42"/>
-      <n id="45" p="135.38 31.09" Z="43" Element="7" NumHydrogens="2" NeedsClean="yes">
-        <t p="138.99 34.68" BoundingBox="121.17 27.51 138.23 36.98" LabelJustification="Right" Justification="Right" LabelAlignment="Right">
+    <fragment id="42" BoundingBox="121.17 9.79 176.29 49.69" Z="52">
+      <n id="43" p="147.86 9.79" Z="41"/>
+      <n id="44" p="147.85 24.19" Z="42"/>
+      <n id="45" p="135.38 31.39" Z="43" Element="7" NumHydrogens="2" NeedsClean="yes">
+        <t p="138.99 34.98" BoundingBox="121.17 27.81 138.23 37.28" LabelJustification="Right" Justification="Right" LabelAlignment="Right">
           <s font="21" size="10" color="0" face="96">NH2</s>
         </t>
       </n>
-      <n id="46" p="160.32 31.10" Z="44"/>
-      <n id="47" p="172.79 23.90" Z="45" Element="8" NumHydrogens="0" NeedsClean="yes">
-        <t p="168.91 27.58" BoundingBox="169.30 20.21 176.29 27.79" LabelJustification="Left">
+      <n id="46" p="160.32 31.40" Z="44"/>
+      <n id="47" p="172.79 24.20" Z="45" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="168.91 27.88" BoundingBox="169.30 20.51 176.29 28.09" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">O</s>
         </t>
       </n>
-      <n id="48" p="160.32 45.50" Z="46" Element="8" NumHydrogens="1" NeedsClean="yes">
-        <t p="156.43 49.18" BoundingBox="156.82 41.81 170.69 49.39" LabelJustification="Left" LabelAlignment="Left">
+      <n id="48" p="160.32 45.80" Z="46" Element="8" NumHydrogens="1" NeedsClean="yes">
+        <t p="156.43 49.48" BoundingBox="156.82 42.11 170.69 49.69" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">OH</s>
         </t>
       </n>
-      <b id="49" Z="47" B="44" E="43" Display="WedgedHashBegin"/>
-      <b id="50" Z="48" B="44" E="45"/>
+      <b id="49" Z="47" B="43" E="44"/>
+      <b id="50" Z="48" B="44" E="45" Display="WedgedHashBegin"/>
       <b id="51" Z="49" B="44" E="46"/>
       <b id="52" Z="50" B="46" E="47" Order="2"/>
       <b id="53" Z="51" B="46" E="48"/>

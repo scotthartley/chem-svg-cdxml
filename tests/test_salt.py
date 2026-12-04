@@ -56,14 +56,19 @@ def test_short_form():
 
 @pytest.mark.parametrize("sp, msg", [
     ({"smiles": "[NH2:1]C", "salt": {"atom": 2, "text": "HCl"}}, "no drawn atom has that map number"),
-    ({"smiles": "C1CC[NH:1]CC1", "orientation": {"rotate": 240}, "salt": {"atom": 1, "text": "HCl"}},
-     "drawn with its H above"),
     ({"smiles": "[NH3+:1]C", "salt": {"atom": 1, "text": "HCl"}}, "is charged"),
     ({"smiles": "C[CH2:1]C", "salt": {"atom": 1, "text": "HCl"}}, "has no label"),
 ])
 def test_atom_errors(sp, msg):
     with pytest.raises(ValueError, match=msg):
         drawer(sp)
+
+
+def test_ring_nh_salt_sits_beside_the_structure():
+    """A ring NH draws its H above: no free end in the label, so the salt goes beside the structure on the
+    N's side (it was an error; user, 2026-12-04: the salt at the protonated site wherever possible)."""
+    d = drawer({"smiles": "C1CC[NH:1]CC1", "orientation": {"rotate": 240}, "salt": {"atom": 1, "text": "HCl"}})
+    assert d.mol.salt == "HCl" and d.mol.atoms[d.mol.salt_at].map == 1
 
 
 def test_label_right_and_left():

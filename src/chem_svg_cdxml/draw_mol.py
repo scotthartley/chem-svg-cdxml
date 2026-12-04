@@ -90,6 +90,17 @@ def is_labeled(mol: Molecule, i: int) -> bool:
     return a.element != "C" or a.show_label or a.abbrev is not None or mol.degree(i) == 0
 
 
+def salt_blocked(mol: Molecule, i: int, side: str | None = None) -> bool:
+    """True when atom i's label has no free end for a salt (NH2·HCl): drawn centered between two bonds,
+    with its H above / below, or with a bond leaving within 60° of the side the salt would run to
+    (a tertiary amine N in a chain: R2N·HCl across a bond)."""
+    side = side or ("center" if centered_label(mol, i) else h_side(mol, i))
+    if side not in ("left", "right"):
+        return True
+    sign = 1.0 if side == "right" else -1.0
+    return any(sign * unit(sub(mol.atoms[j].p, mol.atoms[i].p))[0] >= SALT_BLOCK_COS for j, _ in mol.neighbors(i))
+
+
 def h_side(mol: Molecule, i: int) -> str:
     """H goes opposite the mean bond direction in x; right on a tie (§2, H₂N vs NH₂), but left on
     a lone O (H₂O, LONE_H_LEFT) and a free anion's composed label (TfO⁻); "top" or "bottom" for an NH whose two bonds leave it open
@@ -122,6 +133,8 @@ def vertical_h(mol: Molecule, i: int) -> str | None:
     (ring NTs: Ts above / below N, abbrev_2_x*) follows the same rule (measured on N only)."""
     a = mol.atoms[i]
     nbs = mol.neighbors(i)
+    if len(nbs) == 3 and a.element in H_VERTICAL and a.num_h == 1 and a.charge == 1 and a.abbrev is None:
+        return _ammonium_h(mol, i)
     if len(nbs) != 2 or a.charge:
         return None
     if a.abbrev is not None:  # a composed label with two bonds (ring NTs): its tail goes where an NH's H would
@@ -138,6 +151,25 @@ def vertical_h(mol: Molecule, i: int) -> str | None:
     if off >= H_VERTICAL_DEG:
         return None
     return "top" if oy < 0 else "bottom"
+
+
+def _ammonium_h(mol: Molecule, i: int) -> str | None:
+    """"top" / "bottom" for an R3NH+ (a salt drawn as its ion pair, spec.with_salt) when one of the
+    gaps between its three bonds opens within H_VERTICAL_DEG of straight up / down: its H goes there
+    (user, 2026-12-04: the protonated N with a free counterion; unmeasured). Else None."""
+    a = mol.atoms[i]
+    angs = sorted(math.degrees(math.atan2(-(mol.atoms[j].y - a.y), mol.atoms[j].x - a.x)) % 360
+                  for j, _ in mol.neighbors(i))
+    for k, lo in enumerate(angs):
+        hi = angs[(k + 1) % 3] + (360 if k == 2 else 0)
+        if hi - lo < 90:
+            continue
+        mid = (lo + hi) / 2 % 360
+        if abs(mid - 90) < H_VERTICAL_DEG:
+            return "top"
+        if abs(mid - 270) < H_VERTICAL_DEG:
+            return "bottom"
+    return None
 
 
 def element_x(face: FontFace, element: str, size: float, side: str) -> float:
@@ -198,18 +230,8 @@ def layout_label(mol: Molecule, i: int, preset: Preset, face: FontFace, side: st
     sub_base = base + r.subscript_drop_per_size * size
     side = side or ("center" if centered_label(mol, i) else h_side(mol, i))
     src = f"atom:{atom.id}"
-    if atom.salt is not None and side not in ("left", "right"):
-        how = {"center": "centered between two bonds", "top": "with its H above", "bottom": "with its H below"}[side]
-        raise ValueError(f"species {mol.name}: salt: atom {atom.id}'s label is drawn {how}, so it has no end for '·{atom.salt}'; "
-                         f"write salt: {atom.salt} for the salt after the whole structure")
-    if atom.salt is not None:
-        # The salt runs along the baseline on the label's `side`: a bond leaving within 60° of that
-        # direction would run through it (a tertiary amine N in a chain: R2N·HCl across a bond).
-        sign = 1.0 if side == "right" else -1.0
-        if any(sign * unit(sub(mol.atoms[j].p, atom.p))[0] >= SALT_BLOCK_COS for j, _ in mol.neighbors(i)):
-            raise ValueError(f"species {mol.name}: salt: atom {atom.id} has a bond leaving to the {side}, where "
-                             f"'·{atom.salt}' would go, so its label has no free end; "
-                             f"write salt: {atom.salt} for the salt after the whole structure")
+    if atom.salt is not None and salt_blocked(mol, i, side):  # spec.with_salt moves such a salt beside the structure
+        raise ValueError(f"species {mol.name}: salt: atom {atom.id}'s label has no free end for '·{atom.salt}'")
     if atom.abbrev is not None:
         return add_salt(layout_abbreviation(mol, i, preset, face, side, base), atom, preset)
     ex = atom.x + element_x(face, atom.element, size, side)
@@ -2014,6 +2036,16 @@ class Drawer:
         centered on the box's vertical center. In molecule coordinates (the CDXML caption)."""
         if self.mol.salt is None or box is None:
             return None
+        if self.mol.salt_at is not None:  # beside the structure on the protonated atom's side, on its baseline
+            a = self.mol.atoms[self.mol.salt_at]
+            size = self.preset.text.label_size
+            right = a.x >= (box[0] + box[2]) / 2
+            text = "·" + self.mol.salt if right else self.mol.salt + "·"
+            line = richtext.layout_line(text, 0.0, a.y + self.preset.ratios.label_baseline_per_size * size, size,
+                                        self.preset, source="salt")
+            ink = line.ink()
+            line.shift(box[2] + self.preset.salt.gap - ink[0] if right else box[0] - self.preset.salt.gap - ink[2], 0.0)
+            return line
         line = richtext.layout_line("·" + self.mol.salt, 0.0, 0.0, self.preset.text.label_size, self.preset,
                                     source="salt")
         ink = line.ink()
