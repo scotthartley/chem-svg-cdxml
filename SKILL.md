@@ -139,7 +139,6 @@ steps:
 
 - Never edit `<skill>` files; everything a drawing needs goes in the spec.
 - Keep the user's preset (default acs1996), even when rows wrap; raise `layout.width` only on request.
-- At the end of the reply, list problems and workarounds (for the skill's author) with
-  the date, a spec excerpt, the symptom and the workaround.
+- If the drawing needed a workaround or something is left undone, say so in a sentence in the reply.
 - Validation proves internal consistency, not mechanistic correctness. Say so for
   research-level mechanisms.
