@@ -146,11 +146,10 @@ def test_a_product_reused_by_name_on_a_later_row_is_not_noted():
 
 def test_a_radical_by_product_is_not_noted():
     """Inbox 2026-11-25 (r2/r3 radical bromination): br_c, the Br· that carries the chain, is
-    never used again but is the point of the drawing: no note. A closed-shell by-product of the
-    same step still gets one."""
+    never used again but is the point of the drawing: no note. r4 (2026-12-04): nor a closed-shell
+    product of a step that makes a radical (HBr beside the t-Bu radical): a chain step's products stay."""
     data = yaml.safe_load(RADICAL_CHAIN)
     assert notes(Spec.model_validate(data)) == []
     data["species"]["hbr_b"] = {"smiles": "Br"}
     data["steps"][2]["to"].append("hbr_b")
-    got = notes(Spec.model_validate(data))
-    assert len(got) == 1 and "hbr_b" in got[0], got
+    assert notes(Spec.model_validate(data)) == []

@@ -9,8 +9,8 @@ one `suggested: <name>: {smiles: "..."}` line per molecule, ready to paste into 
 step with arrows, passing or not.
 
 In a mechanism of two or more steps with curved arrows, it also prints a `note:` (not a problem)
-for each extra product of a mechanism step that is drawn and never used again (not a radical: a
-chain mechanism's carrier stays): a chemist omits it (omit: [...]) and, if the loss matters, writes it on the arrow ("−H2O"). It also notes a loss
+for each extra product of a mechanism step that is drawn and never used again (not in a step that
+makes a radical: a chain step's products stay): a chemist omits it (omit: [...]) and, if the loss matters, writes it on the arrow ("−H2O"). It also notes a loss
 ("−X") written below an equilibrium arrow, where it reads as the reverse direction, and a SMILES
 with a small extra fragment (".Cl", ".O": a salt or solvate drawn wherever the layout puts it),
 pointing to `salt:`.
@@ -197,6 +197,8 @@ def notes(spec: Spec, base_dir: Path | None = None) -> list[str]:
         # a later use of a drawn species is a clone `name~k` (spec.occurrence): compare base names
         later = {n.split("~")[0] for s in steps[i:] for n in (s.resonance if isinstance(s, ResonanceStep) else s.sources)}
         side = "below" if spec.over_names(i) and st.arrow_type == "forward" else "above"
+        if any(_radical(spec, n, base_dir or Path(".")) for n in st.drawn_products):
+            continue  # a chain step (r4: HBr beside the t-Bu radical): its products are the point of the drawing
         for n in st.drawn_products[1:]:
             if n.split("~")[0] not in later and not _radical(spec, n, base_dir or Path(".")):
                 out.append(f"note: step {i}: {n} is drawn and never used again; omit it (omit: [{n}]) and, if the "

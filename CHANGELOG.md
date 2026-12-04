@@ -6,6 +6,16 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- validate.py's "drawn and never used again; omit it" note skips every product of a step that makes a
+  radical (HBr in a radical chain's propagation step); it fired on HBr.
+- `render.py --crops` removes the spec's crops from an earlier render in the same folder.
+- Docs: SKILL.md's example puts BnBr over the arrow, as its rule says; `numbers:` needs `steps`;
+  `rotate` replaces the automatic angle and flips come after it; a no-reaction step's `to` is the product
+  that does not form; `[OTBS]` and `[TBS]` both work; Lewis charges need no option; a transition state's
+  `formula:` has no charge; a catalytic cycle's list position is only for species that all come back
+  (a used-up substrate enters on an `in:` tail).
+- A highlighted d-block metal leaves its hydride H black: an explicit H on a metal is a ligand, not
+  the metal's own H (a highlighted carbon still colours its drawn H's).
 - validate.py: a curved arrow on a map number its step's reactants lack (an unmapped rough intermediate)
   is the usual "no atom with map number" problem; it was a traceback.
 - `salt: {atom: n}` on an atom with a bond leaving on the salt's side (a tertiary amine N in a chain)

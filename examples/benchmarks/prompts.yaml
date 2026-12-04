@@ -85,7 +85,7 @@
   preset: acs1996
   reference: [examples/benchmarks/ref_heck_cycle.yaml]
 - id: imidazole_cycle
-  prompt: "Draw a catalytic cycle for the imidazole-catalyzed hydrolysis of 4-nitrophenyl acetate: imidazole and the ester, drawn together at the top, give N-acetylimidazole and release 4-nitrophenoxide; water then regenerates imidazole and releases acetic acid."
+  prompt: "Draw a catalytic cycle for the imidazole-catalyzed hydrolysis of 4-nitrophenyl acetate: imidazole is acylated by the ester to give N-acetylimidazole, releasing 4-nitrophenoxide; water then regenerates imidazole and releases acetic acid."
   preset: acs1996
   reference: [examples/benchmarks/ref_imidazole_cycle.yaml]
 - id: inversion

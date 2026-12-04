@@ -232,6 +232,8 @@ def render(spec_path: Path, out_dir: Path | None = None, *, px_per_pt: float = 4
         cdxml_path.write_text(cdxml)
         paths.append(cdxml_path)
     if with_crops:
+        for old in out_dir.glob(f"{stem}_crop_*.png"):  # a crop from an earlier render of this spec (r4)
+            old.unlink()
         boxes = species_crop_boxes(fig.species, offset)
         if lay:
             boxes.update(scheme_crop_boxes(lay, offset))

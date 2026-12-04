@@ -343,6 +343,22 @@ def test_highlight_colours_the_shown_h(tmp_path):
     assert (hs["y"].count(verm), hs["y"].count(None)) == (3, 1)  # the methyl's three H's; not the center's
 
 
+
+def test_highlighted_metal_leaves_its_hydride_black(tmp_path):
+    """r4 heck_cycle (user, 2026-12-04): an explicit H on a d-block metal is a hydride ligand, not the
+    metal's own H; a highlighted Pd stays the only coloured atom. On carbon the H still takes the colour."""
+    p = tmp_path / "h.yaml"
+    p.write_text(yaml.safe_dump({"preset": "acs1996", "species": {
+        "pdh": {"smiles": "I[Pd@SP2:1]([H])(<-P(C)(C)C)<-P(C)(C)C", "highlight": {"atoms": [1]}},
+        "ch": {"smiles": "C[CH:2]([H])O", "highlight": {"atoms": [2]}}}}))
+    f = build_figure(p)
+    verm = colors.PALETTE["vermillion"]
+    pd_atoms = f.species["pdh"].mol.atoms
+    assert [a.color for a in pd_atoms if a.element == "H"] == [None]
+    assert [a.color for a in pd_atoms if a.element == "Pd"] == [verm]
+    ch = [a.color for a in f.species["ch"].mol.atoms if a.element == "H"]
+    assert ch and set(ch) == {verm}  # a written [H] draws all the carbon's H's, each coloured
+
 # --------------------------------------------------------------------------- CDXML
 
 

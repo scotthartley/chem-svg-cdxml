@@ -17,13 +17,12 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
    preset: acs1996          # or acs1996_x0.8, acs1996_x0.6, or any in presets/
    species:
      ester:   {smiles: "COC(=O)c1ccc(O)cc1", abbreviate: [OMe], orientation: {rotate: 120}}
-     bnbr:    {smiles: "BrCc1ccccc1"}
      ether:   {smiles: "COC(=O)c1ccc(OCc2ccccc2)cc1", abbreviate: [OMe, OBn]}
      alcohol: {smiles: "OCc1ccc(OCc2ccccc2)cc1", abbreviate: [OBn]}
    steps:
-     - {from: [ester, bnbr], to: ether, above: K2CO3, below: "acetone, reflux"}
+     - {from: ester, to: ether, above: "BnBr, K2CO3", below: "acetone, reflux"}
      - {to: alcohol, above: LiAlH4, below: "THF, 0 °C"}
-   numbers: {ester: 1, bnbr: 2, ether: 3, alcohol: 4}
+   numbers: {ester: 1, ether: 2, alcohol: 3}
    ```
    - Use only the conditions the user gave. A reagent named in the request (BnBr) goes over
      the arrow unless the user wants it drawn and numbered.
@@ -33,7 +32,7 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
    - Products are aligned to the species they come from. Orient only the first species of each
      sequence (and separate reactants) with `orientation: {rotate: …, flip_h: …}` (degrees counter-clockwise
      on screen); `align: false` opts out.
-   - Without `steps`, the species are drawn side by side (single structures).
+   - Without `steps`, the species are drawn side by side (single structures; `numbers:` needs `steps`).
 2. **Validate:** `scripts/validate.py spec.yaml`. Fix the spec until it prints OK (schema,
    RDKit chemistry, abbreviations, electron bookkeeping, overlaps, curved arrows crossing
    bonds or labels, dots on bonds, conditions wider than their arrow). Compare each printed

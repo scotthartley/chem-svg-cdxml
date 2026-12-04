@@ -55,6 +55,17 @@ def test_crops_cover_single_species(tmp_path):
     assert {f"m7_polymers_x1.0_crop_pmma-bracket-1-{s}-{c}.png" for s in ("left", "right") for c in ("top", "bottom")} <= names
 
 
+
+def test_crops_from_an_earlier_render_are_removed(tmp_path):
+    """r4 imidazole_cycle: a crop left by an earlier render of the same spec looked current."""
+    stale = tmp_path / "ref_lewis_crop_gone.png"
+    stale.write_bytes(b"")
+    other = tmp_path / "other_crop_keep.png"
+    other.write_bytes(b"")
+    render.render(ROOT / "examples" / "benchmarks" / "ref_lewis.yaml", tmp_path, with_crops=True, with_cdxml=False)
+    assert not stale.exists() and other.exists()
+
+
 def test_render_prints_each_chairs_axial_and_equatorial_groups(tmp_path, capsys):
     """r2 chair trial: a cis/trans slip in the SMILES validated and drew without a word; render.py
     now says which substituents went axial."""

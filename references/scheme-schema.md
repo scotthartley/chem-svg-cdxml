@@ -33,7 +33,7 @@ error. Update the spec when you see one.
 preset: acs1996            # acs1996 (default) | acs1996_x0.8 | acs1996_x0.6 | path/to/own.yaml
 species:
   ester:    {smiles: "COC(=O)c1ccc(O)cc1", abbreviate: [OMe], orientation: {rotate: 120}}
-  bnbr:     {smiles: "BrCc1ccccc1", orientation: {rotate: 0}}
+  bnbr:     {smiles: "BrCc1ccccc1", orientation: {rotate: 0}}   # drawn and numbered: only when the user asks (else "BnBr" over the arrow)
   ether:    {smiles: "COC(=O)c1ccc(OCc2ccccc2)cc1", abbreviate: [OMe, OBn]}
   alcohol:  {smiles: "OCc1ccc(OCc2ccccc2)cc1", abbreviate: [OBn]}
   benzene:  {smiles: "c1ccccc1", align: false}
@@ -56,7 +56,7 @@ align: auto                # or false: every species on its own layout
 | `arrow_head` | `standard` \| `large` | Head of every reaction, equilibrium and ↔ arrow. Default: the preset's (`large` at ×1.0, `standard` at ×0.8 and ×0.6; style-spec.md §3.1). `standard` at ×1.0 matches ChemDraw's default head. Curved arrows are unaffected. |
 | `steps[].coefficients` | map: reactant → text | Drawn before that reactant, its ink centered on the arrow axis (`{styrene: n}` for *n* styrene → polystyrene; letters italic and digits regular, as the bracket subscript; richtext markup such as `"*n*"` is kept as written; style-spec.md §17). A free caption in the CDXML. |
 | `numbers.<name>` | int or string | Bold compound number under the species, on one shared baseline. |
-| `species.<name>.abbreviate` | list | Collapse these terminal groups to labels: any key of the registry (`src/chem_svg_cdxml/data/abbreviations.yaml`: groups Me, Et, *i*-Pr, *t*-Bu, Ph, Bn, Cy, Mes, Ac, Bz, Piv, Boc, Cbz, Fmoc, Ts, Ms, Tf, TMS, TES, TBS, TIPS, TBDPS, MOM, MEM, SEM, THP, PMB, …; formulas OMe, OAc, OTf, OTs, NHBoc, NMe2, N3, NO2, CO2Me, CO2*t*-Bu, CHO, CF3, CN, B(OH)2, Bpin, SnBu3, …; ligands PPh3, PMe3, PCy3, P(*t*-Bu)3, P(*o*-tol)3, bonded to the metal, `<-` included) or of the spec's `abbreviations:`. A group whose bond leaves to the right is set right-justified in reversed text (MeO, MeO₂C, TfO, BocHN, (HO)₂B, Me₃P; one-token names such as Boc, *t*-Bu, N₃ keep their text). A **group** collapsed on a heteroatom merges into its label (composition: TBS on O → OTBS, Ts on a ring N → NTs with Ts beside, above or below N, Bu ×3 on Sn → SnBu₃); a d-block metal keeps its groups. A free anion is one charged label, right-justified: `[O-]S(=O)(=O)C(F)(F)F` with `[OTf]` (or `[Tf]`) → TfO⁻, likewise AcO⁻, TsO⁻, MsO⁻; its O stays an arrow end (`lp(k)`, `atom(k)`). |
+| `species.<name>.abbreviate` | list | Collapse these terminal groups to labels: any key of the registry (`src/chem_svg_cdxml/data/abbreviations.yaml`: groups Me, Et, *i*-Pr, *t*-Bu, Ph, Bn, Cy, Mes, Ac, Bz, Piv, Boc, Cbz, Fmoc, Ts, Ms, Tf, TMS, TES, TBS, TIPS, TBDPS, MOM, MEM, SEM, THP, PMB, …; formulas OMe, OAc, OTf, OTs, OTBS (a group on O can be named either way: `[TBS]` or `[OTBS]`), NHBoc, NMe2, N3, NO2, CO2Me, CO2*t*-Bu, CHO, CF3, CN, B(OH)2, Bpin, SnBu3, …; ligands PPh3, PMe3, PCy3, P(*t*-Bu)3, P(*o*-tol)3, bonded to the metal, `<-` included) or of the spec's `abbreviations:`. A group whose bond leaves to the right is set right-justified in reversed text (MeO, MeO₂C, TfO, BocHN, (HO)₂B, Me₃P; one-token names such as Boc, *t*-Bu, N₃ keep their text). A **group** collapsed on a heteroatom merges into its label (composition: TBS on O → OTBS, Ts on a ring N → NTs with Ts beside, above or below N, Bu ×3 on Sn → SnBu₃); a d-block metal keeps its groups. A free anion is one charged label, right-justified: `[O-]S(=O)(=O)C(F)(F)F` with `[OTf]` (or `[Tf]`) → TfO⁻, likewise AcO⁻, TsO⁻, MsO⁻; its O stays an arrow end (`lp(k)`, `atom(k)`). |
 | `species.<name>.align` | bool (default true) | A product takes the orientation of the species it is drawn from (of several sources, the one it shares the largest unchanged part with). Shared atoms: atom maps (≥ 2 common maps, plus the unmapped atoms around them), else the maximum common substructure. **Pin**: when ≥ 3 connected shared atoms keep their neighbor count, those keep the reference's coordinates exactly; with no such group, all shared atoms do (a trigonal center turning tetrahedral). **Orient**: if pinning would bend an sp atom, stretch a bond or crowd an acyclic atom's bonds, the species gets its own layout, turned (or mirrored) the way its shared atoms point in the reference and snapped to the 30° grid. `false` = own layout, auto-oriented. Molfile species keep their layout unless `align_to` is set. |
 | `species.<name>.align_to` | name | Align to this species instead (it must be drawn earlier). |
 | `species.<name>.chicken_foot` | bool (default true) | `false` keeps CoordGen's layout round acyclic centers with three terminal heavy atoms (the chicken-foot rule below): e.g. a drawn-out H₂SO₄ (H on one O) shown like bisulfate, the four O's on a cross. |
@@ -70,7 +70,8 @@ conditions (a disconnection label, "FGI") sit above and below the outer shafts, 
 `no_reaction` draws → crossed out (×) on the middle of the arrow, `no_reaction_hash` → with two slashes (//);
 their conditions keep clear of the mark. Both take the `arrow_head` variant (ChemDraw's ⇒ 1200 / 600 and
 no-reaction 1500 / 1000). Neither may carry curved `arrows` (a mechanism step's arrow is → or ⇌), and neither
-works in a cycle (`cycle.steps[].arrow_type`: forward or equilibrium only). Example:
+works in a cycle (`cycle.steps[].arrow_type`: forward or equilibrium only). A no-reaction step's `to` is the
+product that does not form, drawn after the crossed arrow; leave it out of `numbers:`. Example:
 `examples/m2/m2_retro_x1.0.yaml`.
 
 **Omitted products.** Write a loss on the arrow yourself if it matters (`above: "−H2O"`;
@@ -276,7 +277,7 @@ cycle:
 |---|---|---|
 | `cycle` | — | A catalytic cycle, in place of `steps` (not both). Example: `examples/m6/m6_suzuki_cycle_x1.0.yaml`, `examples/m6/m6_enamine_cycle_x1.0.yaml`. |
 | `cycle.steps` | list of ≥ 2 | Each `to` is the next step's `from`, and the last `to` is the first `from`. Each species appears once round the circle (a second copy needs its own name). |
-| `cycle.steps[].from` / `to` | name, or a list of names | A list puts those species at one place on the circle with "+" between (`from: [acid1, acid2]`; the matching `to` repeats the list in the same order): a row at 12 or 6 o'clock, a column at 3 or 9 (`cycle.stack: auto`, the default; `row` or `column` sets every list position). A species after it aligns to the best match among them. Example: `examples/m6/m6_anhydride_cycle_x1.0.yaml`. |
+| `cycle.steps[].from` / `to` | name, or a list of names | A list puts those species at one place on the circle with "+" between (`from: [acid1, acid2]`; the matching `to` repeats the list in the same order): a row at 12 or 6 o'clock, a column at 3 or 9 (`cycle.stack: auto`, the default; `row` or `column` sets every list position). A species after it aligns to the best match among them. Example: `examples/m6/m6_anhydride_cycle_x1.0.yaml`. Only species that all come back round the cycle share a position (the last arc draws them as made again): a substrate that is used up enters on an `in: {species: ...}` tail, as products leave on `out:` (the catalyst alone at its position, the ester entering on the first arc). |
 | `cycle.steps[].label` | text | Drawn inside the circle by the step's arrow (richtext). The radius grows until every label clears the species, the other labels and the center text. |
 | `cycle.steps[].in` / `out` | text, `{text: ...}`, `{species: name}`, or a list of them | Entering tails join the arc in its first half; leaving tails branch off in its second half and end in a head. Consecutive texts on one side share one tail ("PhCHO, H+"); each species gets its own tail and is drawn as a structure. `{species: carbene, text: N2}` draws both on one tail: the structure, "+" and the text (one arrow to diphenylcarbene + N₂, `examples/m6/m6_sensitizer_cycle_x1.0.yaml`). A tail species must not be one of the cycle's species. |
 | `cycle.steps[].arrow_type` | as `steps[].arrow_type`, but not `retro` or `no_reaction`(`_hash`) | `equilibrium` and the unbalanced forms draw ChemDraw's arc equilibrium arrow (style-spec.md §15.1); tails join the outer shaft. |
@@ -332,7 +333,7 @@ species:
 | `species.<name>.smiles` | string | SMILES. Kekulé bonds are kept as written. Aromatic input is kekulized by RDKit unless `kekule` is given. Explicit `[H]` atoms are kept and drawn. Stereo becomes wedges via RDKit. |
 | `species.<name>.molfile` | path | V2000/V3000 molfile, relative to the spec file or the repo root. Its layout is kept and scaled so the median bond is the preset bond length (a 1.5 Å layout maps exactly). Its wedges are kept. An atom alias naming an abbreviation (OMe on an O) draws that label. |
 | `species.<name>.kekule` | list of `"m=n"` | Atom-map pairs that are double bonds. Every other aromatic bond becomes single. An aromatic ring the pairs leave without its double bonds (another, unmapped phenyl) is an error, not a saturated ring: list its pairs too, or write it in Kekulé form (`C1=CC=CC=C1`). |
-| `species.<name>.orientation.rotate` | number \| `auto` | Degrees, counter-clockwise on screen, applied to the raw CoordGen layout. SMILES default `auto` (bonds at ±30°, rings with vertical sides, linear molecules horizontal). Molfile default 0. |
+| `species.<name>.orientation.rotate` | number \| `auto` | Degrees, counter-clockwise on screen, applied to the raw CoordGen layout (a number replaces `auto`; it doesn't add to it). Flips apply after the rotation, so `{flip_h: true}` alone mirrors the automatic layout. SMILES default `auto` (bonds at ±30°, rings with vertical sides, linear molecules horizontal). Molfile default 0. |
 | `species.<name>.orientation.flip_h` / `flip_v` | bool | Mirror. Wedges are re-derived so the stereo stays correct. |
 | `species.<name>.show_carbons` | `none` (default), `terminal`, or a list of atom ids | Explicit labels on terminal carbons (CH₃, H₃C, =CH₂). Internal CH₂/CH raise an error until measured (style-spec.md §6 Open 8). Atom ids are atom-map numbers if set, else 1-based atom indices. A molfile atom alias on a carbon (`A` line: CH3, H3C, …) also shows its label. Terminal carbons bonded only to a metal (Ru=CH₂, Pd–CH₃) are always labeled. |
 | `charges.circled` | bool (default false) | Draw every ±1 sign in a ring (⊕ / ⊖). Unmeasured ring size (`charge.circle_radius`). |
@@ -418,7 +419,8 @@ differs.
 
 - Counted: every atom of the structure as drawn from its SMILES or molfile, with its H's
   (isotopes as their element: `[2H]` is H). Display-only text is not: `salt:` (write the formula of the
-  free base; validate notes the salt as not counted), `charge_labels`, `labels:` text.
+  free base; validate notes the salt as not counted), `charge_labels`, `labels:` text. A transition
+  state's SMILES is neutral (its δ labels are display): write its `formula:` without a charge.
 - Syntax: element symbols with counts and parentheses (`Pd(C6H5)2`); components separated by `·` or `.`,
   each with an optional leading count (`CuSO4·5H2O`), are summed. A charge goes at the end: `+`, `-`
   or `−`, with its count after the sign (`C2O4-2`) or before it after `^` or a space (`C2O4^2-`,
@@ -460,7 +462,7 @@ steps:
   `orange`, `yellow`) the palette's colour is used; write `'#0000FF'` for CSS blue. `black` is uncoloured: a
   species' own `{atoms: [1], color: black}` takes atom 1 out of a spec-wide highlight.
 - An atom is coloured whole: its label with its H's (and a salt in it), its H's drawn as atoms when
-  unmapped (`show_h`, `[H]`; the bond to one isn't coloured), its charge sign or
+  unmapped (`show_h`, `[H]`; the bond to one isn't coloured; not on a d-block metal, where an H is a hydride ligand: colour it with its own map), its charge sign or
   `charge_labels` text, its lone pairs and radical dots. An unlabelled carbon shows only its charge and
   dots; colour its bonds to show it. An abbreviation is coloured by its own atom's map (the O of OMe);
   a map inside one is an error. A bond is coloured with all its lines (double, wedge, hash).
@@ -602,7 +604,8 @@ species:
 
 - **Atoms:** every H becomes an atom and every atom is labeled with its bare element symbol
   (C included); every lone pair and radical is drawn. Charges come from the SMILES (±2 or
-  more draws "2+"); `charges.circled`, `circled_charges` and `charge_labels` apply as for any
+  more draws "2+"), in every `electrons` mode: a request for formal charges needs no option
+  (`electrons: formal_charge` is the electron-counting view, bond electrons split as dots); `charges.circled`, `circled_charges` and `charge_labels` apply as for any
   species.
 - **Layout** (`geometry: vsepr`, the default): every bond `lewis.bond_length` long whatever its
   order, and every atom with 2 or more bonds in a VSEPR shape picked from its electron domains

@@ -1670,9 +1670,11 @@ def with_highlight(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
     atoms.update(own_atoms)
     bonds.update(own_bonds)
     atom_ink = {by_map[m]: colors.ink(c) for m, c in atoms.items() if m in by_map}
-    for b in mol.bonds:  # its H's: an unmapped H atom beside a coloured atom (show_h, [H]) takes its colour
+    for b in mol.bonds:  # its H's: an unmapped H atom beside a coloured atom (show_h, [H]) takes its colour;
+        # on a d-block metal an H is a hydride ligand, not the metal's own H (r4 heck_cycle, user 2026-12-04)
         for h, a in ((b.a, b.b), (b.b, b.a)):
-            if a in atom_ink and mol.atoms[h].element == "H" and not mol.atoms[h].map and h not in atom_ink:
+            if (a in atom_ink and mol.atoms[h].element == "H" and not mol.atoms[h].map and h not in atom_ink
+                    and Chem.GetPeriodicTable().GetAtomicNumber(mol.atoms[a].element) not in chem._D_BLOCK):
                 atom_ink[h] = atom_ink[a]
     bond_ink = {drawn[p]: colors.ink(c) for p, c in bonds.items() if p in drawn}
     return replace(mol, atoms=[replace(a, color=atom_ink[a.idx]) if a.idx in atom_ink else a for a in mol.atoms],

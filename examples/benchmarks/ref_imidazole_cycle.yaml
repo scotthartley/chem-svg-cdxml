@@ -1,4 +1,5 @@
-# Benchmark reference (prompts.yaml: imidazole_cycle): a list position in a cycle.
+# Benchmark reference (prompts.yaml: imidazole_cycle): the catalyst alone at its position, the
+# substrate entering on a tail (user, 2026-12-04: a list position would draw the ester made again).
 preset: acs1996
 species:
   imidazole: {smiles: "c1c[nH]cn1"}
@@ -8,5 +9,5 @@ species:
 cycle:
   start: imidazole
   steps:
-    - {from: [imidazole, ester], to: acylim, label: acyl transfer, out: {species: phenoxide}}
-    - {from: acylim, to: [imidazole, ester], label: hydrolysis, in: H2O, out: AcOH}
+    - {from: imidazole, to: acylim, label: acyl transfer, in: {species: ester}, out: {species: phenoxide}}
+    - {from: acylim, to: imidazole, label: hydrolysis, in: H2O, out: AcOH}
