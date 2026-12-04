@@ -4,24 +4,36 @@ Which species features work in which contexts. A feature that isn't allowed rais
 error that names it: it never draws something wrong without telling you. Keys and details:
 `references/scheme-schema.md`.
 
-**✓** = covered by an example or gallery case (named). **✓ p** = tried on 2026-11-25 (validates
-and renders correctly), but no example or gallery case covers it yet. **✗** = refused with an
-error. **?** = not tried: render it and inspect closely, and log anything odd to the inbox.
+**✓** = covered by an example or gallery case (named: `examples/mN/<name>_x1.0.yaml`, or a
+`tests/specs/` spec). **✗** = refused with an error. Every cell is one or the other (closed
+2026-12-01, docs/release-1.0.md B1).
 
 | Feature | Single species | Scheme step | Mechanism (curved arrows) | Resonance | Cycle |
 |---|---|---|---|---|---|
-| `abbreviate` | ✓ m1_abbrev, m1_abbrev2 | ✓ m2_sequence | ✓ p (MeOTf + phenoxide) | ✓ m4_resonance (NO₂) | ✓ m6_suzuki_cycle (PMe₃) |
-| `labels` (X, R, L, dppf) | ✓ m1_abbrev2 | ? | ✓ tests/specs/phenol_x_abstraction | ? | ✓ sonogashira_cycle |
-| `charges.circled` | ✓ m1_charges | ? | ? | ✓ p (acetate) | ✓ p |
-| `charge_labels` | ✓ m1_charges | ? | ? (display only: the bookkeeping uses the SMILES charge) | ? | ✓ p |
-| `lewis` | ✓ m1_lewis, m1_lewis_lines, m1_lewis_geometry, m1_lewis_geometry_lines | ✗ | ✗ | ✗ | ✗ |
-| `chair` | ✓ m1_chair | ✓ p (ketone reduction) | ✓ m3_e2_chair | ? | ? |
-| `polymer` | ✓ m7_polymers, m7_raft | ✓ m7_scheme; ✓ p with `new_row` | ? (`chain_ends` on a SMILES species instead: ✓ m7_propagation) | ? | ? |
-| `kekule` | ? | ? | ✓ tests/specs/phenol_x_abstraction | ? | ? |
-| `molfile` | ✓ | ✓ m2_scheme_basic, m4_wrap | ? | ? | ? |
-| `triplet` / carbenes | ✓ m1_carbenes | ? | ? | ? | ? |
-| `salt` (after the structure, or `{atom}` in a label) | ✓ m1_salts | ✓ m2_salt | ? | ? | ✓ p (both forms, 2026-12-01) |
+| `abbreviate` | ✓ m1_abbrev, m1_abbrev2 | ✓ m2_sequence | ✓ m4_carbene (Ph) | ✓ m4_resonance (NO₂) | ✓ m6_suzuki_cycle (PMe₃) |
+| `labels` (X, R, L, dppf) | ✓ m1_abbrev2 | ✓ m2_rows (R, X) | ✓ tests/specs/phenol_x_abstraction | ✓ m3_bf3 (R, R′) | ✓ tests/specs/sonogashira_cycle, m6_atrp_cycle (L) |
+| `charges.circled` | ✓ m1_charges | ✓ m2_rows | ✓ m3_silver_sn1 | ✓ m3_bf3, m4_resonance_display | ✓ m6_dmap_cycle |
+| `charge_labels` | ✓ m1_charges | ✓ m2_rows (Mn) | ✓ m3_silver_sn1 (Ag; display only: the bookkeeping uses the SMILES charge) | ✓ m4_resonance_display (Ag) | ✓ m6_atrp_cycle (Cu) |
+| `lewis` | ✓ m1_lewis, m1_lewis_lines, m1_lewis_geometry, m1_lewis_geometry_lines, m1_lewis_interhalogens | ✗ | ✗ | ✗ | ✗ |
+| `chair` | ✓ m1_chair | ✓ m2_rows | ✓ m3_e2_chair | ✗ (a chair aligns to nothing) | ✓ m6_dmap_cycle (tails) |
+| `polymer` | ✓ m7_polymers, m7_raft | ✓ m7_scheme; m2_rows (`new_row`) | ✗ (`chain_ends` on a SMILES species instead: ✓ m7_propagation) | ✗ (a polymer aligns to nothing) | ✓ m6_atrp_cycle |
+| `kekule` | ✓ m1_kekule | ✓ m2_rows | ✓ tests/specs/phenol_x_abstraction | ✓ m4_carbene | ✓ m6_dmap_cycle |
+| `molfile` | ✓ m1_set (gallery: the templates) | ✓ m2_scheme_basic, m4_wrap | ✓ m3_bf3 | ✓ m3_bf3 | ✓ m6_sensitizer_cycle |
+| `triplet` / carbenes | ✓ m1_carbenes | ✓ m4_carbene | ✓ m4_carbene | ✓ m4_carbene | ✓ m6_sensitizer_cycle (tail) |
+| `salt` (after the structure, or `{atom}` in a label) | ✓ m1_salts | ✓ m2_salt | ✓ m3_bf3 (BF₃·OEt₂) | ✓ m4_resonance_display | ✓ m6_dmap_cycle (Et₃N·HOAc) |
+| `formula` (checked, never drawn) | ✓ m1_salts | ✓ m2_salt | ✓ m3_silver_sn1 | ✓ m4_resonance | ✓ m6_dmap_cycle |
+| `highlight` (and a curved arrow's `color`) | ✓ m1_highlight, m1_highlight_labels | ✓ tests/test_highlight (test_scheme_step) | ✓ m3_highlight | ✓ tests/test_highlight (m4_resonance + highlight) | ✓ tests/test_highlight (m6_fueled_cycle, mapped) |
+| `transition_state` (partial / H-bonds, δ, [ ]‡) | ✓ tests/test_ts.py (δ+ on a carbon) | ✓ m2_ts_sn2, m2_ts_e2, m1_hbond | ✗ (no electron bookkeeping through partial bonds: draw it between plain steps) | ✗ (not a molecule) | ✗ (a cycle's species are intermediates) |
+| `bracket` ([ ]ⁿ± ions) | ✓ m1_bracket_charge, m1_bracket_lewis | ✓ m2_bracket | ✓ tests/test_bracket_charge (m3_sn2, HO⁻ and Br⁻ bracketed) | ✗ (contributors already sit in the resonance brackets) | ✓ tests/test_bracket_charge (m6_enamine_cycle's iminium) |
+| `show_h` (an atom's H's drawn) | ✓ m1_show_h (chair, highlight) | ✓ tests/test_layout_edits (scheme) | ✓ m3_sn2_inversion | ✓ tests/test_layout_edits (σ complex) | ✓ tests/test_layout_edits (proline) |
+| `flip_about` | ✓ tests/test_layout_edits | ✓ tests/test_layout_edits (aligned product) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) |
+| `wedge_on` | ✓ tests/test_layout_edits (penicillin) | ✓ tests/test_layout_edits (the mechanism's step) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) |
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
+| `arrow_type: retro` / `no_reaction` / `no_reaction_hash` | n/a | ✓ m2_retro | ✗ (no curved arrows on ⇒ or a failed step) | ✗ (↔ only) | ✗ (no arc form) |
+
+`highlight` works on every species kind, so it has no exclusions: an abbreviation (by its own atom's
+map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `polymer`
+(tests/test_highlight).
 
 ## Exclusions on one species
 
@@ -31,15 +43,21 @@ error. **?** = not tried: render it and inspect closely, and log anything odd to
 - `polymer`: not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`; it aligns to nothing.
 - `salt`: not with `lewis`, `chair` or `polymer`; `{atom}` needs an uncharged labeled atom whose label
   runs horizontally (not a centered label or a ring NH with its H above / below).
+- `kekule`: the pairs must give every aromatic ring its double bonds (an unmapped phenyl beside a
+  mapped ring: write it `C1=CC=CC=C1`).
+- `formula`: not on a species with generic atoms (`*`, R groups, a `labels:` atom), nor on a random
+  or block copolymer (a homopolymer's is its repeat unit's).
+- `transition_state`: SMILES only; not with `molfile`, `polymer`, `lewis`, `chair`, `chain_ends`, `salt`,
+  `align_to` or `triplet`; aligns to nothing (a product after it aligns to the species before it); a
+  δ label and `charge_labels` or a formal charge not on the same atom.
+- `bracket`: not with `transition_state`, `polymer` or `salt`; not on a resonance contributor.
+- `flip_about`: not with `lewis`, `chair` or `polymer`.
+- `wedge_on`: not with `lewis`.
+- `show_h`: not with `lewis` (it draws every H already), `polymer` (write the H in the unit's SMILES) or
+  `molfile` (draw the H atom in the molfile). A highlighted atom colours its shown H's.
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
-
-## Known rough edges
-
-- Free anions (TfO⁻, AcO⁻, TsO⁻, MsO⁻: `abbreviate: [OTf]` or `[Tf]` on `[O-]S(=O)(=O)C(F)(F)F`)
-  draw as one label; in CDXML the node sits on the T, where ChemDraw puts a bond-less label
-  (style-spec.md §13.3). (fixed 2026-11-30)
 
 ## Adding a feature
 
-Fill in its row: try it in each context, either cover the combination with an example or
-gallery case (✓), refuse it with a schema error (✗), or leave it as ? and say so in the commit.
+Fill in its row: try it in each context, then either cover the combination with an example or
+gallery case (✓) or refuse it with a schema error (✗). No cell stays untried.

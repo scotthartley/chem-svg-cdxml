@@ -1,0 +1,9 @@
+# M1 show_h (scheme-schema.md, species.show_h): an atom's implicit H's drawn as H atoms, a
+# stereocenter's with its wedge or hash, the stereo as written (Chem.AddHs; a hand edit of the
+# SMILES can invert a center). The H's are unmapped; a highlighted atom colours them too.
+preset: acs1996
+species:
+  decalin: {smiles: "CO[C@H:1]1[C@@H:2](O)CC[C@@H:3]2CCCC[C@H:4]12", show_h: [3, 4]}   # ring-fusion H's
+  chair: {smiles: "C[C@H:1]1CC[C@@H:2](C)CC1", chair: true, show_h: [1, 2]}            # axial / equatorial H's
+  aldehyde: {smiles: "CC[CH:1]=O", show_h: [1]}                                          # not a stereocenter
+  alcohol: {smiles: "CC[C@@H:1](O)C", show_h: [1], highlight: {atoms: [1]}}              # the H takes the colour

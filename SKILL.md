@@ -20,26 +20,27 @@ structure another way. If the Read tool refuses `<skill>` files, read them with 
    preset: acs1996          # or acs1996_x0.8, acs1996_x0.6, or any in presets/
    species:
      ester:   {smiles: "COC(=O)c1ccc(O)cc1", abbreviate: [OMe], orientation: {rotate: 120}}
-     bnbr:    {smiles: "BrCc1ccccc1"}
      ether:   {smiles: "COC(=O)c1ccc(OCc2ccccc2)cc1", abbreviate: [OMe, OBn]}
      alcohol: {smiles: "OCc1ccc(OCc2ccccc2)cc1", abbreviate: [OBn]}
    steps:
-     - {from: [ester, bnbr], to: ether, above: K2CO3, below: "acetone, reflux"}
+     - {from: ester, to: ether, above: "BnBr, K2CO3", below: "acetone, reflux"}
      - {to: alcohol, above: LiAlH4, below: "THF, 0 °C"}
-   numbers: {ester: 1, bnbr: 2, ether: 3, alcohol: 4}
+   numbers: {ester: 1, ether: 2, alcohol: 3}
    ```
    - Use only the conditions the user gave. A reagent named in the request (BnBr) goes over
      the arrow unless the user wants it drawn and numbered.
    - Conditions text: digits after a letter or `)` become subscripts (K2CO3, Pd(PPh3)4);
-     a trailing `+`/`−` is a superscript (H3O+; `−` is U+2212, `Br-` is an error); `*n*-BuLi` is italic; `\` escapes.
+     a trailing `+`/`−` is a superscript (H3O+; `−` is U+2212, `Br-` is an error); `*n*-BuLi` is italic (hν always is); `\` escapes.
      Several lines: `above: [line1, line2]`; numbered stages: `stages: ["*n*-BuLi, THF, −78 °C", "H3O+"]`.
    - Products are aligned to the species they come from. Orient only the first species of each
      sequence (and separate reactants) with `orientation: {rotate: …, flip_h: …}` (degrees counter-clockwise
      on screen); `align: false` opts out.
-   - Without `steps`, the species are drawn side by side (single structures).
+   - Without `steps`, the species are drawn side by side (single structures; `numbers:` needs `steps`).
 2. **Validate:** `scripts/validate.py spec.yaml`. Fix the spec until it prints OK (schema,
    RDKit chemistry, abbreviations, electron bookkeeping, overlaps, curved arrows crossing
-   bonds or labels, dots on bonds, conditions wider than their arrow).
+   bonds or labels, dots on bonds, conditions wider than their arrow). Compare each printed
+   `formula: <name>: …` with the compound named; to pin it, add `formula: C9H8O4` to the species.
+   A `warning: preset … is older` line: tell the user their style needs rebuilding (README).
 3. **Render:** `scripts/render.py spec.yaml --out DIR [--crops] [--maps]` writes `spec.svg`,
    `spec.png` (4 px/pt; `--px-per-pt 10` for close inspection) and `spec.cdxml`; `--crops` adds
    close-ups of arrows, charged labels and bracket corners.
@@ -47,7 +48,8 @@ structure another way. If the Read tool refuses `<skill>` files, read them with 
    sides, wedges, charges, conditions centered on their arrows, numbers on one line; for
    mechanisms, that each arrow leaves its lone pair or bond and points at its target.
 5. **Adjust** the spec only (orientation, abbreviations, line breaks, `align`, `overrides`,
-   `flip_about` for a group turned over, `wedge_on` for the wedged bond), never the SVG. At most
+   `flip_about` for a group turned over, `wedge_on` for the wedged bond, `show_h` for a
+   stereocenter's H), never the SVG. At most
    3 tries per curved arrow and 5 render rounds overall; then deliver and report what is left.
 6. **Deliver** `.svg` (editable text, named groups; `--affinity` writes for Affinity: separate
    arrowhead shapes, bold/italic face names), `.yaml`, `.png`, and `.cdxml` for ChemDraw (every spec
@@ -56,28 +58,34 @@ structure another way. If the Read tool refuses `<skill>` files, read them with 
 
 ## Features
 
-Read the named section of `references/scheme-schema.md` before using a feature. Which features
-combine (and which raise an error): `references/feature-matrix.md`.
+Read the named section of `references/scheme-schema.md` before using a feature, not the whole
+file: `grep -n '^#' references/scheme-schema.md` gives each section's line, then read that range.
+Which features combine (and which raise an error), with a working example spec for each
+(`examples/mN/<name>_x1.0.yaml`, a good starting point): `references/feature-matrix.md`.
 
 | Need | Key (minimal form) | Schema section |
 |---|---|---|
 | Abbreviated groups (OTf, Boc, *t*-Bu, TBS, …) | `abbreviate: [OTf, t-Bu]`; own groups under `abbreviations:` | Schemes (`abbreviate`) |
 | Generic atoms, ligand text (X, R, L, Lₙ, dppf) | stand-in atom `[Cl:9]` / `[*:1]` + top-level `labels: {9: X}` | Schemes (`labels`) |
 | Reversible step | `arrow_type: equilibrium` (or `equilibrium_products` / `_reactants`) | Schemes |
-| CH₃ labels, Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | Single species |
+| Retrosynthesis ⇒, no reaction (→ with × or //) | `arrow_type: retro` (from target to precursors) \| `no_reaction` \| `no_reaction_hash` | Schemes (Retrosynthesis and failed reactions) |
+| CH₃ labels (automatic on a metal: Ru=CH₂), Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | Single species |
 | Charges: circled, custom text | `charges: {circled: true}`; `charge_labels: {1: "+3"}` | Single species |
 | Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | Single species (`salt`) |
 | Lewis structure (every atom labeled, VSEPR shapes) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` \| `{shapes: {1: bent}}` | Lewis structures |
 | Chair conformer | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` | Chairs |
 | Polymer, copolymer | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio}` | Polymers |
 | Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |
+| Bracketed ion [NH4]⁺, [SO4]²⁻ (net charge at ']') | `bracket: true` \| `{charge: "3+", atom_charges: true}` | Single species (`bracket`) |
+| Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | Single species (`transition_state`) |
 | Catalytic cycle | `cycle:` in place of `steps:` | Catalytic cycles |
+| Coloured atoms, bonds, curved arrows | `highlight: {atoms: [1], bonds: ["1-2"], color: blue}`; arrow `color:` | Single species (`highlight`) |
 | Curved arrows | `arrows:` on a step | Mechanisms (and below) |
 | Resonance, more rows | `resonance:`, `new_row: true` | Resonance, sequences, rows |
 
 ## Mechanisms (curved arrows)
 
-Worked example and common mistakes: `references/workflow.md`.
+Minimal spec (SN2), worked example and common mistakes: `references/workflow.md`.
 1. Write the steps in words (who attacks what, what leaves).
 2. Assign map numbers once, in a table, to every atom an arrow touches (`[O-:1]`); keep them
    for the whole scheme. Map each H that moves as an atom (`[H:4][CH2:3]…`). Writing one of a
@@ -93,27 +101,14 @@ Worked example and common mistakes: `references/workflow.md`.
 6. Render with `--maps` (map numbers beside the atoms, preview only): it shows which end of
    each species faces its partner.
 7. Orient, render, inspect. `render.py` prints each arrow's default `bow`; if an arrow crosses
-   something, try `overrides` (the other `bow`, then `tail_side`, `curvature`, `shape: arc|tangent`), or turn a species
-   (`orientation`) or swap the reactants (`from: [mebr, hydroxide]`) so the atoms face each other.
+   something, try `overrides: {arrows: [{step: 1, index: 0, bow: right}]}` (index counts the step's arrows
+   from 0; the other `bow`, then `tail_side`, `curvature`, `shape: arc|tangent`), or turn a species
+   (`orientation`) or swap the reactants (`from: [b, a]`) so the atoms face each other (a reactant
+   without `orientation` already turns its arrow atoms toward their partner).
 
-```yaml
-species:
-  hydroxide: {smiles: "[H][O-:1]"}
-  mebr:      {smiles: "[CH3:2][Br:3]", show_carbons: terminal}
-  methanol:  {smiles: "[OH:1][CH3:2]", show_carbons: terminal}
-  bromide:   {smiles: "[Br-:3]"}
-steps:
-  - from: [hydroxide, mebr]
-    to: [methanol, bromide]
-    arrows:
-      - {from: "lp(1)", to: "between(1,2)"}            # type: two_electron (default) | fishhook
-      - {from: "bond(2-3)", to: "atom(3)"}
-overrides:
-  arrows: [{step: 1, index: 1, bow: right}]           # index counts the step's arrows from 0
-```
 - Endpoints: from `lp(n)`, `bond(a-b)` / `bond(a=b)` / `bond(a#b)`, `electron(n)` (a radical);
-  to `atom(n)` or `between(a,b)` (a new or stronger bond). Full vocabulary and drawing rules:
-  `references/scheme-schema.md` (Mechanisms).
+  to `atom(n)` or `between(a,b)` (a new or stronger bond). `type: fishhook` for one electron (default
+  `two_electron`). Full vocabulary and drawing rules: `references/scheme-schema.md` (Mechanisms).
 - Lone pairs the arrows don't involve: `show_lone_pairs: [n]` per species.
 - `[C]`/`[CH2]`/`[N]` are singlet carbenes/nitrenes (a drawn pair, `lp(n)`); `triplet: [id]` for two unpaired dots.
 
@@ -136,18 +131,15 @@ steps:
 
 ## Known limits (raise errors rather than guess)
 
+- Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance; `retro` / `no_reaction` not with curved arrows or in a cycle).
 - Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text); aromatic circles.
-- Lewis structures: rings, more than 6 electron domains, interhalogens (RDKit valence), Lewis species in schemes.
-- Chairs: fused or spiro rings (decalins, steroids), sp² ring atoms, boats.
+- Lewis structures: rings, more than 7 electron domains. Chairs: fused or spiro rings, sp² ring atoms, boats.
 
 ## Rules
 
 - Never edit `<skill>` files; everything a drawing needs goes in the spec.
 - Keep the user's preset (default acs1996), even when rows wrap; raise `layout.width` only on request.
-- At the end of the reply, list problems and workarounds (for the skill's author) with:
-  - the date,
-  - a spec excerpt,
-  - the symptom,
-  - the workaround.
+- At the end of the reply, list problems and workarounds (for the skill's author) with
+  the date, a spec excerpt, the symptom and the workaround.
 - Validation proves internal consistency, not mechanistic correctness. Say so for
   research-level mechanisms.

@@ -4,6 +4,29 @@ The procedure in SKILL.md "Mechanisms", applied to: *"Draw the full arrow-pushin
 the nitration of benzene with HNO3 and H2SO4."* Commands are run as the top of SKILL.md
 says, with `<skill>/scripts/<script>`.
 
+## Minimal spec (SN2)
+
+The smallest mechanism spec: hydroxide displaces bromide from methyl bromide. Every atom an
+arrow touches has a map number, kept from reactants to products.
+
+```yaml
+species:
+  hydroxide: {smiles: "[H][O-:1]"}
+  mebr:      {smiles: "[CH3:2][Br:3]", show_carbons: terminal}
+  methanol:  {smiles: "[OH:1][CH3:2]", show_carbons: terminal}
+  bromide:   {smiles: "[Br-:3]"}
+steps:
+  - from: [hydroxide, mebr]
+    to: [methanol, bromide]
+    arrows:
+      - {from: "lp(1)", to: "between(1,2)"}            # type: two_electron (default) | fishhook
+      - {from: "bond(2-3)", to: "atom(3)"}
+overrides:
+  arrows: [{step: 1, index: 1, bow: right}]           # index counts the step's arrows from 0
+```
+
+The rest of this page builds a larger mechanism step by step.
+
 ## 1. Steps in words
 
 1. HNO3's OH takes H+ from H2SO4 (lp of O4 to H10; the O9–H10 bond goes to O9).
@@ -107,9 +130,11 @@ that is expected.
   on the bonds. `show_carbons: [n]` labels it; the validator says so.
 - **The H that moves, drawn too early.** Write `[H:17]` only where the H is an arrow end or
   changes partner; on benzene it would be drawn as a stray H.
-- **A partner on the far side.** If an arrow arcs over a whole molecule, swap the reactants
-  (`from: [b, a]`) or flip the species (`orientation: {flip_h: true}`) so the reacting atoms
-  face each other, and check with `--maps`.
+- **A partner on the far side.** A reactant without `orientation` is mirrored automatically
+  when its arrow atoms sit on the far side from their partner in the row. If an arrow still arcs
+  over a whole molecule (the atom faces up or down, or the species is aligned), swap the
+  reactants (`from: [b, a]`) or orient the species yourself, and check with `--maps`. Any
+  `orientation` (even `{flip_h: false}`) turns the automatic mirror off.
 - **A product that disappears.** A product the next step doesn't take (water, HSO4⁻, AcOH)
   drawn and never used again leaves the reader looking for it, and the next step's curved
   arrows have to reach across it. Omit it as SKILL.md "Mechanisms" step 5 says. A loss written

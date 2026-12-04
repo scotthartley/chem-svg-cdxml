@@ -1,0 +1,7 @@
+# M1 bracketed Lewis structures (style-spec.md §20): [NH4]⁺ with a plain N, nitrate with its atom
+# charges kept (atom_charges: true), hydroxide.
+preset: acs1996
+species:
+  ammonium: {smiles: "[NH4+]", lewis: true, bracket: true}
+  nitrate: {smiles: "[O-][N+](=O)[O-]", lewis: true, bracket: {atom_charges: true}}
+  hydroxide: {smiles: "[OH-]", lewis: true, bracket: true}

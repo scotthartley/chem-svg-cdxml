@@ -1,0 +1,27 @@
+# Species features in scheme steps (feature-matrix.md), one sequence per row (new_row):
+# a Menshutkin alkylation with generic R–X (labels), a Kekulé pyridine and circled charges;
+# a hydride reduction to an alcohol drawn on a chair (OH equatorial, trans to tBu); a polymer on a new
+# row; and a manganese dioxide oxidation of an allylic alcohol with manganese's oxidation states
+# as charge_labels (display only: the Mn atoms are neutral in the SMILES).
+preset: acs1996
+charges: {circled: true}
+species:
+  pyridine:   {smiles: "[n:1]1[cH:2][cH:3][cH:4][cH:5][cH:6]1", kekule: ["1=2", "3=4", "5=6"]}
+  rx:         {smiles: "[*:7][I:8]"}
+  pyridinium: {smiles: "[*:7][n+:1]1[cH:2][cH:3][cH:4][cH:5][cH:6]1", kekule: ["1=2", "3=4", "5=6"]}
+  halide:     {smiles: "[I-:8]"}
+  ketone:     {smiles: "CC(C)(C)C1CCC(=O)CC1"}
+  alcohol:    {smiles: "CC(C)(C)[C@H]1CC[C@H](O)CC1", chair: true}
+  mma:        {smiles: "C=C(C)C(=O)OC"}
+  pmma:       {polymer: {units: ["*CC(C)(*)C(=O)OC"]}}
+  cinnamyl:   {smiles: "OC/C=C/c1ccccc1"}
+  mno2:       {smiles: "O=[Mn:4]=O", charge_labels: {4: "+4"}, orientation: {rotate: 90}}
+  cinnamal:   {smiles: "O=C/C=C/c1ccccc1"}
+  mno:        {smiles: "[Mn:4]=O", charge_labels: {4: "+2"}, align: false, orientation: {rotate: 90}}
+labels: {7: R, 8: X}
+steps:
+  - {from: [pyridine, rx], to: [pyridinium, halide], above: MeCN, below: "80 °C"}
+  - {new_row: true, from: ketone, to: alcohol, above: NaBH4, below: MeOH}
+  - {new_row: true, from: mma, to: pmma, coefficients: {mma: n}, above: AIBN, below: "toluene, 70 °C"}
+  - {new_row: true, from: [cinnamyl, mno2], to: [cinnamal, mno], above: "−H2O", below: "CH2Cl2"}
+numbers: {pyridinium: 1, alcohol: 2, pmma: 3}

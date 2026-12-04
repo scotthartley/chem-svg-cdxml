@@ -21,7 +21,7 @@ from .layout import SchemeLayout, build_scheme, m1_placed
 from .placed import Placed
 from .scene import Group
 from .spec import Spec, load_spec
-from .svg_writer import to_svg
+from .svg_writer import svg_offset
 
 
 @dataclass
@@ -33,6 +33,15 @@ class Figure:
     scheme: SchemeLayout | None = None
     cycle: CycleLayout | None = None
     placed: list[Placed] | None = None  # M1 species
+
+    @property
+    def species(self) -> dict[str, Placed]:
+        """name -> placed species, whatever the kind of figure."""
+        if self.cycle is not None:
+            return self.cycle.species
+        if self.scheme is not None:
+            return self.scheme.species
+        return {p.name: p for p in self.placed or []}
 
     def cdxml(self, svg_offset: Point, warn: Callable[[str], None] = warn_stderr) -> str:
         """CDXML for the figure, in the frame of the SVG that to_svg wrote with `svg_offset`."""
@@ -67,5 +76,4 @@ def render_spec(path: Path) -> Group:
 def spec_cdxml(path: Path, warn: Callable[[str], None] = warn_stderr) -> str:
     """What render.py writes as <stem>.cdxml for a spec (build_figure, Figure.cdxml)."""
     f = build_figure(path)
-    _, offset = to_svg(f.root)
-    return f.cdxml(offset, warn)
+    return f.cdxml(svg_offset(f.root), warn)

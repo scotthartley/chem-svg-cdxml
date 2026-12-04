@@ -163,7 +163,9 @@ def _longest(mol: Chem.Mol, u: int, prev: int, keep=lambda i: True) -> list[int]
 
 def _backbone(mol: Chem.Mol) -> list[int]:
     """Atoms from the head-side chain end to the tail-side one: junction to junction, then on into
-    the start and end groups along their longest chain (_longest), up to an sp atom (style-spec.md §17)."""
+    the start and end groups along their longest chain (_longest), up to an sp atom, and short of a
+    last terminal atom whose neighbor carries a ring (S-C(=S)-Ph: the ring continues the zigzag;
+    style-spec.md §17)."""
     seg = segs(mol)
     n = max(seg)
     left, _ = _junction(mol, seg, 0)
@@ -176,7 +178,14 @@ def _backbone(mol: Chem.Mol) -> list[int]:
             return []
         ext = _longest(mol, end, -1, lambda w: seg[w] == side and w not in on)[1:]
         cut = next((k for k, i in enumerate(ext) if _linear(mol.GetAtomWithIdx(i))), len(ext))
-        return ext[:cut]
+        ext = ext[:cut]
+        if ext and mol.GetAtomWithIdx(ext[-1]).GetDegree() == 1:
+            # a terminal atom (C=S) beside a ring: the ring continues the zigzag instead (S-C(=S)-Ph)
+            par = ext[-2] if len(ext) > 1 else end
+            if any(seg[nb.GetIdx()] == side and mol.GetRingInfo().NumAtomRings(nb.GetIdx())
+                   for nb in mol.GetAtomWithIdx(par).GetNeighbors()):
+                ext = ext[:-1]
+        return ext
 
     return into(left, 0)[::-1] + path + into(right, n)
 

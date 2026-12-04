@@ -1,0 +1,12 @@
+# Highlighting (style-spec.md §18): coloured atoms and bonds, two colours. The species of the
+# ChemDraw reference highlight_x1.0, with the carboxylate O's lone pairs drawn: a coloured atom
+# is coloured whole (label, charge sign, lone pairs), a coloured bond with all its lines.
+preset: acs1996
+species:
+  keto_acid:
+    smiles: "[O-:1][C:2](=[O:3])[CH:4]1[CH2:5][CH2:6][CH:7]([CH2:8][CH2:9]1)[C:10](=[O:11])[C@@H:12]([CH3:13])[OH:14]"
+    show_lone_pairs: [1]
+    wedge_on: ["12-13"]   # the reference wedges (and colours) C12-CH3; the default would take C12-OH
+    highlight:
+      - {atoms: [1, 2], color: blue}
+      - {atoms: [14], bonds: ["6-7", "10-11", "12-13"]}     # default colour: vermillion

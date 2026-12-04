@@ -1,6 +1,6 @@
 [project]
 name = "chem-svg-cdxml"
-version = "0.5.0"
+version = "1.0.0"
 description = "Chemical structures, schemes, and mechanisms as SVG and CDXML in the ChemDraw ACS Document 1996 style (Claude Code skill)"
 readme = "README.md"
 license = "MIT"

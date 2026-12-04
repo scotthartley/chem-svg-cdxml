@@ -1,30 +1,37 @@
 """Render a spec to SVG + PNG + CDXML: a scheme (steps), a catalytic cycle, or species side by side.
 
-Layout is chem_svg_cdxml.figure.build_figure, shared with scripts/gallery.py. Writes
-<stem>.svg and <stem>.png (4 px/pt) next to the spec, or in --out, and prints the drawing width.
---crops also writes zoomed crops (design.md §6.5, 16 px/pt) of every curved arrow, every
-labeled atom with a charge or dots, every resonance arrow, both ends of every equilibrium arrow
-and every bracket corner: <stem>_crop_arrow-<step>-<index>.png, <stem>_crop_<species>-atom<id>.png,
-<stem>_crop_resonance-<step>-<k>.png, <stem>_crop_equilibrium-<step>-<tail|head>.png and
-<stem>_crop_bracket-<step>-<left|right>-<top|bottom>.png; single species (Lewis structures,
-polymers) get their atoms and each polymer bracket corner, <stem>_crop_<species>-bracket-<k>-<side>-<top|bottom>.png. A catalytic cycle gets each arc arrow's
-head (and an equilibrium arc's tail end), <stem>_crop_cycle-arc-<n>-<head|tail>.png, and each
-tail, <stem>_crop_cycle-<in|out>-<n>-<i>.png; its radius and free arc, and any tail still
-crowded, are printed.
---maps also writes <stem>_maps.png: the drawing with every mapped atom's map number in small red
-type beside it, for choosing arrows and orientations. The overlay is preview only: it goes into
-a copy of the SVG text, never into <stem>.svg.
---affinity writes for Affinity: each arrowhead as a separate filled shape instead of an SVG
-<marker> (Affinity drops markers on import), and bold/italic text as a bare face name
-("Helvetica Bold"), which Affinity needs and Inkscape and Chrome can't resolve. The default
-output is for Inkscape and browsers; its markers follow edits.
-<stem>.cdxml for ChemDraw is written too (chem_svg_cdxml.cdxml_writer, style-spec.md §13), in the
-SVG's coordinates, from the same layout as the SVG: single species (Lewis structures included), or
-a scheme (arrows, conditions, plus signs, numbers and <scheme><step>, §13.1; curved arrows and
-dots, §13.2; abbreviations, resonance arrows and brackets, §13.3), or a catalytic cycle (arc arrows
-and tails as ChemDraw arc arrows, §15.1), or polymers (bracketed groups, §17.1). What it can't write is a "warning: no CDXML:" line on
-stderr (the SVG and PNG are still written); what it writes as plain chemistry (atom maps) is
-listed on stderr. --no-cdxml skips it (--cdxml is accepted and does nothing).
+Layout is chem_svg_cdxml.figure.build_figure, shared with scripts/gallery.py. Writes <stem>.svg,
+<stem>.png (4 px/pt) and <stem>.cdxml next to the spec, or in --out, and prints the drawing's size.
+
+- <stem>.cdxml, for ChemDraw (chem_svg_cdxml.cdxml_writer, style-spec.md §13), is in the SVG's
+  coordinates, from the same layout: species (Lewis structures included), schemes (arrows,
+  conditions, plus signs, numbers, <scheme><step>: §13.1; curved arrows and dots: §13.2;
+  abbreviations, resonance arrows, brackets: §13.3), catalytic cycles (arc arrows and tails as
+  ChemDraw arc arrows: §15.1) and polymers (§17.1). What it can't write is a "warning: no CDXML:"
+  line on stderr; the SVG and PNG are still written. Atom maps are not written.
+- --no-cdxml skips the CDXML.
+- --crops also writes zoomed crops (design.md §6.5, 16 px/pt), <stem>_crop_<name>.png, of:
+  - every species: each labeled atom with a charge or dots (<species>-atom<id>), each polymer
+    bracket corner (<species>-bracket-<k>-<side>-<top|bottom>), each transition-state δ label
+    (<species>-delta<id>) and partial or hydrogen bond (<species>-<partial|hbond>-<bond>);
+  - schemes: each curved arrow (arrow-<step>-<index>), resonance arrow (resonance-<step>-<k>),
+    both ends of each equilibrium arrow (equilibrium-<step>-<tail|head>), each ⇒ chevron
+    (retro-<step>) and no-reaction mark (no-reaction-<step>), each resonance bracket corner
+    (bracket-<step>-<left|right>-<top|bottom>);
+  - cycles: each arc arrow's head, and an equilibrium arc's tail end (cycle-arc-<n>-<head|tail>),
+    and each tail (cycle-<in|out>-<n>-<i>).
+- --maps also writes <stem>_maps.png: the drawing with every mapped atom's map number in small red
+  type beside it, for choosing arrows and orientations. The overlay is preview only: it goes into
+  a copy of the SVG text, never into <stem>.svg.
+- --affinity writes for Affinity: each arrowhead as a separate filled shape instead of an SVG
+  <marker> (Affinity drops markers on import), and bold/italic text as a bare face name
+  ("Helvetica Bold"), which Affinity needs and Inkscape and Chrome can't resolve. The default
+  output is for Inkscape and browsers; its markers follow edits.
+
+Each curved arrow's bow, each chair's axial and equatorial groups, and a cycle's radius, free arc
+and any tail still crowded are printed on stderr. A spec that can't be drawn (a schema, chemistry
+or layout error) prints "error: ..." on stderr and exits 1, without a traceback;
+scripts/validate.py lists every problem.
 
 Usage: uv run python scripts/render.py spec.yaml [--out DIR] [--px-per-pt 4] [--crops] [--maps] [--affinity] [--no-cdxml]
 """
@@ -36,33 +43,54 @@ import math
 import sys
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from chem_svg_cdxml.cdxml_writer import CdxmlUnsupported
 from chem_svg_cdxml.cycle import CycleLayout
-from chem_svg_cdxml.figure import build_figure
+from chem_svg_cdxml.figure import Figure, build_figure
 from chem_svg_cdxml.geometry import arc_point, pad_box, shift_box, union_box
 from chem_svg_cdxml.layout import SchemeLayout
 from chem_svg_cdxml.placed import Placed
+from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.preview import crops, rasterize, rasterize_file
 from chem_svg_cdxml.scene import Group
-from chem_svg_cdxml.svg_writer import FONT_FAMILY, PADDING, faces_used, num, to_svg
+from chem_svg_cdxml.svg_writer import FONT_FAMILY, PADDING, faces_used, ink_box, num, to_svg
 
 MAP_COLOR = "#d01c5b"
 
 
+def _bond_ids(source: str) -> list[str]:
+    """The bond ids a leaf's source names ("bond:3" or "bond:3,4"; geometry_checks reads it the same way)."""
+    return source.removeprefix("bond:").split(",") if source.startswith("bond:") else []
+
+
+def _leaf_box(group: Group, pred) -> tuple | None:
+    """The union of the boxes of the leaves whose source passes `pred`."""
+    return union_box(leaf.bbox() for leaf in group.leaves() if pred(getattr(leaf, "source", "")))
+
+
 def species_crop_boxes(species: dict[str, Placed], offset: tuple[float, float]) -> dict[str, tuple]:
     """name -> box in the SVG frame: each labeled atom with a charge or dots (the union of its
-    label runs, charge bars and dots) and each polymer bracket corner (6 pt around it)."""
+    label runs, charge bars and dots), each δ label and partial or hydrogen bond, and each polymer
+    bracket corner (6 pt around it)."""
     out = {}
     for name, p in species.items():
         if p.drawer is not None:
             dots = p.drawer.dot_sets()
             for i in p.drawer.labels:
                 a = p.mol.atoms[i]
-                if not (a.charge or dots.get(i)):
-                    continue
-                src = f"atom:{a.id}"
-                box = union_box(leaf.bbox() for leaf in p.group.leaves() if getattr(leaf, "source", "") == src)
-                out[f"{name}-atom{a.id}"] = shift_box(box, offset)
+                if a.charge or dots.get(i):
+                    box = _leaf_box(p.group, f"atom:{a.id}".__eq__)
+                    out[f"{name}-atom{a.id}"] = shift_box(box, offset)
+            for a in p.mol.atoms:  # transition states: δ labels with their atom and bonds nearby
+                if a.partial_charge is not None:
+                    box = _leaf_box(p.group, f"atom:{a.id}".__eq__)
+                    out[f"{name}-delta{a.id}"] = shift_box(pad_box(box, 4), offset)
+            for b in p.mol.bonds:  # ... and each partial or hydrogen bond
+                if b.ts:
+                    box = _leaf_box(p.group, lambda src, bid=b.id: bid in _bond_ids(src))
+                    if box is not None:
+                        out[f"{name}-{b.ts}-{b.id}"] = shift_box(pad_box(box, 2), offset)
         for g in _groups(p.group):
             tail = g.id.rsplit("-bracket-", 1)
             if len(tail) != 2 or not g.id.startswith(f"species-{name}-"):
@@ -81,16 +109,19 @@ def _groups(g: Group):
             yield from _groups(c)
 
 
-def crop_boxes(lay: SchemeLayout, offset: tuple[float, float]) -> dict[str, tuple]:
-    """name -> box in the SVG frame: each curved arrow, the species' boxes (species_crop_boxes),
-    each resonance arrow, each end of an equilibrium arrow (12 pt long) and each resonance
+def scheme_crop_boxes(lay: SchemeLayout, offset: tuple[float, float]) -> dict[str, tuple]:
+    """name -> box in the SVG frame: each curved arrow, ⇒ chevron and no-reaction mark, each resonance arrow, each end of an equilibrium arrow (12 pt long) and each resonance
     bracket corner (6 pt around it)."""
     def moved(b):
         return shift_box(b, offset)
     out = {f"arrow-{a.step}-{a.index}": moved(a.group.bbox()) for a in lay.curved}
-    out.update(species_crop_boxes(lay.species, offset))
     for st in lay.steps:
-        if st.kind != "forward":
+        if st.kind == "retro" or st.kind.startswith("no_reaction"):  # ⇒'s chevron; the no-reaction mark
+            b = st.group.bbox()
+            x = st.head[0] if st.kind == "retro" else (st.tail[0] + st.head[0]) / 2
+            name = "retro" if st.kind == "retro" else "no-reaction"
+            out[f"{name}-{st.n}"] = moved((x - 12, b[1] - 1, x + (1 if st.kind == "retro" else 12), b[3] + 1))
+        elif st.kind != "forward":
             b = st.group.bbox()
             out[f"equilibrium-{st.n}-tail"] = moved((b[0] - 1, b[1] - 1, b[0] + 12, b[3] + 1))
             out[f"equilibrium-{st.n}-head"] = moved((b[2] - 12, b[1] - 1, b[2] + 1, b[3] + 1))
@@ -118,15 +149,16 @@ def cycle_crop_boxes(cyc: CycleLayout, offset: tuple[float, float]) -> dict[str,
     return out
 
 
-def map_labels(lay: SchemeLayout, offset: tuple[float, float]) -> list[tuple[str, float, float]]:
+def map_labels(species: dict[str, Placed], bond_length: float,
+               offset: tuple[float, float]) -> list[tuple[str, float, float]]:
     """(map number, x, y) in the SVG frame for every mapped atom drawn. An unlabeled carbon's
     number sits 0.45 bond lengths out, away from its bonds; a labeled atom's 0.6 out on the
     diagonal farthest from its bonds (its lone pairs sit on the sides, a charge top right)."""
     dx, dy = offset
-    bl = lay.preset.lengths.bond_length
+    bl = bond_length
     diagonals = [(0.7071, 0.7071), (-0.7071, 0.7071), (-0.7071, -0.7071), (0.7071, -0.7071)]  # y down
     out = []
-    for p in lay.species.values():
+    for p in species.values():
         ox, oy = p.offset
         labeled = set(p.drawer.labels) if p.drawer else set()
         for a in p.mol.atoms:
@@ -148,17 +180,18 @@ def map_labels(lay: SchemeLayout, offset: tuple[float, float]) -> list[tuple[str
     return out
 
 
-def maps_svg(lay: SchemeLayout) -> str:
-    """A copy of the drawing's SVG with the map-number overlay (and room for it at the edges)."""
-    svg, offset = to_svg(lay.root, padding=PADDING + 0.6 * lay.preset.lengths.bond_length)
-    size = 0.3 * lay.preset.lengths.bond_length
+def maps_svg(fig: Figure) -> str:
+    """A copy of the figure's SVG with the map-number overlay (and room for it at the edges)."""
+    bl = load_preset(fig.spec.preset).lengths.bond_length
+    svg, offset = to_svg(fig.root, padding=PADDING + 0.6 * bl)
+    size = 0.3 * bl
     texts = [f'    <text x="{num(x)}" y="{num(y + 0.35 * size)}" font-family="{FONT_FAMILY}" font-size="{num(size)}" '
              f'font-weight="bold" text-anchor="middle" fill="{MAP_COLOR}" stroke="#fff" stroke-width="{num(size / 4)}" '
-             f'paint-order="stroke">{m}</text>' for m, x, y in map_labels(lay, offset)]
+             f'paint-order="stroke">{m}</text>' for m, x, y in map_labels(fig.species, bl, offset)]
     return svg.replace("</svg>", "\n".join(['  <g id="atom-maps">', *texts, "  </g>", "</svg>"]))
 
 
-def render(spec_path: Path, out_dir: Path | None = None, px_per_pt: float = 4.0,
+def render(spec_path: Path, out_dir: Path | None = None, *, px_per_pt: float = 4.0,
            with_crops: bool = False, with_maps: bool = False, affinity: bool = False,
            with_cdxml: bool = True) -> list[Path]:
     fig = build_figure(spec_path)
@@ -172,19 +205,20 @@ def render(spec_path: Path, out_dir: Path | None = None, px_per_pt: float = 4.0,
             print(f"warning: no CDXML: {e}", file=sys.stderr)
     out_dir = out_dir or spec_path.parent
     out_dir.mkdir(parents=True, exist_ok=True)
-    svg_path = out_dir / f"{spec_path.stem}.svg"
+    stem = spec_path.stem
+    svg_path = out_dir / f"{stem}.svg"
     svg_path.write_text(svg)
-    png_path = rasterize_file(svg_path, out_dir / f"{spec_path.stem}.png", px_per_pt)
+    png_path = rasterize_file(svg_path, out_dir / f"{stem}.png", px_per_pt)
     for f in faces_used(root):
         if "FALLBACK" in f:
             print(f"warning: labels measured with fallback font {f}", file=sys.stderr)
-    b = root.bbox()
-    print(f"{spec_path.stem}: {b[2] - b[0]:.1f} x {b[3] - b[1]:.1f} pt (ink)", file=sys.stderr)
+    b = ink_box(root)
+    print(f"{stem}: {b[2] - b[0]:.1f} x {b[3] - b[1]:.1f} pt (ink)", file=sys.stderr)
     for a in lay.curved if lay else []:
         print(f"  curved arrow step {a.step} index {a.index} ({a.spec.from_} -> {a.spec.to}): bow {a.bow}"
               + (", shape tangent (S)" if a.tangent and a.s_shape else ", shape tangent" if a.tangent else ""),
               file=sys.stderr)
-    for p in (list(lay.species.values()) if lay else fig.placed or []):
+    for p in fig.species.values():
         if getattr(p.mol, "chair_summary", None):
             print(f"  chair {p.name}: {p.mol.chair_summary}", file=sys.stderr)
     if cyc:
@@ -194,19 +228,21 @@ def render(spec_path: Path, out_dir: Path | None = None, px_per_pt: float = 4.0,
                 print(f"  warning: cycle step {t.n} {t.side} tail {t.index}: {t.clash}", file=sys.stderr)
     paths = [svg_path, png_path]
     if cdxml is not None:
-        cdxml_path = out_dir / f"{spec_path.stem}.cdxml"
+        cdxml_path = out_dir / f"{stem}.cdxml"
         cdxml_path.write_text(cdxml)
         paths.append(cdxml_path)
-    if with_crops and lay:
-        paths += crops(svg, crop_boxes(lay, offset), out_dir, prefix=f"{spec_path.stem}_crop_")
-    if with_crops and cyc:
-        paths += crops(svg, cycle_crop_boxes(cyc, offset), out_dir, prefix=f"{spec_path.stem}_crop_")
-    if with_crops and fig.placed:
-        boxes = species_crop_boxes({p.name: p for p in fig.placed}, offset)
-        paths += crops(svg, boxes, out_dir, prefix=f"{spec_path.stem}_crop_")
-    if with_maps and lay:
-        maps_png = out_dir / f"{spec_path.stem}_maps.png"
-        maps_png.write_bytes(rasterize(maps_svg(lay), px_per_pt))
+    if with_crops:
+        for old in out_dir.glob(f"{stem}_crop_*.png"):  # a crop from an earlier render of this spec (r4)
+            old.unlink()
+        boxes = species_crop_boxes(fig.species, offset)
+        if lay:
+            boxes.update(scheme_crop_boxes(lay, offset))
+        if cyc:
+            boxes.update(cycle_crop_boxes(cyc, offset))
+        paths += crops(svg, boxes, out_dir, prefix=f"{stem}_crop_")
+    if with_maps:
+        maps_png = out_dir / f"{stem}_maps.png"
+        maps_png.write_bytes(rasterize(maps_svg(fig), px_per_pt))
         paths.append(maps_png)
     return paths
 
@@ -217,16 +253,25 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--px-per-pt", type=float, default=4.0)
     ap.add_argument("--crops", action="store_true",
-                    help="also write zoomed crops of curved arrows, charged / dotted atoms, resonance and equilibrium arrows "
-                         "and bracket corners")
+                    help="also write zoomed crops: charged / dotted atoms, δ labels and TS bonds, polymer and resonance "
+                         "bracket corners, curved, resonance, equilibrium, ⇒ and no-reaction arrows, cycle arcs and "
+                         "tails (module docstring)")
     ap.add_argument("--maps", action="store_true",
                     help="also write <stem>_maps.png with each mapped atom's map number (preview only)")
     ap.add_argument("--affinity", action="store_true",
                     help="write for Affinity: arrowheads as separate shapes (it drops SVG markers), bold/italic as face names")
     ap.add_argument("--no-cdxml", dest="cdxml", action="store_false", help="don't write <stem>.cdxml for ChemDraw")
-    ap.add_argument("--cdxml", dest="cdxml_legacy", action="store_true", help=argparse.SUPPRESS)  # the default; kept for old commands
     args = ap.parse_args(argv)
-    paths = render(args.spec, args.out, args.px_per_pt, args.crops, args.maps, args.affinity, args.cdxml)
+    try:
+        paths = render(args.spec, args.out, px_per_pt=args.px_per_pt, with_crops=args.crops, with_maps=args.maps,
+                       affinity=args.affinity, with_cdxml=args.cdxml)
+    except ValidationError as e:  # a spec error: one line per problem, as validate.py prints it
+        for err in e.errors():
+            print(f"error: schema: {err['loc']}: {err['msg']}", file=sys.stderr)
+        return 1
+    except (ValueError, FileNotFoundError, RuntimeError) as e:
+        print(f"error: {e}\n(scripts/validate.py {args.spec} lists every problem)", file=sys.stderr)
+        return 1
     for p in paths:
         print(p)
     return 0

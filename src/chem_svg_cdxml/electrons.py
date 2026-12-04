@@ -43,7 +43,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-from .chem import _ORDER, TRIPLET_PROP, nonbonding, valence_electrons
+from .chem import _D_BLOCK, _ORDER, TRIPLET_PROP, nonbonding, valence_electrons
 from .spec import CurvedArrow, ResonanceStep, Spec, parsed_species
 
 SECOND_ROW = {"Li", "Be", "B", "C", "N", "O", "F", "Ne"}
@@ -90,7 +90,7 @@ class StepCheck:
     products: tuple[str, ...] = ()
     problems: list[str] = field(default_factory=list)
     lp_tails: set[int] = field(default_factory=set)  # map numbers of atoms with an lp(n) tail
-    targets: set[int] = field(default_factory=set)  # map numbers in atom(n) / between(a,b) heads
+    targets: set[int] = field(default_factory=set)  # map numbers in atom(n) / between(a,b) heads (not d-block)
     gained_lone_pairs: set[int] = field(default_factory=set)  # map numbers whose lone pairs increase
     result: str = ""  # canonical SMILES of what the arrows give
     expected: str = ""  # ... and of the declared products
@@ -113,7 +113,9 @@ def build_model(mols: dict[str, Chem.Mol]) -> Model:
         for a in mol.GetAtoms():
             k = (name, a.GetIdx())
             lp, rad = nonbonding(a)
-            out.atoms[k] = AtomState(a.GetSymbol(), a.GetAtomMapNum(), 2 * lp + rad,
+            # a molfile's R / R# / A dummy atom is '*' like a SMILES one (RDKit's symbol for it is no element)
+            symbol = "*" if a.GetAtomicNum() == 0 else a.GetSymbol()
+            out.atoms[k] = AtomState(symbol, a.GetAtomMapNum(), 2 * lp + rad,
                                      a.GetTotalNumHs(includeNeighbors=False), rad, lp, a.HasProp(TRIPLET_PROP))
             if a.GetAtomMapNum():
                 out.by_map[a.GetAtomMapNum()] = k
@@ -364,7 +366,10 @@ def check_step(n: int, reactants: dict[str, Chem.Mol], products: dict[str, Chem.
         return out
     model = build_model(reactants)
     out.lp_tails = {a.source.atoms[0] for a in arrows if a.source.kind == "lp"}
-    out.targets = {m for a in arrows for m in a.target.atoms}
+    # a d-block acceptor's d electrons are not drawn as lone pairs (Ag+ in AgBr formation)
+    # a map the reactants lack is apply_arrows' problem ("no atom with map number"), not a KeyError here (r4)
+    out.targets = {m for a in arrows for m in a.target.atoms if m in model.by_map
+                   and Chem.GetPeriodicTable().GetAtomicNumber(model.atoms[model.by_map[m]].element) not in _D_BLOCK}
     new, problems, _ = apply_arrows(model, arrows, where)
     out.problems += problems
     if problems:

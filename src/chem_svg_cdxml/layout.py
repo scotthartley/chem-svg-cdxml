@@ -16,10 +16,21 @@ scheme_basic_x* and scheme_multi_x*, user decision 2026-10-24):
   ink at tail + multistep_indent, the first ⌈n/2⌉ above and the rest below.
 - Arrow length = max(arrow_min_length, widest line + 2 conditions_pad + head_inset), or for
   stages max(min, indent + widest + pad + head_inset).
+- Conditions wider than the row wrap (style-spec.md Open 13, user decision 2026-12-01;
+  _condition_limits, _wrapped, richtext.wrap): a step (with what must stay on its row) that
+  doesn't fit beside its row's opening reactants, or on a row of its own, wraps each line that
+  needs more than the arrow length that would fit; at the line pitch above, each line centered
+  (a stage's later lines left-justified at its text after "1. "). If a piece that can't break is
+  still too wide: an error naming the step and the layout.width it needs.
 - Equilibrium arrows (a step's arrow_type, arrows.equilibrium_arrow): the same rules, with the
   above/below baselines measured from the outer shafts (equilibrium.shaft_spacing / 2 off the
   axis), the conditions centered on the arrow, and a head_inset at each end in the length
   (unmeasured rules, style-spec.md §3.6). Heads: spec arrow_head, else the preset's default.
+- Retrosynthetic and no-reaction arrows (arrows.retro_arrow, no_reaction_arrow; style-spec.md §3.8):
+  the same rules, the conditions centered on tail -> notch (a retro arrow's notch: its arms' back
+  ends, arm_reach behind the tip), the baselines measured from a retro arrow's outer shafts, and
+  from a no-reaction arrow's mark (its ink reach less half a shaft: the same visible gap as from a
+  shaft), so they clear it (unmeasured rules, arrows.shaft_offset).
 - Compound numbers: bold, ink-centered under each structure, on one baseline: the tallest
   number's ink top is number_gap below the lowest structure ink in the row.
 
@@ -35,11 +46,12 @@ number-<name>), curved-arrows-step-<n> (with curved-arrow-step-<n>-<index>).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import electrons, richtext
-from .arrows import conditions_mid, heads_along, resonance_arrow, step_arrow
+from .arrows import conditions_mid, head_room, resonance_arrow, shaft_offset, step_arrow
 from .brackets import bracket_pair, bracket_ys
 from .chem import Molecule
 from .draw_mol import DotSet, Drawer
@@ -70,8 +82,8 @@ class StepLayout:
         self.tail, self.head = add(self.tail, (dx, dy)), add(self.head, (dx, dy))
 
     def shaft_offset(self, preset: Preset) -> float:
-        """How far the outer shafts sit off the axis (0 for a forward arrow)."""
-        return 0.0 if self.kind == "forward" else preset.equilibrium.shaft_spacing / 2
+        """How far off the axis the conditions' baselines are measured from (arrows.shaft_offset)."""
+        return shaft_offset(self.kind, preset, self.variant)
 
     def mid_x(self, preset: Preset) -> float:
         """x the conditions (and reactants drawn above the arrow) are centered on."""
@@ -158,6 +170,15 @@ def m1_placed(spec: Spec, base_dir: Path) -> list[Placed]:
 
 
 def _anchor_y(p: Placed, use_rings: bool) -> float:
+    """The y a species is centered on. A lone label (one atom, no bonds: H2O, Br-, HO-) uses the middle of its
+    cap height above the label baseline, so subscripts and charges don't move it and neighbouring labels share
+    a baseline; anything else its ink center (or the nearest ring center)."""
+    if len(p.mol.atoms) == 1 and not p.mol.bonds:
+        runs = [r for r in p.group.leaves() if isinstance(r, TextRun) and r.source == "atom:1"]
+        if runs:
+            main = max(runs, key=lambda r: r.size)  # the label's own letters, not its subscripts or digits
+            cap = main.face.ink_bounds("H", main.size)
+            return main.y - (cap[1] + cap[3]) / 2
     b = p.group.ink_bbox()
     cy = (b[1] + b[3]) / 2
     if use_rings and p.ring_centers:
@@ -182,22 +203,51 @@ def _plus(x: float, axis_y: float, preset: Preset, i: int) -> tuple[TextRun, flo
     return run, x - b[0] + b[2]
 
 
-def _conditions(step_lines: tuple[list[str], list[str]], staged: bool, preset: Preset, n: int):
-    """Lay out above/below lines at x = 0 (left origin) relative to their own frame; returns
-    (above, below, needed tail->notch length)."""
-    size = preset.text.caption_size
-    src = f"conditions:{n}"
-    above = [richtext.layout_line(t, 0.0, 0.0, size, preset, src) for t in step_lines[0]]
-    below = [richtext.layout_line(t, 0.0, 0.0, size, preset, src) for t in step_lines[1]]
+def _line_need(ln: richtext.Line, staged: bool, preset: Preset) -> float:
+    """The tail -> notch length a conditions line needs (module docstring)."""
     s = preset.scheme
+    if staged:  # origin at tail + indent - its ink offset (a wrapped stage's later line: + its hang)
+        return s.multistep_indent + (-ln.ink()[0] if ln.hang is None else ln.hang) + ln.advance + s.conditions_pad
+    return ln.advance + 2 * s.conditions_pad
+
+
+def _wrapped(text: str, staged: bool, preset: Preset, src: str, limit: float | None) -> list[richtext.Line]:
+    """One conditions string as laid-out lines: one line, or, if it needs more than `limit`
+    (tail -> notch), wrapped (richtext.wrap). A stage's later lines hang at its text, after
+    "1. " (unmeasured rule, user decision 2026-12-01)."""
+    size = preset.text.caption_size
+
+    def line(t: str) -> richtext.Line:
+        return richtext.layout_line(t, 0.0, 0.0, size, preset, src)
+
+    one = line(text)
+    if limit is None or _line_need(one, staged, preset) <= limit:
+        return [one]
+    m = re.match(r"\d+\. ", text) if staged else None
+    prefix = m.group(0) if m else ""
+    hang = line(prefix).advance - line(prefix).ink()[0] if prefix else None
+
+    def laid(t: str, first: bool) -> richtext.Line:
+        ln = line(prefix + t if first else t)
+        if staged and not first:
+            ln.hang = hang
+        return ln
+
+    pieces = richtext.wrap(text[len(prefix):], lambda t, first: _line_need(laid(t, first), staged, preset), limit)
+    return [laid(t, k == 0) for k, t in enumerate(pieces)]
+
+
+def _conditions(step_lines: tuple[list[str], list[str]], staged: bool, preset: Preset, n: int,
+                limit: float | None = None):
+    """Lay out above/below lines at x = 0 (left origin) relative to their own frame, each wrapped
+    to `limit` (tail -> notch; None: never wrapped); returns (above, below, needed tail->notch length)."""
+    src = f"conditions:{n}"
+    above = [ln for t in step_lines[0] for ln in _wrapped(t, staged, preset, src, limit)]
+    below = [ln for t in step_lines[1] for ln in _wrapped(t, staged, preset, src, limit)]
     lines = above + below
     if not lines:
         return above, below, 0.0
-    if staged:  # each line's origin sits at tail + indent - its ink offset
-        need = max(s.multistep_indent - ln.ink()[0] + ln.advance for ln in lines) + s.conditions_pad
-    else:
-        need = max(ln.advance for ln in lines) + 2 * s.conditions_pad
-    return above, below, need
+    return above, below, max(_line_need(ln, staged, preset) for ln in lines)
 
 
 def _place_conditions(st: StepLayout, preset: Preset) -> None:
@@ -209,7 +259,7 @@ def _place_conditions(st: StepLayout, preset: Preset) -> None:
 
     def x_for(ln):
         if st.staged:
-            return st.tail[0] + s.multistep_indent - ln.ink()[0]
+            return st.tail[0] + s.multistep_indent + (-ln.ink()[0] if ln.hang is None else ln.hang)
         return mid - ln.advance / 2
 
     base = axis - off - s.conditions_above_baseline
@@ -225,11 +275,13 @@ def _place_conditions(st: StepLayout, preset: Preset) -> None:
         ln.shift(x_for(ln), base)
 
 
-def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: dict[int, bool] | None) -> list[Unit]:
+def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: dict[int, bool] | None,
+           limits: dict[int, tuple[list[float | None], float]] | None = None) -> list[Unit]:
     """One placement pass in row-local coordinates (each row's axis at y = 0, its first unit at
     x = 0): units in order, with a new row at each new_row step and before each step in
     `breaks`. `rings` (row -> every structure has a ring) picks the vertical anchor; None in
-    the measuring pass, where only x matters."""
+    the measuring pass, where only x matters. `limits` (step -> (the tail -> notch lengths its
+    conditions may need, the row width)): steps whose conditions wrap (_condition_limits)."""
     preset = out.preset
     s = preset.scheme
     out.steps, out.pluses, out.resonance, out.coefficients = [], [], [], []
@@ -371,13 +423,26 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
                 put_species(extra, st.coefficients, i, kept)
         unit("step", i, s.arrow_gap, glue=bool(st.arrows))
         staged = bool(st.stages)
-        above, below, need = _conditions(st.lines(), staged, preset, i)
+        inset = head_room(st.arrow_type, preset, spec.arrow_head)
+        floor = s.arrow_min_length - inset  # what the arrow needs without its conditions
         boxes = [out.species[n].group.ink_bbox() for n in over]
         if over:
             plus_w = face_plus_width(preset)
-            need = max(need, sum(b[2] - b[0] for b in boxes) + (len(over) - 1) * (2 * s.plus_gap + plus_w)
-                       + 2 * s.conditions_pad)
-        length = max(s.arrow_min_length, need + heads_along(st.arrow_type) * preset.head(spec.arrow_head).head_inset)
+            floor = max(floor, sum(b[2] - b[0] for b in boxes) + (len(over) - 1) * (2 * s.plus_gap + plus_w)
+                        + 2 * s.conditions_pad)
+        tries, width = (limits or {}).get(i, ([None], 0.0))
+        for limit in tries:  # the first the step fits once its conditions wrap (_condition_limits)
+            above, below, need = _conditions(st.lines(), staged, preset, i, limit)
+            if limit is None or max(need, floor) <= limit + 1e-9:
+                break
+        if limit is not None and need > limit + 1e-9 and floor <= limit:
+            widest = max(above + below, key=lambda ln: _line_need(ln, staged, preset))
+            raise ValueError(f"layout: step {i}: its conditions can't wrap narrower than {widest.text!r} "
+                             f"(lines break after ', ' or '; ', then at spaces, never inside a formula or an "
+                             f"italic run); the step needs layout.width {width + need - limit:.1f} pt, more than "
+                             f"{width:g} pt: set layout.width to at least that, or shorten the conditions")
+        need = max(need, floor)
+        length = max(s.arrow_min_length, need + inset)
         tail = (x + s.arrow_gap, 0.0)
         head = (tail[0] + length, 0.0)
         g = step_arrow(st.arrow_type, tail, head, preset, f"arrow-step-{i}", spec.arrow_head)
@@ -408,15 +473,48 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
     return units
 
 
-def _breaks(units: list[Unit], width: float) -> set[tuple[str, int]]:
-    """Units that start a continuation row, as (kind, step): greedy, each row as full as
-    `width` allows. A glued unit (a mechanism step's arrow) never starts a row."""
+def _blocks(units: list[Unit]) -> list[list[Unit]]:
+    """Units that stay together on a row: each unit with the glued units after it."""
     blocks: list[list[Unit]] = []
     for u in units:
         if u.glue and blocks:
             blocks[-1].append(u)
         else:
             blocks.append([u])
+    return blocks
+
+
+def _condition_limits(units: list[Unit], out: SchemeLayout, width: float) -> dict[int, tuple[list[float | None], float]]:
+    """Steps whose conditions must wrap (style-spec.md §3.4, Open 13; user decision 2026-12-01):
+    step -> (the tail -> notch lengths its conditions may need, in order of preference, and
+    `width`; None: unwrapped). A block (_blocks) that follows a row's opening reactants and doesn't
+    fit beside them first tries to wrap its conditions so that it does (reactants don't sit alone on
+    a row); a block wider than `width` on a row of its own then wraps so that it fits there. A
+    block shrinks by its excess if its arrow does, so the conditions get the arrow's length minus
+    the excess minus the heads' insets."""
+    preset = out.preset
+    limits = {}
+    blocks = _blocks(units)
+    for k, b in enumerate(blocks):
+        steps = [u.step for u in b if u.kind == "step"]
+        if not steps:
+            continue
+        alone = b[-1].x1 - (b[0].x0 + b[0].lead) - width
+        prev = blocks[k - 1][0] if k else None
+        opening = prev is not None and prev.kind == "reactants" and (prev is units[0] or prev.new_row)
+        beside = b[-1].x1 - (prev.x0 + prev.lead) - width if opening else 0.0
+        if alone <= 1e-9 and beside <= 1e-9:
+            continue
+        st = next(sl for sl in out.steps if sl.n == steps[0])
+        room = st.head[0] - st.tail[0] - head_room(st.kind, preset, st.variant)
+        limits[st.n] = (([room - beside] if beside > 1e-9 else []) + [room - alone if alone > 1e-9 else None], width)
+    return limits
+
+
+def _breaks(units: list[Unit], width: float) -> set[tuple[str, int]]:
+    """Units that start a continuation row, as (kind, step): greedy, each row as full as
+    `width` allows. A glued unit (a mechanism step's arrow) never starts a row."""
+    blocks = _blocks(units)
     out: set[tuple[str, int]] = set()
     start = units[0]
     for b in blocks:
@@ -452,15 +550,19 @@ def build_scheme(spec: Spec, base_dir: Path, name: str = "scheme") -> SchemeLayo
 
     # pass 1 measures the units on unbroken rows; pass 2 places them on the wrapped rows
     width = spec.layout.width or s.wrap_width
-    breaks = _breaks(_place(spec, out, set(), None), width)
-    units = _place(spec, out, breaks, None)
+    units = _place(spec, out, set(), None)
+    limits = _condition_limits(units, out, width)
+    if limits:
+        units = _place(spec, out, set(), None, limits)
+    breaks = _breaks(units, width)
+    units = _place(spec, out, breaks, None, limits)
     rows: dict[int, list[str]] = {}
     for u in units:
         rows.setdefault(u.row, []).extend(u.species)
     rings = {r: all(out.species[n].ring_centers for n in names) for r, names in rows.items()}
     for u in units:
         rows[u.row].extend(u.over)
-    units = _place(spec, out, breaks, rings)
+    units = _place(spec, out, breaks, rings, limits)
 
     finished = [_finish_row(spec, out, [u for u in units if u.row == r], r, len(rows)) for r in sorted(rows)]
     groups = [g for g, _ in finished]
@@ -523,7 +625,7 @@ def arrow_parts(g: Group) -> Parts:
     outlines of its heads."""
     out = Parts(reaction_arrow=True)
     for shaft in g.leaves():
-        for leaf in [shaft, *shaft.head_leaves()]:
+        for leaf in [shaft, *getattr(shaft, "head_leaves", list)()]:
             pts = leaf.points
             closed = not isinstance(leaf, Polyline)
             hw = leaf.width / 2 if isinstance(leaf, Polyline) else 0.0

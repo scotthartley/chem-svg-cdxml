@@ -1,0 +1,11 @@
+# M1 kekule: which aromatic bonds are drawn double (atom-map pairs), on single species. Benzene
+# and pyridine in their other Kekulé structure than RDKit's, naphthalene with both double bonds
+# of one ring at the ring fusion's far side, and methyl benzoate with the ring double bond
+# conjugated to the ester. Every other aromatic bond becomes single.
+preset: acs1996
+species:
+  benzene:     {smiles: "[cH:1]1[cH:2][cH:3][cH:4][cH:5][cH:6]1", kekule: ["2=3", "4=5", "6=1"]}
+  pyridine:    {smiles: "[n:1]1[cH:2][cH:3][cH:4][cH:5][cH:6]1", kekule: ["2=3", "4=5", "6=1"]}
+  naphthalene: {smiles: "[cH:1]1[cH:2][cH:3][cH:4][c:5]2[cH:6][cH:7][cH:8][cH:9][c:10]12",
+                kekule: ["1=2", "3=4", "5=6", "7=8", "9=10"]}
+  ester:       {smiles: "CO[C:7](=O)[c:1]1[cH:2][cH:3][cH:4][cH:5][cH:6]1", kekule: ["1=2", "3=4", "5=6"]}

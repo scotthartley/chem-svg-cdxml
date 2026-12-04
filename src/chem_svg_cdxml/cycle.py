@@ -456,10 +456,11 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CycleLayou
 
 def tail_items(tails) -> list[tuple[str | None, str | None]]:
     """(text, species) per tail drawn on one side of a step: consecutive text entries share one
-    tail, joined by ", " (reagents written together); each species gets its own."""
+    tail, joined by ", " (reagents written together); each species gets its own, with its text
+    when it has one (structure + text)."""
     out: list[list] = []
     for t in tails:
-        if t.text is not None and out and out[-1][0] is not None:
+        if t.text is not None and t.species is None and out and out[-1][0] is not None and out[-1][1] is None:
             out[-1][0] += ", " + t.text
         else:
             out.append([t.text, t.species])
@@ -476,6 +477,22 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
     away_mid = -1.0 if incoming else 1.0  # entering joins sit before the middle, leaving ones after
     p = placed.get(species) if species else None
     siblings = [t for t in out.tails if t.n == k]  # placed in -> out, in spec order
+    extra: list[TextRun] = []  # a species tail with text: "+" and the text after the structure, as in a scheme row
+    if p is not None and text:
+        b = p.group.ink_bbox()
+        p.translate(-b[0], -_anchor_y(p, bool(p.ring_centers)))
+        run, right = _plus(p.group.ink_bbox()[2] + preset.scheme.plus_gap, 0.0, preset, len(out.pluses) + 1)
+        ln = richtext.layout_line(text, 0.0, 0.0, preset.text.caption_size, preset, f"cycle-{side}:{k}")
+        ib = ln.ink()
+        ln.shift(right + preset.scheme.plus_gap - ib[0], -preset.scheme.center_above_axis - (ib[1] + ib[3]) / 2)
+        extra = [run] + ln.runs
+
+    def shift_item(dx: float, dy: float) -> None:
+        p.translate(dx, dy)
+        Group("", extra).translate(dx, dy)
+
+    def item_box() -> tuple:
+        return union_box([p.group.ink_bbox()] + [r.bbox() for r in extra])
     first = None
     for f, turn, dj in _TRIES:
         radius, turn = c.tail_radius * f, turn if turn is not None else c.tail_turn
@@ -483,17 +500,16 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
         join = a0 + fr * (a1 - a0)
         path, F, away, arc = tail_path(r_join, join, radius, turn, sign, incoming, preset, name, spec.arrow_head)
         if p is not None:
-            b = p.group.ink_bbox()
-            _move_box_beyond(p.translate, b, F, away, c.tail_text_gap)
-            item, item_box = p.group, p.group.ink_bbox()
+            _move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
+            item, box = p.group, item_box()
         else:
             ln = richtext.layout_line(text, 0.0, 0.0, preset.text.caption_size, preset, f"cycle-{side}:{k}")
             _text_beyond(ln, F, away, c.tail_text_gap)
-            item, item_box = ln.runs, ln.ink()
-        clash = _tail_clash(path, item_box, obstacles, out, c.label_clear) or \
+            item, box = ln.runs, ln.ink()
+        clash = _tail_clash(path, box, obstacles, out, c.label_clear) or \
             _join_clash(join, side, siblings, a0, a1, r_join, c.tail_join_clear)
         lay = TailLayout(k, side, i, join, r_join, radius, turn, F,
-                         Group(name, [path] + ([item] if p is not None else item)), text, species, clash, arc)
+                         Group(name, [path] + ([item, *extra] if p is not None else item)), text, species, clash, arc)
         if first is None:
             first = lay
         if clash is None:
@@ -503,10 +519,11 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
         if p is not None:  # the species was moved by the later tries: put it back at the default
             path0 = lay.group.children[0]
             _, F, away, _ = tail_path(r_join, lay.join, lay.radius, lay.turn, sign, incoming, preset, name, spec.arrow_head)
-            _move_box_beyond(p.translate, p.group.ink_bbox(), F, away, c.tail_text_gap)
-            lay.group.children = [path0, p.group]
+            _move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
+            lay.group.children = [path0, p.group, *extra]
     if p is not None:
         out.species[species] = p
+    out.pluses += extra[:1]  # the CDXML writes it with the position pluses
     return lay
 
 
@@ -548,7 +565,7 @@ def _join_clash(join: float, side: str, siblings: list[TailLayout], a0: float, a
 def check_cycle(lay: CycleLayout) -> list[str]:
     """Problems: each species' label checks (geometry_checks.check_labels) and every tail still
     crowded after its tries."""
-    out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol)]
+    out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol, pl.drawer)]
     return out + [f"cycle step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
                   f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}"
                   for t in lay.tails if t.clash]

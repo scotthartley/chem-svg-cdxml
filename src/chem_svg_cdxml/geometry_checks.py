@@ -10,7 +10,10 @@ M2:
   and drawn bond lines of bonds that share no atom must not touch: a crossing ChemDraw-style,
   with the rear bond cut (draw_mol, style-spec.md §14.2), leaves a gap and passes. But a flat
   species (no depth, no `front`) must not cross at all, and no two atoms may sit on top of each
-  other (check_overlaid: the layout laid one group over another).
+  other (check_overlaid: the layout laid one group over another). A bond between two labels
+  must keep at least STUB_FRACTION of its length visible: a Cu–Br bond at 30° between two
+  wide labels clipped to a 0.4 pt stub reads as no bond (the shortest in the examples, N–O
+  at x0.6, keeps 19%).
 
 M3 (check_mechanism). Each curved arrow is sampled into a polyline (mechanism.SAMPLES
 segments), and these must hold:
@@ -50,6 +53,7 @@ from .mechanism import arrow_gap, clashes, species_parts
 from .scene import Group, Polyline
 
 LABEL_TOL = 0.05  # pt; boxes that only touch, or a bond end grazing a label, don't count
+STUB_FRACTION = 0.1  # a bond's drawn line shorter than this x its length is a stub (unmeasured; examples keep ≥ 0.19)
 
 
 def _overlap(a, b, tol: float = 0.0) -> bool:
@@ -60,7 +64,9 @@ def elements(lay: SchemeLayout) -> list[tuple[str, tuple]]:
     out = [(f"species-{n}", p.group.ink_bbox()) for n, p in lay.species.items()]
     out += [(f"plus-{i}", r.bbox()) for i, r in enumerate(lay.pluses, 1)]
     for st in lay.steps:
-        out.append((f"arrow-step-{st.n}", st.group.bbox()))
+        # each drawn part on its own: a ⇒'s chevron arms reach off the axis only at the tip, past its conditions
+        out += [(f"arrow-step-{st.n}", leaf.ink_bbox() if hasattr(leaf, "ink_bbox") else leaf.bbox())
+                for leaf in st.group.leaves()]
         for side in ("above", "below"):
             for k, ln in enumerate(getattr(st, side), 1):
                 out.append((f"conditions-step-{st.n}-{side}-{k}", ln.ink()))
@@ -83,6 +89,10 @@ def check_scheme(lay: SchemeLayout) -> list[str]:
         for nb, b in els[i + 1:]:
             if na.rsplit("-", 1)[0] == nb.rsplit("-", 1)[0] and na.startswith("bracket-"):
                 continue  # one bracket's bar and lips meet at its corners
+            if na.rsplit("-", 1)[0] == nb.rsplit("-", 1)[0] and na.startswith("conditions-"):
+                continue  # one stack's lines sit at the measured pitch; their ink boxes may meet (H₂SO₄ (cat.) over Å)
+            if na == nb:
+                continue  # parts of one arrow (elements)
             if _overlap(a, b):
                 problems.append(f"{na} overlaps {nb}")
     for st in lay.steps:
@@ -92,14 +102,33 @@ def check_scheme(lay: SchemeLayout) -> list[str]:
                 if ink[0] < st.tail[0] or ink[2] > st.head[0]:
                     problems.append(f"conditions-step-{st.n}-{side}-{k} ({ln.text!r}) is wider than its arrow")
     for n, p in lay.species.items():
-        problems += check_labels(n, p.group, p.mol)
+        problems += check_labels(n, p.group, p.mol, p.drawer)
     return problems
 
 
-def check_labels(name: str, group: Group, mol: Molecule) -> list[str]:
-    """Labels of one drawn species that overlap another atom's label, or a bond not on their atom."""
+def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None) -> list[str]:
+    """Labels of one drawn species that overlap another atom's label, or a bond not on their atom;
+    with its Drawer, also bonds clipped to a stub between their labels (STUB_FRACTION) and charges whose ink runs into a label (another atom's, or the H run of
+    their own) or another atom's bond (Drawer._charge_ink_gap)."""
     pt = species_parts(group)
     problems = []
+    if d is not None:
+        for b in mol.bonds:
+            length = math.dist(mol.atoms[b.a].p, mol.atoms[b.b].p)
+            shown = length - d.end_clip(b, b.a) - d.end_clip(b, b.b)
+            if length > 0 and shown < STUB_FRACTION * length:
+                problems.append(f"species-{name}: bond {b.id} ({d.mol.atoms[b.a].element}–{d.mol.atoms[b.b].element}) "
+                                f"shows {max(shown, 0.0):.2f} of its {length:.2f} pt between the labels (a stub; "
+                                "try orientation: {rotate: ...} or a molfile)")
+        for a in mol.atoms:
+            sign = d.charge_sign(a.idx)
+            if sign is not None and d._charge_ink_gap(a.idx, sign, d.charge_center(a.idx)) < -LABEL_TOL:
+                problems.append(f"species-{name}: atom:{a.id} charge overlaps a label or a bond")
+            if sign is not None and sign.superscript and a.idx in d.labels:
+                j = d.charge_label_owner(a.idx, sign, d.charge_center(a.idx))
+                if j != a.idx:
+                    problems.append(f"species-{name}: atom:{a.id} charge {a.charge_label or sign.text or sign.digits} is nearer "
+                                    f"the label of atom:{d.mol.atoms[j].id} than its own")
     for k, (box, _, src) in enumerate(pt.labels):
         atom_id = src.split(":", 1)[-1]
         i = next((a.idx for a in mol.atoms if a.id == atom_id), None)

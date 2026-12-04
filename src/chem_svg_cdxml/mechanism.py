@@ -33,8 +33,8 @@ Hand-placed (§4.2, round placement defaults):
   keeps whichever clashes least with bonds, labels, dots, charges and the step's earlier arrows
   (ties keep the default). `bow: left|right` (relative to the tail -> head direction) and
   `tail_side` override.
-- Shape. An arrow onto a bond next to its source (a bond sharing one atom; lp(n) onto a
-  bond on n) is a hook. Others use the chord frame (tail -> stroke end, along u and offset n on
+- Shape. An arrow onto a bond next to its source (a bond sharing one atom; lp(n) or
+  electron(n) onto a bond on n) is a hook. Others use the chord frame (tail -> stroke end, along u and offset n on
   the bow side; ratios of the chord). There, a chord shorter than one bond is a loop
   (loop_curvature) and longer ones are arcs (curvature). `curvature` overrides h, and makes a
   hook an arc or loop.
@@ -43,7 +43,7 @@ Hand-placed (§4.2, round placement defaults):
     to the head (user decision 2026-10-26);
   - loop: c1 = (1.19, h), c2 = (1.45, 0.59 h): ChemDraw's fishhooks, which curl back onto
     the atom (also every bond -> own-atom arrow, 2e⁻ or fishhook);
-  - hook: leaves along the source bond's normal on the bow side (lp: the pair's direction),
+  - hook: leaves along the source bond's normal on the bow side (lp, electron: the dots' direction),
     lands along the target bond's normal (HOOK_SCAN tries ±10°, ±20°); both handles the
     circular arc's for that turn, at least HOOK_REACH bond lengths (hook_controls). When the
     tail lies inside the angle between the two bonds (cramped: C-H -> C-C), the hook passes
@@ -94,6 +94,7 @@ from functools import lru_cache
 
 from .geometry import (Point, add, angle_deg, cubic_point, dot, length, mul, perp, point_box_dist, ray_box_exit,
                        rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
+from . import colors
 from .preset import Preset
 from .chem import Molecule
 from .draw_mol import DotSet
@@ -173,10 +174,13 @@ def head_polygon(c1: Point, c2: Point, p3: Point, kind: str, preset: Preset) -> 
 
 
 def curved_arrow(p0: Point, c1: Point, c2: Point, p3: Point, kind: str, preset: Preset,
-                 name: str = "curved-arrow") -> Group:
-    """Stroke p0 -> p3 (a cubic with controls c1, c2) with its head at p3 as an end marker."""
+                 name: str = "curved-arrow", color: str | None = None) -> Group:
+    """Stroke p0 -> p3 (a cubic with controls c1, c2) with its head at p3 as an end marker;
+    `color` ("#RRGGBB", None: black) inks both (highlight_x1.0)."""
+    color = colors.ink(color)
     stroke = Path([("M", p0), ("C", c1, c2, p3)], fill=False, stroke=preset.curved_arrow.stroke_width,
-                  closed=False, source=name, marker_end=head_marker(c1, c2, p3, kind, preset))
+                  closed=False, source=name, marker_end=head_marker(c1, c2, p3, kind, preset).colored(color),
+                  color=color)
     return Group(name, [stroke])
 
 
@@ -306,6 +310,9 @@ def _box_gap(p: tuple, q: tuple) -> float:
     return max(p[0] - q[2], q[0] - p[2], p[1] - q[3], q[1] - p[3], 0.0)
 
 
+LABEL_GRAZE = 0.5  # pt: a curved arrow's stroke ink this near the label of an atom it leaves reads as touching it (unmeasured)
+
+
 def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow"], preset: Preset) -> list[str]:
     """What the arrow's stroke and head run into (geometry_checks.check_mechanism); a reaction
     arrow (Parts.reaction_arrow) also when the arrow passes within margin_width of it. Pairs whose
@@ -333,7 +340,9 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
         return False
 
     out = []
+    leave = set(arrow.spec.source.atoms) - set(arrow.spec.target.atoms)
     for sp, pt in parts.items():
+        leaving = {f"atom:{a.id}" for a in pt.mol.atoms if a.map in leave} if pt.mol is not None and leave else set()
         hit = next(((c, d, src) for c, d, hw, src in pt.bonds  # the stroke may cross a crossed bond, the head may not
                     if near(c, d, hw + sw / 2, heads if crossed(c, d) else None)), None)
         if hit:
@@ -342,11 +351,17 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
             gap = arrow_gap(segs, pt, sw, margin)
             if gap is not None:
                 out.append(f"passes {gap:.2f} pt from {sp} (margin_width {margin})")
-        for box, text, _ in pt.labels:
+        for box, text, src in pt.labels:
             if _box_gap(whole, box) >= max(sw / 2, margin):
                 continue
             if any(_box_gap(sb, box) < sw / 2 and segment_box_dist(a, b, box) < sw / 2 for a, b, sb in segs):
                 out.append(f"crosses the {sp} label {text!r}")
+                continue
+            # the stroke grazes the label of an atom it leaves (m4_carbene's fishhook from a C–H
+            # bond to the C dipping onto the H: user review 2026-12-02); unmeasured rule
+            d = min(segment_box_dist(a, b, box) for a, b in stroke)
+            if src in leaving and d < sw / 2 + LABEL_GRAZE:
+                out.append(f"passes {d - sw / 2:.2f} pt from the {sp} label {text!r} (at least {LABEL_GRAZE})")
                 continue
             for end, d in (("head", min(segment_box_dist(a, b, box) for a, b in head)),
                            ("tail", point_box_dist(arrow.p0, box))):
@@ -455,12 +470,13 @@ class Planner:
 
     def hook(self, arr: CurvedArrow, o: ArrowOverride) -> bool:
         """Whether the arrow is a hook: onto a bond next to its source (a bond sharing one
-        atom with it; for lp(n), a bond on n). Others are arcs or loops, by chord length; so is
+        atom with it; for lp(n) and electron(n), a bond on n: it leaves along the dots' direction,
+        user review 2026-12-02). Others are arcs or loops, by chord length; so is
         a hook with a `curvature` override."""
         if o.curvature is not None or self.target(arr)[0] != "bond":
             return False
         shared = set(arr.source.atoms) & set(arr.target.atoms)
-        return (arr.source.kind == "bond" and len(shared) == 1) or (arr.source.kind == "lp" and bool(shared))
+        return (arr.source.kind == "bond" and len(shared) == 1) or (arr.source.kind in ("lp", "electron") and bool(shared))
 
     def ring_center(self, arr: CurvedArrow) -> Point | None:
         """For an arrow from a bond onto an adjacent bond: the centroid of the smallest ring
@@ -939,7 +955,7 @@ class Planner:
             if pick and fixed_tip is not None:
                 return None
             c1, c2 = controls(end)
-        g = curved_arrow(tail, c1, c2, end, arr.type, P, name)
+        g = curved_arrow(tail, c1, c2, end, arr.type, P, name, arr.color)
         hit = (tdata.species, tdata.idx) if tkind == "atom" and tdata.idx >= 0 else None
         out = MechArrow(step, index, arr, tail, c1, c2, end, g, g.children[0].head_leaves()[0].points, src.kind, target,
                         hit, dots)

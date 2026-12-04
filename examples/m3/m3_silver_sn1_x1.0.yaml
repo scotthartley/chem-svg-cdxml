@@ -1,0 +1,25 @@
+# Silver-assisted SN1 solvolysis of tert-butyl bromide: Ag+ pulls bromide off as AgBr, water adds
+# to the tert-butyl cation, and the oxonium ion loses a proton. charge_labels draw silver's
+# oxidation state, +1 before and after (display only: AgBr is neutral in the SMILES); the formal
+# charges are circled (feature-matrix.md: circled charges and charge_labels in mechanism steps).
+preset: acs1996
+charges: {circled: true}
+species:
+  tbubr:    {smiles: "C[C:1](C)(C)[Br:2]"}
+  silver:   {smiles: "[Ag+:3]", charge_labels: {3: "+1"}}
+  cation:   {smiles: "C[C+:1](C)C"}
+  agbr:     {smiles: "[Br:2][Ag:3]", charge_labels: {3: "+1"}}
+  water:    {smiles: "[H:5][OH:4]"}
+  oxonium:  {smiles: "C[C:1](C)(C)[OH+:4][H:5]", formula: C4H11O+}
+  alcohol:  {smiles: "C[C:1](C)(C)[OH:4]"}
+steps:
+  - from: [tbubr, silver]
+    to: [cation, agbr]
+    arrows:
+      - {from: "lp(2)", to: "between(2,3)"}
+      - {from: "bond(1-2)", to: "atom(2)"}
+  - from: [cation, water]
+    to: oxonium
+    arrows:
+      - {from: "lp(4)", to: "between(4,1)"}
+  - {from: oxonium, to: alcohol, below: "−H+"}

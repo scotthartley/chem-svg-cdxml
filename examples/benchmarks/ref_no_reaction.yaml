@@ -1,0 +1,10 @@
+# Benchmark reference (prompts.yaml: no_reaction): a reaction and a crossed-out one, on two rows.
+preset: acs1996
+species:
+  etbr:     {smiles: "CCBr", show_carbons: terminal}
+  etn3:     {smiles: "CCN=[N+]=[N-]", abbreviate: [N3], show_carbons: terminal}
+  neobr:    {smiles: "CC(C)(C)CBr"}
+  neon3:    {smiles: "CC(C)(C)CN=[N+]=[N-]", abbreviate: [N3]}
+steps:
+  - {from: etbr, to: etn3, above: NaN3, below: DMF}
+  - {new_row: true, from: neobr, to: neon3, arrow_type: no_reaction, above: NaN3, below: DMF}

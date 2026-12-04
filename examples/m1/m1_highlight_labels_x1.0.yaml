@@ -1,0 +1,10 @@
+# Highlighting on labels (style-spec.md §18): an abbreviation (its whole label), a circled
+# charge, a charge_labels text, a hex colour, and a Lewis structure (an atom with its dots, a
+# bond's shared pair).
+preset: acs1996
+species:
+  anisole:  {smiles: "[O:1](C)c1ccc([N+:2](=O)[O-])cc1", abbreviate: [OMe], circled_charges: true,
+             highlight: [{atoms: [1], color: bluish_green}, {atoms: [2], color: reddish_purple}]}
+  iron:     {smiles: "[Fe+2:1]", charge_labels: {1: "+3"}, highlight: {atoms: [1], color: "#E69F00"}}
+  water:    {smiles: "[H:2][O:1][H:3]", lewis: true,
+             highlight: [{atoms: [1]}, {bonds: ["1-2"], color: blue}]}

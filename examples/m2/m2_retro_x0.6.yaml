@@ -1,0 +1,17 @@
+# Retrosynthetic and no-reaction arrows (style-spec.md §3.8): a disconnection (⇒, from the target to
+# its precursors), then a reaction that doesn't go, crossed out (default) and hashed, one per row.
+# At x0.6 the heads are the standard variant (arrow.default_head): ⇒ HeadSize 600, no-reaction 1000.
+preset: acs1996_x0.6
+species:
+  aspirin:   {smiles: "CC(=O)Oc1ccccc1C(=O)O"}
+  salicylic: {smiles: "Oc1ccccc1C(=O)O"}
+  anhydride: {smiles: "CC(=O)OC(C)=O"}
+  chloro:    {smiles: "Clc1ccccc1"}
+  phenol:    {smiles: "Oc1ccccc1"}
+  chloro2:   {smiles: "Clc1ccccc1"}
+  phenol2:   {smiles: "Oc1ccccc1"}
+steps:
+  - {from: aspirin, to: [salicylic, anhydride], arrow_type: retro, above: "C–O disconnection"}
+  - {new_row: true, from: chloro, to: phenol, arrow_type: no_reaction, above: "NaOH, H2O", below: "25 °C"}
+  - {new_row: true, from: chloro2, to: phenol2, arrow_type: no_reaction_hash, above: "NaOH, H2O", below: "25 °C"}
+numbers: {aspirin: 1, salicylic: 2, anhydride: 3}

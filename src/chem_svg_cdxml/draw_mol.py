@@ -22,13 +22,16 @@ from .geometry import (Point, add, angle_deg, dot, length, mul, perp, ray_box_ex
                        segment_distance, sub, unit)
 from .preset import Preset
 from .scene import Circle, Group, Polygon, Polyline, TextRun
+from .ts import dash_spans
 
 COLLINEAR_DEG = 175.0  # a substituent this close to straight-through counts as collinear
 # §2.1: a bond this close to horizontal clips against the whole glyph outline, not the band.
 # Unmeasured threshold: the references have 0° (whole outline) and 30° (band) only.
 HORIZONTAL_CLIP_DEG = 15.0
-# centered_label (metals_x*; the user, 2026-10-30 / 2026-11-25): two bonds 165-195° apart, at any orientation
+# centered_label (metals_x*; the user, 2026-10-30 / 2026-11-25): two bonds 165-195° apart, at any orientation.
+# The centered_label_probe re-save (2026-12-01): 160° apart is not centered, 170° and 190° are.
 CENTER_PAIR_DEG = 165.0
+SALT_BLOCK_COS = 0.5  # a bond within 60° of a label salt's direction runs through the salt text (add_salt)
 H_SIDE_TIE = 1e-3  # sum of bond unit-vector x below which h_side calls a tie (numerical, not a style value)
 # A lone atom with H drawn H-first: ChemDraw 26 re-justified our bondless OH2 to H2O (CDXML gate,
 # m2_equilibrium_x1.0 re-save, 2026-10-28). Measured for O only; other elements keep the tie rule.
@@ -87,15 +90,31 @@ def is_labeled(mol: Molecule, i: int) -> bool:
     return a.element != "C" or a.show_label or a.abbrev is not None or mol.degree(i) == 0
 
 
+def salt_blocked(mol: Molecule, i: int, side: str | None = None) -> bool:
+    """True when atom i's label has no free end for a salt (NH2·HCl): drawn centered between two bonds,
+    with its H above / below, or with a bond leaving within 60° of the side the salt would run to
+    (a tertiary amine N in a chain: R2N·HCl across a bond)."""
+    side = side or ("center" if centered_label(mol, i) else h_side(mol, i))
+    if side not in ("left", "right"):
+        return True
+    sign = 1.0 if side == "right" else -1.0
+    return any(sign * unit(sub(mol.atoms[j].p, mol.atoms[i].p))[0] >= SALT_BLOCK_COS for j, _ in mol.neighbors(i))
+
+
 def h_side(mol: Molecule, i: int) -> str:
     """H goes opposite the mean bond direction in x; right on a tie (§2, H₂N vs NH₂), but left on
     a lone O (H₂O, LONE_H_LEFT) and a free anion's composed label (TfO⁻); "top" or "bottom" for an NH whose two bonds leave it open
     upward or downward (vertical_h, nh_x*). A tie is
-    within H_SIDE_TIE: RDKit layouts leave ~1e-4 on vertical bonds (alanine's OH), which ChemDraw,
+    within H_SIDE_TIE. A bare symbol of two or more letters (bare_symbol) with two or more bonds
+    is never right-justified: ChemDraw keeps its first letter on the atom, Left, even with both
+    bonds to the right (centered_label_probe re-save, 2026-12-01; a terminal -Cl is Right,
+    clearance_x*). RDKit layouts leave ~1e-4 on vertical bonds (alanine's OH), which ChemDraw,
     holding coordinates to 0.01 pt, reads as vertical and draws OH (CDXML re-save, 2026-10-28).
     Drawer.flip_crowded_labels then swaps a shown CH₃ to the other side when this side runs into
     another label or bond: a deviation from ChemDraw's rule (a hand-placement choice, unmeasured)."""
     a = mol.atoms[i]
+    if bare_symbol(a) and len(mol.neighbors(i)) >= 2:
+        return "right"  # Ru with bonds at 0° and 90°: first letter on the atom, Left (centered_label_probe)
     if not mol.neighbors(i) and a.element in LONE_H_LEFT:
         return "left"  # H2O
     if not mol.neighbors(i) and a.abbrev is not None and label_info(a).kind == "composed":
@@ -153,17 +172,26 @@ def element_outline(face: FontFace, element: str, size: float, x0: float, baseli
     return out
 
 
+def bare_symbol(a: Atom) -> bool:
+    """A label that is an element symbol of two or more letters and nothing else (Ru, Si, Cl):
+    no H, not an abbreviation."""
+    return len(a.element) >= 2 and a.abbrev is None and not a.num_h
+
+
 def centered_label(mol: Molecule, i: int) -> bool:
-    """ChemDraw centers a symbol of two or more letters (no H, not an abbreviation) on its atom
-    when two of its bonds are opposite each other, 165-195° apart (CENTER_PAIR_DEG): Pd in a
-    cross, Si in SiMe4 (metals_x*: advance center on the atom within 0.004 pt), a horizontal
-    P–Pd–P (the user, 2026-10-30). The references have the pair on an axis only; at any other
-    orientation (a chicken-foot SiMe3 on a tilted bond, chem._chicken_feet) it is the user's
-    rule (2026-11-25; unmeasured). Otherwise the first letter is centered (§2): a terminal Cl
-    below its bond, Pd with bonds at 90° and 210°."""
+    """ChemDraw centers a bare symbol of two or more letters (bare_symbol) on its atom when it has
+    three or more bonds, whatever their directions (Ru at 90/210/330°, 0/120/240°, a skewed
+    SiMe4 at 60/120/210/330°; abbrev_2_x1.0's Si at 30/120/180/270°), or two bonds opposite each
+    other, 165-195° apart (CENTER_PAIR_DEG): Pd in a cross, Si in SiMe4 (metals_x*: advance
+    center on the atom within 0.004 pt), a horizontal P–Pd–P (the user, 2026-10-30), at any
+    orientation (the user, 2026-11-25). Measured on the centered_label_probe re-save (2026-12-01:
+    20 Ru and Si stars, all as this rule). Otherwise the first letter is centered (§2): a terminal
+    Cl below its bond, Ru with bonds at 90° and 210°, or 100° and 260°."""
     a = mol.atoms[i]
-    if len(a.element) < 2 or a.abbrev is not None or a.num_h:
+    if not bare_symbol(a):
         return False
+    if len(mol.neighbors(i)) >= 3:
+        return True
     dirs = [unit(sub(mol.atoms[j].p, a.p)) for j, _ in mol.neighbors(i)]
     opposite = math.cos(math.radians(CENTER_PAIR_DEG))
     return any(dot(u, v) <= opposite for u, v in itertools.combinations(dirs, 2))
@@ -181,10 +209,8 @@ def layout_label(mol: Molecule, i: int, preset: Preset, face: FontFace, side: st
     sub_base = base + r.subscript_drop_per_size * size
     side = side or ("center" if centered_label(mol, i) else h_side(mol, i))
     src = f"atom:{atom.id}"
-    if atom.salt is not None and side not in ("left", "right"):
-        how = {"center": "centered between two bonds", "top": "with its H above", "bottom": "with its H below"}[side]
-        raise ValueError(f"species {mol.name}: salt: atom {atom.id}'s label is drawn {how}, so it has no end for '·{atom.salt}'; "
-                         f"write salt: {atom.salt} for the salt after the whole structure")
+    if atom.salt is not None and salt_blocked(mol, i, side):  # spec.with_salt moves such a salt beside the structure
+        raise ValueError(f"species {mol.name}: salt: atom {atom.id}'s label has no free end for '·{atom.salt}'")
     if atom.abbrev is not None:
         return add_salt(layout_abbreviation(mol, i, preset, face, side, base), atom, preset)
     ex = atom.x + element_x(face, atom.element, size, side)
@@ -378,6 +404,11 @@ class BondGeometry:
     polygon: list[Point] | None = None  # wedge
     hashes: list[tuple[float, float]] = field(default_factory=list)  # (u center, half length)
     cuts: list[Cut] = field(default_factory=list)  # bonds drawn in front of this one (§14.2)
+    # transition states (§19): a partial single bond's dashes on the axis (in place of main), a partial
+    # double's dashed second line (v, dashes; in place of its entry in lines), a hydrogen bond (u0, u1)
+    dashes: list[tuple[float, float]] = field(default_factory=list)
+    dashed_lines: list[tuple[float, list[tuple[float, float]]]] = field(default_factory=list)
+    hbond: tuple[float, float] | None = None
 
 
 Line2 = tuple[Point, Point]  # a line: point, direction
@@ -475,6 +506,14 @@ SIDE_BLOCK_DEG = 45.0  # a bond (or the H run) within this angle of a side's dir
 CHARGE_CORNER_DEG = 60.0  # a bond within this angle of a corner's diagonal moves a labeled charge on: upper right, upper left, lower right, lower left
 CHARGE_CORNER_MIN_DEG = 45.0  # ... unless every corner has one: then the first corner with none within this (m1_set_x*: N⁺ with bonds at 0° and 180° keeps the upper right), else the largest gap
 CHARGE_DOT_CLEARANCE = 1.0  # unmeasured rule: a charge beside dots (or a circled / 2+ sign on an unlabeled atom) keeps its ink this far (pt) from the dots and bonds
+CHARGE_INK_CLEARANCE = 0.5  # unmeasured rule (user review 2026-12-02): a plain sign on a ranked spot keeps its ink this far (pt) from other labels and other atoms' bonds; digits (+1) keep CHARGE_DOT_CLEARANCE
+CHARGE_SUP_GAP = 0.5  # unmeasured rule (user review 2026-12-02, round 2): a digit charge's ink starts this far (pt) beyond the element symbol's ink, as a superscript
+DELTA_GAP = 1.0  # unmeasured rule (user review 2026-12-02, m2_ts_e2 / m2_ts_sn2): a δ+ / δ− ink starts this far (pt) beyond its element symbol's ink, beside, over or below it (CHARGE_SUP_GAP read as touching)
+CHARGE_SUP_STEP_PT = 0.25  # unmeasured: ... raised this much at a time while a bond or a label is in the way
+CHARGE_SUP_EXTRA_PT = 4.0  # unmeasured: ... up to this much above the superscript height
+CHARGE_SUP_CLEARANCE = 0.5  # unmeasured: ... its ink this far from the atom's own bonds and dots and from other ink
+CHARGE_SUP_OWNER_MARGIN = 0.25  # unmeasured (inbox 2026-12-02, CrCl4's +4 level with a Cl): ... and this much nearer its own symbol's ink than any other label's
+DELTA_CLEARANCE = 1.0  # unmeasured rule (user decision 2026-12-02, m2_ts_sn2 review): a δ+ / δ− keeps its ink this far (pt) from its atom's own bonds and dots, and takes each ranked spot as it is (no stepping out): a crowded spot passes to the next, over the symbol as ts_x1.0
 CHARGE_DOT_STEP_DEG = 5.0  # unmeasured: directions tried around the atom, this far apart
 CHARGE_DOT_STEP_PT = 0.5  # unmeasured: ... at the first position, then this much farther each round
 CHARGE_DOT_EXTRA_PT = 2.0  # unmeasured: ... up to this much beyond it
@@ -525,6 +564,9 @@ class Drawer:
         self._dots: dict[int, list[DotSet]] | None = None
         self._bond_dots: list[DotSet] | None = None
         self.salt_line: richtext.Line | None = None  # Molecule.salt as placed by the last draw() (place_salt)
+        self.color_joins: list[tuple] = []  # set by main_segments
+        # a transition state's or bracketed ion's brackets and mark as placed by the last draw() (place_brackets)
+        self.ts_marks: BracketMarks | None = None
 
     def label_hits(self, i: int, label: Label) -> bool:
         """Does atom i's label overlap another atom's label, or a bond not on atom i (its
@@ -562,7 +604,9 @@ class Drawer:
     def center_terminal_labels(self) -> None:
         """A label on a degree-1 atom at the end of an offset double bond sits centered
         between the two lines: moved bond_spacing/2 toward the second line (double_bonds_2,
-        acetaldehyde O, 1.30 pt at both orientations). The bond lines don't move."""
+        acetaldehyde O, 1.30 pt at both orientations). The bond lines don't move. Not at an atom with a
+        hydrogen bond: ChemDraw centers m1_hbond_x1.0's acceptor O between its C=O lines too (1.30 toward the
+        ring), but ours stays on its atom (user decision 2026-12-03: it looks better; ChemDraw re-lays it)."""
         for b in self.mol.bonds:
             if b.order != 2 or b.ring or b.stereo:
                 continue
@@ -672,6 +716,12 @@ class Drawer:
         if b.stereo == "hash":
             g.hashes = self.hash_lines(u0, u1)
             return g
+        if b.ts == "hbond":  # ChemDraw's hydrogen bond: one dotted stroke between the clipped ends (ts_x1.0)
+            g.hbond = (u0, u1)
+            return g
+        if b.ts == "partial" and b.order == 1:  # dashed, dash first and last (ts_x1.0)
+            g.dashes = dash_spans(u0, u1, self.preset.ts.dash_length)
+            return g
         if b.order == 1:
             g.main = (u0 - self.behind_wedge(b, b.a), u1 + self.behind_wedge(b, b.b))
         elif b.order == 3:  # three lines at -s, 0, +s, all full length
@@ -679,6 +729,11 @@ class Drawer:
             g.lines = [(-s, u0, u1), (s, u0, u1)]
         elif b.order == 2:
             kind, side = self.double_placement(b, fr)
+            if kind == "centered" and b.ts == "partial":
+                # ChemDraw never centers an Order 1.5 bond: the solid line stays on the axis and the dashed one a
+                # full spacing to the right of B -> E, untrimmed between unlabeled ends (style probe x1.0 / x0.8 /
+                # x0.6 / presentation, 2026-12-03; one orientation measured, style-spec.md §19)
+                kind, side = "partial_offset", 1
             g.placement = kind
             if kind == "centered":
                 h = s / 2
@@ -704,6 +759,10 @@ class Drawer:
                 g.lines.append((side * s, ends[0], fr.L - ends[1]))
         else:
             raise ValueError(f"bond order {b.order} not supported")
+        if b.ts == "partial":  # a partial double (Order 1.5): the second line dashed (ts_x1.0, the style probe)
+            v, l0, l1 = min(g.lines, key=lambda ln: ln[0])
+            g.lines.remove((v, l0, l1))
+            g.dashed_lines.append((v, dash_spans(l0, l1, self.preset.ts.dash_length)))
         return g
 
     def wedge_polygon(self, b: Bond, fr: Frame, u0: float, u1: float) -> list[Point]:
@@ -922,6 +981,10 @@ class Drawer:
         segs: list[tuple[int, Piece, bool, bool]] = []
         for bi in sorted(geoms):
             g = geoms[bi]
+            # a dashed bond's dashes: the first and last join at their atoms like a line (ts_x1.0: the
+            # H···C dash shares its miter with C=C), the rest stand alone
+            for k, (d0, d1) in enumerate(g.dashes):
+                segs.append((bi, Piece(d0, d1), k == 0, k == len(g.dashes) - 1))
             if g.main is None:
                 continue
             pieces = cut_pieces(g.frame, 0.0, g.main[0], g.main[1], g.cuts, lw)
@@ -934,17 +997,48 @@ class Drawer:
                 if joins and i not in self.labels:
                     ends.setdefault(i, []).append((si, which))
         partner: dict[tuple[int, int], tuple[int, int]] = {}
+        self.color_joins = []  # (atom, end, end): two lines of different colours meeting at an atom
+        ink = {e: self.mol.bonds[segs[e[0]][0]].color for lst in ends.values() for e in lst}
         for i, lst in ends.items():
             pi = self.mol.atoms[i].p
             dirs = {e: unit(sub(self.mol.atoms[self.mol.bonds[segs[e[0]][0]].other(i)].p, pi)) for e in lst}
             free = list(lst)
-            while len(free) >= 2:
-                e1, e2 = max(((x, y) for k, x in enumerate(free) for y in free[k + 1:]),
-                             key=lambda xy: angle_deg(dirs[xy[0]], dirs[xy[1]]))
+            while len(free) >= 2:  # a highlighted line joins only lines of its own colour
+                same = [(x, y) for k, x in enumerate(free) for y in free[k + 1:] if ink[x] == ink[y]]
+                if not same:
+                    break
+                e1, e2 = max(same, key=lambda xy: angle_deg(dirs[xy[0]], dirs[xy[1]]))
                 partner[e1], partner[e2] = e2, e1
                 free.remove(e1)
                 free.remove(e2)
+            if len(lst) == 2 and len(free) == 2:
+                self.color_joins.append((i, *free))
         return segs, partner
+
+    def color_join_polygons(self, geoms: dict[int, BondGeometry]) -> list[Polygon]:
+        """Where two lines of different colours meet at an atom (a highlighted bond beside a plain
+        one), each ends at the atom, and its half of the miter join (between its outer corner, the
+        miter tip and the atom) is a polygon in its colour, as ChemDraw splits a coloured join
+        (highlight_x1.0)."""
+        h = self.preset.lengths.line_width / 2
+        segs, _ = self.main_segments(geoms)
+        out = []
+        for i, e1, e2 in self.color_joins:
+            v = self.mol.atoms[i].p
+            bonds = [self.mol.bonds[segs[e[0]][0]] for e in (e1, e2)]
+            d1, d2 = (unit(sub(self.mol.atoms[b.other(i)].p, v)) for b in bonds)
+            inner = add(d1, d2)
+            if length(inner) < 1e-9:  # collinear: the butt ends meet flush
+                continue
+            b = unit(inner)
+            half = math.acos(max(-1.0, min(1.0, dot(d1, d2)))) / 2
+            tip = sub(v, mul(b, h / math.sin(half)))
+            for bond, d in zip(bonds, (d1, d2)):
+                n = perp(d)
+                if dot(n, b) > 0:
+                    n = mul(n, -1)
+                out.append(Polygon([v, add(v, mul(n, h)), tip], source=f"bond:{bond.id}", color=bond.color))
+        return out
 
     @staticmethod
     def _loose(segs, partner, si) -> bool:
@@ -1016,10 +1110,16 @@ class Drawer:
 
     def charge_sign(self, i: int) -> ChargeSign | None:
         """Atom i's drawn charge: its charge_label text (spec charge_labels), else its formal
-        charge (2+ for [Fe+2]); None when it draws none. Only a plain ±1 sign is circled."""
+        charge (2+ for [Fe+2]); None when it draws none. Only a plain ±1 sign is circled. Inside a
+        bracket (Molecule.hide_atom_charges, style-spec.md §20) only a charge_label text is drawn."""
         a = self.mol.atoms[i]
+        if self.mol.hide_atom_charges and a.charge_label is None and a.partial_charge is None:
+            return None
         c = self.preset.charge
         size = c.digit_scale * self.preset.text.label_size
+        if a.partial_charge is not None:  # δ+ / δ− (transition states, §19): text at the digits' size, placed as they are
+            sign = 1 if a.partial_charge == "+" else -1
+            return ChargeSign(sign, "", False, False, c, self.face, size, text="δ" + ("+" if sign > 0 else "−"))
         if a.charge_label is not None:
             sign, digits, first = parse_charge_text(a.charge_label)
             return ChargeSign(sign, digits, first, False, c, self.face, size)
@@ -1030,7 +1130,167 @@ class Drawer:
                           self.mol.circled_charges and not digits, c, self.face, size)
 
     def charge_center(self, i: int) -> Point:
-        """Center of atom i's charge (§2.2): a free corner of a label; on an unlabeled atom,
+        """Center of atom i's charge (§2.2). On a labeled atom outside a Lewis structure, a sign
+        with digits (a charge_labels text such as +1, an oxidation state, 2+) takes the first
+        clear place of the ranked superscript-like spots (_ranked_charge_spot: upper right, then
+        upper left, then below); a plain or circled sign keeps the corner rules of
+        _rule_charge_center unless its ink runs into a label (an H run beside the element,
+        another atom's label) or another atom's bond, when it takes the ranked spots too (user
+        review 2026-12-02: m2_rows' Mn⁺², m3_silver_sn1's oxonium ⊕)."""
+        sign = self.charge_sign(i)
+        if i not in self.labels or self.mol.lewis:
+            return self._rule_charge_center(i)
+        if sign.superscript:
+            p = self._ranked_charge_spot(i, sign, need_own=False)
+            if p is not None:
+                return p
+            return self._rule_charge_center(i)
+        p = self._rule_charge_center(i)
+        if self._charge_ink_gap(i, sign, p) < 0.0:
+            # nearest its own atom if any spot allows it; else visual first (m3_silver_sn1's
+            # oxonium ⊕: the H, the H run and two methyls leave the O no clear spot of its own,
+            # and ChemDraw then binds the sign to a neighbor: the drawing stays, the charge moves)
+            q = self._ranked_charge_spot(i, sign, need_own=True) or self._ranked_charge_spot(i, sign, need_own=False)
+            if q is not None:
+                return q
+        return p
+
+    def _label_charge_spots(self, i: int, sign: ChargeSign) -> list[tuple[Point, Point]]:
+        """(outward direction, starting center) of a labeled atom's ranked charge spots: the
+        upper right and upper left corners (the §2.2 corner offsets from the element ink box, the
+        sign's extra extent beyond a plain ±1 added), then centered below the element, then the
+        lower right and lower left corners (user rule 2026-12-02; placement defaults, unmeasured).
+        A sign with digits starts as a superscript instead: snug right of the symbol at the
+        superscript height, then over the symbol's right half, then over the symbol moved right
+        off an upper bond (a digit charge, not δ±), then the same on the left."""
+        c = self.preset.charge
+        ex, ey = sign.extent((1.0, 0.0)), sign.extent((0.0, 1.0))
+        x0, y0, x1, y1 = self.labels[i].elem_ink_box()
+        if sign.superscript:
+            # a superscript (user review 2026-12-02, round 2: +1 floated off toward the next
+            # label): the ink CHARGE_SUP_GAP beyond the symbol's, the digits' baseline raised as
+            # richtext raises a superscript (ratios.superscript_raise_per_size, measured), and
+            # raised further while something is in the way
+            gap = DELTA_GAP if sign.text else CHARGE_SUP_GAP
+            segs, run = sign._layout((0.0, 0.0))
+            ink = [x for a, b, hw in sign.clash_segments((0.0, 0.0)) for x in (a[0] - hw, b[0] + hw)]
+            base = self.labels[i].elem_origin[1] - self.preset.ratios.superscript_raise_per_size * self.preset.text.label_size
+            cy = base - (run[1] if run else 0.0)
+            top = [y for a, b, hw in sign.clash_segments((0.0, 0.0)) for y in (a[1] + hw, b[1] + hw)]
+            over = y0 - gap - max(top)  # ink bottom just above the symbol's ink
+            right = [((0.0, -1.0), (x1 + gap - min(ink), cy)),  # superscript
+                     ((0.0, -1.0), ((x0 + x1) / 2 - min(ink), over))]  # over the symbol's right half: a neighbor's label beside it
+            left = [((0.0, -1.0), (x0 - gap - max(ink), cy)),  # mirrored
+                    ((0.0, -1.0), ((x0 + x1) / 2 - max(ink), over))]
+            up = right + left
+            if not sign.text:
+                # a crowded centre (bonds up and to both sides: chromate's Cr, CrCl4): over the
+                # symbol, moved aside off the upper bond, where it stays nearer its own symbol
+                # than the side labels; the right before the left side's spots (inbox 2026-12-02:
+                # raised or diagonal it read as the O's, and on the left it sat level with a Cl)
+                up = (right + [((1.0, 0.0), ((x0 + x1) / 2 - min(ink), over))]
+                      + left + [((-1.0, 0.0), ((x0 + x1) / 2 - max(ink), over))])
+            if sign.text:  # δ±: below too with its ink DELTA_GAP from the symbol's
+                under = y1 + gap - min(a[1] - hw for a, b, hw in sign.clash_segments((0.0, 0.0)))
+                mid = (x0 + x1) / 2 - (min(ink) + max(ink)) / 2
+                return up + [((0.0, 1.0), (mid, under)),
+                             ((1.0, 1.0), (x1 + gap - min(ink), under)),
+                             ((-1.0, 1.0), (x0 - gap - max(ink), under))]
+            return up + [((0.0, 1.0), ((x0 + x1) / 2, y1 - c.labeled_offset_y + ey)),
+                         ((1.0, 1.0), (x1 + c.labeled_offset_x + ex, y1 - c.labeled_offset_y + ey)),
+                         ((-1.0, 1.0), (x0 - c.labeled_offset_x - ex, y1 - c.labeled_offset_y + ey))]
+        return [((1.0, -1.0), (x1 + c.labeled_offset_x + ex, y0 + c.labeled_offset_y - ey)),
+                ((-1.0, -1.0), (x0 - c.labeled_offset_x - ex, y0 + c.labeled_offset_y - ey)),
+                ((0.0, 1.0), ((x0 + x1) / 2, y1 - c.labeled_offset_y + ey)),
+                ((1.0, 1.0), (x1 + c.labeled_offset_x + ex, y1 - c.labeled_offset_y + ey)),
+                ((-1.0, 1.0), (x0 - c.labeled_offset_x - ex, y1 - c.labeled_offset_y + ey))]
+
+    def _ranked_charge_spot(self, i: int, sign: ChargeSign, need_own: bool) -> Point | None:
+        """The first of _label_charge_spots, each moved out along its direction in
+        CHARGE_DOT_STEP_PT steps up to CHARGE_DOT_EXTRA_PT before the next is tried, where the
+        sign's ink clears atom i's dots and bonds (charge_clearance) by CHARGE_DOT_CLEARANCE and
+        every other label and bond (_charge_ink_gap) by CHARGE_INK_CLEARANCE (a sign with
+        digits: CHARGE_DOT_CLEARANCE, text needs the room); with need_own, only where the sign stays
+        nearest atom i (a symbol ChemDraw binds, _nearest_atom; digits are free text there).
+        None when no spot clears (unmeasured rule, user review 2026-12-02: a multi-character
+        charge reads as a superscript, so the upper right comes first)."""
+        room = self._charge_room()
+        if sign.superscript:  # snug, a superscript: small steps, small clearances, nearest its own symbol
+            clear = ink = CHARGE_SUP_CLEARANCE * room
+            step, steps = CHARGE_SUP_STEP_PT * room, round(CHARGE_SUP_EXTRA_PT / CHARGE_SUP_STEP_PT)
+            if sign.text:  # δ±: more room from its own bonds than a digit charge, each spot as it is
+                clear, steps = DELTA_CLEARANCE * room, 0
+        else:
+            clear, ink = CHARGE_DOT_CLEARANCE * room, CHARGE_INK_CLEARANCE * room
+            step, steps = CHARGE_DOT_STEP_PT, round(CHARGE_DOT_EXTRA_PT * room / CHARGE_DOT_STEP_PT)
+        for d, p in self._label_charge_spots(i, sign):
+            d = unit(d)
+            for k in range(steps + 1):
+                q = add(p, mul(d, k * step))
+                if need_own and self._nearest_atom(q) != i:
+                    continue
+                segs = sign.clash_segments(q)
+                if (self.charge_clearance(i, segs) >= clear - 1e-9
+                        and self._charge_ink_gap(i, sign, q) >= ink - 1e-9
+                        and (not sign.superscript or self.charge_label_owner(i, sign, q, CHARGE_SUP_OWNER_MARGIN) == i)):
+                    return q
+        return None
+
+    def charge_label_owner(self, i: int, sign: ChargeSign, p: Point, margin: float = 0.0) -> int:
+        """The atom whose label ink is nearest the ink of atom i's sign centered at p (atom i's
+        element symbol; another atom's whole label): a digit charge must read as its own atom's
+        (user review 2026-12-02, round 2: m6_atrp_cycle's +1 looked like the Br's). With a
+        margin, atom i's symbol counts as that much farther (a tie is another atom's)."""
+        segs = sign.clash_segments(p)
+
+        def gap(box) -> float:
+            return min(self._box_gap(a, b, box) - hw for a, b, hw in segs)
+        best = (gap(self.labels[i].elem_ink_box()) + margin, i)
+        for j, lab in self.labels.items():
+            if j != i:
+                for run in lab.runs:
+                    if run.bbox() is not None:
+                        best = min(best, (gap(run.bbox()), j))
+        return best[1]
+
+    def _charge_ink_gap(self, i: int, sign: ChargeSign, p: Point) -> float:
+        """Least gap (pt) between atom i's sign centered at p and the ink it must not touch
+        besides its own bonds and dots: every other atom's label, the parts of atom i's own label
+        beyond its element symbol (an H run, a count, a tail), and the bonds of other atoms
+        (negative: overlap)."""
+        boxes = []
+        for j, lab in self.labels.items():
+            if j == i:
+                ex0, _, ex1, _ = lab.elem_ink_box()
+            for run in lab.runs:
+                b = run.bbox()
+                if b is None:
+                    continue
+                if j != i:
+                    boxes.append(b)
+                    continue
+                if b[0] < ex0 - 0.5:
+                    boxes.append((b[0], b[1], min(b[2], ex0 - 0.5), b[3]))
+                if b[2] > ex1 + 0.5:
+                    boxes.append((max(b[0], ex1 + 0.5), b[1], b[2], b[3]))
+        lines = [ln for b in self.mol.bonds if i not in (b.a, b.b) for ln in self._bond_lines(b)]
+        segs = sign.clash_segments(p)
+        gaps = [self._box_gap(s, e, box) - hw for s, e, hw in segs for box in boxes]
+        gaps += [segment_distance(s, e, a, b) - w - hw for a, b, w in lines for s, e, hw in segs]
+        return min(gaps, default=math.inf)
+
+    @staticmethod
+    def _box_gap(s: Point, e: Point, box) -> float:
+        """Distance from segment se to a box, negative (the depth) when the segment's middle is
+        inside it."""
+        d = segment_box_dist(s, e, box)
+        if d > 0.0:
+            return d
+        m = mul(add(s, e), 0.5)
+        return -max(0.0, min(m[0] - box[0], box[2] - m[0], m[1] - box[1], box[3] - m[1]))
+
+    def _rule_charge_center(self, i: int) -> Point:
+        """Center of atom i's charge by the §2.2 corner rules: a free corner of a label; on an unlabeled atom,
         the largest gap's bisector at unlabeled_distance. A sign bigger than a plain ±1
         (ChargeSign.extent: circled, 2+) starts that much farther out. With dots or a bigger sign,
         a labeled atom then moves its sign out along the corner's diagonal (straight up above
@@ -1119,8 +1379,16 @@ class Drawer:
                 def anywhere(k: int) -> list[Point]:
                     pts = [add(r, mul(q, k * CHARGE_DOT_STEP_PT)) for q, r in starts]
                     return [r for r in pts if own(r)] or pts[:1]
-                return self._charge_clear(i, sign, anywhere)
-            return self._charge_clear(i, sign, lambda k: [add(p, mul(d, k * CHARGE_DOT_STEP_PT))])
+                q = self._charge_clear(i, sign, anywhere)
+            else:
+                q = self._charge_clear(i, sign, lambda k: [add(p, mul(d, k * CHARGE_DOT_STEP_PT))])
+            if self.mol.lewis and self.charge_clearance(i, sign.clash_segments(q)) < 0.0:
+                # its ink still on a dot (ICl4⁻: the sign between the top pair and a bond 30° off it,
+                # sliding along the pair as it moves out): the other bisectors too, in their order
+                starts = [(unit(g), r) for g, r in (off_lattice(g) for g in self._lewis_charge_dirs(i)) if own(r)]
+                if starts:
+                    q = self._charge_clear(i, sign, lambda k: [add(r, mul(g, k * CHARGE_DOT_STEP_PT)) for g, r in starts])
+            return q
         if self.dot_sets().get(i) or sign.bigger:
             gap, g = self._largest_gap(i)
             t0 = math.atan2(g[1], g[0])
@@ -1209,19 +1477,28 @@ class Drawer:
     def bond_lines(self, i: int) -> list[tuple[Point, Point, float]]:
         """(a, b, half width) of the lines drawn for atom i's bonds (none in a Lewis structure
         with dots for bonds)."""
+        return [ln for _, b in self.mol.neighbors(i) for ln in self._bond_lines(b)]
+
+    def _bond_lines(self, b: Bond) -> list[tuple[Point, Point, float]]:
+        """(a, b, half width) of the lines drawn for bond b (bond_lines)."""
         if self.mol.lewis and not self.mol.lewis_lines:
             return []
         lw, out = self.preset.lengths.line_width, []
-        for _, b in self.mol.neighbors(i):
-            g = self.bond_geometry(b)
-            if g.main:
-                out.append((g.frame.at(g.main[0], 0), g.frame.at(g.main[1], 0), lw / 2))
-            out += [(g.frame.at(u0, v), g.frame.at(u1, v), lw / 2) for v, u0, u1 in g.lines]
-            if g.polygon:
-                pts = g.polygon + g.polygon[:1]
-                out += [(p, q, 0.0) for p, q in zip(pts, pts[1:])]
-            out += [(g.frame.at(uc, hl), g.frame.at(uc, -hl), self.preset.lengths.hash_line_width / 2)
-                    for uc, hl in g.hashes]
+        g = self.bond_geometry(b)
+        if g.main:
+            out.append((g.frame.at(g.main[0], 0), g.frame.at(g.main[1], 0), lw / 2))
+        out += [(g.frame.at(u0, v), g.frame.at(u1, v), lw / 2) for v, u0, u1 in g.lines]
+        # dashed and dotted lines (transition states) count whole: nothing should sit in their gaps
+        out += [(g.frame.at(s[0][0], v), g.frame.at(s[-1][1], v), lw / 2) for v, s in g.dashed_lines if s]
+        if g.dashes:
+            out.append((g.frame.at(g.dashes[0][0], 0), g.frame.at(g.dashes[-1][1], 0), lw / 2))
+        if g.hbond is not None:
+            out.append((g.frame.at(g.hbond[0], 0), g.frame.at(g.hbond[1], 0), self.preset.ts.hbond_width / 2))
+        if g.polygon:
+            pts = g.polygon + g.polygon[:1]
+            out += [(p, q, 0.0) for p, q in zip(pts, pts[1:])]
+        out += [(g.frame.at(uc, hl), g.frame.at(uc, -hl), self.preset.lengths.hash_line_width / 2)
+                for uc, hl in g.hashes]
         return out
 
     def _largest_gap_direction(self, i: int) -> Point:
@@ -1310,7 +1587,7 @@ class Drawer:
         blocked += self.lewis_facing(i) + self.label_tail(i)
         if lab.num_h:
             blocked.append(SIDES[lab.h_side])
-            if a.charge and lab.h_side == "right":
+            if a.charge and lab.h_side == "right" and self.charge_sign(i) is not None:
                 blocked.append(SIDES["top"])  # NH₃⁺: the sign sits above the element
         clearance = {k: min((angle_deg(d, b) for b in blocked), default=180.0) for k, d in cands.items()}
         free = [k for k in cands if clearance[k] > SIDE_BLOCK_DEG]
@@ -1614,37 +1891,57 @@ class Drawer:
         geoms = {} if self.mol.lewis and not self.mol.lewis_lines else {b.idx: self.bond_geometry(b) for b in self.mol.bonds}
         self.apply_crossings(geoms)
         bonds = Group(f"species-{name}-bonds")
+        ink = [b.color for b in self.mol.bonds]  # spec highlight (None: black)
+        atom_ink = [a.color for a in self.mol.atoms]
         for line, closed, bis in self.chains(geoms):
             src = "bond:" + ",".join(self.mol.bonds[bi].id for bi in bis)
-            bonds.children.append(Polyline(line, lw, closed=closed, source=src))
+            bonds.children.append(Polyline(line, lw, closed=closed, source=src, color=ink[bis[0]]))
         if any(g.cuts for g in geoms.values()):
-            bonds.children += [Polygon(poly, source=f"bond:{self.mol.bonds[bi].id}")
+            bonds.children += [Polygon(poly, source=f"bond:{self.mol.bonds[bi].id}", color=ink[bi])
                                for bi, poly in self.cut_polygons(geoms)]
+        if self.color_joins:
+            bonds.children += self.color_join_polygons(geoms)
         for bi, g in geoms.items():
             src = f"bond:{self.mol.bonds[bi].id}"
             for v, u0, u1 in g.lines:
                 for pc in cut_pieces(g.frame, v, u0, u1, g.cuts, lw):
                     if pc.cap0 is None and pc.cap1 is None:
-                        bonds.children.append(Polyline([g.frame.at(pc.u0, v), g.frame.at(pc.u1, v)], lw, source=src))
+                        bonds.children.append(Polyline([g.frame.at(pc.u0, v), g.frame.at(pc.u1, v)], lw, source=src,
+                                                       color=ink[bi]))
+            for v, spans in g.dashed_lines:
+                bonds.children += [Polyline([g.frame.at(d0, v), g.frame.at(d1, v)], lw, source=src, color=ink[bi])
+                                   for d0, d1 in spans]
+            if g.hbond is not None:  # from the H end, as ChemDraw strokes it (its dash pattern starts there)
+                b = self.mol.bonds[bi]
+                ends = [g.frame.at(g.hbond[0], 0), g.frame.at(g.hbond[1], 0)]
+                if self.mol.atoms[b.b].element == "H" and self.mol.atoms[b.a].element != "H":
+                    ends.reverse()
+                t = self.preset.ts
+                bonds.children.append(Polyline(ends, t.hbond_width, source=src, dash=t.hbond_dash, color=ink[bi]))
             if g.polygon:
-                bonds.children += [Polygon(p, source=src) for p in (self.cut_polygon(g) if g.cuts else [g.polygon])]
+                bonds.children += [Polygon(p, source=src, color=ink[bi])
+                                   for p in (self.cut_polygon(g) if g.cuts else [g.polygon])]
             for uc, hl in (self.cut_hashes(g) if g.cuts else g.hashes):
                 bonds.children.append(Polyline([g.frame.at(uc, hl), g.frame.at(uc, -hl)],
-                                                self.preset.lengths.hash_line_width, source=src))
+                                                self.preset.lengths.hash_line_width, source=src, color=ink[bi]))
         # copies, so moving the group (layout) leaves self.labels in molecule coordinates
-        labels = Group(f"species-{name}-labels", [replace(r) for i in sorted(self.labels) for r in self.labels[i].runs])
-        charges = Group(f"species-{name}-charges", [p for i in range(len(self.mol.atoms)) if self.charge_sign(i)
-                                                    for p in self.charge_parts(i)])
+        labels = Group(f"species-{name}-labels", [replace(r, color=atom_ink[i]) for i in sorted(self.labels)
+                                                  for r in self.labels[i].runs])
+        charges = Group(f"species-{name}-charges", [replace(p, color=atom_ink[i]) for i in range(len(self.mol.atoms))
+                                                    if self.charge_sign(i) for p in self.charge_parts(i)])
         r = self.preset.lone_pair.dot_radius
         sets = [ds for i in sorted(self.dot_sets()) for ds in self.dot_sets()[i]]
-        dots = [Group(f"species-{name}-{kind}", [Circle(p, r, source=f"atom:{self.mol.atoms[ds.atom].id}")
+        dots = [Group(f"species-{name}-{kind}", [Circle(p, r, source=f"atom:{self.mol.atoms[ds.atom].id}",
+                                                        color=atom_ink[ds.atom])
                                                  for ds in sets if ds.kind == k for p in ds.dots])
                 for k, kind in (("pair", "lone-pairs"), ("radical", "radicals"))]
         lewis = self.lewis_dot_sets()
-        dots += [Group(f"species-{name}-{kind}", [Circle(p, r, source=src(ds)) for ds in lewis if ds.kind == k
-                                                  for p in ds.dots])
-                 for k, kind, src in (("shared", "bonding-pairs", lambda ds: f"bond:{self.mol.bonds[ds.bond].id}"),
-                                      ("assigned", "bond-electrons", lambda ds: f"atom:{self.mol.atoms[ds.atom].id}"))]
+        dots += [Group(f"species-{name}-{kind}", [Circle(p, r, source=src(ds), color=paint(ds))
+                                                  for ds in lewis if ds.kind == k for p in ds.dots])
+                 for k, kind, src, paint in (
+                     ("shared", "bonding-pairs", lambda ds: f"bond:{self.mol.bonds[ds.bond].id}", lambda ds: ink[ds.bond]),
+                     ("assigned", "bond-electrons", lambda ds: f"atom:{self.mol.atoms[ds.atom].id}",
+                      lambda ds: atom_ink[ds.atom]))]
         if any(a.end == "wavy" for a in self.mol.atoms):  # wavy chain ends (polymer_x1.0, style-spec.md §17)
             from .polymer import wavy_ends
             bonds.children += wavy_ends(self.mol, self.preset)
@@ -1656,7 +1953,61 @@ class Drawer:
         self.salt_line = self.place_salt(Group("ink", groups).ink_bbox())
         if self.salt_line is not None:
             groups.append(Group(f"species-{name}-salt", [replace(r) for r in self.salt_line.runs]))
+        self.ts_marks = None
+        if self.mol.transition_state or self.mol.bracket:
+            self.ts_marks = self.place_brackets(Group("ink", groups).ink_bbox())
+            groups.append(self.bracket_group(name))
         return Group(f"species-{name}", groups)
+
+    def bracket_charge_sign(self) -> ChargeSign | None:
+        """A bracketed ion's charge (Molecule.bracket_charge) drawn as an atom's charge is: bars,
+        digits at charge.digit_scale x the label size, a ±1 circled when the species circles its
+        charges (style-spec.md §20)."""
+        if not self.mol.bracket or self.mol.bracket_charge is None:
+            return None
+        sign, digits, first = parse_charge_text(self.mol.bracket_charge)
+        c = self.preset.charge
+        return ChargeSign(sign, digits, first, self.mol.circled_charges and not digits, c, self.face,
+                          c.digit_scale * self.preset.text.label_size)
+
+    def place_brackets(self, box) -> "BracketMarks":
+        """A transition state's or bracketed ion's brackets round the ink box (style-spec.md §19, §20): bars bracket.gap_x
+        beyond it, lips bracket.gap_above / gap_below (stroke centers), lips polymer.lip_per_height x
+        the bar (ChemDraw's LipSize 60); ‡ at polymer.label_size, its origin polymer.label_dx right of
+        the ']' bar and its baseline polymer.label_drop below the top, as a polymer's subscript is
+        below the bottom (user decision 2026-12-02; ts_x1.0 by eye: 1.75 / 2.0 right, 1.75 / 2.25 down)."""
+        b, pol = self.preset.bracket, self.preset.polymer
+        top, bottom = box[1] - b.gap_above, box[3] + b.gap_below
+        x = (box[0] - b.gap_x, box[2] + b.gap_x)
+        mark = (x[1] + pol.label_dx, top + pol.label_drop)
+        if self.mol.transition_state:
+            return BracketMarks(x, top, bottom, pol.lip_per_height * (bottom - top), mark)
+        # a bracketed ion (§20, placement default, unmeasured): the sign's ink left edge where the
+        # ‡'s would be, its ink vertical center on the ‡'s
+        sign = self.bracket_charge_sign()
+        center = None
+        if sign is not None:
+            ink = self.face.text_ink_bounds(DAGGER, pol.label_size)
+            center = (mark[0] + ink[0] + sign.half_size()[0], mark[1] - (ink[1] + ink[3]) / 2)
+        return BracketMarks(x, top, bottom, pol.lip_per_height * (bottom - top), None, sign, center)
+
+    def bracket_group(self, name: str) -> Group:
+        """The brackets and their mark: species-<name>-ts (‡) or species-<name>-bracket (the charge)."""
+        from .brackets import square_bracket
+        t = self.ts_marks
+        kind = "ts" if t.dagger is not None else "bracket"
+        out = Group(f"species-{name}-{kind}")
+        for x, side in zip(t.x, ("left", "right")):
+            br = square_bracket(x, t.top, t.bottom, side, self.preset, f"species-{name}-{kind}-bracket-{side}", lip=t.lip)
+            for leaf in br.children:
+                leaf.source = f"{kind}-bracket" if kind == "ts" else "bracket"
+            out.children.append(br)
+        if t.dagger is not None:
+            out.children.append(TextRun(t.dagger[0], t.dagger[1], self.preset.polymer.label_size, DAGGER, self.face,
+                                        source="ts-dagger"))
+        elif t.charge is not None:
+            out.children += t.charge.parts(t.charge_center, "bracket-charge")
+        return out
 
     def place_salt(self, box) -> richtext.Line | None:
         """Molecule.salt as "·" + its text right of the structure (style-spec.md §3.7, unmeasured):
@@ -1664,11 +2015,37 @@ class Drawer:
         centered on the box's vertical center. In molecule coordinates (the CDXML caption)."""
         if self.mol.salt is None or box is None:
             return None
+        if self.mol.salt_at is not None:  # beside the structure on the protonated atom's side, on its baseline
+            a = self.mol.atoms[self.mol.salt_at]
+            size = self.preset.text.label_size
+            right = a.x >= (box[0] + box[2]) / 2
+            text = "·" + self.mol.salt if right else self.mol.salt + "·"
+            line = richtext.layout_line(text, 0.0, a.y + self.preset.ratios.label_baseline_per_size * size, size,
+                                        self.preset, source="salt")
+            ink = line.ink()
+            line.shift(box[2] + self.preset.salt.gap - ink[0] if right else box[0] - self.preset.salt.gap - ink[2], 0.0)
+            return line
         line = richtext.layout_line("·" + self.mol.salt, 0.0, 0.0, self.preset.text.label_size, self.preset,
                                     source="salt")
         ink = line.ink()
         line.shift(box[2] + self.preset.salt.gap - ink[0], (box[1] + box[3]) / 2 - (ink[1] + ink[3]) / 2)
         return line
+
+
+DAGGER = "‡"  # ‡
+
+
+@dataclass
+class BracketMarks:
+    """A transition state's or bracketed ion's brackets and top-right mark as placed by
+    Drawer.place_brackets (molecule coordinates)."""
+    x: tuple[float, float]  # '[' and ']' bar stroke centers
+    top: float  # lips' stroke centers
+    bottom: float
+    lip: float
+    dagger: Point | None  # ‡ origin (x, baseline); None for a bracketed ion
+    charge: "ChargeSign | None" = None  # a bracketed ion's charge (None: a TS, or neutral)
+    charge_center: Point | None = None
 
 
 CHARGE_TEXT = re.compile(r"^([+−-]?)(\d*)([+−-]?)$")
@@ -1697,9 +2074,16 @@ class ChargeSign:
     c: object  # preset.Charge
     face: FontFace
     size: float  # digit size
+    text: str = ""  # the whole sign as text, no bars: δ+ / δ− (transition states, style-spec.md §19)
+
+    @property
+    def superscript(self) -> bool:
+        """Placed as a superscript (Drawer._ranked_charge_spot): digits, or a text (δ−)."""
+        return bool(self.digits or self.text)
 
     def _digit_ink(self):
-        return self.face.text_ink_bounds(self.digits, self.size) if self.digits else None
+        t = self.text or self.digits
+        return self.face.text_ink_bounds(t, self.size) if t else None
 
     def half_size(self) -> Point:
         """Half width and half height of the sign's ink."""
@@ -1709,11 +2093,13 @@ class ChargeSign:
         b = self._digit_ink()
         if b is None:
             return (h, h)
+        if self.text:
+            return ((b[2] - b[0]) / 2, (b[3] - b[1]) / 2)
         return ((b[2] - b[0] + self.c.digit_gap) / 2 + h, max((b[3] - b[1]) / 2, h))
 
     @property
     def bigger(self) -> bool:
-        return self.circled or bool(self.digits)
+        return self.circled or bool(self.digits) or bool(self.text)
 
     def extent(self, d: Point) -> float:
         """How much farther the sign reaches along unit direction d than a plain ±1 sign (taken as
@@ -1731,6 +2117,8 @@ class ChargeSign:
         cx, cy = center
         h = self.c.bar_length / 2
         b = self._digit_ink()
+        if self.text:  # the text's ink centered on the point
+            return [], (cx - (b[0] + b[2]) / 2, cy + (b[1] + b[3]) / 2)
         sx, run = cx, None
         if b is not None:
             hw = self.half_size()[0]
@@ -1751,7 +2139,7 @@ class ChargeSign:
         if self.circled:
             out.append(Circle(center, self.c.circle_radius, source=source, stroke=self.c.bar_thickness))
         if run is not None:
-            out.append(TextRun(run[0], run[1], self.size, self.digits, self.face, source=source))
+            out.append(TextRun(run[0], run[1], self.size, self.text or self.digits, self.face, source=source))
         return out
 
     def clash_segments(self, center: Point) -> list[tuple[Point, Point, float]]:
@@ -1766,6 +2154,9 @@ class ChargeSign:
             b = self._digit_ink()
             x0, y0, x1, y1 = run[0] + b[0], run[1] - b[3], run[0] + b[2], run[1] - b[1]
             mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            if self.text:  # δ− fills its box's corners (the δ's foot): the box's edges as well
+                corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+                out += [(p, q, 0.0) for p, q in zip(corners, corners[1:] + corners[:1])]
             if x1 - x0 >= y1 - y0:
                 r = (y1 - y0) / 2
                 out.append(((x0 + r, my), (x1 - r, my), r))

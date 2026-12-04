@@ -1,0 +1,16 @@
+# M3 SN2 with inversion: hydroxide + (S)-2-bromobutane -> (R)-2-butanol, the stereocenter's H shown
+# (show_h) so the wedge turns into a hash on the same H. The product is drawn in the substrate's frame
+# (same skeleton and rotation), its OH where the Br was: the hash, not the position, shows the inversion.
+preset: acs1996
+species:
+  hydroxide:   {smiles: "[H][O-:1]"}
+  bromobutane: {smiles: "[CH3:5][CH2:4][C@@H:2]([CH3:6])[Br:3]", show_h: [2], orientation: {rotate: -60}}  # Br to the right
+  butanol:     {smiles: "[CH3:5][CH2:4][C@H:2]([CH3:6])[OH:1]", show_h: [2], align: false,
+                orientation: {rotate: -60}}  # the substrate's layout: OH where the Br was
+  bromide:     {smiles: "[Br-:3]"}
+steps:
+  - from: [hydroxide, bromobutane]
+    to: [butanol, bromide]
+    arrows:
+      - {type: two_electron, from: "lp(1)", to: "between(1,2)"}
+      - {type: two_electron, from: "bond(2-3)", to: "atom(3)"}

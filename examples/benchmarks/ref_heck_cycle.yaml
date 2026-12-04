@@ -1,0 +1,19 @@
+# Benchmark reference (prompts.yaml: heck_cycle): cycle with start_at and highlight.
+preset: acs1996
+species:
+  pd0:     {smiles: "c1ccc(cc1)P(c1ccccc1)(c1ccccc1)->[Pd:1]<-P(c1ccccc1)(c1ccccc1)c1ccccc1", abbreviate: [PPh3]}
+  oxadd:   {smiles: "I[Pd@SP2:1](c1ccccc1)(<-P(c1ccccc1)(c1ccccc1)c1ccccc1)<-P(c1ccccc1)(c1ccccc1)c1ccccc1", abbreviate: [PPh3]}
+  insert:  {smiles: "I[Pd@SP2:1](C(C(=O)OC)Cc1ccccc1)(<-P(c1ccccc1)(c1ccccc1)c1ccccc1)<-P(c1ccccc1)(c1ccccc1)c1ccccc1", abbreviate: [PPh3, CO2Me]}
+  hydride: {smiles: "I[Pd@SP2:1]([H])(<-P(c1ccccc1)(c1ccccc1)c1ccccc1)<-P(c1ccccc1)(c1ccccc1)c1ccccc1", abbreviate: [PPh3]}
+  product: {smiles: "COC(=O)/C=C/c1ccccc1", abbreviate: [CO2Me]}
+highlight: {atoms: [1], color: blue}
+numbers: {pd0: I, oxadd: II, insert: III, hydride: IV}
+cycle:
+  start: pd0
+  start_at: left
+  direction: clockwise
+  steps:
+    - {from: pd0, to: oxadd, label: oxidative addition, in: PhI}
+    - {from: oxadd, to: insert, label: migratory insertion, in: "CH2=CHCO2Me"}
+    - {from: insert, to: hydride, label: β-hydride elimination, out: {species: product}}
+    - {from: hydride, to: pd0, label: reductive elimination, in: Et3N, out: "Et3NH+ I−"}

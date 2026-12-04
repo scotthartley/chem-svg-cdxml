@@ -5,11 +5,14 @@ Values are used as written; nothing is derived from `scale` here. The `exempt`,
 relates to the x1.0 preset (tests/test_presets.py checks them); the renderer does not read them.
 `placement` keys are round defaults (0.5 pt grid) for hand-placed positions. `derived` is empty in
 the measured ACS presets; a preset built from a style probe (scripts/new_preset.py) lists there the
-values carried over from acs1996 instead of measured (style-spec.md §16).
+values carried over from acs1996 instead of measured (style-spec.md §16). A preset file older than
+this release (missing sections or keys) gets them the same way when it loads (derive.fill_missing,
+Preset.filled), with a warning.
 """
 
 from __future__ import annotations
 
+import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -54,6 +57,8 @@ class Ratios(_Section):
     arrow_back_control_per_half_width: float
     equilibrium_long_per_short: float
     crossing_clearance_per_margin: float  # rear-bond cut beyond the front bond's half-extent (style-spec.md §14.2)
+    hash_mark_run_per_height: float  # a no-reaction hash bar's run along the axis / its height (style-spec.md §3.8)
+    hash_mark_spacing_per_size: float  # the hash's bars apart along the axis / mark_size (§3.8)
 
 
 class Angles(_Section):
@@ -104,6 +109,40 @@ class Equilibrium(_Section):
     shaft_spacing: float
     stagger: float
     back_control_shift: float
+
+
+class RetroHead(_Section):
+    shaft_spacing: float  # shaft center to center
+    arm_reach: float  # each chevron arm (45°): its end this far behind the tip and off the axis
+
+
+class RetroHeads(_Section):
+    standard: RetroHead  # ChemDraw's HeadSize 600 (its retrosynthetic tool's own)
+    large: RetroHead  # HeadSize 1200
+
+
+class Retro(_Section):
+    """Retrosynthetic arrow (style-spec.md §3.8; arrows_retro_x1.0): two shafts of arrow.shaft_width
+    and a stroked chevron."""
+    chevron_width: float
+    heads: RetroHeads
+
+
+class NoReactionMark(_Section):
+    mark_size: float  # the cross's center lines span this along and across the axis; the hash's bars are this tall
+
+
+class NoReactionMarks(_Section):
+    standard: NoReactionMark  # with arrow.heads.standard (HeadSize 1000)
+    large: NoReactionMark  # HeadSize 1500
+
+
+class NoReaction(_Section):
+    """No-reaction arrow (style-spec.md §3.8; arrows_retro_x1.0): a reaction arrow with a cross or
+    hash of filled bars on the middle of tail -> tip."""
+    cross_width: float
+    hash_width: float
+    marks: NoReactionMarks
 
 
 class CurvedArrow(_Section):
@@ -164,6 +203,15 @@ class Polymer(_Section):
     wave_amplitude: float
 
 
+class Ts(_Section):
+    """Transition states (style-spec.md §19; ts_x1.0). δ labels take charge.digit_scale, the ‡ the polymer
+    subscript's size and offsets, the brackets bracket.gap_* and polymer.lip_per_height."""
+    dash_length: float  # a dashed line is the odd number of equal dashes and gaps whose length is nearest this
+    partial_length: float  # x bond_length: an acyclic partial single or hydrogen bond
+    hbond_width: float  # the hydrogen bond's dotted stroke
+    hbond_dash: float  # ... its stroke-dasharray (dash = gap)
+
+
 class Salt(_Section):
     """A species' salt after the structure (spec salt: HCl; style-spec.md §3.7). Unmeasured: no ChemDraw reference."""
     gap: float  # structure ink -> the "·" ink
@@ -221,6 +269,9 @@ class Cdxml(_Section):
     lone_pair_box_reach: float  # fragment BoundingBox beyond a lone-pair dot center (§13.2)
     electron_box_reach: float  # fragment BoundingBox beyond a radical dot center (§13.2)
     arrow_heads: dict[str, tuple[int, int, int]]  # head variant -> HeadSize, ArrowheadCenterSize, ArrowheadWidth (§13.1)
+    retro_heads: dict[str, tuple[int, int, int, int]]  # head variant -> HeadSize, ArrowheadCenterSize, ArrowheadWidth, ArrowShaftSpacing (§3.8)
+    mark_box_pad: float  # retro / no-reaction <arrow> BoundingBox beyond the tail, a no-reaction tip and the drawn reach across (§3.8)
+    retro_box_tip: float  # retro <arrow> BoundingBox beyond Head3D (§3.8)
     arrow_box_pad: float  # <arrow> BoundingBox: extra on the sides ChemDraw pads (style-spec.md §13.1)
     resonance_box_pad: float  # ↔ <arrow> BoundingBox: extra on both sides (§13.3)
     bracket_lip_size: int  # bracket <graphic> LipSize (§13.3)
@@ -238,6 +289,7 @@ class Preset(_Section):
     approx: list[str]
     placement: list[str]
     derived: list[str] = []  # generated presets: values derived from acs1996, not measured
+    filled: list[str] = []  # set by load_preset: values the file lacked, derived from acs1996 (an older preset)
     lengths: Lengths
     ratios: Ratios
     angles: Angles
@@ -245,6 +297,8 @@ class Preset(_Section):
     charge: Charge
     arrow: Arrow
     equilibrium: Equilibrium
+    retro: Retro
+    no_reaction: NoReaction
     curved_arrow: CurvedArrow
     lone_pair: LonePair
     radical: Radical
@@ -252,6 +306,7 @@ class Preset(_Section):
     bracket: Bracket
     resonance: Resonance
     polymer: Polymer
+    ts: Ts
     salt: Salt
     scheme: Scheme
     cycle: Cycle
@@ -265,6 +320,16 @@ class Preset(_Section):
         if v not in Heads.model_fields:
             raise ValueError(f"unknown arrow head {v!r}; use one of: {', '.join(Heads.model_fields)}")
         return getattr(self.arrow.heads, v)
+
+    def retro_head(self, variant: str | None = None) -> RetroHead:
+        """The retrosynthetic arrow's shafts and chevron for a head variant (as head())."""
+        self.head(variant)
+        return getattr(self.retro.heads, variant or self.arrow.default_head)
+
+    def no_reaction_mark(self, variant: str | None = None) -> NoReactionMark:
+        """The no-reaction mark's size for a head variant (as head())."""
+        self.head(variant)
+        return getattr(self.no_reaction.marks, variant or self.arrow.default_head)
 
 
 def available() -> list[str]:
@@ -294,4 +359,25 @@ def load_preset(name: str = "acs1996") -> Preset:
         if is_path(name):
             raise FileNotFoundError(f"preset file {str(name)!r} not found")
         raise FileNotFoundError(f"Unknown preset {name!r}; available: {', '.join(available())}")
-    return Preset.model_validate(yaml.safe_load(path.read_text()))
+    from .derive import fill_missing  # derive -> draw_mol -> preset
+
+    raw, filled = fill_missing(yaml.safe_load(path.read_text()))
+    preset = Preset.model_validate({**raw, "filled": filled} if filled else raw)
+    if filled:
+        print(stale_warning(preset, str(name)), file=sys.stderr)
+    return preset
+
+
+def stale_warning(preset: Preset, name: str) -> str | None:
+    """The warning for a preset that predates this release's sections (load_preset filled them), or None.
+    validate.py prints it as its `warning:` line; load_preset prints it on stderr, once per process."""
+    if not preset.filled:
+        return None
+    sections = {}
+    for key in preset.filled:
+        sections[key.split(".")[0]] = sections.get(key.split(".")[0], 0) + 1
+    listed = ", ".join(f"{s} ({n})" for s, n in sections.items())
+    return (f"WARNING: preset {name!r} is older than this version of chem-svg-cdxml: it lacks {len(preset.filled)} "
+            f"values ({listed}), filled in from acs1996 and not measured for this style. Drawings that use them "
+            f"(new features) may not match the style. Rebuild the preset from a new style probe "
+            f"(README, \"Adding a style\").")
