@@ -87,8 +87,9 @@ CHAT_EDITS = [
      "  A project's own style, shared groups, molfiles and scripts go in the project: `references/extending.md`.\n",
      "- Never edit `<skill>` files; everything a drawing needs goes in the spec.\n"),
     ("SKILL.md",
-     "- Problems and workarounds go to `<repo>/issues/inbox.md` (create it if missing), appended, with\n",
-     "- At the end of the reply, list problems and workarounds (for the skill's author) with\n"),
+     "- Problems and workarounds go to `<repo>/issues/inbox.md` (create it if missing), appended, with\n"
+     "  the date, a spec excerpt, the symptom and the workaround.\n",
+     "- If the drawing needed a workaround or something is left undone, say so in a sentence in the reply.\n"),
     ("references/workflow.md",
      "Commands are `uv run --project <repo> python\n<repo>/scripts/<script>`.",
      "Commands are `PYTHONPATH=<skill>/src python3\n<skill>/scripts/<script>`."),
@@ -113,8 +114,9 @@ PLUGIN_EDITS = [
      "  A project's own style, shared groups, molfiles and scripts go in the project: `references/extending.md`.\n",
      "- Never edit `<skill>` files; everything a drawing needs goes in the spec.\n"),
     ("SKILL.md",
-     "- Problems and workarounds go to `<repo>/issues/inbox.md` (create it if missing), appended, with\n",
-     "- At the end of the reply, list problems and workarounds (for the skill's author) with\n"),
+     "- Problems and workarounds go to `<repo>/issues/inbox.md` (create it if missing), appended, with\n"
+     "  the date, a spec excerpt, the symptom and the workaround.\n",
+     "- If the drawing needed a workaround or something is left undone, say so in a sentence in the reply.\n"),
     ("references/workflow.md",
      "Commands are `uv run --project <repo> python\n<repo>/scripts/<script>`.",
      "Commands are run as the top of SKILL.md\nsays, with `<skill>/scripts/<script>`."),

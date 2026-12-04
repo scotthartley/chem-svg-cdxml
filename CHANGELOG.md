@@ -6,6 +6,11 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+## 1.0.1 (2026-12-04)
+
+- The chat skill and the plugin no longer end a reply with a problem report for the skill's
+  author; Claude says in a sentence when a drawing needed a workaround or something is left undone.
+
 ## 1.0.0 (2026-12-04)
 
 The first stable release. It gathers the work of milestones M1–M7 (0.1.0–0.5.0).

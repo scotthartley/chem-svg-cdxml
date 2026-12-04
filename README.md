@@ -108,8 +108,7 @@ the start of each conversation, works in a temporary folder and hands back the `
 3. Ask for a drawing in a new chat. The first request in each chat takes a little longer while
    RDKit installs.
 
-The chat version reports problems at the end of its reply rather than in `issues/inbox.md`; it
-has no project folder for your own styles or groups (`references/extending.md`). To update it,
+The chat version has no project folder for your own styles or groups (`references/extending.md`). To update it,
 download or rebuild the zip and upload it again.
 
 ### As a Claude Code plugin
@@ -126,8 +125,7 @@ RDKit). In Claude Code:
 The skill is then available in every project. The first drawing takes a minute or two longer
 while uv installs the packages. `/plugin` shows updates when a new version is released.
 
-The plugin is a build of the latest release (the repository's `plugin` branch). It reports
-problems at the end of Claude's reply rather than in `issues/inbox.md`.
+The plugin is a build of the latest release (the repository's `plugin` branch).
 
 ### From a clone, linked into project folders
 

@@ -157,7 +157,7 @@ Features row.
 | D4 | Triage the r4 / D3 inbox. Fix anything that drew wrong; changes that only affect docs go into SKILL.md / schema. Repeat D2 only for prompts whose result changed. | Inbox empty |
 | D5 | Full pre-commit checks (`pytest`, `check_rasterizer.py`, gallery) with `reference_renders/` present; `cdxml_gate.py --diff` for every phase, after the re-saves below | All pass |
 | D6 | Update `docs/design.md` §10 (status line, "Later" row), README (version, install), CHANGELOG: fold the `## Unreleased` items into the `## 1.0.0` section (one 1.0.0 heading, dated) and start an empty `## Unreleased` | Written (done 2026-12-04) |
-| D7 | Bump to `1.0.0`, commit, tag `v1.0.0` on main | Release workflow green; plugin branch and GitHub release published |
+| D7 | Bump to `1.0.0`, commit, tag `v1.0.0` on main | Release workflow green; plugin branch and GitHub release published (done 2026-12-04; 1.0.1 the same day drops the chat and plugin builds' problem report for the author) |
 
 **D5 re-saves (done 2026-12-03).** `--diff` now undoes a translation of the whole layout since the
 re-save (the exact-ink canvas, aa4a291, moved files by 0.15–8 pt). The 23 files that no longer paired
