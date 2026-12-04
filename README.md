@@ -162,7 +162,9 @@ those folders, and updating the repository updates all of them.
    own when the request is about structures, schemes or mechanisms; you can also invoke it
    with `/chem-svg-cdxml`.
 
-To update, `git -C ~/tools/chem-svg-cdxml pull`.
+To update, `git -C ~/tools/chem-svg-cdxml pull`. To stay on a release instead of `main`, check
+out its tag (`git -C ~/tools/chem-svg-cdxml checkout v1.0.0`; the tags are listed under
+[releases](https://github.com/scotthartley/chem-svg-cdxml/releases)).
 
 Don't link the skill into the repository itself (a link back to the repo makes test
 collection loop); development sessions there don't need it.

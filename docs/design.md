@@ -322,9 +322,9 @@ Each milestone ends with renders the user approves, which are added to `tests/ga
 | **M3** | Mechanisms: lone pairs, radicals, two-electron and fishhook arrows; electron bookkeeping; geometric checks; zoomed-crop inspection. | SN2, E2, carbonyl addition, and radical bromination pass validation and visual review. Deliberately broken specs are caught. |
 | **M4** | Resonance brackets, ↔ arrows, multi-row wrapping. | Full nitration mechanism approved. |
 | **M5** | Natural-language workflow polish; benchmark prompts in `examples/`. | From a one-sentence request, Claude produces an approved nitration mechanism without the user editing the spec. |
-| Later | Catalytic cycles (done, examples `m6/`); CDXML backend from the same layout (done); polymers (done, examples `m7/`); foldamer templates (not started). | — |
+| Later | Catalytic cycles (done, M6, examples `m6/`); CDXML backend from the same layout (done); polymers (done, M7, examples `m7/`); foldamer templates (not started, after 1.0; `docs/release-1.0.md` "After 1.0" lists the rest). | — |
 
-Status: M0–M5 are done. M5 was accepted on 2026-10-25: a use session turned the one-sentence
+Status: M0–M7 are done, released as 1.0.0 (2026-12-04; `CHANGELOG.md`). M5 was accepted on 2026-10-25: a use session turned the one-sentence
 nitration prompt (`examples/benchmarks/prompts.yaml`) into `examples/benchmarks/nitration_accepted.yaml`,
 approved without edits; fresh-agent trials of all six benchmark prompts are summarized in
 `references/lessons.md`.
@@ -371,8 +371,9 @@ deprecations, compatibility rule, public Python API, CHANGELOG), every cell of
 Phase C features: the formula check, ⇒ and no-reaction arrows, interhalogens in Lewis structures,
 colour highlighting and transition states (style-spec.md §3.8, §18, §19), each with its CDXML gate
 passed. Since then: salts (`salt:`), bracketed ions (`bracket:`, §20), `flip_about` / `wedge_on` /
-`show_h` and the presentation preset's probe re-saves. Open: Phase D (release candidate, M5 round
-r4, install-path trials).
+`show_h` and the presentation preset's probe re-saves. Phase D (2026-12-03 to 2026-12-04): the
+release candidate 1.0.0rc1, M5 round r4 and the install-path trials (chat, plugin, clone), their
+triage (`references/lessons.md`), and the full checks with every CDXML gate phase re-diffed.
 ---
 
 ## 11. Sources
