@@ -1202,11 +1202,32 @@ imidazole_cycle 2/2, inversion 2/2. All 21 delivered.
 
 - **Two bugs found and fixed before or during the round.** Writing retro_salt's reference: `salt: {atom: n}`
   on procaine's chain N drew R₂N·HCl across a bond, and validate passed it (now an error,
-  `tests/broken/salt_atom_bond_blocks.yaml`). carbonyl_addition: an arrow on a map an unmapped rough
+  `tests/broken/salt_atom_bond_blocks.yaml`; replaced in D4 by the ion pair, below). carbonyl_addition: an arrow on a map an unmapped rough
   intermediate lacks was a `KeyError` traceback in `electrons.check_step`
   (`tests/broken/arrow_map_missing_from_unmapped_reactant.yaml`).
 - **The new features were found and used from the docs alone**: every new prompt delivered in ≤ 4 / 4;
   retro_salt read the new salt rule and used the whole-structure form at once.
 - Copying still inflates nitration, polymers and polymerization (agents say so).
-- Inbox items and their triage: below (D4).
+- Inbox items and their triage (D4, the user's decisions on the review renders):
+  - **Fixed** (each with a regression test; commits fb6d989, e03ae1c):
+    - A highlighted metal's explicit hydride stays black: an explicit H on a metal is a ligand.
+    - A reactant whose arrow atoms face away from its partner is mirrored on its own (metf_sn2, e2
+      arched over the whole species); any `orientation` turns it off. "It will almost always be better
+      to orient the group that needs to interact with the arrow towards it."
+    - A stereocentre's mark goes on its acyclic bond to a heteroatom (inversion); ChemDraw's m1_set
+      reference does the same for alanine.
+    - A small product whose one end group changed (EtBr → EtN₃, no_reaction) aligns with the new group
+      in the old one's place; it was drawn mirrored.
+    - imidazole_cycle: the ester enters on an `in:` tail, as the phenolate and acetic acid leave; the
+      reference spec and prompt were wrong, not the layout.
+    - `salt: {atom}` on an N with no free end: the user wants the salt at the protonated site wherever
+      possible, and "HCl·" beside procaine read as bonded to the ethyl end. A hydrohalide is drawn as
+      its ion pair (NH⁺ with the H in the open gap, a free Cl⁻ beside it), as it is drawn by hand. Other
+      salts go beside the structure on the N's side.
+    - The radical-step "omit it" note no longer fires on HBr (a chain step's product is the point).
+  - **Declined:** auto-orienting a ring vertically to avoid a wrap. Not an easy fix, and a row that
+    starts with an arrow reads as a continuation.
+  - **Discarded:** e2_chair's hooked arrow (good enough, and easy to tweak); TS dashes reading as minus
+    signs (not a concern; the default keeps the carboxylate aligned); lone pairs per species, the SN2
+    bow, the suzuki base question (agent preferences, no wrong drawing).
 
