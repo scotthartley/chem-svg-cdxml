@@ -381,8 +381,9 @@ species:
   - A hydrohalide (`HCl`, `HBr`, `HI`, `HF`) on a tertiary amine N whose bonds leave a gap above or
     below it is drawn as its ion pair, the way it is drawn by hand: the N as NH⁺ (its H in that gap)
     and a free Cl⁻ in the open space beside it (Et₃NH⁺ Br⁻). Display only: the SMILES stays the free
-    base, and the formula and bookkeeping are unchanged. In CDXML the N carries the H and the charge,
-    and the X⁻ is an unbonded node in the same fragment.
+    base, and the formula and bookkeeping are unchanged. In CDXML the N carries the H and the charge
+    (without `NeedsClean`, so ChemDraw keeps the H above or below), and the X⁻ is an unbonded node in
+    the same fragment: the file reads as the salt.
   - Any other salt, or an N without such a gap, goes beside the whole structure, on that atom's side
     and on its baseline ("HCl·" at the left when the N is on the left), so it still marks the
     protonated site.

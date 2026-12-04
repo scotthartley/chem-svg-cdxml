@@ -506,11 +506,30 @@ def _spec_smiles(spec_path) -> dict[str, str]:
         m = (Chem.MolFromSmiles(sp.smiles) if sp.smiles
              else _expand_aliases(Chem.MolFromMolFile(str(resolve_molfile(sp.molfile, spec_path.parent)))))
         _as_generic(m, generic)
+        m = _as_ion_pair(m, sp.salt)
         for a in m.GetAtoms():
             a.SetAtomMapNum(0)
         if sp.chair is not None:
             Chem.RemoveStereochemistry(m)
         out[name] = Chem.MolToSmiles(m)
+    return out
+
+
+def _as_ion_pair(m: Chem.Mol, salt) -> Chem.Mol:
+    """A hydrohalide on a tertiary amine N (spec.ion_pair) is drawn as R3NH+ and a free X−, and the CDXML
+    holds what is drawn, so it reads back as that, not as the spec's free base."""
+    hx = re.match(r"^H(F|Cl|Br|I)$", salt.text.strip()) if salt is not None and salt.atom is not None else None
+    n = next((a for a in m.GetAtoms() if a.GetAtomMapNum() == salt.atom), None) if hx else None
+    if n is None or n.GetSymbol() != "N" or n.GetDegree() != 3 or n.GetTotalNumHs() or n.GetFormalCharge():
+        return m
+    rw = Chem.RWMol(m)
+    rw.GetAtomWithIdx(n.GetIdx()).SetFormalCharge(1)
+    rw.GetAtomWithIdx(n.GetIdx()).SetNumExplicitHs(1)
+    x = Chem.Atom(hx[1])
+    x.SetFormalCharge(-1)
+    rw.AddAtom(x)
+    out = rw.GetMol()
+    Chem.SanitizeMol(out)
     return out
 
 

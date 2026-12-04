@@ -8,3 +8,5 @@ species:
   ethylenediamine_2hcl: {smiles: "NCCN", salt: 2HCl}                                 # ·2HCl, the 2 full size
   dimethylamine_tfa: {smiles: "C[N:1](C)CCc1ccccc1", abbreviate: [NMe2], salt: {atom: 1, text: TFA}}
   hydrate: {smiles: "OC(=O)c1ccccc1N", salt: "HCl·H2O"}                              # two adducts
+  triethylamine_hbr: {smiles: "CC[N:1](CC)CC", salt: {atom: 1, text: HBr}}          # no free end: NH+ and a free Br−
+  piperidine_hcl: {smiles: "C1CC[NH:1]CC1", orientation: {rotate: 240}, salt: {atom: 1, text: HCl}}  # ring NH: beside, N's side

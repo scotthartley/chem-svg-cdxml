@@ -507,3 +507,17 @@ def test_wedge_on_and_flip_about_in_context(context, tmp_path):
         marked = {frozenset((by_idx[b.a], by_idx[b.b])) for b in m.bonds if b.stereo}
         c, n = map(int, sp["wedge_on"][0].split("-"))
         assert marked == {frozenset((c, n))}, name
+
+
+def test_an_ion_pairs_nh_is_stored_without_needsclean(tmp_path):
+    """ChemDraw re-justifies a NeedsClean NH with three bonds beside N, through a bond (phase 8 re-save,
+    2026-12-04): the ion pair's NH+ keeps its H below only without NeedsClean; the X− is its own node."""
+    spec = tmp_path / "s.yaml"
+    spec.write_text(yaml.safe_dump({"preset": "acs1996", "species": {
+        "procaine": {"smiles": PROCAINE_N, "salt": {"atom": 1, "text": "HCl"}}}}))
+    root = etree.fromstring(spec_cdxml(spec, warn=lambda s: None).encode())
+    nh, = [n for n in root.iter("n") if n.get("Charge") == "1"]
+    cl, = [n for n in root.iter("n") if n.get("Element") == "17"]
+    assert nh.get("NumHydrogens") == "1" and nh.get("NeedsClean") is None
+    assert nh.find("t").get("LabelAlignment") == "Below"
+    assert cl.get("Charge") == "-1"
