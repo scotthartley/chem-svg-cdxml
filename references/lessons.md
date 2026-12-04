@@ -1231,3 +1231,17 @@ imidazole_cycle 2/2, inversion 2/2. All 21 delivered.
     signs (not a concern; the default keeps the carboxylate aligned); lone pairs per species, the SN2
     bow, the suzuki base question (agent preferences, no wrong drawing).
 
+## 2026-12-04 (D3: install-path trials, chat zip and plugin, 1.0.0rc1)
+
+retro_salt, heck_cycle and inversion, each run by a fresh agent through the claude.ai chat zip and
+through the plugin (`claude --plugin-dir build/plugin/…` in an empty project). All six delivered on
+the first render with no validate problems; the outputs are in `issues/d3/` (local).
+
+- Both retro_salt agents wrote `salt: {atom: 1, text: HCl}` on procaine's N and got the new ion pair
+  (NH⁺ with a free Cl⁻); the chat agent explained the CDXML form from the schema text.
+- Both inversion agents got the stereo right ((R) → (R) → (S)) and the new default marks on C–O / C–N.
+- heck_cycle: Pd blue in every complex, the hydride H black (the ligand rule), tails for PhI, the
+  acrylate, the product and Et₃N / Et₃NH⁺ I⁻. The chat agent drew the acrylate and product as structures.
+- Chat friction, all reported in the replies' notes for the author: the Helvetica fallback warning
+  (expected in chat; discarded), a one-line long cycle label and a vertical Pd–I bond that reads as
+  two strokes. Neither drew wrong; both went to release-1.0.md "After 1.0". No plugin inbox entries.

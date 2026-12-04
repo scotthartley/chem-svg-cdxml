@@ -203,3 +203,9 @@ of work: about 8 gallery cases, in two approval rounds.
   sections or keys loads with them derived from acs1996 (`derive.fill_missing`), and render.py /
   validate.py warn, naming the sections. Still open: the probe's version in each generated preset,
   for a specimen whose key already exists (a change of rule rather than a new key).
+- **Cycle step labels on more than one line** (D3, chat heck_cycle): `label` takes one string, so
+  "alkene coordination, migratory insertion" runs as one long line across the circle. It reads
+  fine and collides with nothing; a list of lines, as `above` / `below` take, would be tidier.
+- **A short vertical bond into an "I" label** (D3, chat heck_cycle): Pd–I drawn vertically, the
+  clipped bond and the letter I read as two strokes. ChemDraw's clip gives the same; a workaround
+  would be a layout choice (prefer I horizontal), not a geometry fix.
