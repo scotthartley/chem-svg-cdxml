@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 
 from .chem import OVERLAID_PER_BOND, Molecule
 from .draw_mol import Drawer
@@ -151,7 +152,8 @@ def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None
                 continue
             if src2 != src and at.isdisjoint(at2) and segment_distance(a, b, c, d) < hw + hw2 - LABEL_TOL:
                 problems.append(f"species-{name}: {src} crosses {src2} without a gap")
-    return list(dict.fromkeys(problems + check_overlaid(name, mol)))
+    problems = list(dict.fromkeys(problems + check_overlaid(name, mol)))
+    return problems + _bridged_hint(name, mol, problems)
 
 
 def _polymer_crossing(mark: str, bond: str) -> bool:
@@ -182,11 +184,30 @@ def check_overlaid(name: str, mol: Molecule) -> list[str]:
            if frozenset((a.idx, c.idx)) not in bonded and math.dist(a.p, c.p) < lim]
     if mol.front or any(a.z for a in mol.atoms):
         return out
+
+    def ends(b) -> str:
+        return f"{mol.atoms[b.a].id}-{mol.atoms[b.b].id}"
     for b1, b2 in itertools.combinations(mol.bonds, 2):
         if not {b1.a, b1.b} & {b2.a, b2.b} and segments_cross(*(mol.atoms[i].p for i in (b1.a, b1.b, b2.a, b2.b))):
-            out.append(f"species-{name}: bonds {b1.id} and {b2.id} cross (the layout lays one group over another; "
-                       "try orientation, align: false, or a molfile)")
+            out.append(f"species-{name}: bonds {b1.id} (atoms {ends(b1)}) and {b2.id} (atoms {ends(b2)}) cross "
+                       "(the layout lays one group over another; try orientation, align: false, or a molfile; "
+                       f'if the crossing is meant, as for a bridge drawn in perspective, name the bond drawn whole: front: ["{ends(b2)}"])')
     return out
+
+
+_CROSSING = re.compile(r"species-[^:]+: bonds \d+ \(atoms [^)]*\) and \d+ \(atoms [^)]*\) cross ")
+
+
+def _bridged_hint(name: str, mol: Molecule, problems: list[str]) -> list[str]:
+    """One more line when a SMILES species with a bridged ring system (Molecule.bridged) has
+    geometry problems: CoordGen can't draw most cages readably, and no orientation fixes that
+    (inbox 2026-12-04, reserpine lactone; camphor, cocaine, morphine fail the same way). A crossing
+    alone doesn't count: adamantane's is CoordGen's perspective drawing, and front: accepts it."""
+    if not mol.bridged or not any(p.startswith(f"species-{name}:") and not _CROSSING.match(p) for p in problems):
+        return []
+    return [f"species-{name}: bridged ring system (atoms {', '.join(mol.atoms[i].id for i in mol.bridged)}): RDKit's "
+            "layout can't draw this cage readably; give the species as a molfile instead, the bridge drawn in "
+            "perspective across its ring, and name the bridge bond in front: for the crossing it makes"]
 
 
 def check_lewis(name: str, d: Drawer) -> list[str]:

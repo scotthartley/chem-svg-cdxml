@@ -1,0 +1,5 @@
+# expect: bridged ring system (atoms
+# inbox 2026-12-04 (reserpine_woodward_retro): CoordGen scrambles most bridged cages (camphor lays C1 on C3); a molfile is the way.
+preset: acs1996_x0.8
+species:
+  camphor: {smiles: "CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2"}

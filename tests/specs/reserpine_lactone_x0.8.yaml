@@ -1,0 +1,5 @@
+# inbox 2026-12-05 (reserpine_woodward_retro): the use session's molfile, ring E a hexagon and the
+# lactone's C(=O)-O bridge drawn in perspective across the hashed C17-OMe bond (atoms 24-26 in front).
+preset: acs1996_x0.8
+species:
+  lactone: {molfile: reserpine_lactone.mol, formula: C22H26N2O4, abbreviate: [OMe], front: ["24-26"]}

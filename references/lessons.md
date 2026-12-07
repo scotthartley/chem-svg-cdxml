@@ -1262,3 +1262,24 @@ From sheehan_penicillin_v (`struct_svg_gen`), the amine with CO2t-Bu abbreviated
   clean. validate already flagged the overlap (since a0cdb7b); a clash of a drawn H now adds
   "leave it out of show_h; the center's wedge or hash already shows its stereo". Test:
   `tests/broken/show_h_on_label.yaml`.
+
+## 2026-12-07 (inbox triage: bridged cages, front on a molfile)
+
+From reserpine_woodward_retro (`struct_svg_gen`), reserpic acid lactone:
+
+- **Bridged ring systems from SMILES: hint, no layout (user decision).** CoordGen drew the
+  bicyclo[3.2.1] lactone flat inside ring E with the OMe on ring bonds; RDKit's own depictor and
+  both ring-template modes do no better. Of eight cages, norbornane, bicyclo[2.2.2]octane,
+  quinuclidine and adamantane come out fine; camphor (C1 on C3), cocaine (a stub N–C), morphine
+  (atoms overlaid, bonds crossing) and the lactone fail validate. A SMILES species with a bridged
+  system (`chem.bridged_atoms`: two SSSR rings sharing ≥ 3 atoms) and any geometry problem other
+  than a crossing now gets a line saying to draw it as a molfile, the bridge in perspective, with
+  `front:`. A crossing alone doesn't count: adamantane's is CoordGen's perspective drawing. A
+  bridged layout of our own went to release-1.0.md "After 1.0". Tests: `tests/test_bridged.py`,
+  `tests/broken/bridged_smiles_cage.yaml`.
+- **`front:` takes atom ids.** The molfile the use session drew (bridge across the hashed C17–OMe
+  bond, as the user asked) failed validate with "bonds 30 and 33 cross", and `front:` resolved only
+  map numbers, which a hand-written molfile lacks, so the crossing couldn't be accepted. `front`
+  now resolves map number, else 1-based index (as `show_h` and labels do), and the crossing message
+  names both bonds' atoms and the `front:` entry. Tests: `tests/specs/reserpine_lactone_x0.8.yaml`
+  (the session's molfile), `tests/broken/bonds_cross_front_hint.yaml`.

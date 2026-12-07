@@ -6,6 +6,11 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `front:` takes atom ids (map number, else 1-based index), so a molfile without map numbers can
+  name a bond to draw in front; validate's crossing message names both bonds' atoms and the
+  `front:` entry that accepts a crossing drawn on purpose.
+- validate: a SMILES species with a bridged ring system that comes out scrambled (camphor, cocaine,
+  morphine, reserpine's lactone) says to draw it as a molfile, the bridge in perspective.
 - `wedge_on` no longer refuses two stereocenters whose default marks sit on exactly the bonds it
   names (a penicillin amine with CO2t-Bu abbreviated was reported as "not a stereocenter"); when no
   mark on the named bond works for a real stereocenter, the error now says so instead.

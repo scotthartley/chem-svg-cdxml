@@ -1,0 +1,5 @@
+# expect: if the crossing is meant, as for a bridge drawn in perspective, name the bond drawn whole: front: ["8-9"]
+# inbox 2026-12-05: a crossing names its bonds' atoms and the front: key that accepts it (adamantane: CoordGen's perspective drawing).
+preset: acs1996_x0.8
+species:
+  adamantane: {smiles: "C1C2CC3CC1CC(C2)C3"}

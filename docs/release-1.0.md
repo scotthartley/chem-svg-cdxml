@@ -209,3 +209,8 @@ of work: about 8 gallery cases, in two approval rounds.
 - **A short vertical bond into an "I" label** (D3, chat heck_cycle): Pd–I drawn vertically, the
   clipped bond and the letter I read as two strokes. ChemDraw's clip gives the same; a workaround
   would be a layout choice (prefer I horizontal), not a geometry fix.
+- **A layout for bridged ring systems** (inbox 2026-12-04, reserpine lactone): CoordGen scrambles
+  most cages (camphor, cocaine, morphine, a lactone across a cyclohexane), and RDKit's own
+  depictor and ring templates do no better. validate says to use a molfile (2026-12-07, user
+  decision). A layout of our own: the fused system without the bridge, then a 1–2 atom bridge in
+  perspective across its ring, its bond in front.

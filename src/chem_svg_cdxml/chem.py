@@ -149,6 +149,7 @@ class Molecule:
     lewis_lines: bool = False  # Lewis structure with bond lines instead of shared-pair dots
     circled_charges: bool = False  # ±1 signs drawn in a ring (spec charges.circled / circled_charges)
     front: list[int] = field(default_factory=list)  # bond indices drawn whole where they cross a bond at equal depth (spec front)
+    bridged: list[int] = field(default_factory=list)  # atoms of a bridged ring system RDKit laid out (spec.with_front; validate's hint)
     polymer: object | None = None  # polymer.PolymerMarks: brackets, subscripts, slashes (polymer.finish)
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
     salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only
@@ -2086,6 +2087,17 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         layout_2d(mol, chicken_foot)
         orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)
     return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
+
+
+def bridged_atoms(m: Molecule) -> list[int]:
+    """Atoms of the molecule's bridged ring systems: two SSSR rings that share three or more atoms
+    (norbornane, camphor, tropanes, morphine, reserpine's lactone). CoordGen draws only the simplest
+    readably (inbox 2026-12-04)."""
+    out: set[int] = set()
+    for r1, r2 in itertools.combinations(m.rings, 2):
+        if len(set(r1) & set(r2)) >= 3:
+            out |= set(r1) | set(r2)
+    return sorted(out)
 
 
 def translate(m: Molecule, d: Point) -> None:

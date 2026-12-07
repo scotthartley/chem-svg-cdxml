@@ -458,7 +458,7 @@ class Highlight(BaseModel):
         for p in v:
             parts = str(p).split("-")
             if len(parts) != 2 or not all(x.strip().isdigit() for x in parts) or parts[0].strip() == parts[1].strip():
-                raise ValueError(f"highlight: bonds entry {p!r} must look like '1-2' (the atom-map numbers of a bond)")
+                raise ValueError(f"highlight: bonds entry {p!r} must look like '1-2' (the atom ids of a bond: map number, else 1-based index)")
         return v
 
     @model_validator(mode="after")
@@ -667,7 +667,7 @@ class Species(BaseModel):
         for p, k in v.items():
             parts = str(p).split("-")
             if len(parts) != 2 or not all(x.strip().isdigit() for x in parts):
-                raise ValueError(f"bond_lengths key {p!r} must look like '1-2' (the atom-map numbers of a bond)")
+                raise ValueError(f"bond_lengths key {p!r} must look like '1-2' (the atom ids of a bond: map number, else 1-based index)")
             if not 0.5 <= k <= 5:
                 raise ValueError(f"bond_lengths {p}: {k} is not a factor of the bond length between 0.5 and 5")
         return v
@@ -678,7 +678,7 @@ class Species(BaseModel):
         for p in v:
             parts = str(p).split("-")
             if len(parts) != 2 or not all(x.strip().isdigit() for x in parts):
-                raise ValueError(f"{info.field_name} entry {p!r} must look like '1-2' (the atom-map numbers of a bond)")
+                raise ValueError(f"{info.field_name} entry {p!r} must look like '1-2' (the atom ids of a bond: map number, else 1-based index)")
         return v
 
     @model_validator(mode="after")
@@ -751,7 +751,7 @@ class Species(BaseModel):
         for p in v:
             parts = p.split("-")
             if len(parts) != 2 or not all(x.strip().isdigit() for x in parts):
-                raise ValueError(f"front entry {p!r} must look like '1-2' (the atom-map numbers of a bond)")
+                raise ValueError(f"front entry {p!r} must look like '1-2' (the atom ids of a bond: map number, else 1-based index)")
         return v
 
     @property
@@ -2008,15 +2008,20 @@ def chair_spec(sp: Species, preset) -> chem.ChairSpec | None:
 
 
 def with_front(name: str, sp: Species, mol: chem.Molecule) -> chem.Molecule:
-    """The species' `front` bonds (atom-map pairs) as Molecule.front bond indices."""
+    """The species' `front` bonds (pairs of atom ids: the map number, else the 1-based index, so a
+    hand-drawn molfile's bond can be named; inbox 2026-12-05) as Molecule.front bond indices, and
+    for a SMILES species its bridged ring atoms (chem.bridged_atoms: validate's molfile hint)."""
+    if sp.smiles is not None and sp.polymer is None:
+        mol = replace(mol, bridged=chem.bridged_atoms(mol))
     if not sp.front:
         return mol
-    by_map = {a.map: a.idx for a in mol.atoms if a.map}
+    by_id = {a.id: a.idx for a in mol.atoms}
     out = []
     for p in sp.front:
-        a, b = (int(x) for x in p.split("-"))
-        bond = next((bd for bd in mol.bonds if {bd.a, bd.b} == {by_map.get(a), by_map.get(b)}), None)
+        a, b = (x.strip() for x in p.split("-"))
+        bond = next((bd for bd in mol.bonds if {bd.a, bd.b} == {by_id.get(a), by_id.get(b)}), None)
         if bond is None:
-            raise ValueError(f"species {name}: front: no bond between atoms {a} and {b} (atom-map numbers)")
+            raise ValueError(f"species {name}: front: no bond between atoms {a} and {b} "
+                             "(atom ids: the map number, else the 1-based atom index)")
         out.append(bond.idx)
     return replace(mol, front=out)
