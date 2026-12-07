@@ -18,7 +18,8 @@ pytestmark = pytest.mark.skipif(not mr.REF_DIR.exists(),
 TOL = 0.1
 X1_BAR_LENGTH = 3.935  # m1_set_x1.0 / labels_x1.0 charge bars (style-spec.md §2.2)
 REFS = ["m1_set_x1.0", "m1_set_x0.8", "m1_set_x0.6", "double_bonds_x1.0", "labels_x1.0", "double_bonds_2",
-        "stereo_x1.0", "stereo_x0.8", "stereo_x0.6", "clearance_x1.0", "clearance_x0.8", "clearance_x0.6"]
+        "stereo_x1.0", "stereo_x0.8", "stereo_x0.6", "clearance_x1.0", "clearance_x0.8", "clearance_x0.6",
+        "hash_end_x1.0", "hash_end_x0.8", "hash_end_x0.6"]
 
 
 @lru_cache(maxsize=None)

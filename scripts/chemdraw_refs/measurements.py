@@ -147,6 +147,11 @@ def _stereo_entry(doc, b, r):
             at_0 = hashes[0]["len_v"] - k * hashes[0]["u"]
         else:
             at_L = at_0 = None
+        # how far short of the wide-end atom the last hash stops (hash_end_x*: HashSpacing at an
+        # unlabeled atom with other bonds; 0 at a degree-1 atom, stereo_x*)
+        far = max(p[0] for _, loc in shapes for p in loc)
+        entry["wide_end_gap"] = round(fr.L - far, 3)
+        entry["wide_atom_degree"] = len(neighbors(doc, end_atom.id))
         entry.update({"count": len(hashes), "hashes": hashes, "pitch": stats(gaps),
                       "line_thickness": stats(thick),
                       "len_extrapolated_at_narrow_atom": round(at_0, 3) if at_0 is not None else None,

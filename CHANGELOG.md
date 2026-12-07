@@ -11,6 +11,9 @@ has no dated section here (`scripts/check_changelog.py`).
   mark on the named bond works for a real stereocenter, the error now says so instead.
 - validate: a label clash of a drawn H (`show_h`) suggests leaving it out; its center's wedge or
   hash already shows the stereo.
+- A hashed bond into an unlabeled atom with other bonds (a CO2H or ester carbon, a ring or chain
+  carbon) stops one hash spacing short of the atom, as ChemDraw draws it; its last hash no longer
+  sits on the atom's other bonds (measured in the new hash_end_x* references).
 
 ## 1.0.1 (2026-12-04)
 

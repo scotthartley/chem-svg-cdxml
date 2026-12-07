@@ -47,7 +47,7 @@ ANUM = {v: k for k, v in mr.ELEMENTS.items()}
 DIRS = {"WedgeBegin": Chem.BondDir.BEGINWEDGE, "WedgedHashBegin": Chem.BondDir.BEGINDASH}
 M1_REFERENCES = ["m1_set_x1.0", "m1_set_x0.8", "m1_set_x0.6", "double_bonds_x1.0", "labels_x1.0",
                  "double_bonds_2", "stereo_x1.0", "stereo_x0.8", "stereo_x0.6",
-                 "clearance_x1.0", "clearance_x0.8", "clearance_x0.6"]
+                 "clearance_x1.0", "clearance_x0.8", "clearance_x0.6", "hash_end_x1.0", "hash_end_x0.8", "hash_end_x0.6"]
 M2_REFERENCES = ["scheme_basic_x1.0", "scheme_basic_x0.8", "scheme_basic_x0.6",
                  "scheme_multi_x1.0", "scheme_multi_x0.8", "scheme_multi_x0.6"]
 M3_REFERENCES = ["mech_basic_x1.0", "mech_basic_x0.8", "mech_basic_x0.6"]

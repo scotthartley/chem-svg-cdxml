@@ -110,13 +110,14 @@ neighboring bond on each side.
 | Hash outline | each hash is a trapezoid slice of an outline whose half-width runs linearly from LineWidth/2 at u = HashSpacing to 1.5 × BoldWidth / 2 at the drawn end | | | hash vertices in the bond frame | exact |
 | Hash count | floor(D / HashSpacing − 0.025) + 1, D = end − LineWidth − HashSpacing; hashes evenly spaced | | | 27 of 27 hashes (stereo_x*: 0.56–2.2 × bond length to CH₃, to OH/NH₂/Cl; m1_set_x*). The step from 2 to 3 lies between D/HashSpacing = 1.997 and 2.05; 0.025 puts the cut mid-bracket | exact |
 | Wedge and hash end at a degree-1 unlabeled atom | wide end at the atom (u = L), flat, 1.5 × BoldWidth | | | stereo_x*, 6 lengths each | exact |
+| Hash end at an unlabeled atom with other bonds | the drawn end stops HashSpacing short of the atom (u = L − HashSpacing: 2.50 / 2.00 / 1.50), as at the narrow end; count, pitch, last hash 1.5 × BoldWidth and outline follow the rows above with that end. No hash sits on the atom's other bonds | | | hash_end_x* (`wide_end_gap`): 39 bonds, 2–4 other bonds (CO₂H, ester, CH(CH₃)₂, CH₂, =CH, C(CH₃)₃, ring to CO₂H), 0.7–1.6 × bond length; within 0.01 pt | exact |
 | Wedge narrow end at a degree-1 atom | flat, LineWidth wide | | | stereo_x* chain wedge | exact |
 | Wedge wide end at an unlabeled atom with other bonds | sides keep their slope past the atom until they meet the nearer edge (±LineWidth/2) of the neighbor bond on their side; the end is cut back to the atom center (V notch). A side with no neighbor stops on the line through the other corner and the center. Runs 0.55 / 0.36 / 0.18 pt past the atom | | | stereo_x* (ring carbon, chain carbon), within 0.01 pt | exact |
 | Bond beside a notched wedge end | cut along the wedge's end line: when it is the atom's only plain bond (butane) it starts 1.51 pt behind the atom, at the wedge's far corner, filling the notch; in rings the miter fills it | | | stereo_x1.0 (chain and ring carbon) | exact; we start the stroke at the far corner's projection (butt end inside the wedge) |
 | Stereo bond into a label | clipped like a plain bond (§2.1) at its axis | | | stereo_x* (OH, NH₂, Cl), m1_set_x* | exact |
 
-Hashes to unlabeled atoms with other bonds are not in the references (unmeasured): the last
-hash ends at the atom.
+Hashes to unlabeled atoms with other bonds: measured in hash_end_x* (2026-12-07, row above). The
+hashes do not notch like a wedge; the whole set ends HashSpacing short of the atom.
 
 ## 2. Atom labels (source: labels_x1.0, m1_set_x*, mech_basic_x1.0, double_bonds_x1.0, clearance_x*, metals_x*, nh_x*)
 
@@ -730,7 +731,8 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
    15° (into N: 5.25 → 5.07 at ×1.0). **Accepted (user decision, 2026-10-30):** labels don't
    turn with the bonds, so bond ends vary with direction anyway, and ChemDraw has a cut of its
    own (between 0° and 6°, Open 28); don't smooth it.
-2. **Hashes to unlabeled atoms with other bonds**: not in the references.
+2. ~~**Hashes to unlabeled atoms with other bonds**.~~ **Resolved (hash_end_x*, 2026-12-07):** the
+   drawn end stops HashSpacing short of the atom (§1.2).
 3. **Label-to-label bonds** at angles other than 0° (clearance_x* has HO–OH and H₂N–NH₂ at
    0–90°). They are covered by the band model, but only as single-bond cases.
 4. **Charge placement rule** on labeled atoms (auto-placed, context-dependent). Presets use

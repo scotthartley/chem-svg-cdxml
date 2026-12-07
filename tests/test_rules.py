@@ -418,6 +418,23 @@ def test_hash_count_at_unlabeled_ends(n, count):
     assert len(g.hashes) == count
 
 
+@pytest.mark.parametrize("n, count, far", [
+    (1, 4, 11.904), (2, 2, 7.566), (3, 6, 16.220), (4, 7, 20.538),  # CO2H at 1.0, 0.7, 1.3, 1.6 x bond length
+    (5, 4, 11.907), (6, 4, 11.891), (8, 6, 16.218),                    # ester, isopropyl CH
+    (10, 4, 11.893), (11, 4, 11.893), (12, 4, 11.904), (13, 4, 11.893),  # ethyl CH2, vinyl CH, t-Bu C, ring to CO2H
+])
+def test_hash_stops_short_of_a_carbon_with_other_bonds(n, count, far):
+    """Inbox 2026-12-04 (penicillin CO2H): at an unlabeled wide-end atom with other bonds the
+    hashes stop hash_spacing short of the atom, so none sits on its other bonds (hash_end_x1.0,
+    ChemDraw's count and last far edge)."""
+    d = drawer("hash_end_x1.0", n)
+    b = next(b for b in d.mol.bonds if b.stereo == "hash")
+    g = d.bond_geometry(b)
+    lw = P.lengths.hash_line_width
+    assert len(g.hashes) == count
+    assert g.hashes[-1][0] + lw / 2 == pytest.approx(far, abs=TOL)
+
+
 @pytest.mark.parametrize("smiles, carbon, maps", [
     ("[H:6][CH:5]([H:20])[C:3](=[O:4])[CH3:2]", 5, {6, 20}),  # acetone with two of C5's H's written: all three drawn
     ("[H:4][CH2:3][CH2:2][Br:5]", 3, {4}),
