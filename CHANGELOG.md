@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A label on a bond that is vertical up to layout noise (a rotated SMILES layout) keeps its first
+  glyph on the atom: `Nu` above a vertical bond no longer hangs 3.6 pt to the left, and a vertical
+  benzyl radical reads ĊH2, not H2Ċ.
 - `front:` takes atom ids (map number, else 1-based index), so a molfile without map numbers can
   name a bond to draw in front; validate's crossing message names both bonds' atoms and the
   `front:` entry that accepts a crossing drawn on purpose.

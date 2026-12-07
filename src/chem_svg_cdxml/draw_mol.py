@@ -32,7 +32,11 @@ HORIZONTAL_CLIP_DEG = 15.0
 # The centered_label_probe re-save (2026-12-01): 160° apart is not centered, 170° and 190° are.
 CENTER_PAIR_DEG = 165.0
 SALT_BLOCK_COS = 0.5  # a bond within 60° of a label salt's direction runs through the salt text (add_salt)
-H_SIDE_TIE = 1e-3  # sum of bond unit-vector x below which h_side calls a tie (numerical, not a style value)
+# Sum of bond unit-vector x below which h_side calls a tie (numerical, not a style value): 0.01 is
+# ~0.6° on one bond. A rotated RDKit layout leaves up to ~0.0045 on a vertical bond (C–Nu at rotate -120:
+# 0.03 pt over 14.4, inbox 2026-12-05), which at 1e-3 right-justified a two-letter label (Nu) onto its
+# last glyph; the smallest real lean in the gallery is 0.036 (m6_enamine_cycle).
+H_SIDE_TIE = 0.01
 # A lone atom with H drawn H-first: ChemDraw 26 re-justified our bondless OH2 to H2O (CDXML gate,
 # m2_equilibrium_x1.0 re-save, 2026-10-28). Measured for O only; other elements keep the tie rule.
 LONE_H_LEFT = {"O"}
