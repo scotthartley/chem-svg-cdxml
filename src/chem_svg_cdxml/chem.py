@@ -47,7 +47,7 @@ from rdkit import Chem, rdBase, Geometry
 from rdkit.Chem import rdAbbreviations, rdCoordGen, rdDepictor, rdFMCS
 
 from . import abbrev
-from .geometry import Point, add, reflect, rotate, segments_cross
+from .geometry import Point, add, point_in_polygon, reflect, rotate, segments_cross
 
 _SANITIZE = Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_SETAROMATICITY
 # a dative bond (P->[Pd]) is drawn as a single bond; bond_order_sum gives its pair to the donor
@@ -1780,6 +1780,37 @@ def align_coords(mol: Chem.Mol, ref: Chem.Mol, pairs: list[tuple[int, int]], chi
         raise AlignmentError(f"alignment left matched atoms {dev:.4f} A from their reference positions")
 
 
+def _outward_hs(mol: Chem.Mol) -> None:
+    """Move each terminal H that lies inside a ring through its own atom to the widest gap
+    between that atom's other bonds that is not inside one of its rings, at the same bond length.
+    Pinning (align_coords) holds a ring-fusion atom's ring bonds where the reference had them and
+    CoordGen can then put its new H (show_h) inside a ring, crowding its bonds (inbox 2026-12-04:
+    a quinone Diels-Alder adduct's fusion H's inside the enone's rings). Wedges are worked out
+    later from the coordinates, so the stereo stays right."""
+    pts = _coords(mol)
+    rings = mol.GetRingInfo().AtomRings()
+    conf = mol.GetConformer()
+    for h in mol.GetAtoms():
+        if h.GetAtomicNum() != 1 or h.GetDegree() != 1:
+            continue
+        c = h.GetNeighbors()[0].GetIdx()
+        own = [[pts[i] for i in r] for r in rings if c in r]
+        if not any(point_in_polygon(pts[h.GetIdx()], poly) for poly in own):
+            continue
+        p, r = pts[c], math.dist(pts[c], pts[h.GetIdx()])
+        angs = sorted(math.atan2(pts[n.GetIdx()][1] - p[1], pts[n.GetIdx()][0] - p[0])
+                      for n in mol.GetAtomWithIdx(c).GetNeighbors() if n.GetIdx() != h.GetIdx())
+        best = None
+        for a, b in zip(angs, angs[1:] + [angs[0] + 2 * math.pi]):
+            mid = (a + b) / 2
+            q = (p[0] + r * math.cos(mid), p[1] + r * math.sin(mid))
+            if not any(point_in_polygon(q, poly) for poly in own) and (best is None or b - a > best[0]):
+                best = (b - a, q)
+        if best:
+            conf.SetAtomPosition(h.GetIdx(), (best[1][0], -best[1][1], 0.0))
+            pts[h.GetIdx()] = best[1]
+
+
 def stable_core(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
     """The matched atoms worth pinning: those whose neighbor count is unchanged, and of them only
     the largest connected group. An atom that changes its neighbors (the sp3 C of a sigma
@@ -2078,6 +2109,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
                 continue
             if not (bent_linear_atoms(pinned) or uneven_bonds(pinned) or crowded_atoms(pinned)
                     or overlaid_atoms(pinned) or off_arm_metals(pinned)):
+                _outward_hs(pinned)
                 return Prepared(pinned, name, bond_length, ref.scale, ref.name, pins)  # `matched`: the pinned atoms
         orient_to(mol, ref.mol, pairs, relayout=not from_file, chicken_foot=chicken_foot)
         return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), ref.name)

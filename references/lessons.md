@@ -1283,3 +1283,16 @@ From reserpine_woodward_retro (`struct_svg_gen`), reserpic acid lactone:
   now resolves map number, else 1-based index (as `show_h` and labels do), and the crossing message
   names both bonds' atoms and the `front:` entry. Tests: `tests/specs/reserpine_lactone_x0.8.yaml`
   (the session's molfile), `tests/broken/bonds_cross_front_hint.yaml`.
+
+## 2026-12-07 (inbox triage: show_h on a pinned ring fusion)
+
+From reserpine_woodward_retro (`struct_svg_gen`), the cis-decalin enone with `show_h: [15, 20]`:
+
+- **Fixed:** the enone on its own (CoordGen) draws both fusion H's outside, and so do most
+  references it aligns to; the use session's scheme wasn't kept, so the bug was reproduced by
+  searching references. Aligned to a quinone Diels–Alder adduct (`O=C1C=C[C@@H:20]2CC=CC[C@@H:15]2C1=O`),
+  pin mode holds the fusion atoms' ring bonds and CoordGen puts their new H's inside the rings;
+  validate said OK. After a pinned alignment, `chem._outward_hs` moves a terminal H that lies inside
+  a ring through its own atom to the widest gap between the atom's other bonds that isn't inside one
+  of its rings (wedges are worked out afterwards, so the stereo holds). Only the pin path needed it:
+  CoordGen's own layouts already put the H outside. Test: `test_show_h_on_a_pinned_ring_fusion_points_out`.

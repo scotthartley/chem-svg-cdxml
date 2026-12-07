@@ -19,6 +19,8 @@ has no dated section here (`scripts/check_changelog.py`).
 - A hashed bond into an unlabeled atom with other bonds (a CO2H or ester carbon, a ring or chain
   carbon) stops one hash spacing short of the atom, as ChemDraw draws it; its last hash no longer
   sits on the atom's other bonds (measured in the new hash_end_x* references).
+- A ring-fusion H drawn with `show_h` on a species aligned to another one no longer lands inside a
+  ring; it goes to the open side of its atom.
 
 ## 1.0.1 (2026-12-04)
 

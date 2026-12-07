@@ -15,7 +15,7 @@ from rdkit.Chem import rdDepictor
 
 from chem_svg_cdxml import chem, colors, formula
 from chem_svg_cdxml.figure import build_figure, spec_cdxml
-from chem_svg_cdxml.geometry import reflect
+from chem_svg_cdxml.geometry import point_in_polygon, reflect
 from chem_svg_cdxml.spec import Spec, formula_mols, molecules, scheme_molecules
 
 BIARYL = "c1ccccc1[c:1]1[cH:2]c[c:4]([CH2:5][CH3:6])cc1"
@@ -290,6 +290,28 @@ def test_show_h_in_a_scheme_and_its_formula():
         assert set(_h_marks(m)) == {1, 2}
     mol, = formula_mols(spec.species["a"], Path("."))  # the shown H's count once
     assert formula.hill(*formula.count(mol)[:2]) == "C11H20O2"
+
+
+ENONE = "CO[C@H]1[C@@H](C[C@@H:20]2C=CC(=O)C[C@@H:15]2[C@@H]1C(=O)OC)OC(C)=O"
+
+
+def test_show_h_on_a_pinned_ring_fusion_points_out():
+    # inbox 2026-12-04: aligned to a quinone Diels-Alder adduct, the fusion atoms are pinned and
+    # CoordGen put their new H's inside the rings, crowding the C=C; they go to the open gap
+    spec = _spec({"ref": {"smiles": "O=C1C=C[C@@H:20]2CC=CC[C@@H:15]2C1=O"},
+                  "enone": {"smiles": ENONE, "show_h": [15, 20]}}, steps=[{"from": "ref", "to": "enone"}])
+    m = scheme_molecules(spec, Path("."))["enone"]
+    by_idx = {a.idx: a for a in m.atoms}
+    hs = [a for a in m.atoms if a.element == "H"]
+    assert len(hs) == 2
+    for h in hs:
+        (c, _), = m.neighbors(h.idx)
+        for ring in m.rings:
+            if c in ring:
+                assert not point_in_polygon(h.p, [by_idx[i].p for i in ring])
+    assert set(_h_marks(m)) == {15, 20}
+    mol = chem.show_hs(chem.parse_smiles(ENONE), [15, 20])
+    assert _drawn_smiles(mol, m) == _want(mol)  # the stereo as written
 
 
 def test_show_h_on_a_non_stereo_atom():
