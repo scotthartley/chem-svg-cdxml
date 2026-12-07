@@ -124,6 +124,65 @@ def test_ring_centers_on_the_axis():
         assert any(c[1] == pytest.approx(-lay.preset.scheme.center_above_axis, abs=1e-6) for c in p.ring_centers)
 
 
+def _ring_row(smiles: str, rotate: float, preset: str = "acs1996"):
+    """Chlorobenzene -> species b (smiles at rotate, unaligned): every structure has a ring."""
+    s = Spec.model_validate({"preset": preset, "species": {
+        "a": {"smiles": "Clc1ccccc1", "orientation": {"rotate": 0}},
+        "b": {"smiles": smiles, "align": False, "orientation": {"rotate": rotate}}},
+        "steps": [{"from": "a", "to": "b"}]})
+    return build_scheme(s, REPO, "t")
+
+
+def _off_axis(lay, name: str) -> tuple[float, list[float]]:
+    """Species name's ink center and ring centers, as heights above center_above_axis on the arrow axis."""
+    axis = lay.steps[0].tail[1] - lay.preset.scheme.center_above_axis
+    p = lay.species[name]
+    b = p.group.ink_bbox()
+    return (b[1] + b[3]) / 2 - axis, [c[1] - axis for c in p.ring_centers]
+
+
+@pytest.mark.parametrize("smiles, rotate, preset", [
+    ("Clc1nccnc1-c1ccccc1", 60, "acs1996"),  # 2-chloro-3-phenylpyrazine: rings at ±21.6 pt, a tie
+    ("Clc1nccnc1-c1ccccc1", 60, "acs1996_x0.6"),  # ±17.3 pt
+    ("c1ccc(-c2nccnc2-c2nccnc2-c2ccccc2)cc1", 0, "acs1996_x0.6"),  # 3,3'-diphenyl-2,2'-bipyrazine: middle rings tie
+    ("c1ccc(-c2nccnc2Cl)cc1", 60, "acs1996"),  # the same pyrazine posed otherwise: rings at -12.5 / +9.2, a near tie
+])
+def test_rings_straddling_the_center_put_it_on_the_axis(smiles, rotate, preset):
+    """Rings stacked across a species' ink center (the nearest on the other side less than 1 / RING_STRADDLE
+    times as far as the nearest): its ink center goes on the axis, not one ring, which a tie left to
+    floating-point noise (bug report 2026-12-07)."""
+    cy, rings = _off_axis(_ring_row(smiles, rotate, preset), "b")
+    assert cy == pytest.approx(0.0, abs=1e-6)
+    assert min(map(abs, rings)) > 5.0  # no ring on the axis: the rule did change something
+
+
+@pytest.mark.parametrize("smiles, rotate", [
+    ("CC(=O)c1ccc(-c2ccccc2)cc1", 60),  # rings at -17.8 / +3.8: the near ring is clearly nearest
+    ("c1ccc(-c2ccccc2)cc1", 90),  # biphenyl side by side: both rings level (±0.04 pt)
+    ("OCc1ccccc1", 0),  # one ring
+])
+def test_a_clearly_nearest_ring_stays_on_the_axis(smiles, rotate):
+    _, rings = _off_axis(_ring_row(smiles, rotate), "b")
+    assert min(map(abs, rings)) == pytest.approx(0.0, abs=0.05)
+    _, rings = _off_axis(_ring_row(smiles, rotate), "a")
+    assert rings == [pytest.approx(0.0, abs=1e-6)]
+
+
+def test_straddling_rings_cdxml_on_the_arrow(tmp_path):
+    """The CDXML follows: 2-chloro-3-phenylpyrazine's fragment box is centered on the arrow (labels make
+    the box slightly taller than the ink, so 1 pt; the bug put it 21.6 pt off)."""
+    from lxml import etree
+    from chem_svg_cdxml.figure import spec_cdxml
+    spec = tmp_path / "t.yaml"
+    spec.write_text('preset: acs1996\nspecies:\n  a: {smiles: "Clc1ccccc1", orientation: {rotate: 0}}\n'
+                    '  b: {smiles: "Clc1nccnc1-c1ccccc1", align: false, orientation: {rotate: 60}}\n'
+                    'steps:\n  - {from: a, to: b}\n')
+    root = etree.fromstring(spec_cdxml(spec).encode(), etree.XMLParser(load_dtd=False, no_network=True))
+    arrow_y = float(root.find(".//arrow").get("Head3D").split()[1])
+    b = [float(v) for v in root.findall(".//fragment")[1].get("BoundingBox").split()]
+    assert (b[1] + b[3]) / 2 == pytest.approx(arrow_y, abs=1.0)
+
+
 def test_alignment_holds_matched_atoms():
     """Each product's atoms matched to its reference land on the same pt coordinates (0.01)."""
     spec = load_spec(EX / "m2" / "m2_sequence_x1.0.yaml")

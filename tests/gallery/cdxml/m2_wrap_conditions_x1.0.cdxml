@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
-<CDXML CreationProgram="chem-svg-cdxml 1.0.2" Name="m2_wrap_conditions_x1.0.cdxml" BoundingBox="2.00 2.00 338.90 229.16" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+<CDXML CreationProgram="chem-svg-cdxml 1.0.2" Name="m2_wrap_conditions_x1.0.cdxml" BoundingBox="2.00 2.00 338.90 219.15" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
   <colortable>
     <color r="1" g="1" b="1"/>
     <color r="0" g="0" b="0"/>
@@ -98,16 +98,16 @@
       <b id="62" Z="60" B="49" E="38"/>
       <b id="63" Z="61" B="47" E="42"/>
     </fragment>
-    <fragment id="64" BoundingBox="2.00 191.05 37.46 220.23" Z="70">
-      <n id="65" p="2.15 216.33" Z="63"/>
-      <n id="66" p="14.62 209.14" Z="64"/>
-      <n id="67" p="14.62 194.74" Z="65" Element="8" NumHydrogens="0" NeedsClean="yes">
-        <t p="10.73 198.42" BoundingBox="11.12 191.05 18.12 198.63" LabelJustification="Left">
+    <fragment id="64" BoundingBox="2.00 181.04 37.46 210.22" Z="70">
+      <n id="65" p="2.15 206.32" Z="63"/>
+      <n id="66" p="14.62 199.12" Z="64"/>
+      <n id="67" p="14.62 184.72" Z="65" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="10.73 188.40" BoundingBox="11.12 181.04 18.12 188.61" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">O</s>
         </t>
       </n>
-      <n id="68" p="27.09 216.34" Z="66" Element="8" NumHydrogens="1" NeedsClean="yes">
-        <t p="23.20 220.02" BoundingBox="23.59 212.65 37.46 220.23" LabelJustification="Left" LabelAlignment="Left">
+      <n id="68" p="27.09 206.32" Z="66" Element="8" NumHydrogens="1" NeedsClean="yes">
+        <t p="23.20 210.01" BoundingBox="23.59 202.64 37.46 210.22" LabelJustification="Left" LabelAlignment="Left">
           <s font="21" size="10" color="0" face="96">OH</s>
         </t>
       </n>
@@ -115,18 +115,18 @@
       <b id="70" Z="68" B="66" E="67" Order="2"/>
       <b id="71" Z="69" B="66" E="68"/>
     </fragment>
-    <fragment id="72" BoundingBox="264.39 182.02 302.10 229.16" Z="82">
-      <n id="73" p="301.95 228.90" Z="71"/>
-      <n id="74" p="289.48 221.70" Z="72"/>
-      <n id="75" p="289.48 207.30" Z="73" Element="8" NumHydrogens="0" NeedsClean="yes">
-        <t p="285.59 210.99" BoundingBox="285.98 203.62 292.98 211.20" LabelJustification="Left">
+    <fragment id="72" BoundingBox="264.39 172.00 302.10 219.15" Z="82">
+      <n id="73" p="301.95 218.89" Z="71"/>
+      <n id="74" p="289.48 211.69" Z="72"/>
+      <n id="75" p="289.48 197.29" Z="73" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="285.59 200.97" BoundingBox="285.98 193.60 292.98 201.18" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">O</s>
         </t>
       </n>
-      <n id="76" p="277.01 200.10" Z="74"/>
-      <n id="77" p="264.54 207.30" Z="75"/>
-      <n id="78" p="277.01 185.70" Z="76" Element="8" NumHydrogens="0" NeedsClean="yes">
-        <t p="273.12 189.39" BoundingBox="273.51 182.02 280.51 189.60" LabelJustification="Left">
+      <n id="76" p="277.01 190.09" Z="74"/>
+      <n id="77" p="264.54 197.29" Z="75"/>
+      <n id="78" p="277.01 175.69" Z="76" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="273.12 179.37" BoundingBox="273.51 172.00 280.51 179.58" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">O</s>
         </t>
       </n>
@@ -155,7 +155,7 @@
       <s font="21" size="10" color="0">O</s>
       <s font="21" size="10" color="0" face="64">+</s>
     </t>
-    <t id="88" p="99.81 112.58" BoundingBox="4.75 105.21 194.22 115.02" Z="87" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+    <t id="88" p="99.81 101.78" BoundingBox="4.75 94.41 194.22 104.22" Z="87" CaptionJustification="Center" Justification="Center" LineHeight="auto">
       <s font="21" size="10" color="0">4-MeC</s>
       <s font="21" size="10" color="0" face="32">6</s>
       <s font="21" size="10" color="0">H</s>
@@ -170,31 +170,31 @@
       <s font="21" size="10" color="0" face="32">3</s>
       <s font="21" size="10" color="0">,</s>
     </t>
-    <t id="89" p="99.81 123.55" BoundingBox="15.24 116.18 183.84 125.85" Z="88" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+    <t id="89" p="99.81 112.76" BoundingBox="15.24 105.39 183.84 115.06" Z="88" CaptionJustification="Center" Justification="Center" LineHeight="auto">
       <s font="21" size="10" color="0">toluene/EtOH/H</s>
       <s font="21" size="10" color="0" face="32">2</s>
       <s font="21" size="10" color="0">O (4:1:1), 90 °C, 16 h</s>
     </t>
-    <t id="90" p="99.81 141.55" BoundingBox="24.87 134.36 174.86 153.81" Z="89" CaptionJustification="Center" Justification="Center" LineHeight="auto" LineStarts="31 59">
+    <t id="90" p="99.81 130.76" BoundingBox="24.87 123.56 174.86 143.02" Z="89" CaptionJustification="Center" Justification="Center" LineHeight="auto" LineStarts="31 59">
       <s font="21" size="10" color="0">then aqueous workup and column
 chromatography on silica gel</s>
     </t>
-    <t id="91" p="150.93 188.32" BoundingBox="58.70 178.81 243.11 190.62" Z="90" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+    <t id="91" p="150.93 178.30" BoundingBox="58.70 168.80 243.11 180.60" Z="90" CaptionJustification="Center" Justification="Center" LineHeight="auto">
       <s font="21" size="10" color="0">EtOH, H</s>
       <s font="21" size="10" color="0" face="32">2</s>
       <s font="21" size="10" color="0">SO</s>
       <s font="21" size="10" color="0" face="32">4</s>
       <s font="21" size="10" color="0"> (cat.), 3 Å molecular sieves,</s>
     </t>
-    <t id="92" p="150.93 199.14" BoundingBox="87.67 191.77 214.19 201.23" Z="91" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+    <t id="92" p="150.93 189.13" BoundingBox="87.67 181.76 214.19 191.21" Z="91" CaptionJustification="Center" Justification="Center" LineHeight="auto">
       <s font="21" size="10" color="0">reflux, Dean–Stark trap, 24 h</s>
     </t>
-    <t id="93" p="150.93 218.94" BoundingBox="141.84 211.74 160.42 219.13" Z="92" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+    <t id="93" p="150.93 208.93" BoundingBox="141.84 201.73 160.42 209.11" Z="92" CaptionJustification="Center" Justification="Center" LineHeight="auto">
       <s font="21" size="10" color="0">heat</s>
     </t>
     <graphic id="94" SupersededBy="95" BoundingBox="268.39 35.12 50.12 35.12" Z="93" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
-    <graphic id="96" SupersededBy="97" BoundingBox="205.50 129.05 2.00 129.05" Z="94" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
-    <graphic id="98" SupersededBy="99" BoundingBox="253.49 205.54 48.36 205.54" Z="95" GraphicType="Line" ArrowType="Equilibrium" HeadSize="1500"/>
+    <graphic id="96" SupersededBy="97" BoundingBox="205.50 118.26 2.00 118.26" Z="94" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
+    <graphic id="98" SupersededBy="99" BoundingBox="253.49 195.53 48.36 195.53" Z="95" GraphicType="Line" ArrowType="Equilibrium" HeadSize="1500"/>
     <scheme id="100">
       <step id="101" ReactionStepReactants="2" ReactionStepProducts="17" ReactionStepArrows="94" ReactionStepObjectsAboveArrow="84 85 86" ReactionStepObjectsBelowArrow="87"/>
       <step id="102" ReactionStepReactants="17" ReactionStepProducts="36" ReactionStepArrows="96" ReactionStepObjectsAboveArrow="88 89" ReactionStepObjectsBelowArrow="90"/>
@@ -203,7 +203,7 @@ chromatography on silica gel</s>
       <step id="104" ReactionStepReactants="64" ReactionStepProducts="72" ReactionStepArrows="98" ReactionStepObjectsAboveArrow="91 92" ReactionStepObjectsBelowArrow="93"/>
     </scheme>
     <arrow id="95" BoundingBox="50.12 32.37 268.39 37.37" Z="93" FillType="None" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1500" ArrowheadCenterSize="1313" ArrowheadWidth="375" Head3D="268.39 35.12 0" Tail3D="50.12 35.12 0" Center3D="159.26 35.12 0" MajorAxisEnd3D="377.52 35.12 0" MinorAxisEnd3D="159.26 253.39 0"/>
-    <arrow id="97" BoundingBox="2.00 126.30 205.50 131.30" Z="94" FillType="None" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1500" ArrowheadCenterSize="1313" ArrowheadWidth="375" Head3D="205.50 129.05 0" Tail3D="2.00 129.05 0" Center3D="103.75 129.05 0" MajorAxisEnd3D="307.25 129.05 0" MinorAxisEnd3D="103.75 332.55 0"/>
-    <arrow id="99" BoundingBox="47.46 201.89 254.39 209.19" Z="95" FillType="None" ArrowheadHead="HalfLeft" ArrowheadTail="HalfLeft" ArrowheadType="Solid" HeadSize="1500" ArrowheadCenterSize="1313" ArrowheadWidth="375" ArrowShaftSpacing="300" Head3D="253.49 205.54 0" Tail3D="48.36 205.54 0" Center3D="150.93 205.54 0" MajorAxisEnd3D="356.06 205.54 0" MinorAxisEnd3D="150.93 410.67 0"/>
+    <arrow id="97" BoundingBox="2.00 115.51 205.50 120.51" Z="94" FillType="None" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1500" ArrowheadCenterSize="1313" ArrowheadWidth="375" Head3D="205.50 118.26 0" Tail3D="2.00 118.26 0" Center3D="103.75 118.26 0" MajorAxisEnd3D="307.25 118.26 0" MinorAxisEnd3D="103.75 321.76 0"/>
+    <arrow id="99" BoundingBox="47.46 191.88 254.39 199.18" Z="95" FillType="None" ArrowheadHead="HalfLeft" ArrowheadTail="HalfLeft" ArrowheadType="Solid" HeadSize="1500" ArrowheadCenterSize="1313" ArrowheadWidth="375" ArrowShaftSpacing="300" Head3D="253.49 195.53 0" Tail3D="48.36 195.53 0" Center3D="150.93 195.53 0" MajorAxisEnd3D="356.06 195.53 0" MinorAxisEnd3D="150.93 400.66 0"/>
   </page>
 </CDXML>

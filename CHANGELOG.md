@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A structure with rings stacked across its middle (2-chloro-3-phenylpyrazine or 3,3'-diphenyl-2,2'-bipyrazine
+  drawn upright, 4-methylbiphenyl at its automatic tilt) is centered on the arrow, not hung from one of its rings,
+  which a tie left to rounding noise (in a row where every structure has a ring; also resonance rows and cycles).
+
 ## 1.0.2 (2026-12-07)
 
 - `bond_lengths` on a polymer's bond between units (a random copolymer's slashed bond) or to an end

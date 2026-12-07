@@ -5,7 +5,11 @@ Rules (values are presets' `scheme:` keys: round placement defaults chosen from
 scheme_basic_x* and scheme_multi_x*, user decision 2026-10-24):
 - Vertical: if every structure in the row has a ring, the ring nearest each structure's ink
   center is centered on the arrow axis (center_above_axis, 0 by default); otherwise the ink
-  centers are. The plus sign's ink center sits there too.
+  centers are. A structure whose rings straddle its ink center (stacked rings: the nearest ring
+  on the other side less than 1 / RING_STRADDLE = 2.5 times as far as the nearest ring, a tie
+  included) puts its ink center there instead (unmeasured rule, user decision 2026-12-07). The
+  plus sign's ink center sits there too. Resonance rows and catalytic cycles (cycle.py) use the
+  same rule (_anchor_y).
 - Horizontal: structure ink -> plus ink plus_gap; structure ink -> arrow tail and head -> next
   structure ink arrow_gap. A mechanism step's '+' that fishhooks meet at (between(a, b) with a
   and b on either side of it) gets meeting_plus_gap instead, so their short arrows fit (user
@@ -169,10 +173,16 @@ def m1_placed(spec: Spec, base_dir: Path) -> list[Placed]:
     return out
 
 
+# A species whose rings straddle its ink center sits on that center instead of its nearest ring when the nearest
+# ring on the other side is less than 1 / RING_STRADDLE times as far (_anchor_y; unmeasured rule, user decision 2026-12-07).
+RING_STRADDLE = 0.4
+
+
 def _anchor_y(p: Placed, use_rings: bool) -> float:
     """The y a species is centered on. A lone label (one atom, no bonds: H2O, Br-, HO-) uses the middle of its
     cap height above the label baseline, so subscripts and charges don't move it and neighbouring labels share
-    a baseline; anything else its ink center (or the nearest ring center)."""
+    a baseline; anything else its ink center, or with use_rings the ring center nearest it, unless the rings
+    straddle it (RING_STRADDLE)."""
     if len(p.mol.atoms) == 1 and not p.mol.bonds:
         runs = [r for r in p.group.leaves() if isinstance(r, TextRun) and r.source == "atom:1"]
         if runs:
@@ -182,7 +192,12 @@ def _anchor_y(p: Placed, use_rings: bool) -> float:
     b = p.group.ink_bbox()
     cy = (b[1] + b[3]) / 2
     if use_rings and p.ring_centers:
-        return min((c[1] for c in p.ring_centers), key=lambda y: abs(y - cy))
+        ys = [c[1] - cy for c in p.ring_centers]
+        near = min(ys, key=abs)
+        other = [abs(y) for y in ys if y * near < 0]  # the rings on the other side of the ink center
+        if other and abs(near) >= RING_STRADDLE * min(other):
+            return cy  # rings stacked across the center (a tie among them, or close to one): no ring is the anchor
+        return cy + near
     return cy
 
 

@@ -288,6 +288,10 @@ box, and our head is symmetric.
 | Compound numbers: ink-centered under the structure (≤ 0.006, one at 0.5); one baseline per row; row's lowest structure ink → tallest number's ink top | 5.0 / 4.0 / 3.0 | 6.709 | 5.314 | 3.945 | 6.39–6.87 (11) | `number_gap` |
 
 Notes:
+- Structure vertical, stacked rings (unmeasured rule, user decision 2026-12-07; no reference has
+  one): a structure whose rings straddle its ink center sits by its ink center when the nearest
+  ring on the other side is less than 2.5× as far as the nearest ring (`layout.RING_STRADDLE` = 0.4,
+  a tie included), not by one ring.
 - Above/below placement by **baseline**, not ink: row 1 of scheme_multi has K₂CO₃, LiAlH₄ and PCC
   on one baseline although their ink bottoms differ by 2.3 pt.
 - Formula text typed in ChemDraw (K₂CO₃, LiAlH₄, PCC, CH₂Cl₂) is stored as a one-node fragment;

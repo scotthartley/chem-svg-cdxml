@@ -96,8 +96,11 @@ species named again is drawn again as a copy (see "repeated names" under Resonan
 
 ### Layout (automatic, style-spec.md §3)
 
-Structures sit on the arrow axis by their ring centers (or ink centers if a species has no
-ring); arrows grow to fit their widest line; numbers share a baseline. SVG groups (editor
+Structures sit on the arrow axis by their ring centers when every structure in the row has a
+ring (the ring nearest each one's ink center), else by their ink centers. A structure whose rings
+are stacked across its ink center (2-chloro-3-phenylpyrazine drawn upright: the nearest ring on
+the other side less than 2.5 times as far as the nearest ring) sits by its ink center, so it isn't
+hung from one ring; arrows grow to fit their widest line; numbers share a baseline. SVG groups (editor
 layers): `species-<name>`, `plus-<i>`, `arrow-step-<n>`, `conditions-step-<n>` (with `-above`,
 `-below`), `numbers` (with `number-<name>`). `scripts/validate.py` checks the schema, the
 chemistry, and overlaps.
