@@ -568,7 +568,8 @@ steps:
 - `label`: the subscript of `homo` / `random` (default n). Letters are set italic, digits and signs regular.
 - The backbone is laid out horizontally, head left, pendants below, and runs on through `start` / `end`
   along their longest chain (a long end group stays on the zigzag); crossing bonds are stretched where a
-  bracket would crowd the unit (style-spec.md §17). Not with `kekule`, `orientation`, `lewis`, `chair`,
+  bracket would crowd the unit (style-spec.md §17); `bond_lengths` lengthens one further (a random copolymer's
+  slashed bond), the units kept level. Not with `kekule`, `orientation`, `lewis`, `chair`,
   `align_to`; a polymer aligns to nothing. Example: `examples/m7/`.
 - Not in a step with curved `arrows` or a resonance step (schema errors): its atoms sit inside the
   repeat-unit brackets. For a mechanism on a chain, draw it as a SMILES species with `chain_ends`
