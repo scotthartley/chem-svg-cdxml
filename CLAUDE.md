@@ -81,6 +81,11 @@ plan: what is done and what is left (Phase D).
   section for it: `python3 scripts/check_changelog.py <version>`, tested by `tests/test_check_changelog.py`; lock file, both builds' `--check`; pytest runs locally,
   not there), commits the plugin to the `plugin` branch
   (tag `plugin-v<version>`; `.claude-plugin/marketplace.json` on main points at it) and attaches the zip to a GitHub release.
+  With the bump, set the version in the gallery snapshots' `CreationProgram` stamp too (`sed` over `tests/gallery/cdxml/*.cdxml`;
+  the gallery comparison ignores the stamp, so no renders change).
+  The GitHub remote is `scotthartley`, not `origin`: `git push scotthartley main v<version>`. Its URL uses the SSH host
+  alias `github`, which the sandbox blocks and `allowed_domains` can't list, so pushes run outside the sandbox.
+  `gh` is not installed: check the workflow by looking for its tag, `git ls-remote scotthartley 'refs/tags/plugin-v<version>'`.
 - `uv run python scripts/readme_images.py` re-renders the README's example images (`docs/images/`).
 - `uv run python scripts/new_preset.py probe [--out DIR]` writes the style probe for ChemDraw; `... build --name X --probe <saved>.cdxml [--dry-run]` measures the re-saved file and writes `presets/X.yaml` and its CDXML templates, with a report of each value's source (style-spec.md §16). The hold-out test is `tests/test_preset_derivation.py`; real probes of the ACS settings go in `reference_renders/probes/style_probe_x<k>.cdxml`, other styles' in `style_probe_<name>.cdxml` (§16 "After the build" lists the checks for a new style).
 - `uv run python scripts/compare.py <ref>...` renders a reference's templates and prints ours vs
