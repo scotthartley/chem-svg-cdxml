@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `bond_lengths` on a polymer's bond between units (a random copolymer's slashed bond) or to an end
+  group keeps the bond's rise, so the units stay level, and the length sticks: it used to be reset to
+  `crossing_stretch` with the extra rise kept. No project preset is needed to lengthen that bond.
 - A label on a bond that is vertical up to layout noise (a rotated SMILES layout) keeps its first
   glyph on the atom: `Nu` above a vertical bond no longer hangs 3.6 pt to the left, and a vertical
   benzyl radical reads ĊH2, not H2Ċ.

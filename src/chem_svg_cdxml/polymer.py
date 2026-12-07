@@ -28,7 +28,9 @@ polymer_x1.0, whose brackets were placed by eye; round values in preset.polymer:
 - The subscript (n, m, 10, n-1: letters italic) sits label_dx right of each ']', its baseline
   label_drop below the bracket's bottom.
 
-stretch_bond() is the general per-bond length override (spec bond_lengths).
+stretch_bond() is the general per-bond length override (spec bond_lengths). On a polymer, a
+bond_lengths bond between segments (a junction or crossing bond) goes to finish() instead: it keeps
+its rise, as a crossing_stretch bond does, and replaces crossing_stretch for that bond.
 """
 
 from __future__ import annotations
@@ -613,13 +615,23 @@ def label_advance(text: str, preset: Preset) -> float:
     return richtext.layout_line(label_runs(text), 0.0, 0.0, preset.polymer.label_size, preset).advance
 
 
-def finish(m: chem.Molecule, p, preset: Preset) -> chem.Molecule:
+def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], float] | None = None) -> chem.Molecule:
     """Stretch the crossing bonds and place the brackets, subscripts, slashes and ratio (module
-    docstring) on a drawn polymer Molecule; returns it with Molecule.polymer set."""
+    docstring) on a drawn polymer Molecule; returns it with Molecule.polymer set. lengths: the
+    spec's bond_lengths on bonds between segments ({atom idx pair}: factor), each made that long
+    first, keeping its rise, and used in place of crossing_stretch wherever that bond is stretched."""
     pp = preset.polymer
     L = preset.lengths.bond_length
     seg = {a.idx: a.seg for a in m.atoms}
     n = len(p.units)
+    lengths = lengths or {}
+
+    def stretched(i: int, j: int) -> float:
+        return lengths.get(frozenset((i, j)), pp.crossing_stretch) * L
+
+    for pair in lengths:
+        i, j = sorted(pair, key=lambda k: seg[k])  # j in the next segment
+        _stretch_level(m, seg, i, j, stretched(i, j))
 
     def junction(s: int) -> tuple[int, int]:
         for b in m.bonds:
@@ -640,7 +652,7 @@ def finish(m: chem.Molecule, p, preset: Preset) -> chem.Molecule:
     labels = p.labels()
     if p.kind == "random":
         for k in range(1, n):
-            _stretch_level(m, seg, *junction(k), pp.crossing_stretch * L)
+            _stretch_level(m, seg, *junction(k), stretched(*junction(k)))
     xs: list[tuple[float, float]] = []
     for g, S in enumerate(groups):
         lo, hi = S[0], S[-1]
@@ -667,7 +679,7 @@ def finish(m: chem.Molecule, p, preset: Preset) -> chem.Molecule:
             xl = along(inner, outer, length(sub(m.atoms[outer].p, m.atoms[inner].p)) / 2)
             if box[0] - xl < pp.min_gap_x:
                 before = m.atoms[inner].x
-                _stretch_level(m, seg, outer, inner, pp.crossing_stretch * L)
+                _stretch_level(m, seg, outer, inner, stretched(outer, inner))
                 dx = m.atoms[inner].x - before
                 xl = box[0] + dx - beside_stretch(right_mid)
                 short = m.atoms[outer].x - (xl - run0 / 2)
@@ -697,7 +709,7 @@ def finish(m: chem.Molecule, p, preset: Preset) -> chem.Molecule:
         if xr - box[2] < pp.min_gap_x:
             xr = box[2] + beside_stretch(left_mid)
             if loose:
-                _stretch_level(m, seg, inner, outer, pp.crossing_stretch * L)
+                _stretch_level(m, seg, inner, outer, stretched(inner, outer))
                 short = (xr + run0 / 2) - m.atoms[outer].x
                 if short > 0:
                     _shift_from(m, seg, hi + 1, short)

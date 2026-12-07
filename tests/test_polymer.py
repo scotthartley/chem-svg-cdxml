@@ -356,3 +356,22 @@ def test_dithioester_end_group_continues_into_its_ring():
     assert _angles(m, cs.idx) == pytest.approx([30, 150, 270], abs=0.5)  # S in, ring on, =S down
     crossing = {i for pr in m.polymer.pairs for bi, _ in pr.crossing for i in (m.bonds[bi].a, m.bonds[bi].b)}
     _on_grid(m, [a.idx for a in m.atoms if a.seg in (0, 2) and a.idx not in crossing])
+
+
+def test_bond_lengths_on_a_junction_keep_its_rise():
+    """issues 2026-12-05: bond_lengths on a random copolymer's slashed bond made it longer along its own
+    direction and finish() then re-stretched it to crossing_stretch keeping that larger rise: unit 2 rose.
+    A bond between segments now takes the given length level, in place of crossing_stretch."""
+    def junction(bond_lengths):
+        spec = _spec({"x": {"polymer": {"kind": "random", "start": "OC(=O)C(C)*",
+                                        "units": ["*C[CH:1](*)C(O)=O", "*[CH2:2]C(*)C(N)=O"], "end": "*SC(=S)SCC",
+                                        "ratio": "30:70", "label": 100}, "bond_lengths": bond_lengths}})
+        m, = molecules(spec, Path("."))
+        by = {a.map: a for a in m.atoms if a.map}
+        return math.dist(by[1].p, by[2].p) / L, by[2].y - by[1].y
+
+    length0, rise0 = junction({})
+    length, rise = junction({"1-2": 2.6})
+    assert length0 == pytest.approx(P.polymer.crossing_stretch)
+    assert length == pytest.approx(2.6)
+    assert rise == pytest.approx(rise0)

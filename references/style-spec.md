@@ -1659,7 +1659,8 @@ a ring or label at the far end hanging straight down. If it would meet the penda
 (~~CH₂CH(Ph)CH₂CH(Ph)•), the bond leaving that pendant's atom (CH(Ph)–CH₂) is 2 x long with its rise kept, as a stretched crossing bond
 (`polymer.CHAIN_STRETCH` = `crossing_stretch`); failing that, the zigzag continues. It aligns to nothing; an explicit `orientation` keeps the
 ordinary layout. `bond_lengths: {"m-n": f}` stretches any acyclic bond to f x the
-bond length, the smaller side moving. A step's `coefficients: {species: n}` sets n before that reactant.
+bond length, the smaller side moving; a polymer's bond between segments is instead made f x long keeping its
+rise, before the brackets, and f replaces `crossing_stretch` for it. A step's `coefficients: {species: n}` sets n before that reactant.
 The electron bookkeeping treats `*` as R: neutral, with no electrons of its own.
 
 **Not measured, chosen:** the zigzag pinning, the upright pendant rule and the branch zigzag (the reference's

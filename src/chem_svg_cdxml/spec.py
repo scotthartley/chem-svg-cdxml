@@ -1806,13 +1806,14 @@ def with_ts(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
 
 def with_geometry(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
     """The species' bond_lengths (polymer.stretch_bond), then a polymer's brackets and stretched
-    crossing bonds (polymer.finish), on a copy."""
+    crossing bonds (polymer.finish, which also takes the bond_lengths between its segments), on a copy."""
     sp = spec.species[name]
     if not sp.bond_lengths and sp.polymer is None and sp.transition_state is None:
         return mol
     preset = load_preset(spec.preset)
     mol = copy.deepcopy(mol)
     by_map = {a.map: a.idx for a in mol.atoms if a.map}
+    between: dict[frozenset[int], float] = {}  # a polymer's bonds between segments: polymer.finish
     if sp.transition_state is not None:  # collinear partial bonds, then at ts.partial_length (ts_x1.0)
         t = sp.transition_state
         stereo = {by_map[n] for key in ("wedge", "hash") for _, n in t.pairs(key) if n in by_map}
@@ -1822,12 +1823,18 @@ def with_geometry(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
         missing = [m for m in (a, b) if m not in by_map]
         if missing:
             raise ValueError(f"species {name}: bond_lengths {key}: no atom has map number {missing[0]}")
+        i, j = by_map[a], by_map[b]
+        if sp.polymer is not None and mol.atoms[i].seg != mol.atoms[j].seg:
+            if not any({bd.a, bd.b} == {i, j} for bd in mol.bonds):
+                raise ValueError(f"species {name}: bond_lengths {key}: atoms {a} and {b} are not bonded")
+            between[frozenset((i, j))] = factor
+            continue
         try:
             polymer.stretch_bond(mol, by_map[a], by_map[b], factor, preset.lengths.bond_length)
         except ValueError as e:
             raise ValueError(f"species {name}: bond_lengths {key}: {e}") from None
     if sp.polymer is not None:
-        polymer.finish(mol, sp.polymer, preset)
+        polymer.finish(mol, sp.polymer, preset, between)
     return mol
 
 
