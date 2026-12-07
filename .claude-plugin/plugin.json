@@ -1,6 +1,6 @@
 {
   "name": "chem-svg-cdxml",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Chemical structures, schemes, and mechanisms as SVG and CDXML in the ChemDraw ACS Document 1996 style (Claude Code skill)",
   "author": {
     "name": "Scott Hartley"
