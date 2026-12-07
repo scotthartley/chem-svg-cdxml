@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+## 1.0.2 (2026-12-07)
+
 - `bond_lengths` on a polymer's bond between units (a random copolymer's slashed bond) or to an end
   group keeps the bond's rise, so the units stay level, and the length sticks: it used to be reset to
   `crossing_stretch` with the extra rise kept. No project preset is needed to lengthen that bond.
