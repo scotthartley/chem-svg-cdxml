@@ -32,7 +32,11 @@ HORIZONTAL_CLIP_DEG = 15.0
 # The centered_label_probe re-save (2026-12-01): 160° apart is not centered, 170° and 190° are.
 CENTER_PAIR_DEG = 165.0
 SALT_BLOCK_COS = 0.5  # a bond within 60° of a label salt's direction runs through the salt text (add_salt)
-H_SIDE_TIE = 1e-3  # sum of bond unit-vector x below which h_side calls a tie (numerical, not a style value)
+# Sum of bond unit-vector x below which h_side calls a tie (numerical, not a style value): 0.01 is
+# ~0.6° on one bond. A rotated RDKit layout leaves up to ~0.0045 on a vertical bond (C–Nu at rotate -120:
+# 0.03 pt over 14.4, inbox 2026-12-05), which at 1e-3 right-justified a two-letter label (Nu) onto its
+# last glyph; the smallest real lean in the gallery is 0.036 (m6_enamine_cycle).
+H_SIDE_TIE = 0.01
 # A lone atom with H drawn H-first: ChemDraw 26 re-justified our bondless OH2 to H2O (CDXML gate,
 # m2_equilibrium_x1.0 re-save, 2026-10-28). Measured for O only; other elements keep the tie rule.
 LONE_H_LEFT = {"O"}
@@ -714,7 +718,7 @@ class Drawer:
             g.polygon = self.wedge_polygon(b, fr, u0, u1)
             return g
         if b.stereo == "hash":
-            g.hashes = self.hash_lines(u0, u1)
+            g.hashes = self.hash_lines(u0, u1 - self.hash_end_gap(b))
             return g
         if b.ts == "hbond":  # ChemDraw's hydrogen bond: one dotted stroke between the clipped ends (ts_x1.0)
             g.hbond = (u0, u1)
@@ -858,6 +862,16 @@ class Drawer:
                 back = max(back, *(-dot(sub(p, pi), out) for p in wide))
         return back
 
+    def hash_end_gap(self, b: Bond) -> float:
+        """How far short of its wide-end atom b.b a hashed bond's drawn end stops: hash_spacing
+        at an unlabeled atom with other bonds, as at the narrow end (hash_end_x*: 39 bonds,
+        2 to 4 other bonds, 0.7-1.6 x bond length, within 0.01 pt), so no hash sits on the
+        atom's other bonds; 0 at a label (clipped instead) or a degree-1 atom (stereo_x*)."""
+        i = b.b
+        if i in self.labels or len(self.mol.neighbors(i)) < 2:
+            return 0.0
+        return self.preset.lengths.hash_spacing
+
     def hash_lines(self, u0: float, u1: float) -> list[tuple[float, float]]:
         """§1.2 hashed wedge. The outline's half-width runs linearly from line_width/2 at
         u0 + hash_spacing to wedge_wide_end/2 at u1 (measured, all presets). The first
@@ -866,7 +880,8 @@ class Drawer:
         D = u1 - lw - (u0 + hash_spacing) (27 of 27 hashes in m1_set_x*, stereo_x*, lengths
         0.5-2.2 x bond length). The data bracket the step from 2 to 3 hashes between
         D / hash_spacing = 1.997 and 2.05, so the cut sits mid-bracket rather than at 2.0.
-        At an unlabeled atom with other bonds the last hash still ends at the atom (unmeasured)."""
+        At an unlabeled atom with other bonds the caller passes u1 = L - hash_spacing
+        (hash_end_gap); the same count rule and outline then hold (hash_end_x*)."""
         L = self.preset.lengths
         lw, hs = L.hash_line_width, L.hash_spacing
         first, last = u0 + hs, u1 - lw
@@ -923,6 +938,7 @@ class Drawer:
                 u0, u1 = da, fr.L - db
                 if g.hashes:
                     u0 += L.hash_spacing
+                    u1 -= self.hash_end_gap(b)
                 h0, h1 = L.line_width / 2, L.wedge_wide_end / 2
                 p, q = fr.at(u0, sd * (h0 + c)), fr.at(u1, sd * (h1 + c))
                 edges.append((p, sub(q, p)))

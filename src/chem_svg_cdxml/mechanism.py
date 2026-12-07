@@ -92,8 +92,8 @@ import math
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from .geometry import (Point, add, angle_deg, cubic_point, dot, length, mul, perp, point_box_dist, ray_box_exit,
-                       rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
+from .geometry import (Point, add, angle_deg, cubic_point, dot, length, mul, perp, point_box_dist, point_in_polygon,
+                       ray_box_exit, rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
 from . import colors
 from .preset import Preset
 from .chem import Molecule
@@ -515,7 +515,7 @@ class Planner:
         ps = [self.atoms[m].p for m in ring]
         return (sum(x for x, _ in ps) / len(ps), sum(y for _, y in ps) / len(ps))
 
-    def ring_inside(self, arr: CurvedArrow, tail: Point) -> bool:
+    def ringpoint_in_polygon(self, arr: CurvedArrow, tail: Point) -> bool:
         """Whether `tail` lies on the ring-center side of a ring hook's source bond."""
         c = self.ring_center(arr)
         if c is None:
@@ -529,7 +529,7 @@ class Planner:
         bond (C-H -> C-C, forming a π bond): no room to land on the near side, so it passes
         through the target bond and curls back onto it (user choice 2026-10-26). Not inside a
         ring: there the near side is the ring's interior (ring_center)."""
-        if arr.source.kind != "bond" or self.ring_inside(arr, tail):
+        if arr.source.kind != "bond" or self.ringpoint_in_polygon(arr, tail):
             return False
         c, ua, ub = self.vertex(arr)
         return _between(ua, ub, sub(tail, c))
@@ -627,7 +627,7 @@ class Planner:
             nonlocal best
             off = 0.0 if aims(cand, r) else 0.5 + miss(cand) / 360.0  # under a clash; the closer miss first
             if stroke_shown(cand) < MIN_STROKE * self.preset.curved_arrow.head_length \
-                    and not (hook and self.ring_inside(arr, add(s0, bow))):  # ring hooks: RING_SLIDE shows theirs
+                    and not (hook and self.ringpoint_in_polygon(arr, add(s0, bow))):  # ring hooks: RING_SLIDE shows theirs
                 off += 0.5  # the head hides the stroke
             if head_spill(cand) > self.preset.curved_arrow.stroke_width:
                 off += 0.5  # the stroke leaves its head again
@@ -661,7 +661,7 @@ class Planner:
                             break  # the head clears everything at head_gap
         if hook and best[0][0] > 0:  # short or clashing: slid arcs, then excursions into open space
             for rank_b, bow in enumerate(bows):
-                if self.ring_inside(arr, add(s0, bow)):
+                if self.ringpoint_in_polygon(arr, add(s0, bow)):
                     continue  # ring hooks keep their arc
                 for rank_s, ds in enumerate(ranked(bow)):
                     for pick, far in itertools.product(range(len(HOOK_SCAN)), (0, 1)):
@@ -671,7 +671,7 @@ class Planner:
                     if best[0][0] == 0:
                         break
             for rank_b, bow in enumerate(bows if best[0][0] > 0 else ()):
-                if self.ring_inside(arr, add(s0, bow)):
+                if self.ringpoint_in_polygon(arr, add(s0, bow)):
                     continue
                 for rank_s, ds in enumerate(ranked(bow)):
                     for rank_g, grow in enumerate(EXCURSION_GROW):
@@ -850,7 +850,7 @@ class Planner:
         P = self.preset
         ca, r = P.curved_arrow, P.lone_pair.dot_radius
         src = arr.source
-        ring = self.hook(arr, o) and self.ring_inside(arr, add(s0, bow))
+        ring = self.hook(arr, o) and self.ringpoint_in_polygon(arr, add(s0, bow))
         slide = (0.0, 0.0)  # a ring hook: the tip's anchor moves this along its bond
         if ring:  # both ends slide away from the shared atom
             (shared,) = set(src.atoms) & set(arr.target.atoms)
@@ -1104,28 +1104,19 @@ def stroke_clear(arrow: MechArrow, parts: dict[str, Parts], preset: Preset) -> b
 def stroke_shown(arrow: MechArrow) -> float:
     """The stroke's length outside its head: what the reader sees of it."""
     pts, head = arrow.polyline(), arrow.head
-    return sum(length(sub(b, a)) for a, b in zip(pts, pts[1:]) if not (_inside(a, head) and _inside(b, head)))
+    return sum(length(sub(b, a)) for a, b in zip(pts, pts[1:]) if not (point_in_polygon(a, head) and point_in_polygon(b, head)))
 
 
 def head_spill(arrow: MechArrow) -> float:
     """The stroke's length outside its head after it first enters it: a short arrow whose end bends more than its
     head is long pokes out of the head's side and hooks back (presentation_x1.0's E2 chair, 17 pt heads on 28 pt bonds)."""
     pts, head = arrow.polyline(), arrow.head
-    inside = [_inside(q, head) for q in pts]
+    inside = [point_in_polygon(q, head) for q in pts]
     first = next((k for k, x in enumerate(inside) if x), None)
     if first is None:
         return 0.0
     return sum(length(sub(b, a)) for k, (a, b) in enumerate(zip(pts[first:], pts[first + 1:]), first)
                if not (inside[k] and inside[k + 1]))
-
-
-def _inside(p: Point, poly: list[Point]) -> bool:
-    """Whether p lies inside the polygon (even-odd rule)."""
-    out = False
-    for a, b in zip(poly, poly[1:] + poly[:1]):
-        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1]):
-            out = not out
-    return out
 
 
 def clear_along(c: Point, d: Point, box: tuple | None, dots: list[Point], r: float, gap: float) -> float:

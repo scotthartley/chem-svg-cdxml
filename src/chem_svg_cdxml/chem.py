@@ -47,7 +47,7 @@ from rdkit import Chem, rdBase, Geometry
 from rdkit.Chem import rdAbbreviations, rdCoordGen, rdDepictor, rdFMCS
 
 from . import abbrev
-from .geometry import Point, add, reflect, rotate, segments_cross
+from .geometry import Point, add, point_in_polygon, reflect, rotate, segments_cross
 
 _SANITIZE = Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_SETAROMATICITY
 # a dative bond (P->[Pd]) is drawn as a single bond; bond_order_sum gives its pair to the donor
@@ -149,6 +149,7 @@ class Molecule:
     lewis_lines: bool = False  # Lewis structure with bond lines instead of shared-pair dots
     circled_charges: bool = False  # ±1 signs drawn in a ring (spec charges.circled / circled_charges)
     front: list[int] = field(default_factory=list)  # bond indices drawn whole where they cross a bond at equal depth (spec front)
+    bridged: list[int] = field(default_factory=list)  # atoms of a bridged ring system RDKit laid out (spec.with_front; validate's hint)
     polymer: object | None = None  # polymer.PolymerMarks: brackets, subscripts, slashes (polymer.finish)
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
     salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only
@@ -693,18 +694,20 @@ def _wedge_on(mol: Chem.Mol, marks: dict[int, tuple[str, int]], wedge_on, flat=(
             raise ValueError(f"{key}: atom {c_map} is in the chair ring, whose drawing already shows its stereo")
         todo.append((key, c, n, bond.GetIdx()))
     centers = {c for _, c, _, _ in todo}
-    chosen = {bi for *_, bi in todo}
     for key, c, n, bi in todo:
         st = marks.get(bi)
         if st and st[1] != c and st[1] not in centers:
             raise ValueError(f"{key}: the bond carries stereocenter {name(st[1])}'s mark; give that center a "
                              f"wedge_on of its own (both centers named)")
-    out = {bi: st for bi, st in marks.items() if bi not in chosen}
+    # Old marks stay until their bond is judged, even on a bond named for another center: RDKit can
+    # put two centers' marks on exactly the bonds wedge_on names, and each center is judged
+    # against the other's stereo (inbox 2026-12-04, penicillin amine with CO2t-Bu abbreviated).
+    out = dict(marks)
     pending = list(todo)
     for _ in range(2):  # a second pass for a center judged before the one that defines it
         left = []
         for key, c, n, bi in pending:
-            trial = {b: st for b, st in out.items() if st[1] != c}
+            trial = {b: st for b, st in out.items() if st[1] != c and b != bi}
             kind = _wedge_kind(mol, trial, c, n)
             if kind is None:
                 left.append((key, c, n, bi))
@@ -714,9 +717,14 @@ def _wedge_on(mol: Chem.Mol, marks: dict[int, tuple[str, int]], wedge_on, flat=(
         if not pending:
             break
     if pending:
-        key, c, *_ = pending[0]
-        raise ValueError(f"{key}: atom {name(c)} is not a stereocenter (no wedge or hash on that bond "
-                         "draws the SMILES's stereo)")
+        key, c, n, _ = pending[0]
+        ref = Chem.Mol(mol)
+        Chem.AssignStereochemistry(ref, cleanIt=True, force=True)
+        if ref.GetAtomWithIdx(c).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED:
+            raise ValueError(f"{key}: atom {name(c)} is not a stereocenter (no wedge or hash on that bond "
+                             "draws the SMILES's stereo)")
+        raise ValueError(f"{key}: neither a wedge nor a hash on bond {name(c)}-{name(n)}, with the other "
+                         "marks, draws the SMILES's stereo; name a different neighbor")
     return out
 
 
@@ -1772,6 +1780,37 @@ def align_coords(mol: Chem.Mol, ref: Chem.Mol, pairs: list[tuple[int, int]], chi
         raise AlignmentError(f"alignment left matched atoms {dev:.4f} A from their reference positions")
 
 
+def _outward_hs(mol: Chem.Mol) -> None:
+    """Move each terminal H that lies inside a ring through its own atom to the widest gap
+    between that atom's other bonds that is not inside one of its rings, at the same bond length.
+    Pinning (align_coords) holds a ring-fusion atom's ring bonds where the reference had them and
+    CoordGen can then put its new H (show_h) inside a ring, crowding its bonds (inbox 2026-12-04:
+    a quinone Diels-Alder adduct's fusion H's inside the enone's rings). Wedges are worked out
+    later from the coordinates, so the stereo stays right."""
+    pts = _coords(mol)
+    rings = mol.GetRingInfo().AtomRings()
+    conf = mol.GetConformer()
+    for h in mol.GetAtoms():
+        if h.GetAtomicNum() != 1 or h.GetDegree() != 1:
+            continue
+        c = h.GetNeighbors()[0].GetIdx()
+        own = [[pts[i] for i in r] for r in rings if c in r]
+        if not any(point_in_polygon(pts[h.GetIdx()], poly) for poly in own):
+            continue
+        p, r = pts[c], math.dist(pts[c], pts[h.GetIdx()])
+        angs = sorted(math.atan2(pts[n.GetIdx()][1] - p[1], pts[n.GetIdx()][0] - p[0])
+                      for n in mol.GetAtomWithIdx(c).GetNeighbors() if n.GetIdx() != h.GetIdx())
+        best = None
+        for a, b in zip(angs, angs[1:] + [angs[0] + 2 * math.pi]):
+            mid = (a + b) / 2
+            q = (p[0] + r * math.cos(mid), p[1] + r * math.sin(mid))
+            if not any(point_in_polygon(q, poly) for poly in own) and (best is None or b - a > best[0]):
+                best = (b - a, q)
+        if best:
+            conf.SetAtomPosition(h.GetIdx(), (best[1][0], -best[1][1], 0.0))
+            pts[h.GetIdx()] = best[1]
+
+
 def stable_core(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
     """The matched atoms worth pinning: those whose neighbor count is unchanged, and of them only
     the largest connected group. An atom that changes its neighbors (the sp3 C of a sigma
@@ -2070,6 +2109,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
                 continue
             if not (bent_linear_atoms(pinned) or uneven_bonds(pinned) or crowded_atoms(pinned)
                     or overlaid_atoms(pinned) or off_arm_metals(pinned)):
+                _outward_hs(pinned)
                 return Prepared(pinned, name, bond_length, ref.scale, ref.name, pins)  # `matched`: the pinned atoms
         orient_to(mol, ref.mol, pairs, relayout=not from_file, chicken_foot=chicken_foot)
         return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), ref.name)
@@ -2079,6 +2119,17 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         layout_2d(mol, chicken_foot)
         orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)
     return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
+
+
+def bridged_atoms(m: Molecule) -> list[int]:
+    """Atoms of the molecule's bridged ring systems: two SSSR rings that share three or more atoms
+    (norbornane, camphor, tropanes, morphine, reserpine's lactone). CoordGen draws only the simplest
+    readably (inbox 2026-12-04)."""
+    out: set[int] = set()
+    for r1, r2 in itertools.combinations(m.rings, 2):
+        if len(set(r1) & set(r2)) >= 3:
+            out |= set(r1) | set(r2)
+    return sorted(out)
 
 
 def translate(m: Molecule, d: Point) -> None:

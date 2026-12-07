@@ -134,6 +134,8 @@ steps:
 - Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance; `retro` / `no_reaction` not with curved arrows or in a cycle).
 - Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text); aromatic circles.
 - Lewis structures: rings, more than 7 electron domains. Chairs: fused or spiro rings, sp² ring atoms, boats.
+- Bridged ring systems from SMILES (camphor, morphine) come out scrambled; `validate.py` says so. Draw them
+  as a molfile with the bridge in perspective and name it in `front:` (`grep -n 'Bridged ring' references/scheme-schema.md`).
 
 ## Rules
 

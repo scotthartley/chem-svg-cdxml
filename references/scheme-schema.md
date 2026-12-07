@@ -302,6 +302,11 @@ center with three terminal heavy atoms and no drawn H (tBu, SiMe₃, CF₃, CCl�
 drawn as a "chicken foot": with the bond in at 0°, the other three at 120°, 180° and 240°
 (`chicken_foot: false` on the species turns it off). `validate.py` reports a layout that lays one group over another (atoms on one spot,
 bonds crossing in a flat species): try `orientation`, `align: false`, `flip_about` or a molfile.
+Bridged ring systems (camphor, tropanes, morphine, a lactone bridging a cyclohexane) mostly come
+out scrambled from CoordGen, and no orientation fixes them; `validate.py` says so. Draw such a
+species as a molfile: the main ring as a regular polygon, the bridge in perspective across it (a
+short bond from each bridgehead, the bridge bond passing over the ring), and name the bridge bond
+in `front:`. Norbornane, bicyclo[2.2.2]octane, quinuclidine and adamantane come out fine.
 
 Drawing (style-spec.md §15): species centered on a circle, the first at `start_at` (12 o'clock), spaced so
 every arrow between neighbours is the same length; arc arrows with the measured head on the
@@ -341,10 +346,10 @@ species:
 | `species.<name>.charge_labels` | map: atom-map number → text | Draw this charge text instead of the formal charge: one sign before or after optional digits (`+3`, `2+`, `-`; `-` draws the minus bar). Display only: electron bookkeeping keeps the SMILES charge; a neutral atom draws it too (an oxidation state). Never circled. |
 | `species.<name>.lewis` | `true` \| `{electrons: shared \| formal_charge \| oxidation_state, bonds: dots \| lines, geometry: vsepr \| lattice, shapes: {<map>: <shape>}}` | Draw a Lewis structure (below). `true` = `{electrons: shared, bonds: dots, geometry: vsepr}`; `bonds: lines` needs `shared`. SMILES only, specs without `steps` only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs` (the last two are implied). `orientation.rotate` must be a multiple of 90; `flip_h` / `flip_v` are allowed. |
 | `species.<name>.chair` | `true` \| `{ring, flip, axial, equatorial, start}` | Draw the six-membered ring as a chair (below). SMILES only; not with `lewis`, `molfile` or `orientation`. Atoms are atom-map numbers. |
-| `species.<name>.front` | list of `"m-n"` (atom-map numbers of a bond) | Where two bonds cross at equal depth, draw these whole and cut the other (default: the later bond in the SMILES). A chair sets its own front/back from depth. |
+| `species.<name>.front` | list of `"m-n"` (atom ids of a bond: map number, else 1-based index, so a molfile's own atom numbers work) | Where two bonds cross at equal depth, draw these whole and cut the other (default: the later bond in the SMILES or molfile). Naming one also tells `validate.py` the crossings are meant (a bridge drawn in perspective); its crossing message names the bonds' atoms. A chair sets its own front/back from depth. |
 | `species.<name>.polymer` | `{units, start, end, kind, label, ratio}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below). |
 | `species.<name>.chain_ends` | list of atom-map numbers | Draw these `[*:k]` atoms (one bond each) as wavy chain ends: a squiggle across the bond's end (style-spec.md §17). Electron bookkeeping treats `*` as R. |
-| `species.<name>.bond_lengths` | map `"m-n"` → factor | Make that acyclic bond factor x the bond length (0.5–5), along its own direction; the side with fewer atoms moves. A ring bond is an error. |
+| `species.<name>.bond_lengths` | map `"m-n"` → factor | Make that acyclic bond factor x the bond length (0.5–5), along its own direction; the side with fewer atoms moves. On a polymer, a bond between units (or to an end group) keeps its rise instead and the units stay level: the way to lengthen a random copolymer's slashed bond (`polymer` has no key for it). A ring bond is an error. |
 | `species.<name>.flip_about` | list of `"m-n"` (atom maps) | Mirror the side of acyclic bond m–n with fewer atoms (n's on a tie) across the line through m and n: a terminal ring or side chain turned over (`["5-6"]`). Lengths and the angles at m and n are kept; applied in list order, after alignment, and a product aligned to this species takes the flipped positions. Wedges are worked out again, so the stereo stays right. A ring bond, a missing map or unbonded atoms are errors. Not with `lewis`, `chair` or `polymer`. |
 | `species.<name>.wedge_on` | list of `"c-n"` (atom maps) | Draw stereocenter c's wedge or hash on its bond to n, narrow end at c. Without it, a center's mark goes on its acyclic bond to a heteroatom or label when it has one (C–OH, C–NH₂, C–OMs, as ChemDraw draws alanine), else on RDKit's choice (e.g. a ring bond). The kind is worked out from the SMILES or molfile stereo; c's other marks go, other centers keep theirs. To draw a center's H with its mark, use `show_h` instead. Errors: c not a stereocenter, no such bond, a bond already carrying another center's mark (name that center too), c in a chair ring. Not with `lewis`. |
 | `species.<name>.show_h` | list of atom ids (map number, else 1-based index) | Draw these atoms' implicit H's as H atoms (`[C@H:1]` with `show_h: [1]`): a stereocenter's H then carries its wedge or hash, with the stereo as written. Don't hand-edit the SMILES for this (`[C@@H:2]1` → `[C@@:2]1([H])` can invert the center, and `formula:` doesn't catch it). The H's are unmapped; for a mechanism arrow or `wedge_on` on an H, write it as a mapped atom (`[C@@:2]([H:9])`) and check the wedges in the PNG. A highlighted atom colours its shown H's. Errors: no such atom, an atom with no implicit H. Not with `lewis`, `polymer` or `molfile` (draw the H atom in the molfile). |
@@ -563,7 +568,8 @@ steps:
 - `label`: the subscript of `homo` / `random` (default n). Letters are set italic, digits and signs regular.
 - The backbone is laid out horizontally, head left, pendants below, and runs on through `start` / `end`
   along their longest chain (a long end group stays on the zigzag); crossing bonds are stretched where a
-  bracket would crowd the unit (style-spec.md §17). Not with `kekule`, `orientation`, `lewis`, `chair`,
+  bracket would crowd the unit (style-spec.md §17); `bond_lengths` lengthens one further (a random copolymer's
+  slashed bond), the units kept level. Not with `kekule`, `orientation`, `lewis`, `chair`,
   `align_to`; a polymer aligns to nothing. Example: `examples/m7/`.
 - Not in a step with curved `arrows` or a resonance step (schema errors): its atoms sit inside the
   repeat-unit brackets. For a mechanism on a chain, draw it as a SMILES species with `chain_ends`

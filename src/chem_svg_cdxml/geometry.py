@@ -155,6 +155,15 @@ def convex_hull(points):
     return lo[:-1] + up[:-1]
 
 
+def point_in_polygon(p, poly) -> bool:
+    """Whether p lies inside the closed polygon `poly` (even-odd rule)."""
+    out = False
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1]):
+            out = not out
+    return out
+
+
 def ray_polygon(p, d, poly):
     """Distance from p along d to the first crossing of closed polygon `poly`."""
     best = None
