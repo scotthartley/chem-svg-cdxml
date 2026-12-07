@@ -3,6 +3,7 @@ acyclic bond, `wedge_on` picks the bond that carries a stereocenter's wedge or h
 the RDKit mol before to_molecule (chem.prepare / from_smiles / from_molfile)."""
 
 import copy
+import itertools
 import math
 from pathlib import Path
 
@@ -230,6 +231,30 @@ def test_wedge_on_a_bond_with_another_centers_mark():
     marks = {b23: ("wedge", 1)}  # center 2's mark on 2-3
     with pytest.raises(ValueError, match="carries stereocenter 2's mark"):
         chem._wedge_on(mol, marks, [(3, 2)])
+
+
+def test_wedge_on_the_bonds_that_already_carry_the_marks():
+    """inbox 2026-12-04: when both named bonds carry their centers' default marks, neither center
+    lost its mark before the other was judged (it was reported as 'not a stereocenter')."""
+    mol = chem.parse_smiles("[CH3:1][C@@H:2]([F:5])[C@@H:3]([Cl:4])[Br:6]")
+    rdDepictor.Compute2DCoords(mol)
+    for b in mol.GetBonds():
+        b.SetBondDir(Chem.BondDir.NONE)
+    b25, b34 = (mol.GetBondBetweenAtoms(i, j).GetIdx() for i, j in ((1, 2), (3, 4)))
+    # the one pair of marks on 2-5 and 3-4 that draws the SMILES's stereo, each center judged with the other's
+    marks, = [m for k2, k3 in itertools.product(("wedge", "hash"), repeat=2)
+              for m in [{b25: (k2, 1), b34: (k3, 3)}]
+              if chem._wedge_kind(mol, {b34: m[b34]}, 1, 2) == k2 and chem._wedge_kind(mol, {b25: m[b25]}, 3, 4) == k3]
+    assert chem._wedge_on(mol, marks, [(2, 5), (3, 4)]) == marks
+
+
+def test_wedge_on_penicillin_amine_with_its_ester_abbreviated():
+    """inbox 2026-12-04 (sheehan_penicillin_v): with CO2t-Bu abbreviated, RDKit's marks sit on 2-4 and 3-5."""
+    smi = "CC1(C)S[C@H:2]([C@H:3]([NH2:1])[C:5](=O)OC(C)(C)C)[NH:4][C@H]1C(=O)O"
+    m = _one({"smiles": smi, "abbreviate": ["CO2t-Bu"], "wedge_on": ["2-4", "3-5"]})
+    by = _by_map(m)
+    assert [(b.a, b.b) for b in _marks_at(m, 2)] == [(by[2].idx, by[4].idx)]
+    assert [(b.a, b.b) for b in _marks_at(m, 3)] == [(by[3].idx, by[5].idx)]
 
 
 # --------------------------------------------------------------------------- show_h

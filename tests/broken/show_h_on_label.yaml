@@ -1,0 +1,13 @@
+# expect: a drawn H on atom 2: leave it out of show_h
+# inbox 2026-12-04 (sheehan_penicillin_v): the ring C2's shown H takes its only free gap, where C3's CO2t-Bu label hangs.
+preset: acs1996_x0.8
+abbreviations:
+  NPhth: {smiles: "*N1C(=O)c2ccccc2C1=O", kind: formula, text: "NPhth", reversed: "PhthN"}
+species:
+  pen:   {smiles: "CC(C)([C@H](C(=O)O)N)S"}
+  ald:   {smiles: "O=CC(N1C(=O)c2ccccc2C1=O)C(=O)OC(C)(C)C", abbreviate: [NPhth, CO2t-Bu]}
+  thz:   {smiles: "CC1(C)S[C@H:2]([C@H:3](N2C(=O)c3ccccc3C2=O)[C:5](=O)OC(C)(C)C)[NH:4][C@H]1C(=O)O", abbreviate: [NPhth, CO2t-Bu]}
+  amine: {smiles: "CC1(C)S[C@H:2]([C@H:3]([NH2:1])[C:5](=O)OC(C)(C)C)[NH:4][C@H]1C(=O)O", abbreviate: [CO2t-Bu], show_h: [2, 3]}
+steps:
+  - {from: [pen, ald], to: thz}
+  - {to: amine}

@@ -135,10 +135,11 @@ def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None
         own = {b.id for _, b in mol.neighbors(i)} if i is not None else set()
         for obox, _, osrc in pt.labels[k + 1:]:
             if osrc != src and _overlap(box, obox, LABEL_TOL):
-                problems.append(f"species-{name}: {src} label overlaps {osrc} label")
+                problems.append(f"species-{name}: {src} label overlaps {osrc} label"
+                                f"{_drawn_h_hint(mol, src) or _drawn_h_hint(mol, osrc)}")
         for a, b, hw, bsrc in pt.bonds:
             if own.isdisjoint(bsrc.split(":", 1)[-1].split(",")) and segment_box_dist(a, b, box) < hw - LABEL_TOL:
-                problems.append(f"species-{name}: {src} label overlaps {bsrc}")
+                problems.append(f"species-{name}: {src} label overlaps {bsrc}{_drawn_h_hint(mol, src)}")
     atoms_of = {b.id: {b.a, b.b} for b in mol.bonds}
 
     def atoms(src):
@@ -287,6 +288,19 @@ def check_line_end_dots(name: str, d) -> list[str]:
     return [f"dots on atom {d.mol.atoms[i].id} of {name} sit on a line end with no label: "
             f"add show_carbons: [{d.mol.atoms[i].id}] to {name}"
             for i in sorted(d.dot_sets()) if i not in d.labels and len(d.mol.neighbors(i)) <= 1]
+
+
+def _drawn_h_hint(mol: Molecule, src: str) -> str:
+    """For a label clash of a drawn H on a stereocenter (show_h, [H] in the SMILES): CoordGen puts
+    it in its center's free gap, and when a label fills that gap there is no better spot (inbox
+    2026-12-04, sheehan_penicillin_v)."""
+    a = next((a for a in mol.atoms if a.id == src.split(":", 1)[-1]), None)
+    if a is None or a.element != "H":
+        return ""
+    c = next((mol.atoms[j] for j, _ in mol.neighbors(a.idx)), None)
+    on = f" on atom {c.id}" if c is not None else ""
+    return (f" (a drawn H{on}: leave it out of show_h; the center's wedge or hash already shows its stereo, "
+            "and wedge_on picks the bond that carries it)")
 
 
 def _unlabeled_hint(lay, sp: str, atom_id: str) -> str:

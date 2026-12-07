@@ -693,18 +693,20 @@ def _wedge_on(mol: Chem.Mol, marks: dict[int, tuple[str, int]], wedge_on, flat=(
             raise ValueError(f"{key}: atom {c_map} is in the chair ring, whose drawing already shows its stereo")
         todo.append((key, c, n, bond.GetIdx()))
     centers = {c for _, c, _, _ in todo}
-    chosen = {bi for *_, bi in todo}
     for key, c, n, bi in todo:
         st = marks.get(bi)
         if st and st[1] != c and st[1] not in centers:
             raise ValueError(f"{key}: the bond carries stereocenter {name(st[1])}'s mark; give that center a "
                              f"wedge_on of its own (both centers named)")
-    out = {bi: st for bi, st in marks.items() if bi not in chosen}
+    # Old marks stay until their bond is judged, even on a bond named for another center: RDKit can
+    # put two centers' marks on exactly the bonds wedge_on names, and each center is judged
+    # against the other's stereo (inbox 2026-12-04, penicillin amine with CO2t-Bu abbreviated).
+    out = dict(marks)
     pending = list(todo)
     for _ in range(2):  # a second pass for a center judged before the one that defines it
         left = []
         for key, c, n, bi in pending:
-            trial = {b: st for b, st in out.items() if st[1] != c}
+            trial = {b: st for b, st in out.items() if st[1] != c and b != bi}
             kind = _wedge_kind(mol, trial, c, n)
             if kind is None:
                 left.append((key, c, n, bi))
@@ -714,9 +716,14 @@ def _wedge_on(mol: Chem.Mol, marks: dict[int, tuple[str, int]], wedge_on, flat=(
         if not pending:
             break
     if pending:
-        key, c, *_ = pending[0]
-        raise ValueError(f"{key}: atom {name(c)} is not a stereocenter (no wedge or hash on that bond "
-                         "draws the SMILES's stereo)")
+        key, c, n, _ = pending[0]
+        ref = Chem.Mol(mol)
+        Chem.AssignStereochemistry(ref, cleanIt=True, force=True)
+        if ref.GetAtomWithIdx(c).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED:
+            raise ValueError(f"{key}: atom {name(c)} is not a stereocenter (no wedge or hash on that bond "
+                             "draws the SMILES's stereo)")
+        raise ValueError(f"{key}: neither a wedge nor a hash on bond {name(c)}-{name(n)}, with the other "
+                         "marks, draws the SMILES's stereo; name a different neighbor")
     return out
 
 

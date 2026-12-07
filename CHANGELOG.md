@@ -6,6 +6,12 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `wedge_on` no longer refuses two stereocenters whose default marks sit on exactly the bonds it
+  names (a penicillin amine with CO2t-Bu abbreviated was reported as "not a stereocenter"); when no
+  mark on the named bond works for a real stereocenter, the error now says so instead.
+- validate: a label clash of a drawn H (`show_h`) suggests leaving it out; its center's wedge or
+  hash already shows the stereo.
+
 ## 1.0.1 (2026-12-04)
 
 - The chat skill and the plugin no longer end a reply with a problem report for the skill's

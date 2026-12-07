@@ -1245,3 +1245,20 @@ the first render with no validate problems; the outputs are in `issues/d3/` (loc
 - Chat friction, all reported in the replies' notes for the author: the Helvetica fallback warning
   (expected in chat; discarded), a one-line long cycle label and a vertical Pd–I bond that reads as
   two strokes. Neither drew wrong; both went to release-1.0.md "After 1.0". No plugin inbox entries.
+
+## 2026-12-07 (inbox triage: penicillin amine, wedge_on and show_h)
+
+From sheehan_penicillin_v (`struct_svg_gen`), the amine with CO2t-Bu abbreviated:
+
+- **Fixed:** `wedge_on: ["2-4", "3-5"]` was refused as "atom 2 is not a stereocenter". With the label,
+  RDKit's default marks for both centers sat on exactly the two named bonds, and `_wedge_on` dropped
+  every mark on a named bond before judging, so each center was judged with the other unmarked and
+  neither could match the SMILES. A center waiting its turn now keeps its old mark; a real
+  stereocenter that still fails gets its own message. Tests: `test_wedge_on_the_bonds_that_already_carry_the_marks`,
+  `test_wedge_on_penicillin_amine_with_its_ester_abbreviated`.
+- **Hint, no layout change (user decision):** `show_h: [2, 3]` put ring C2's H on C3's CO2t-Bu label.
+  CoordGen puts the H on the bisector of C2's one free gap (C3 at 204°, NH at 12°), and the label hangs
+  in that gap; turning the H toward the NH clears the ester but crowds the NH label, so no spot is
+  clean. validate already flagged the overlap (since a0cdb7b); a clash of a drawn H now adds
+  "leave it out of show_h; the center's wedge or hash already shows its stereo". Test:
+  `tests/broken/show_h_on_label.yaml`.
