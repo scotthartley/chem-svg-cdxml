@@ -86,30 +86,18 @@ it does not check that the mechanism is the right one. Review research-level mec
 
 ### In claude.ai chat
 
-The skill runs in an ordinary chat on claude.ai (web, desktop or mobile app), in Claude's
-code-execution sandbox. It is uploaded as a zip: download `chem-svg-cdxml-<version>.zip` from the
-latest [release](https://github.com/scotthartley/chem-svg-cdxml/releases), or build it from a clone (set up as
-[below](#from-a-clone-linked-into-project-folders)):
+Works in any chat on claude.ai (web, desktop or mobile app); nothing to install on your computer.
 
-```bash
-uv run --project ~/tools/chem-svg-cdxml python ~/tools/chem-svg-cdxml/scripts/chat_skill.py
-```
+1. Download `chem-svg-cdxml-<version>.zip` from the latest
+   [release](https://github.com/scotthartley/chem-svg-cdxml/releases). Don't unzip it.
+2. In Settings > Capabilities, turn on "Code execution and file creation" (called "Create and
+   edit files" in newer layouts).
+3. In Settings > Plugins, choose "Browse plugins", then "Add/Upload plugin", and upload the zip.
+4. Start a new chat and ask for a drawing. You get the `.svg`, `.png`, `.cdxml` and `.yaml` as
+   downloads.
 
-which writes `build/chat_skill/chem-svg-cdxml-<version>.zip` in the repository. The zip holds the
-renderer and a version of `SKILL.md` written for chat: Claude installs the dependencies with pip at
-the start of each conversation, works in a temporary folder and hands back the `.svg`, `.png`,
-`.cdxml` and `.yaml` as downloads.
-
-1. Skills need code execution: in Settings > Capabilities, turn on "Code execution and file
-   creation" ("Create and edit files" in newer layouts). The skill installs its packages from
-   PyPI, which individual plans allow by default; on a Team or Enterprise plan, an owner must
-   allow network egress to package managers (Organization settings > Capabilities).
-2. Upload the zip: Settings > Plugins, "Browse plugins", "Add/Upload plugin".
-3. Ask for a drawing in a new chat. The first request in each chat takes a little longer while
-   RDKit installs.
-
-The chat version has no project folder for your own styles or groups (`references/extending.md`). To update it,
-download or rebuild the zip and upload it again.
+On a Team or Enterprise plan, an owner may first need to allow network access to package
+managers (Organization settings > Capabilities). To update, upload the zip of a newer release.
 
 ### As a Claude Code plugin
 
@@ -312,7 +300,8 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 
 Open Claude Code in the repository itself to work on the renderer. `CLAUDE.md` holds the
 rules (every style number traces to a ChemDraw reference; tests and the regression gallery
-run before each commit). Tests: `uv run pytest`.
+run before each commit). Tests: `uv run pytest`. To build the claude.ai chat zip from a clone,
+`uv run python scripts/chat_skill.py` (it writes `build/chat_skill/chem-svg-cdxml-<version>.zip`).
 
 The ChemDraw reference exports that the style numbers were measured from (`reference_renders/`)
 are not in the public repository; the tests that compare against them skip without them.
