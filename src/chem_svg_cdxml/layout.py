@@ -160,15 +160,21 @@ def m1_drawers(spec: Spec, base_dir: Path) -> list[Drawer]:
 
 
 def m1_placed(spec: Spec, base_dir: Path) -> list[Placed]:
-    """M1: species side by side, centered vertically, plus_gap between ink boxes; each with
-    its offset and Drawer (cdxml_writer reads them)."""
+    """M1: species side by side, layout.species_gap between ink boxes (default: the pitch a '+' between them
+    would give, 2 x plus_gap + its width, so neighbouring structures don't read as one); each centered on its
+    atom positions, not its ink, so charges and dots don't move it and like skeletons line up (inbox 2026-12-07).
+    Each with its offset and Drawer (cdxml_writer reads them)."""
     preset = load_preset(spec.preset)
+    gap = spec.layout.species_gap
+    if gap is None:
+        gap = 2 * preset.scheme.plus_gap + face_plus_width(preset)
     out, x = [], 0.0
     for (name, sp), mol in zip(spec.species.items(), molecules(spec, base_dir)):
         p = place(name, mol, preset, sp.show_lone_pairs)
-        x0, y0, x1, y1 = p.group.bbox()
-        p.translate(x - x0, -(y0 + y1) / 2)
-        x += (x1 - x0) + preset.scheme.plus_gap
+        x0, _, x1, _ = p.group.bbox()
+        ys = [a.y for a in mol.atoms]
+        p.translate(x - x0, -(min(ys) + max(ys)) / 2)
+        x += (x1 - x0) + gap
         out.append(p)
     return out
 

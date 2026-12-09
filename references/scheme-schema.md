@@ -363,7 +363,9 @@ species:
 | `highlight` | `{atoms, bonds, color}` or a list of them | Spec-wide: colour these atoms and bonds in every species that has them (below). |
 
 Give exactly one of `smiles`, `molfile` or `polymer`. Without `steps`, several species are placed left to
-right with `scheme.plus_gap` between their ink boxes.
+right, each centered vertically on its atom positions (so charges and dots don't move it, and like
+skeletons share atom rows), with the pitch a '+' would give between their ink boxes (2 × `scheme.plus_gap`
++ the '+' width): `layout: {species_gap: 30}` sets that gap in pt (not with `steps` or `cycle`).
 
 ### Salts and solvates (`salt`)
 
@@ -572,7 +574,8 @@ steps:
 - The backbone is laid out horizontally, head left, pendants below, and runs on through `start` / `end`
   along their longest chain (a long end group stays on the zigzag); crossing bonds are stretched where a
   bracket would crowd the unit (style-spec.md §17); `bond_lengths` lengthens one further (a random copolymer's
-  slashed bond), the units kept level. Not with `kekule`, `orientation`, `lewis`, `chair`,
+  slashed bond), the units kept level. Where neighboring units' labels would meet across a random
+  copolymer's slashed bond, their upright side groups are mirrored left to right (CONH2 drawn as H2N–C=O). Not with `kekule`, `orientation`, `lewis`, `chair`,
   `align_to`; a polymer aligns to nothing. Example: `examples/m7/`.
 - Not in a step with curved `arrows` or a resonance step (schema errors): its atoms sit inside the
   repeat-unit brackets. For a mechanism on a chain, draw it as a SMILES species with `chain_ends`

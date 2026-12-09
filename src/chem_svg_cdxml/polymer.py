@@ -19,7 +19,8 @@ polymer_x1.0, whose brackets were placed by eye; round values in preset.polymer:
   min_gap_x..gap_x; else gap_x), the bond reaching at least half its old run past it.
 - A random copolymer's bonds between units are crossing_stretch x long too, with a slash across
   their middle (slash_length, slash_angle clockwise from the bond); one bracket pair round all
-  units, `ratio` centered below.
+  units, `ratio` centered below. Where a unit's label meets the next unit's ink across a slashed
+  bond, upright pendant branches are mirrored about their bond to the backbone (_unclash_pendants).
 - A block copolymer has a bracket pair per unit; on a junction bond the two brackets are
   block_gap apart (more if the left subscript needs it), each placed from its own block. A
   `bracket: false` unit between blocks has none: the brackets beside it take the end-group rule.
@@ -42,7 +43,7 @@ from rdkit import Chem
 
 from . import chem, richtext
 from .chem import POLY_END, POLY_SEG  # atom props: segment; "dangling" / "wavy" chain end
-from .geometry import Point, add, length, mul, sub, union_box, unit
+from .geometry import Point, add, length, mul, segment_box_dist, sub, union_box, unit
 from .preset import Preset
 from .scene import Group, Path, Polyline, TextRun
 
@@ -607,6 +608,110 @@ def _ink(m: chem.Molecule, preset: Preset, atoms: set[int]) -> tuple:
     return union_box(boxes)
 
 
+def _unit_path(m: chem.Molecule, seg: dict[int, int], s: int) -> list[int]:
+    """Unit s's backbone: its atoms from the one bonded to segment s - 1 to the one bonded to s + 1."""
+    ends = []
+    for t in (s - 1, s + 1):
+        ends.append(next((b.a if seg[b.a] == s else b.b) for b in m.bonds if {seg[b.a], seg[b.b]} == {s, t}))
+    prev = {ends[0]: ends[0]}
+    queue = [ends[0]]
+    while queue:
+        u = queue.pop(0)
+        for w, _ in m.neighbors(u):
+            if seg[w] == s and w not in prev:
+                prev[w] = u
+                queue.append(w)
+    path = [ends[1]]
+    while path[-1] != ends[0]:
+        path.append(prev[path[-1]])
+    return path[::-1]
+
+
+def _pendants(m: chem.Molecule, seg: dict[int, int], s: int) -> list[tuple[float, set[int]]]:
+    """Unit s's pendant branches that hang straight up or down from its backbone and can be
+    mirrored left to right: (x of the backbone atom, the branch's atoms). A branch with a wedge or
+    hash from one of its atoms, or one that meets the backbone again (a ring), is left out."""
+    path = _unit_path(m, seg, s)
+    on = set(path)
+    hw = 1e-3 * chem.STANDARD_BOND
+    out = []
+    for i in path:
+        for j, _ in m.neighbors(i):
+            if j in on or seg[j] != s or abs(m.atoms[j].x - m.atoms[i].x) > hw:
+                continue
+            br = _side(m, j, i)
+            if br & on or any(b.stereo and b.a in br for b in m.bonds):
+                continue
+            out.append((m.atoms[i].x, br))
+    return out
+
+
+def _clearance(m: chem.Molecule, preset: Preset, seg: dict[int, int], s: int) -> float:
+    """The least distance from a label of unit s to the ink of unit s + 1, or the other way round
+    (labels to labels and to bond lines; 0 where they meet)."""
+    from .draw_mol import Drawer
+
+    d = Drawer(m, preset)
+    hw = preset.lengths.line_width / 2
+
+    def ink(t):
+        atoms = {i for i, k in seg.items() if k == t}
+        labels = [r.bbox() for i in atoms if i in d.labels for r in d.labels[i].runs if r.bbox()]
+        lines = []
+        for b in m.bonds:
+            if b.a in atoms and b.b in atoms:
+                g = d.bond_geometry(b)
+                lines += [(g.frame.at(u0, v), g.frame.at(u1, v)) for v, u0, u1 in g.lines]
+                if g.polygon:
+                    lines += list(zip(g.polygon, g.polygon[1:] + g.polygon[:1]))
+        return labels, lines
+
+    def box_gap(a, b):
+        return math.hypot(max(a[0] - b[2], b[0] - a[2], 0.0), max(a[1] - b[3], b[1] - a[3], 0.0))
+
+    def gap(one, other):
+        labels, _ = one
+        o_labels, o_lines = other
+        return min([box_gap(a, b) for a in labels for b in o_labels]
+                   + [max(segment_box_dist(p, q, a) - hw, 0.0) for a in labels for p, q in o_lines], default=math.inf)
+
+    a, b = ink(s), ink(s + 1)
+    return min(gap(a, b), gap(b, a))
+
+
+def _unclash_pendants(m: chem.Molecule, seg: dict[int, int], n: int, preset: Preset) -> None:
+    """A random copolymer whose neighboring units' labels meet across a slashed bond (issues
+    2026-12-07: the amide's NH2 on the acrylic acid's HO): its units' upright pendant branches
+    mirrored left to right, each about its bond to the backbone, as few as clear every junction,
+    keeping the arrangement with the most room (fewest junctions still meeting, then the largest
+    least clearance, then fewest mirrored units). Nothing changes when no labels meet."""
+    junctions = range(1, n)
+    if all(_clearance(m, preset, seg, k) > 0 for k in junctions):
+        return
+    flippable = [s for s in range(1, n + 1) if _pendants(m, seg, s)]
+    if len(flippable) > 6:
+        flippable = flippable[:6]
+    home = {a.idx: a.x for a in m.atoms}
+
+    def mirror(units):
+        for s in units:
+            for x0, br in _pendants(m, seg, s):
+                for i in br:
+                    m.atoms[i].x = 2 * x0 - m.atoms[i].x
+
+    best = None
+    for mask in range(1 << len(flippable)):
+        units = [s for b, s in enumerate(flippable) if mask >> b & 1]
+        mirror(units)
+        gaps = [_clearance(m, preset, seg, k) for k in junctions]
+        score = (sum(g <= 0 for g in gaps), -min(gaps), len(units))
+        if best is None or score < best[0]:
+            best = (score, units)
+        for a in m.atoms:
+            a.x = home[a.idx]
+    mirror(best[1])
+
+
 def _bond_idx(m: chem.Molecule, i: int, j: int) -> int:
     return next(b.idx for b in m.bonds if {b.a, b.b} == {i, j})
 
@@ -653,6 +758,7 @@ def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], fl
     if p.kind == "random":
         for k in range(1, n):
             _stretch_level(m, seg, *junction(k), stretched(*junction(k)))
+        _unclash_pendants(m, seg, n, preset)
     xs: list[tuple[float, float]] = []
     for g, S in enumerate(groups):
         lo, hi = S[0], S[-1]

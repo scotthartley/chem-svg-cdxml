@@ -120,7 +120,7 @@ from rdkit import Chem
 from . import abbrev, chem, colors, polymer, richtext
 from . import formula as formulas
 from . import ts as ts_mod
-from .draw_mol import is_labeled, parse_charge_text, salt_blocked
+from .draw_mol import Drawer, is_labeled, parse_charge_text, salt_blocked
 from .geometry import point_box_dist, segment_box_dist
 from .preset import available, is_path, load_preset
 
@@ -1035,6 +1035,9 @@ class Cycle(BaseModel):
 class Layout(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     width: float | None = Field(None, gt=0)  # pt; rows wrap to stay within it (default: preset scheme.wrap_width)
+    # pt between the ink boxes of species drawn side by side (a spec without steps or cycle); default: the pitch a
+    # '+' would give, 2 x scheme.plus_gap + the '+' width (layout.m1_placed; inbox 2026-12-07)
+    species_gap: float | None = Field(None, ge=0)
 
 
 @dataclass(frozen=True)
@@ -1143,6 +1146,12 @@ class Spec(BaseModel):
     @model_validator(mode="after")
     def _highlight_once(self):
         highlight_colors(self.highlight, "")
+        return self
+
+    @model_validator(mode="after")
+    def _species_gap_m1(self):
+        if self.layout.species_gap is not None and (self.steps is not None or self.cycle is not None):
+            raise ValueError("layout.species_gap spaces species drawn side by side: not with steps or cycle")
         return self
 
     @model_validator(mode="before")
@@ -1838,6 +1847,16 @@ def with_geometry(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
     return mol
 
 
+def stub_counter(spec: Spec, name: str, preset, bond_length: float):
+    """For chem's auto rotation (chem._rotation_without_stubs): mol (an RDKit mol laid out and
+    turned) -> how many of its bonds the species' drawing clips to a stub between two labels
+    (Drawer.stub_bonds), with its labels, charges and abbreviations as drawn."""
+    def count(mol: Chem.Mol) -> int:
+        m = chem.Prepared(Chem.Mol(mol), name, bond_length, chem.layout_scale(mol, bond_length)).molecule()
+        return len(Drawer(_for_display(spec, name, m), preset).stub_bonds())
+    return count
+
+
 def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
     """M1: every species laid out on its own."""
     preset = load_preset(spec.preset)
@@ -1861,7 +1880,8 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
             try:
                 mol = chem.prepare(mol, name, bl, sp.abbreviate, False, "auto" if o.rotate is None else o.rotate,
                                    o.flip_h, o.flip_v, registry=spec.registry, chicken_foot=sp.chicken_foot,
-                                   flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on")).molecule()
+                                   flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"),
+                                   stubs=stub_counter(spec, name, preset, bl)).molecule()
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         elif sp.smiles is not None:
@@ -1870,7 +1890,8 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
                 mol = chem.from_smiles(sp.smiles, name, bl, sp.kekule, rot, o.flip_h, o.flip_v, sp.abbreviate,
                                        chair=chair_spec(sp, preset), registry=spec.registry,
                                        chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                       wedge_on=sp.map_pairs("wedge_on"), show_h=sp.show_h)
+                                       wedge_on=sp.map_pairs("wedge_on"), show_h=sp.show_h,
+                                       stubs=stub_counter(spec, name, preset, bl))
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         else:
@@ -1946,7 +1967,7 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
             return chem.prepare(Chem.Mol(mol), name, bl, sp.abbreviate, from_file, o.rotate, flip_h, o.flip_v, cands,
                                 chair=chair_spec(sp, preset), registry=spec.registry,
                                 chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                wedge_on=sp.map_pairs("wedge_on"))
+                                wedge_on=sp.map_pairs("wedge_on"), stubs=stub_counter(spec, name, preset, bl))
         try:
             built[name] = build(o.flip_h)
             if (not cands and sp.orientation is None and not from_file and sp.chair is None
