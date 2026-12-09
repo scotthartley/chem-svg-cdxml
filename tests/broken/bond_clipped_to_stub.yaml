@@ -1,6 +1,7 @@
 # expect: species-cu2: bond 3 (Cu–Br) shows 0.43 of its 14.40 pt between the labels (a stub
-# Cu–Br at 30° between two wide labels leaves a 0.4 pt stub (inbox 2026-12-02); the ATRP cycle rotates it.
+# Cu–Br at 30° between two wide labels leaves a 0.4 pt stub (inbox 2026-12-02). Auto rotation now avoids it
+# (inbox 2026-12-07), so the turn is given: an explicit rotate is kept, and the stub reported.
 preset: acs1996
 species:
-  cu2: {smiles: "[*:3]->[Cu:4](Br)Br", charge_labels: {4: "+2"}}
+  cu2: {smiles: "[*:3]->[Cu:4](Br)Br", charge_labels: {4: "+2"}, orientation: {rotate: 0}}
 labels: {3: L}

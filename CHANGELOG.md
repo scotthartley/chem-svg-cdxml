@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A structure turned automatically no longer clips a bond between two labels to a stub (σ-allyl
+  Pd⁺(PPh3)2: a 0.7 pt P–Pd line): the next-best turn without one is taken, and a product aligned to a
+  reactant is turned instead of pinned when pinning leaves a stub. An explicit `rotate` is kept as given.
 - A random copolymer whose neighboring units' side-group labels collided across the slashed bond
   (poly(acrylamide-*co*-acrylic acid): NH2 on HO) now mirrors those side groups so the labels point outward.
 

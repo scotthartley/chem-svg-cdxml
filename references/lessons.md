@@ -1296,3 +1296,20 @@ From reserpine_woodward_retro (`struct_svg_gen`), the cis-decalin enone with `sh
   a ring through its own atom to the widest gap between the atom's other bonds that isn't inside one
   of its rings (wedges are worked out afterwards, so the stereo holds). Only the pin path needed it:
   CoordGen's own layouts already put the H outside. Test: `test_show_h_on_a_pinned_ring_fusion_points_out`.
+
+## 2026-12-09 (inbox triage: stub P–Pd bond on a σ-allyl Pd cation)
+
+From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
+
+- **Fixed:** auto rotation ranks turns by bond angles only (chem.auto_rotation) and knows nothing of
+  label widths, so its first choice put a PPh₃ 30° below a "Pd⁺" and left 0.71 pt of the 14.4 pt
+  bond. Now `chem.auto_rotations` lists every turn in that order, and with a `stubs` callback
+  (`spec.stub_counter`: builds the drawn molecule and counts `Drawer.stub_bonds`) the first turn
+  drawing no stub wins, else the one with fewest (the first turn usually passes, so the callback
+  runs once per species). The same applies to orient_to's turns
+  within 30° of the fit. In the cycle the cation was pinned to the square-planar Pd(II) and drew a
+  1.24 pt stub; a pinned layout with a stub now gives way to orient mode when that draws none,
+  else it stays pinned. An explicit `rotate` is untouched (validate still reports it), so
+  `tests/broken/bond_clipped_to_stub.yaml` now gives `rotate: 0`. No gallery case changed.
+  Test: `tests/test_stub_rotation.py`.
+

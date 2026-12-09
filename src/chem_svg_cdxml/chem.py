@@ -379,14 +379,19 @@ def auto_rotation(mol: Chem.Mol, pts: list[Point], near: float | None = None) ->
     on the axes (only quarter turns are tried). All-collinear molecules lie horizontal.
     `near`: only rotations within 30° of it (orient_to's fitted angle; 45° for a cross or a
     line, so a quarter turn is always in reach), the closest last."""
+    return auto_rotations(mol, pts, near)[0]
+
+
+def auto_rotations(mol: Chem.Mol, pts: list[Point], near: float | None = None) -> list[float]:
+    """Every rotation auto_rotation tries, best first (its order), each once."""
     angles = _bond_angles(mol, pts)
     if not angles:
-        return 0.0 if near is None else near
+        return [0.0 if near is None else near]
     cross = _cross_angles(mol, pts)  # a metal cross sits on the axes: only turns that keep it there
     turn = (lambda r: _off(r, 360)) if near is None else (lambda r: _off(r - near, 360))
     if all(_off(a - angles[0], 180) < 0.5 for a in angles):
-        return min((-angles[0], 180 - angles[0]), key=turn)
-    best = None
+        return sorted((-angles[0], 180 - angles[0]), key=turn)
+    ranked: list[tuple[tuple, float]] = []
     for a in cross or angles:
         for target in range(-180, 180, 90 if cross else 30):
             r = target - a
@@ -397,9 +402,33 @@ def auto_rotation(mol: Chem.Mol, pts: list[Point], near: float | None = None) ->
             rp = [rotate(p, r) for p in pts]
             w = max(p[0] for p in rp) - min(p[0] for p in rp)
             h = max(p[1] for p in rp) - min(p[1] for p in rp)
-            key = (-zig, -grid, w < h - 1e-6, turn(r))
-            if best is None or key < best[0]:
-                best = (key, r)
+            ranked.append(((-zig, -grid, w < h - 1e-6, turn(r)), r))
+    ranked.sort(key=lambda kr: kr[0])  # stable: on a tie the first tried wins, as before
+    out: list[float] = []
+    for _, r in ranked:
+        if all(_off(r - q, 360) > 0.5 for q in out):
+            out.append(r)
+    return out
+
+
+def _rotation_without_stubs(mol: Chem.Mol, pts: list[Point], ranked: list[float], stubs,
+                            flip_h: bool = False, flip_v: bool = False) -> float:
+    """The first of `ranked` (rotations, best first) whose drawing has no bond clipped to a stub
+    between two labels (`stubs(mol)`: their count, with mol's coordinates set; spec.stub_counter),
+    else the one with the fewest; the first when `stubs` is None. Inbox 2026-12-07: a σ-allyl
+    Pd⁺(PPh₃)₂ at auto showed a 0.71 pt P–Pd stub that a 30° turn cleared. `flip_h` / `flip_v`:
+    the mirroring orient applies after the turn. Leaves mol's coordinates changed."""
+    if stubs is None or len(ranked) == 1:
+        return ranked[0]
+    best = None
+    for r in ranked:
+        _set_coords(mol, [((-1 if flip_h else 1) * x, (-1 if flip_v else 1) * y)
+                          for x, y in (rotate(p, r) for p in pts)])
+        n = stubs(mol)
+        if n == 0:
+            return r
+        if best is None or n < best[0]:
+            best = (n, r)
     return best[1]
 
 
@@ -564,12 +593,13 @@ def layout_2d(mol: Chem.Mol, chicken_foot: bool = True) -> None:
 
 
 def orient(mol: Chem.Mol, rotate_deg: float | str | None = None, flip_h: bool = False,
-           flip_v: bool = False) -> None:
+           flip_v: bool = False, stubs=None) -> None:
     """Rotate (counter-clockwise on screen) and mirror the conformer in place, before
-    wedges are assigned. `rotate_deg="auto"` uses auto_rotation()."""
+    wedges are assigned. `rotate_deg="auto"` uses auto_rotation(), or with `stubs` the best of
+    auto_rotations() whose drawing has no stub bond (_rotation_without_stubs)."""
     pts = _coords(mol)
     if rotate_deg == "auto":
-        rotate_deg = auto_rotation(mol, pts)
+        rotate_deg = _rotation_without_stubs(mol, pts, auto_rotations(mol, pts), stubs, flip_h, flip_v)
     if rotate_deg:
         pts = [rotate(p, float(rotate_deg)) for p in pts]
     if flip_h:
@@ -1246,14 +1276,14 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                 abbreviate: list[str] | None = None, lewis: str | None = None, lewis_lines: bool = False,
                 chair: ChairSpec | None = None, registry: abbrev.Registry | None = None,
                 chicken_foot: bool = True, lewis_geometry: str = "vsepr",
-                lewis_shapes: dict[int, str] | None = None, flips=(), wedge_on=(), show_h=()) -> Molecule:
+                lewis_shapes: dict[int, str] | None = None, flips=(), wedge_on=(), show_h=(), stubs=None) -> Molecule:
     """`lewis` (a LEWIS_MODES value): a Lewis structure with every H an atom and every atom
     labeled, laid out by lewis_layout with `bond_length` as the bond length (lewis.bond_length),
     `lewis_geometry` (vsepr | lattice) and `lewis_shapes` (atom map -> shape);
     `lewis_lines`: its bonds drawn as lines (shared only). `chair`: drawn as a chair (chair.py).
     `chicken_foot` false skips _chicken_feet. `flips`: (m, n) atom maps for flip_about, in order;
     `wedge_on`: (center, neighbor) atom maps for the wedges (_wedge_on). `show_h`: atom ids whose
-    H's are drawn (show_hs)."""
+    H's are drawn (show_hs). `stubs`: see _rotation_without_stubs."""
     if chair is not None:
         p = prepare(show_hs(parse_smiles(smiles, kekule), show_h), name, bond_length, abbreviate, chair=chair, registry=registry,
                     flips=flips, wedge_on=wedge_on)
@@ -1275,7 +1305,7 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
         return m
     mol = condense(show_hs(parse_smiles(smiles, kekule), show_h), abbreviate, name, registry)
     layout_2d(mol, chicken_foot)
-    orient(mol, rotate_deg, flip_h, flip_v)
+    orient(mol, rotate_deg, flip_h, flip_v, stubs)
     apply_flips(mol, flips)
     return to_molecule(mol, name, bond_length, wedge_on=list(wedge_on))
 
@@ -2010,12 +2040,13 @@ def _collinear(pts: list[Point]) -> bool:
 
 
 def orient_to(mol: Chem.Mol, ref: Chem.Mol, pairs: list[tuple[int, int]], relayout: bool = True,
-              chicken_foot: bool = True) -> None:
+              chicken_foot: bool = True, stubs=None) -> None:
     """Orient mode: the species' own layout (CoordGen, unless `relayout` is off: a molfile keeps
     its coordinates), turned (and mirrored, when at least 3 non-collinear atoms are matched and
     `relayout` is on) to best fit the matched atoms onto the reference's, then snapped to the
     best auto_rotation within 30° of that fit, so bonds sit on ChemDraw's grid and still point
-    the way the reactant's did. Nothing is pinned."""
+    the way the reactant's did (with `stubs`, the best one there whose drawing has no stub bond:
+    _rotation_without_stubs). Nothing is pinned."""
     if relayout:
         layout_2d(mol, chicken_foot)
     pts, ref_pts = _coords(mol), _coords(ref)
@@ -2024,7 +2055,7 @@ def orient_to(mol: Chem.Mol, ref: Chem.Mol, pairs: list[tuple[int, int]], relayo
         mirrored = [(-x, y) for x, y in pts]
         fits.append((mirrored, *_fit_angle(mirrored, ref_pts, pairs)))
     pts, t, _ = min(fits, key=lambda f: f[2])
-    r = auto_rotation(mol, pts, near=t)
+    r = _rotation_without_stubs(mol, pts, auto_rotations(mol, pts, near=t), stubs)
     _set_coords(mol, [rotate(p, r) for p in pts])
 
 
@@ -2032,12 +2063,13 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
             registry: abbrev.Registry | None = None, chicken_foot: bool = True, flips=(),
-            wedge_on=()) -> Prepared:
+            wedge_on=(), stubs=None) -> Prepared:
     """_layout, then the species' local edits on the final layout: `flips` ((m, n) atom maps,
     flip_about in order; a product aligned to this species takes the flipped coordinates) and
-    `wedge_on` ((center, neighbor) atom maps, kept for to_molecule)."""
+    `wedge_on` ((center, neighbor) atom maps, kept for to_molecule). `stubs`: see
+    _rotation_without_stubs (an auto rotation, own or orient_to's, avoids stub bonds)."""
     p = _layout(mol, name, bond_length, abbreviate, from_file, rotate_deg, flip_h, flip_v, refs, chair,
-                registry, chicken_foot)
+                registry, chicken_foot, stubs)
     apply_flips(p.mol, flips)
     p.wedge_on = list(wedge_on)
     if p.wedge_on:  # its errors now, where the caller names the species
@@ -2048,7 +2080,7 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
 def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] | None = None,
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
-            registry: abbrev.Registry | None = None, chicken_foot: bool = True) -> Prepared:
+            registry: abbrev.Registry | None = None, chicken_foot: bool = True, stubs=None) -> Prepared:
     """Condense abbreviations, then lay out against the best of `refs`: the one whose stable
     core (stable_core) is largest, then with the most matched atoms. Pin mode: with a core of at
     least 3 atoms, those atoms keep the reference's coordinates (align_coords), first with the
@@ -2058,7 +2090,9 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
     atoms), stretches a bond (a ring closed across pinned atoms), crowds an acyclic atom's
     bonds (a trigonal anion on chloroform's tetrahedron), lays one group over another
     (overlaid_atoms: Suzuki's tolyl across a PMe3) or takes a metal off its cross or line
-    (off_arm_metals), or can't be held at all (AlignmentError). Otherwise orient mode (orient_to): the species' own layout, turned the way the
+    (off_arm_metals), or can't be held at all (AlignmentError); one that draws a stub bond between
+    two labels (`stubs`) gives way to orient mode when that draws none (inbox 2026-12-07: the
+    Tsuji–Trost σ-allyl cation pinned to the square-planar Pd(II) left a P–Pd stub). Otherwise orient mode (orient_to): the species' own layout, turned the way the
     matched atoms point in the reference; nothing pinned. No reference: its own layout (SMILES:
     CoordGen + orientation, default auto; molfile: its own layout, oriented as asked). A `chair`
     species is laid out by chair.layout and aligns to nothing; nothing aligns to a chair either
@@ -2099,6 +2133,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         _, ref, pairs, core = best
         wide = terminal_extension(ref.mol, mol, pairs, core)
         tries = ([wide] if wide != core else []) + [core] + ([pairs] if not core and len(pairs) >= 3 else [])
+        stubby = None  # the first pinned layout that draws a stub bond (`stubs`)
         for pins in tries:
             if not pins:
                 continue
@@ -2110,14 +2145,19 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             if not (bent_linear_atoms(pinned) or uneven_bonds(pinned) or crowded_atoms(pinned)
                     or overlaid_atoms(pinned) or off_arm_metals(pinned)):
                 _outward_hs(pinned)
-                return Prepared(pinned, name, bond_length, ref.scale, ref.name, pins)  # `matched`: the pinned atoms
-        orient_to(mol, ref.mol, pairs, relayout=not from_file, chicken_foot=chicken_foot)
+                p = Prepared(pinned, name, bond_length, ref.scale, ref.name, pins)  # `matched`: the pinned atoms
+                if stubs is None or not stubs(Chem.Mol(pinned)):
+                    return p
+                stubby = stubby or p
+        orient_to(mol, ref.mol, pairs, relayout=not from_file, chicken_foot=chicken_foot, stubs=stubs)
+        if stubby is not None and stubs(Chem.Mol(mol)):
+            return stubby  # turning it doesn't clear the stub either: keep the pinned atoms
         return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), ref.name)
     if from_file:
         _orient_molfile(mol, rotate_deg or 0.0, flip_h, flip_v)
     else:
         layout_2d(mol, chicken_foot)
-        orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)
+        orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v, stubs)
     return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
 
 

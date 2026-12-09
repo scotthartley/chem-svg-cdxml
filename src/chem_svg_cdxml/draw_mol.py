@@ -25,6 +25,7 @@ from .scene import Circle, Group, Polygon, Polyline, TextRun
 from .ts import dash_spans
 
 COLLINEAR_DEG = 175.0  # a substituent this close to straight-through counts as collinear
+STUB_FRACTION = 0.1  # a bond's drawn line shorter than this x its length is a stub (unmeasured; examples keep ≥ 0.19)
 # §2.1: a bond this close to horizontal clips against the whole glyph outline, not the band.
 # Unmeasured threshold: the references have 0° (whole outline) and 30° (band) only.
 HORIZONTAL_CLIP_DEG = 15.0
@@ -636,6 +637,17 @@ class Drawer:
             return 0.0
         d = unit(sub(self.mol.atoms[b.other(i)].p, self.mol.atoms[i].p))
         return clip_distance(self.labels[i], d, self.preset)
+
+    def stub_bonds(self) -> list[tuple[Bond, float, float]]:
+        """(bond, shown, length) of each bond whose drawn line between its two ends' clips is
+        shorter than STUB_FRACTION of its length (geometry_checks.check_labels)."""
+        out = []
+        for b in self.mol.bonds:
+            length = math.dist(self.mol.atoms[b.a].p, self.mol.atoms[b.b].p)
+            shown = length - self.end_clip(b, b.a) - self.end_clip(b, b.b)
+            if length > 0 and shown < STUB_FRACTION * length:
+                out.append((b, shown, length))
+        return out
 
     def substituents(self, b: Bond, i: int, fr: Frame, plain_only: bool = False) -> list[tuple[int, float]]:
         """(side, angle φ) of atom i's other bonds: side is the sign of v in fr; φ is the angle

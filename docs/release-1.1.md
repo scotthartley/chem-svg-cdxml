@@ -33,7 +33,7 @@ spec for the cation:
 
 Done when the Tsuji–Trost cycle can be drawn with its η³ and η² species (a gallery case, approved).
 That needs C3 too, or an η³ drawing that isn't a transition state. The stub P–Pd bond the same
-cation showed at `rotate: 0` is a layout bug, left in the inbox.
+cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (references/lessons.md).
 
 ## Candidates **[decide]**
 
