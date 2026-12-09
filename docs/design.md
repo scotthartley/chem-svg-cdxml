@@ -62,6 +62,8 @@ chem-svg-cdxml/
 │   ├── electrons.py         # Electron-bookkeeping validator for curved arrows
 │   ├── fontmetrics.py       # Text measurement for labels and captions
 │   ├── draw_mol.py          # ACS molecule renderer → scene graph
+│   ├── charges.py, dots.py  # Drawer's charge signs and their placement; lone pairs, radicals, Lewis bond electrons
+│   ├── decorations.py       # Polymer marks, wavy ends, salts, TS / bracketed-ion brackets around a drawn species
 │   ├── layout.py            # Scheme layout: species, arrows, text, brackets
 │   ├── row.py               # Rules shared by scheme rows and cycles: axis anchor, '+', number baseline
 │   ├── mechanism.py         # Lone pairs, radicals, curved-arrow geometry

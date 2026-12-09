@@ -181,7 +181,8 @@ def test_larger_style_signs_clear_bonds_and_stay_on_their_atom(circled):
     """presentation_x1.0's nitro group: signs clear the N=O, and each stays nearest its own atom, or ChemDraw
     rebinds it to the =O on open (Drawer._nearest_atom). The O- starts clear, so it keeps its corner."""
     from chem_svg_cdxml import chem
-    from chem_svg_cdxml.draw_mol import CHARGE_DOT_CLEARANCE, Drawer
+    from chem_svg_cdxml.charges import CHARGE_DOT_CLEARANCE
+    from chem_svg_cdxml.draw_mol import Drawer
     from chem_svg_cdxml.preset import load_preset
     preset = load_preset("presentation_x1.0")
     mol = chem.from_smiles("C[N+](=O)[O-]", "nitro", preset.lengths.bond_length)

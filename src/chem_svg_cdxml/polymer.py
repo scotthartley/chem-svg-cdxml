@@ -42,13 +42,11 @@ from dataclasses import dataclass, field, replace
 from rdkit import Chem
 
 from . import chem, richtext
-from .brackets import square_bracket
 from .chem import POLY_END, POLY_SEG  # atom props: segment; "dangling" / "wavy" chain end
+from .decorations import subscript_runs
+from .draw_mol import Drawer
 from .geometry import Point, add, box_gap, length, mul, segment_box_dist, sub, union_box, unit
 from .preset import Preset
-from .scene import Group, Path, Polyline
-
-KAPPA = 0.5523  # cubic handle of a quarter ellipse
 CHAIN_STRETCH = 2.0  # chain_layout's stretched last bond: polymer.crossing_stretch (polymer_x1.0, 2.000; every preset)
 
 
@@ -551,20 +549,6 @@ class PolymerMarks:
     ratio_origin: Point = (0.0, 0.0)  # its first glyph origin and baseline
 
 
-def label_runs(text: str) -> list[richtext.Run]:
-    """A subscript as ChemDraw sets it (polymer_x1.0): letters italic, digits and signs regular;
-    an ASCII hyphen becomes a minus (n-1 -> n−1)."""
-    text = text.replace("-", "−")
-    runs: list[richtext.Run] = []
-    for ch in text:
-        style = "italic" if ch.isalpha() else "regular"
-        if runs and runs[-1].style == style:
-            runs[-1] = richtext.Run(runs[-1].text + ch, style)
-        else:
-            runs.append(richtext.Run(ch, style))
-    return runs
-
-
 def _shift_from(m: chem.Molecule, seg: dict[int, int], s: int, dx: float) -> None:
     for a in m.atoms:
         if seg[a.idx] >= s:
@@ -582,8 +566,6 @@ def _stretch_level(m: chem.Molecule, seg: dict[int, int], i: int, j: int, new_le
 
 def _ink(m: chem.Molecule, preset: Preset, atoms: set[int]) -> tuple:
     """Ink of the atoms' labels and of the bonds between them (their drawn lines and polygons)."""
-    from .draw_mol import Drawer
-
     d = Drawer(m, preset)
     hw = preset.lengths.line_width / 2
     boxes = []
@@ -650,8 +632,6 @@ def _pendants(m: chem.Molecule, seg: dict[int, int], s: int) -> list[tuple[float
 def _clearance(m: chem.Molecule, preset: Preset, seg: dict[int, int], s: int) -> float:
     """The least distance from a label of unit s to the ink of unit s + 1, or the other way round
     (labels to labels and to bond lines; 0 where they meet)."""
-    from .draw_mol import Drawer
-
     d = Drawer(m, preset)
     hw = preset.lengths.line_width / 2
 
@@ -715,7 +695,7 @@ def _bond_idx(m: chem.Molecule, i: int, j: int) -> int:
 
 
 def label_advance(text: str, preset: Preset) -> float:
-    return richtext.layout_line(label_runs(text), 0.0, 0.0, preset.polymer.label_size, preset).advance
+    return richtext.layout_line(subscript_runs(text), 0.0, 0.0, preset.polymer.label_size, preset).advance
 
 
 def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], float] | None = None) -> chem.Molecule:
@@ -860,87 +840,6 @@ def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], fl
             marks.ratio_origin = (cx - (ink[0] + ink[2]) / 2, bottom + pp.ratio_drop)
     m.polymer = marks
     return m
-
-
-# --------------------------------------------------------------------------- drawing
-
-
-def bracket_lip(top: float, bottom: float, preset: Preset) -> float:
-    return preset.polymer.lip_per_height * (bottom - top)
-
-
-def subscript_line(pr: BracketPair, preset: Preset, source: str = "") -> richtext.Line:
-    return richtext.layout_line(label_runs(pr.label), pr.label_origin[0], pr.label_origin[1],
-                                preset.polymer.label_size, preset, source)
-
-
-def ratio_line(marks: PolymerMarks, preset: Preset, source: str = "") -> richtext.Line:
-    return richtext.layout_line(marks.ratio, marks.ratio_origin[0], marks.ratio_origin[1],
-                                preset.text.caption_size, preset, source)
-
-
-def draw_marks(m: chem.Molecule, preset: Preset, name: str) -> Group:
-    """`species-<name>-polymer`: the brackets (sources polymer-bracket:<crossing bond ids>), the
-    subscripts, the slashes (polymer-slash:<bond id>) and the ratio."""
-
-    marks = m.polymer
-    out = Group(f"species-{name}-polymer")
-    lw = preset.lengths.line_width
-    for k, pr in enumerate(marks.pairs, 1):
-        src = "polymer-bracket:" + ",".join(m.bonds[bi].id for bi, _ in pr.crossing)
-        lip = bracket_lip(pr.top, pr.bottom, preset)
-        for x, side in zip(pr.x, ("left", "right")):
-            br = square_bracket(x, pr.top, pr.bottom, side, preset, f"species-{name}-bracket-{k}-{side}", lip=lip)
-            for leaf in br.children:
-                leaf.source = src
-            out.children.append(br)
-        out.children.append(Group(f"species-{name}-subscript-{k}", subscript_line(pr, preset, f"polymer-label:{k}").runs))
-    for bi, a, b in marks.slashes:
-        out.children.append(Polyline([a, b], lw, source=f"polymer-slash:{m.bonds[bi].id}"))
-    if marks.ratio:
-        out.children.append(Group(f"species-{name}-ratio", ratio_line(marks, preset, "polymer-ratio").runs))
-    return out
-
-
-def wave(center: Point, along_dir: Point, preset: Preset, source: str = "") -> Path:
-    """A wavy chain end (polymer_x1.0, ChemDraw's ExternalConnectionType Wavy): half-ellipses
-    wave_half_period long and wave_amplitude high, alternating sides, across the bond end,
-    wave_length long and centered on it. `along_dir`: the squiggle's direction."""
-    pp = preset.polymer
-    u = unit(along_dir)
-    nv = (-u[1], u[0])
-    q = max(2, round(2 * pp.wave_length / pp.wave_half_period))  # quarter arcs
-    hp, amp = pp.wave_half_period, pp.wave_amplitude
-    total = q * hp / 2
-
-    def at(s: float, v: float) -> Point:
-        return add(center, add(mul(u, s - total / 2), mul(nv, v)))
-    segs: list[tuple] = [("M", at(0.0, 0.0))]
-    s, side = 0.0, 1
-    for k in range(q):
-        if k % 2 == 0:  # axis -> peak
-            p0, p1 = (s, 0.0), (s + hp / 2, side * amp)
-            c1, c2 = (s, side * amp * KAPPA), (s + hp / 2 * (1 - KAPPA), side * amp)
-        else:  # peak -> axis
-            p0, p1 = (s, side * amp), (s + hp / 2, 0.0)
-            c1, c2 = (s + hp / 2 * KAPPA, side * amp), (s + hp / 2, side * amp * KAPPA)
-            side = -side
-        segs.append(("C", at(*c1), at(*c2), at(*p1)))
-        s = p1[0]
-    return Path(segs, fill=False, stroke=preset.lengths.line_width, closed=False, source=source)
-
-
-def wavy_ends(m: chem.Molecule, preset: Preset) -> list[Path]:
-    out = []
-    for a in m.atoms:
-        if a.end != "wavy":
-            continue
-        nbs = m.neighbors(a.idx)
-        if len(nbs) != 1:
-            raise ValueError(f"chain_ends: atom {a.id} must have exactly one bond")
-        d = unit(sub(a.p, m.atoms[nbs[0][0]].p))
-        out.append(wave(a.p, (-d[1], d[0]), preset, f"atom:{a.id}"))
-    return out
 
 
 # --------------------------------------------------------------------------- per-bond lengths

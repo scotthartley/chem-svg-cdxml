@@ -431,7 +431,7 @@ def test_vsepr_equals_lattice_on_axis_species(smiles):
 
 def test_axis_dot_mid_matches_the_side_rule():
     """_dot_mid's general slide, on an axis, lands where the side rule puts a set (to 1e-6)."""
-    from chem_svg_cdxml.draw_mol import SIDES
+    from chem_svg_cdxml.dots import SIDES
     d = drawer("FB(F)F")
     lab = d.labels[0]
     box = lab.elem_ink_box()

@@ -8,7 +8,8 @@ from lxml import etree
 
 import measure_refs as mr
 from cdxml_helpers import DTD_PATH, PARSER, _check_structure
-from chem_svg_cdxml.draw_mol import DAGGER, Drawer
+from chem_svg_cdxml.decorations import DAGGER
+from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.figure import spec_cdxml
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import Spec
@@ -30,7 +31,7 @@ def _mol(species: dict, **spec):
 def _drawn(species: dict, **spec):
     m = _mol(species, **spec)
     d = Drawer(m, P)
-    return m, d, d.draw("x")
+    return m, d, d.drawing("x")
 
 
 def _group(g, suffix):
@@ -53,29 +54,29 @@ def test_spec_forms():
 
 
 def test_brackets_enclose_the_ink():
-    m, d, g = _drawn({"smiles": "[O-]S(=O)(=O)[O-]", "bracket": True})
-    inner = [c for c in g.children if not c.id.endswith("-bracket")]
-    x0, y0, x1, y1 = type(g)("ink", inner).ink_bbox()
-    t = d.ts_marks
+    m, d, dr = _drawn({"smiles": "[O-]S(=O)(=O)[O-]", "bracket": True})
+    inner = [c for c in dr.group.children if not c.id.endswith("-bracket")]
+    x0, y0, x1, y1 = type(dr.group)("ink", inner).ink_bbox()
+    t = dr.marks
     assert t.x[0] == pytest.approx(x0 - P.bracket.gap_x) and t.x[1] == pytest.approx(x1 + P.bracket.gap_x)
     assert t.top == pytest.approx(y0 - P.bracket.gap_above) and t.bottom == pytest.approx(y1 + P.bracket.gap_below)
     assert t.dagger is None
-    assert _group(g, "-bracket") is not None and _group(g, "-ts") is None
+    assert _group(dr.group, "-bracket") is not None and _group(dr.group, "-ts") is None
 
 
 @pytest.mark.parametrize("smiles, text", [("[O-]S(=O)(=O)[O-]", "2−"), ("[cH-]1cccc1", "−"), ("[NH4+]", "+")])
 def test_charge_sits_where_the_dagger_would(smiles, text):
     """The sign's ink left edge on the ‡'s, their ink vertical centers equal (placement default)."""
-    m, d, g = _drawn({"smiles": smiles, "bracket": True})
+    m, d, dr = _drawn({"smiles": smiles, "bracket": True})
     assert m.bracket_charge == text
-    t = d.ts_marks
+    t = dr.marks
     pol = P.polymer
     ox, oy = t.x[1] + pol.label_dx, t.top + pol.label_drop
     ink = d.face.text_ink_bounds(DAGGER, pol.label_size)
     hw, hh = t.charge.half_size()
     assert t.charge_center[0] - hw == pytest.approx(ox + ink[0])
     assert t.charge_center[1] == pytest.approx(oy - (ink[1] + ink[3]) / 2)
-    leaves = [leaf for leaf in g.leaves() if getattr(leaf, "source", "") == "bracket-charge"]
+    leaves = [leaf for leaf in dr.group.leaves() if getattr(leaf, "source", "") == "bracket-charge"]
     assert leaves
     if text == "2−":
         assert [leaf.text for leaf in leaves if hasattr(leaf, "text")] == ["2"]
@@ -85,39 +86,39 @@ def test_charge_sits_where_the_dagger_would(smiles, text):
 
 
 def test_override_and_neutral():
-    m, d, g = _drawn({"smiles": "N->[Cu](<-N)(<-N)<-N", "bracket": {"charge": "2+"}})
-    assert m.bracket_charge == "2+" and d.ts_marks.charge.digits == "2"
-    m, d, g = _drawn({"smiles": "N->[Cu](<-N)(<-N)<-N", "bracket": True})
-    assert m.bracket_charge is None and d.ts_marks.charge is None
-    assert not [leaf for leaf in g.leaves() if getattr(leaf, "source", "") == "bracket-charge"]
-    assert len(d.ts_marks.x) == 2  # brackets still drawn
+    m, d, dr = _drawn({"smiles": "N->[Cu](<-N)(<-N)<-N", "bracket": {"charge": "2+"}})
+    assert m.bracket_charge == "2+" and dr.marks.charge.digits == "2"
+    m, d, dr = _drawn({"smiles": "N->[Cu](<-N)(<-N)<-N", "bracket": True})
+    assert m.bracket_charge is None and dr.marks.charge is None
+    assert not [leaf for leaf in dr.group.leaves() if getattr(leaf, "source", "") == "bracket-charge"]
+    assert len(dr.marks.x) == 2  # brackets still drawn
 
 
 def test_atom_charges_hidden_unless_asked():
     nitrate = "[O-][N+](=O)[O-]"
-    _, d, g = _drawn({"smiles": nitrate, "bracket": True})
-    assert _group(g, "-charges") is None
+    _, d, dr = _drawn({"smiles": nitrate, "bracket": True})
+    assert _group(dr.group, "-charges") is None
     assert all(d.charge_sign(i) is None for i in range(3))
-    _, d, g = _drawn({"smiles": nitrate, "bracket": {"atom_charges": True}})
+    _, d, dr = _drawn({"smiles": nitrate, "bracket": {"atom_charges": True}})
     assert len([i for i in range(4) if d.charge_sign(i) is not None]) == 3
     # an explicit charge_labels text is drawn even inside the bracket
-    _, d, g = _drawn({"smiles": "[NH3:1]->[Fe+2:2]", "charge_labels": {2: "+3"}, "bracket": True})
+    _, d, dr = _drawn({"smiles": "[NH3:1]->[Fe+2:2]", "charge_labels": {2: "+3"}, "bracket": True})
     assert [d.charge_sign(i).digits for i in range(2) if d.charge_sign(i) is not None] == ["3"]
 
 
 def test_circled_plus_one():
-    _, d, g = _drawn({"smiles": "[CH+]1C=CC=CC=C1", "bracket": True, "circled_charges": True})
-    assert d.ts_marks.charge.circled
-    assert any(type(leaf).__name__ == "Circle" and leaf.source == "bracket-charge" for leaf in g.leaves())
-    _, d, _ = _drawn({"smiles": "[O-]S(=O)(=O)[O-]", "bracket": True, "circled_charges": True})
-    assert not d.ts_marks.charge.circled  # digits: never circled
+    _, d, dr = _drawn({"smiles": "[CH+]1C=CC=CC=C1", "bracket": True, "circled_charges": True})
+    assert dr.marks.charge.circled
+    assert any(type(leaf).__name__ == "Circle" and leaf.source == "bracket-charge" for leaf in dr.group.leaves())
+    _, d, dr = _drawn({"smiles": "[O-]S(=O)(=O)[O-]", "bracket": True, "circled_charges": True})
+    assert not dr.marks.charge.circled  # digits: never circled
 
 
 def test_lewis_structures():
-    _, d, g = _drawn({"smiles": "[NH4+]", "lewis": True, "bracket": True})
-    assert d.ts_marks.charge is not None and _group(g, "-charges") is None
-    _, d, g = _drawn({"smiles": "[O-][N+](=O)[O-]", "lewis": True, "bracket": {"atom_charges": True}})
-    assert d.ts_marks.charge.sign == -1 and _group(g, "-charges") is not None
+    _, d, dr = _drawn({"smiles": "[NH4+]", "lewis": True, "bracket": True})
+    assert dr.marks.charge is not None and _group(dr.group, "-charges") is None
+    _, d, dr = _drawn({"smiles": "[O-][N+](=O)[O-]", "lewis": True, "bracket": {"atom_charges": True}})
+    assert dr.marks.charge.sign == -1 and _group(dr.group, "-charges") is not None
 
 
 def _root(path):

@@ -9,7 +9,7 @@ import pytest
 import yaml
 from layouts import example
 
-from chem_svg_cdxml import polymer
+from chem_svg_cdxml import decorations, polymer
 from chem_svg_cdxml.figure import build_figure
 from chem_svg_cdxml.layout import build_scheme
 from chem_svg_cdxml.preset import load_preset
@@ -110,9 +110,9 @@ def test_brackets_share_height_and_lip(mols):
 def test_subscript_at_the_right_bracket(mols):
     pr = mols["ps_n1"].polymer.pairs[0]
     assert pr.label_origin == pytest.approx((pr.x[1] + P.polymer.label_dx, pr.bottom + P.polymer.label_drop))
-    runs = polymer.label_runs("n-1")
+    runs = decorations.subscript_runs("n-1")
     assert [(r.text, r.style) for r in runs] == [("n", "italic"), ("−1", "regular")]
-    assert [(r.text, r.style) for r in polymer.label_runs("10")] == [("10", "regular")]
+    assert [(r.text, r.style) for r in decorations.subscript_runs("10")] == [("10", "regular")]
 
 
 def test_random_slash_and_ratio(mols):
@@ -127,7 +127,7 @@ def test_random_slash_and_ratio(mols):
     turn = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]) - math.atan2(right[1] - left[1], right[0] - left[0])) % 180
     assert turn == pytest.approx(P.polymer.slash_angle, abs=1e-6)
     assert len(m.polymer.pairs) == 1
-    ink = polymer.ratio_line(m.polymer, P).ink()
+    ink = decorations.ratio_line(m.polymer, P).ink()
     assert (ink[0] + ink[2]) / 2 == pytest.approx(sum(m.polymer.pairs[0].x) / 2, abs=1e-6)
 
 
@@ -153,7 +153,7 @@ def test_wavy_chain_end():
     m, = molecules(spec, Path("."))
     end = next(a for a in m.atoms if a.end == "wavy")
     assert end.element == "C" and not end.num_h
-    path, = polymer.wavy_ends(m, P)
+    path, = decorations.wavy_ends(m, P)
     box = path.ink_bbox()
     nb = m.atoms[m.neighbors(end.idx)[0][0]]
     bond = (end.x - nb.x, end.y - nb.y)  # the squiggle runs across the bond, centered on its end

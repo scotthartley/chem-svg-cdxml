@@ -1364,7 +1364,7 @@ def _atom_name(a: Chem.Atom) -> str:
 def oxidation_states(m: Molecule) -> list[int]:
     """Each atom's oxidation state: its formal charge plus, per bond, +order when the other atom
     is more electronegative (ELECTRONEGATIVITY), -order when less, 0 when equal; the bookkeeping
-    of Lewis oxidation_state (draw_mol.Drawer.bond_dots: the more electronegative atom gets the
+    of Lewis oxidation_state (dots.DotPlacement.bond_dots: the more electronegative atom gets the
     bond's electrons). User decision 2026-10-28: the oxidation_state view draws them."""
     def en(a):
         if a.element not in ELECTRONEGATIVITY:

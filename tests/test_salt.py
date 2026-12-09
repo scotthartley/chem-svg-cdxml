@@ -106,20 +106,20 @@ def test_abbreviation_label():
 
 def test_after_structure_gap_and_center():
     d = drawer({"smiles": "CC(C)(S)[C@H](N)C(=O)O", "salt": "HCl"})
-    g = d.draw("a")
+    dr = d.drawing("a")
+    g = dr.group
     salt = next(c for c in g.children if c.id == "species-a-salt")
     rest = [c for c in g.children if c.id != "species-a-salt"]
     box, ink = Group("x", rest).ink_bbox(), salt.ink_bbox()
     assert ink[0] - box[2] == pytest.approx(P.salt.gap)
     assert (ink[1] + ink[3]) / 2 == pytest.approx((box[1] + box[3]) / 2)
     assert "".join(r.text for r in salt.children) == "·HCl"
-    assert d.salt_line is not None
+    assert dr.salt_line is not None
 
 
 def test_leading_count_full_size():
     d = drawer({"smiles": "NCCN", "salt": "2HCl"})
-    d.draw("a")
-    assert [(r.text, r.size) for r in d.salt_line.runs] == [("·2HCl", P.text.label_size)]
+    assert [(r.text, r.size) for r in d.drawing("a").salt_line.runs] == [("·2HCl", P.text.label_size)]
 
 
 def test_scheme_plus_clears_the_salt():

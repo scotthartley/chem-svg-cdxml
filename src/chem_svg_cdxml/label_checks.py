@@ -83,7 +83,7 @@ def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None
 
 def _polymer_crossing(mark: str, bond: str) -> bool:
     """A polymer bracket on one of its crossing bonds, a slash on its bond, or two pieces of one
-    bracket (polymer.draw_marks sources: polymer-bracket:<bond ids>, polymer-slash:<bond id>).
+    bracket (decorations.draw_marks sources: polymer-bracket:<bond ids>, polymer-slash:<bond id>).
     Anything else a bracket or slash touches is a clash (style-spec.md §17)."""
     if not mark.startswith(("polymer-bracket:", "polymer-slash:")):
         return False

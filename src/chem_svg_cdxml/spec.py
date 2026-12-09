@@ -119,7 +119,7 @@ from rdkit import Chem
 from . import abbrev, chem, colors, polymer, richtext
 from . import formula as formulas
 from . import ts as ts_mod
-from .draw_mol import parse_charge_text
+from .charges import parse_charge_text
 from .preset import available, is_path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

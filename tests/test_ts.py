@@ -105,14 +105,14 @@ def test_e2_bonds_and_transferred_h():
 def test_drawing_has_brackets_dagger_and_deltas():
     m = _ts(SN2)
     d = Drawer(m, load_preset("acs1996"))
-    g = d.draw("ts")
-    texts = [leaf.text for leaf in g.leaves() if hasattr(leaf, "text")]
+    dr = d.drawing("ts")
+    texts = [leaf.text for leaf in dr.group.leaves() if hasattr(leaf, "text")]
     assert texts.count("δ−") == 2 and "‡" in texts
     p = load_preset("acs1996")
-    t = d.ts_marks
+    t = dr.marks
     assert t.lip == pytest.approx(p.polymer.lip_per_height * (t.bottom - t.top))
     assert t.dagger == pytest.approx((t.x[1] + p.polymer.label_dx, t.top + p.polymer.label_drop))
-    deltas = [leaf for leaf in g.leaves() if getattr(leaf, "text", "") == "δ−"]
+    deltas = [leaf for leaf in dr.group.leaves() if getattr(leaf, "text", "") == "δ−"]
     assert all(leaf.size == pytest.approx(p.charge.digit_scale * p.text.label_size) for leaf in deltas)
 
 

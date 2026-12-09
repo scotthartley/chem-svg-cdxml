@@ -134,7 +134,7 @@ curves, schemes, arrows.
 
 Not written: atom maps (never drawn, so the file matches the figure; user decision 2026-12-01).
 
-Fragment BoundingBox: the drawn ink box (Drawer.draw: stroke widths, second lines, charge signs)
+Fragment BoundingBox: the drawn ink box (Drawing.fragment_ink_bbox: stroke widths, second lines, charge signs)
 with the stored label boxes and each dot center plus cdxml.lone_pair_box_reach /
 electron_box_reach, as ChemDraw's; the root's also covers the captions, arrows, brackets and
 curves' ink.
@@ -163,14 +163,15 @@ from .arrows import ARROW_TYPES, NO_REACTION_MARKS, arc_step_arrow
 from .brackets import square_bracket
 from .abbrev import LabelInfo
 from .chem import Molecule, dative_as_single
-from .draw_mol import Drawer, label_info
+from .decorations import DAGGER, BracketMarks, bracket_lip, ratio_line, subscript_line, subscript_runs
+from .draw_mol import Drawer, Drawing, label_info
 from .fontmetrics import load_face
 from .geometry import Point, add, arc_point, arc_segments, mul, shift_box, sub, union_box, unit
 from .placed import Placed
 from .mechanism import curved_arrow, fishhook_side
 from . import preset as preset_mod
 from .preset import PRESET_DIR, load_preset
-from .scene import Group, Path, TextRun
+from .scene import Path, TextRun
 from .spec import ResonanceStep, Spec
 
 if TYPE_CHECKING:
@@ -501,7 +502,7 @@ class _Writer:
             self.color_ids[color] = str(k + 2)
         return self.color_ids[color]
 
-    def fragment(self, page, mol: Molecule, d: Drawer, off: Point) -> tuple:
+    def fragment(self, page, mol: Molecule, d: Drawer, drawing: Drawing, off: Point) -> tuple:
         frag = etree.SubElement(page, "fragment", {"id": self.ids.new()})
         node_ids, label_boxes = {}, []
         outer_nodes = []  # (node, atom idx): labels with two or more bonds get BondOrdering
@@ -640,10 +641,7 @@ class _Writer:
         self.frag_ids = (node_ids, bond_ids)
         # ChemDraw's fragment box: the drawn ink (strokes, second lines, signs), the stored label
         # boxes, and each dot center plus cdxml.*_box_reach
-        drawn = Group("ink", [g for g in d.draw(mol.name).children
-                              if not g.id.endswith(("-labels", "-lone-pairs", "-radicals", "-bonding-pairs", "-bond-electrons",
-                                                    "-polymer", "-salt", "-ts", "-bracket"))])  # a salt: its own caption; brackets: graphics
-        b = drawn.ink_bbox()
+        b = drawing.fragment_ink_bbox()
         box = union_box(([shift_box(b, off)] if b else [])
                         + label_boxes + dot_boxes)
         frag.set("BoundingBox", pts(*box))
@@ -1060,8 +1058,6 @@ class _Writer:
         the subscript in "parameterizedBracketLabel" (offset from the bar's top), then the '['; a
         <bracketedgroup> with the enclosed atoms and each crossing bond, returned to be written
         after the schemes; the ratio as a caption. Uses the ids of the fragment written last."""
-        from .polymer import bracket_lip, label_runs, ratio_line, subscript_line
-
         node_ids, bond_ids = self.frag_ids
         marks, size = mol.polymer, self.preset.polymer.label_size
         face = load_face("Regular")
@@ -1088,7 +1084,7 @@ class _Writer:
             lbox = shift_box(ln.ink(), off)
             tt = etree.SubElement(tag, "t", {"p": pts(ox, oy), "BoundingBox": pts(*lbox), "Visible": "no",
                                              "CaptionLineHeight": "variable"})
-            self._label_s(tt, label_runs(pr.label), size)
+            self._label_s(tt, subscript_runs(pr.label), size)
             gl = etree.SubElement(page, "graphic", {
                 "id": self.ids.new(), "BoundingBox": pts(xl, bottom, xl, top), "Z": self.ids.next_z(),
                 "GraphicType": "Bracket", "BracketType": "Square", "LipSize": str(self.preset.cdxml.bracket_lip_size)})
@@ -1110,7 +1106,7 @@ class _Writer:
 
     # ------------------------------------------------------------------ transition states, bracketed ions
 
-    def brackets(self, mol: Molecule, d: Drawer, off: Point) -> tuple[list[tuple], list, list, list]:
+    def brackets(self, mol: Molecule, t: BracketMarks, off: Point) -> tuple[list[tuple], list, list, list]:
         """A transition state's brackets and ‡ as ts_x1.0 holds them (style-spec.md §19.2): the ']'
         <graphic GraphicType="Bracket" BracketType="Square" LipSize> with an <objecttag Name="bracketusage">
         (BoundingBox top first), then the '[' (bottom first); ‡ a free <t> at polymer.label_size; a
@@ -1121,14 +1117,12 @@ class _Writer:
         Returns (ink boxes, texts, graphics, bracketed groups), written where the page order puts them.
         Uses the ids of the fragment written last."""
         node_ids, _ = self.frag_ids
-        t = d.ts_marks
         top, bottom = t.top + off[1], t.bottom + off[1]
         xl, xr = t.x[0] + off[0], t.x[1] + off[0]
         texts, marks, dboxes = [], [], []
         if t.dagger is not None:
             face = load_face("Regular")
             size = self.preset.polymer.label_size
-            from .draw_mol import DAGGER
             ox, oy = t.dagger[0] + off[0], t.dagger[1] + off[1]
             ink = face.text_ink_bounds(DAGGER, size)
             dbox = (ox + ink[0], oy - ink[3], ox + ink[2], oy - ink[1])
@@ -1238,22 +1232,26 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
     frag_ids, boxes = [], []
     polymer_graphics, bracketed, salts = [], [], []
     for mol, d, off in scheme.species:
-        boxes.append(w.fragment(page, mol, d, off))
+        drawing = d.drawing(mol.name)
+        boxes.append(w.fragment(page, mol, d, drawing, off))
         frag_ids.append(page[-1].get("id"))
-        if d.salt_line is not None:  # Molecule.salt: a free caption beside the fragment, as a number is
-            salts.append((d.salt_line, off))
-        if mol.polymer is not None:  # brackets after the fragments and captions, as polymer_x1.0 has them
-            holder = etree.Element("holder")
-            b, groups = w.polymer(holder, mol, off)
-            boxes += b
-            polymer_graphics += list(holder)
-            bracketed += groups
-        if (mol.transition_state or mol.bracket) and d.ts_marks is not None:  # ts_x1.0: ‡ / charge with the free texts, brackets with the graphics
-            b, texts, graphics, groups = w.brackets(mol, d, off)
-            boxes += b
-            w.digit_texts += texts
-            polymer_graphics += graphics
-            bracketed += groups
+        for dec in drawing.decorations:  # none is part of the fragment
+            if dec.cdxml_kind == "polymer":  # brackets after the fragments and captions, as polymer_x1.0 has them
+                holder = etree.Element("holder")
+                b, groups = w.polymer(holder, mol, off)
+                boxes += b
+                polymer_graphics += list(holder)
+                bracketed += groups
+            elif dec.cdxml_kind == "salt":  # Molecule.salt: a free caption beside the fragment, as a number is
+                salts.append((dec.data, off))
+            elif dec.cdxml_kind == "brackets":  # ts_x1.0: ‡ / charge with the free texts, brackets with the graphics
+                b, texts, graphics, groups = w.brackets(mol, dec.data, off)
+                boxes += b
+                w.digit_texts += texts
+                polymer_graphics += graphics
+                bracketed += groups
+            else:
+                raise CdxmlUnsupported(f"{mol.name}: a {dec.cdxml_kind} decoration is not written to CDXML")
     page.extend(w.digit_texts)
     for line, off in salts:  # after every fragment: the references keep <t>s after the fragments
         boxes += [b for _, b in w.captions(page, CdxText([line], size=w.preset.text.label_size), off)]

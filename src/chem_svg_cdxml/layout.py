@@ -58,7 +58,8 @@ from . import electrons, richtext
 from .arrows import conditions_mid, head_room, resonance_arrow, shaft_offset, step_arrow
 from .brackets import bracket_pair, bracket_ys
 from .chem import Molecule
-from .draw_mol import DotSet
+from .decorations import subscript_runs
+from .dots import DotSet
 from .geometry import Point, add, shift_box, sub, union_box, unit
 from .mechanism import AtomRef, MechArrow, plan_step
 from .parts import Parts, arrow_parts, species_parts
@@ -290,8 +291,7 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
         before the species (polymer_x1.0's n styrene; style-spec.md §17). Plain text is set like a
         polymer subscript (letters italic, digits regular: n, 2n); richtext markup is kept as written."""
         nonlocal x
-        from .polymer import label_runs
-        parts = richtext.parse(text) if "*" in text or "\\" in text else label_runs(text)
+        parts = richtext.parse(text) if "*" in text or "\\" in text else subscript_runs(text)
         ln = richtext.layout_line(parts, 0.0, 0.0, preset.text.caption_size, preset, f"coefficient:{nm}")
         ink = ln.ink()
         ln.shift(x - ink[0], -s.center_above_axis - (ink[1] + ink[3]) / 2)

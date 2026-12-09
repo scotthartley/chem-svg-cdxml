@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from chem_svg_cdxml import chem
-from chem_svg_cdxml.draw_mol import CHARGE_DOT_CLEARANCE, CHARGE_SUP_GAP, Drawer, parse_charge_text
+from chem_svg_cdxml.charges import CHARGE_DOT_CLEARANCE, CHARGE_SUP_GAP, parse_charge_text
+from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.geometry import segment_box_dist
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Circle, Polyline, TextRun
@@ -258,7 +259,7 @@ def test_charge_label_on_a_crowded_four_coordinate_centre(smiles):
     or over-the-symbol spot cleared, and the +6 fell back to the corner rules, nearer an O than the
     Cr; CrCl4's +4 sat level with the left Cl. It now sits over the symbol, moved right off the
     upper bond, nearer its own symbol than any other label by CHARGE_SUP_OWNER_MARGIN."""
-    from chem_svg_cdxml.draw_mol import CHARGE_SUP_OWNER_MARGIN
+    from chem_svg_cdxml.charges import CHARGE_SUP_OWNER_MARGIN
     from chem_svg_cdxml.label_checks import check_labels
     d = label_drawer(smiles, charge_labels={1: "+6"})
     i = next(a.idx for a in d.mol.atoms if a.map == 1)

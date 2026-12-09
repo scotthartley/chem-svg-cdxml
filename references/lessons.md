@@ -1347,3 +1347,21 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   instead of a nested call. Each step takes `(spec, name, mol)`; `relabel` and `with_front` were
   given that signature. The ion pair's placement search is `draw_mol.ion_spot`, beside
   `salt_blocked`; `species.ion_pair` only builds the N–H and the X⁻.
+- **Stage 4 (Drawer split).** Charges and dots became mixins (`charges.ChargePlacement`,
+  `dots.DotPlacement`) rather than separate objects, because the tests and checks call their
+  methods on a `Drawer` (`d.charge_center`, `d.dot_sets`, `d._ranked_charge_spot`). Code was cut
+  as whole line ranges by a script, so no expression changed. One shared rule each:
+  `geometry.angular_gaps` and `Drawer.bond_angles` (three copies of the gap scan),
+  `BondGeometry.hbond_line` (two copies of the hydrogen-bond stroke).
+  The `polymer`↔`draw_mol` cycle went away only once polymer's drawing helpers
+  (`draw_marks`, `wavy_ends`, `bracket_lip`, `subscript_line`, `ratio_line`, `label_runs`, now
+  `subscript_runs`) moved into `decorations.py`. With them left in `polymer`,
+  `draw_mol → decorations → polymer → draw_mol` would still be a cycle.
+  `Drawer.drawing(name)` returns a `Drawing` (group, decorations, colour joins), and
+  `Drawer.draw(name)` stays as its group. `cdxml_writer` draws each species once more, in
+  molecule coordinates. It does not reuse `Placed`'s group, because the layout has already moved
+  that group.
+  The writer now dispatches on `Decoration.cdxml_kind`, so the old list of group-id suffixes is
+  gone. A decoration kind the writer doesn't know raises `CdxmlUnsupported`. `polymer._ink` and
+  `species.stub_counter` already built only the labels (the Drawer draws nothing until it is
+  asked to), so they needed no lighter API.

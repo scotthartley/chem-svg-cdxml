@@ -95,8 +95,8 @@ from functools import lru_cache
 from .geometry import (Point, add, angle_deg, box_center, cubic_point, dot, length, mul, perp, point_box_dist, point_in_polygon,
                        ray_box_exit, rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
 from . import colors
+from .dots import DotSet
 from .preset import Preset
-from .draw_mol import DotSet
 from .parts import Parts, segments
 from .scene import Group, Marker, Path
 from .spec import ArrowOverride, CurvedArrow
@@ -194,7 +194,7 @@ class AtomRef:
     idx: int
     p: Point
     box: tuple | None  # element ink box when labeled
-    dots: list  # draw_mol.DotSet, moved into scheme coordinates
+    dots: list  # dots.DotSet, moved into scheme coordinates
 
 
 @dataclass

@@ -60,6 +60,13 @@ def direction_deg(p, q) -> float:
     return math.degrees(math.atan2(-(q[1] - p[1]), q[0] - p[0]))
 
 
+def angular_gaps(angles) -> list[tuple[float, float]]:
+    """(width, start) of each gap between angles (radians, sorted ascending), counterclockwise in
+    angle from each to the next and round to the first; one angle leaves a whole turn."""
+    n = len(angles)
+    return [((angles[(k + 1) % n] - angles[k]) % (2 * math.pi) or 2 * math.pi, angles[k]) for k in range(n)]
+
+
 def angle_diff(a: float, b: float) -> float:
     """a - b in degrees, wrapped to [-180, 180)."""
     return (a - b + 180.0) % 360.0 - 180.0
