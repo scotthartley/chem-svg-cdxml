@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A species aligned to one that differs only in bond orders along a chain (an iminium and its enamine)
+  now keeps all its atoms where the reference had them: before, the match stopped at the changed bonds and
+  the far side was laid out afresh, sometimes turned over (a proline enamine's CO2H on the other side,
+  with a wedge in place of a hash).
 - Species drawn side by side (a spec without `steps`) sit farther apart, at the pitch a '+' between
   them would give, so neighbouring Lewis structures no longer read as one drawing; `layout:
   {species_gap: <pt>}` sets the gap. Each is centered on its atom positions, so charge labels above

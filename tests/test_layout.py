@@ -219,6 +219,20 @@ def test_carbene_keeps_its_diazo_precursors_atoms():
     assert len(chem.stable_core(ref, mol, pairs)) == 6  # no maps: one phenyl only
 
 
+def test_enamine_keeps_its_iminiums_prolyl_ring():
+    """inbox 2026-12-07: the unmapped iminium -> enamine match stopped at the bonds whose order changed
+    (N=C to N–C, C–CH3 to C=CH2), so only the diketone side was pinned and the prolyl ring was laid
+    out afresh, turned over (CO2H on the other side); the adduct then followed it. The match grown
+    across those bonds (chem.order_change_extension) pins every atom."""
+    ref = chem.prepare(chem.parse_smiles("[O-]C(=O)[C@@H]1CCC[N+]1=C(C)CCC1(C)C(=O)CCC1=O"), "iminium", 14.4)
+    p = chem.prepare(chem.parse_smiles("OC(=O)[C@@H]1CCCN1C(=C)CCC1(C)C(=O)CCC1=O"), "enamine", 14.4,
+                     refs=[ref])
+    assert p.aligned_to == "iminium" and len(p.matched) == p.mol.GetNumAtoms()
+    for ri, mi in p.matched:
+        r, m = ref.mol.GetConformer().GetAtomPosition(ri), p.mol.GetConformer().GetAtomPosition(mi)
+        assert math.dist((r.x, r.y), (m.x, m.y)) < 0.01
+
+
 def _bonds_on_grid(mol) -> bool:
     return all(chem._off(a, 30) < 0.5 for a in chem._bond_angles(mol, chem._coords(mol)))
 

@@ -1747,6 +1747,34 @@ def _correspondence(ref: Chem.Mol, mol: Chem.Mol) -> list[tuple[int, int]]:
     return list(zip(r.GetSubstructMatch(patt), m.GetSubstructMatch(patt)))
 
 
+def order_change_extension(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """`pairs` (an unmapped correspondence, matched with equal bond orders) grown across bonds whose
+    order changed: a maximum common substructure seeded by them (each pair its own atom type, other
+    atoms by element or abbreviation, any bond order, rings only to rings, complete rings only).
+    An iminium turning its enamine (N=C to N–C, C–CH3 to C=CH2) matches on one side of the changed
+    bonds only, and the other side was laid out afresh, sometimes mirrored (inbox 2026-12-07: the
+    proline enamine's prolyl ring turned over). Empty when it adds nothing, the species share two
+    atom maps (_correspondence already ignores bond orders then), or the seed doesn't survive."""
+    if len(pairs) < 3:
+        return []
+    maps_r = {a.GetAtomMapNum() for a in ref.GetAtoms() if a.GetAtomMapNum()}
+    maps_m = {a.GetAtomMapNum() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    if len(maps_r & maps_m) >= 2:
+        return []
+    r, m = _mcs_copy(ref), _mcs_copy(mol)
+    for k, (i, j) in enumerate(pairs):
+        r.GetAtomWithIdx(i).SetIsotope(1000 + k)
+        m.GetAtomWithIdx(j).SetIsotope(1000 + k)
+    res = rdFMCS.FindMCS([r, m], atomCompare=rdFMCS.AtomCompare.CompareIsotopes,
+                         bondCompare=rdFMCS.BondCompare.CompareAny, ringMatchesRingOnly=True,
+                         completeRingsOnly=True, timeout=MCS_TIMEOUT)
+    if res.numAtoms <= len(pairs):
+        return []
+    patt = Chem.MolFromSmarts(res.smartsString)
+    out = list(zip(r.GetSubstructMatch(patt), m.GetSubstructMatch(patt)))
+    return out if set(pairs) <= set(out) else []
+
+
 def _swapped_end(r: Chem.Mol, m: Chem.Mol) -> list[tuple[int, int]]:
     """A small species whose one terminal atom changed (CH3CH2Br -> CH3CH2N3: two atoms in common, too
     few to align): the match with any element, kept when it differs in exactly one atom, terminal in both,
@@ -2087,7 +2115,8 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             registry: abbrev.Registry | None = None, chicken_foot: bool = True, stubs=None) -> Prepared:
     """Condense abbreviations, then lay out against the best of `refs`: the one whose stable
     core (stable_core) is largest, then with the most matched atoms. Pin mode: with a core of at
-    least 3 atoms, those atoms keep the reference's coordinates (align_coords), first with the
+    least 3 atoms, those atoms keep the reference's coordinates (align_coords), first the core of the
+    match grown across bonds whose order changed (order_change_extension), then the core with the
     matched terminal atoms on it (terminal_extension: an OH turning OTBS), then without; with no core, all
     matched atoms (≥ 3) do, which suits a trigonal center turning tetrahedral (acetone to the
     cyanohydrin alkoxide). Either is rejected if it bends an sp atom (nitronium on bent HNO3
@@ -2137,6 +2166,10 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         _, ref, pairs, core = best
         wide = terminal_extension(ref.mol, mol, pairs, core)
         tries = ([wide] if wide != core else []) + [core] + ([pairs] if not core and len(pairs) >= 3 else [])
+        grown = order_change_extension(ref.mol, mol, pairs)
+        grown_core = stable_core(ref.mol, mol, grown) if grown else []
+        if len(grown_core) > len(core):  # first: the match across bonds whose order changed
+            tries = [grown_core] + tries
         stubby = None  # the first pinned layout that draws a stub bond (`stubs`)
         for pins in tries:
             if not pins:
