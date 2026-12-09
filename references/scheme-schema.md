@@ -363,7 +363,9 @@ species:
 | `highlight` | `{atoms, bonds, color}` or a list of them | Spec-wide: colour these atoms and bonds in every species that has them (below). |
 
 Give exactly one of `smiles`, `molfile` or `polymer`. Without `steps`, several species are placed left to
-right with `scheme.plus_gap` between their ink boxes.
+right, each centered vertically on its atom positions (so charges and dots don't move it, and like
+skeletons share atom rows), with the pitch a '+' would give between their ink boxes (2 × `scheme.plus_gap`
++ the '+' width): `layout: {species_gap: 30}` sets that gap in pt (not with `steps` or `cycle`).
 
 ### Salts and solvates (`salt`)
 

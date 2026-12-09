@@ -1035,6 +1035,9 @@ class Cycle(BaseModel):
 class Layout(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     width: float | None = Field(None, gt=0)  # pt; rows wrap to stay within it (default: preset scheme.wrap_width)
+    # pt between the ink boxes of species drawn side by side (a spec without steps or cycle); default: the pitch a
+    # '+' would give, 2 x scheme.plus_gap + the '+' width (layout.m1_placed; inbox 2026-12-07)
+    species_gap: float | None = Field(None, ge=0)
 
 
 @dataclass(frozen=True)
@@ -1143,6 +1146,12 @@ class Spec(BaseModel):
     @model_validator(mode="after")
     def _highlight_once(self):
         highlight_colors(self.highlight, "")
+        return self
+
+    @model_validator(mode="after")
+    def _species_gap_m1(self):
+        if self.layout.species_gap is not None and (self.steps is not None or self.cycle is not None):
+            raise ValueError("layout.species_gap spaces species drawn side by side: not with steps or cycle")
         return self
 
     @model_validator(mode="before")

@@ -11,7 +11,7 @@ from chem_svg_cdxml.arrows import notch_x
 from chem_svg_cdxml.draw_mol import Drawer, draw_molecule
 from chem_svg_cdxml.figure import render_spec
 from chem_svg_cdxml.geometry_checks import check_overlaid, check_scheme
-from chem_svg_cdxml.layout import build_scheme
+from chem_svg_cdxml.layout import build_scheme, face_plus_width
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Group
 from chem_svg_cdxml.spec import Spec, load_spec, molecules, scheme_prepared
@@ -339,16 +339,19 @@ def test_right_justified_abbreviation(smiles, key, text, anchor):
 
 @pytest.mark.parametrize("stem", ["m1_smiles_x1.0", "m1_smiles_x0.8", "m1_smiles_x0.6"])
 def test_m1_specs_unchanged(stem):
-    """M1 specs (no steps) render byte-identical to the M1 layout code."""
+    """M1 specs (no steps) render byte-identical to the M1 layout code, with the 2026-12-07 spacing
+    (the '+' pitch between ink boxes) and each species centered on its atom positions."""
     path = EX / stem[:2] / f"{stem}.yaml"
     spec = load_spec(path)
     preset = load_preset(spec.preset)
+    gap = 2 * preset.scheme.plus_gap + face_plus_width(preset)
     groups, x = [], 0.0
     for mol in molecules(spec, path.parent):  # scripts/render.py as committed in M1
         g = draw_molecule(mol, preset)
-        x0, y0, x1, y1 = g.bbox()
-        g.translate(x - x0, -(y0 + y1) / 2)
-        x += (x1 - x0) + preset.scheme.plus_gap
+        x0, _, x1, _ = g.bbox()
+        ys = [a.y for a in mol.atoms]
+        g.translate(x - x0, -(min(ys) + max(ys)) / 2)
+        x += (x1 - x0) + gap
         groups.append(g)
     assert to_svg(render_spec(path))[0] == to_svg(Group(path.stem, groups))[0]
 

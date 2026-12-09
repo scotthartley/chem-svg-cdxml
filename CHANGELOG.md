@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Species drawn side by side (a spec without `steps`) sit farther apart, at the pitch a '+' between
+  them would give, so neighbouring Lewis structures no longer read as one drawing; `layout:
+  {species_gap: <pt>}` sets the gap. Each is centered on its atom positions, so charge labels above
+  one structure no longer drop it below its neighbours' atom rows.
 - A neutral donor whose groups compose into one label (PhNH2 on Pd: `<-Nc1ccccc1` with
   `abbreviate: [Ph]`) no longer fails with "Explicit valence for atom # 0 N, 4": the label keeps its
   dative bond to the metal, in the SVG and in the CDXML nickname.

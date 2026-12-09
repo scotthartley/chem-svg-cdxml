@@ -32,7 +32,8 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
    - Products are aligned to the species they come from. Orient only the first species of each
      sequence (and separate reactants) with `orientation: {rotate: …, flip_h: …}` (degrees counter-clockwise
      on screen); `align: false` opts out.
-   - Without `steps`, the species are drawn side by side (single structures; `numbers:` needs `steps`).
+   - Without `steps`, the species are drawn side by side (single structures; `numbers:` needs `steps`;
+     `layout: {species_gap: <pt>}` sets the gap).
 2. **Validate:** `scripts/validate.py spec.yaml`. Fix the spec until it prints OK (schema,
    RDKit chemistry, abbreviations, electron bookkeeping, overlaps, curved arrows crossing
    bonds or labels, dots on bonds, conditions wider than their arrow). Compare each printed
