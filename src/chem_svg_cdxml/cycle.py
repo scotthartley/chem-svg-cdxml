@@ -47,7 +47,7 @@ from pathlib import Path as FsPath
 
 from . import richtext
 from .arrows import arc_arrow, arc_step_arrow
-from .geometry import Point, add, arc_point, arc_segments, cubic_point, mul, point_box_dist, union_box
+from .geometry import Point, add, arc_point, arc_segments, box_gap, cubic_point, mul, point_box_dist, union_box
 from .geometry_checks import check_labels
 from .layout import _anchor_y, _plus
 from .placed import Placed, number_line, place
@@ -116,11 +116,6 @@ class CycleLayout:
 
 def _box_at(half: Point, p: Point):
     return (p[0] - half[0], p[1] - half[1], p[0] + half[0], p[1] + half[1])
-
-
-def _gap(a, b) -> float:
-    """Distance between two boxes (0 if they overlap)."""
-    return math.hypot(max(a[0] - b[2], b[0] - a[2], 0.0), max(a[1] - b[3], b[1] - a[3], 0.0))
 
 
 def half_angles(R: float, theta: float, half: Point, clear: float) -> tuple[float, float] | None:
@@ -236,13 +231,13 @@ def solve(halves: list[Point], need: float, preset: Preset, sign: float, labels:
         if s is None or R * s[2] < need:
             return False
         boxes = [_box_at(h, arc_point(CENTER, R, t)) for t, h in zip(s[0], halves)]
-        if any(_gap(boxes[i], boxes[j]) < c.clear for i in range(len(boxes)) for j in range(i + 1, len(boxes))):
+        if any(box_gap(boxes[i], boxes[j]) < c.clear for i in range(len(boxes)) for j in range(i + 1, len(boxes))):
             return False
         lb = [_label_line(t, R, a0, a1, preset, k).ink() for k, (t, (a0, a1)) in
               enumerate(zip(labels, arc_ends(s[0], s[1], sign))) if t]
         texts = lb + ([center_box] if center_box else [])  # text beside text reads as one line
-        return all(_gap(a, b) >= c.label_clear for a in lb for b in boxes) and \
-            all(_gap(texts[i], texts[j]) >= c.label_pair_clear for i in range(len(texts)) for j in range(i + 1, len(texts)))
+        return all(box_gap(a, b) >= c.label_clear for a in lb for b in boxes) and \
+            all(box_gap(texts[i], texts[j]) >= c.label_pair_clear for i in range(len(texts)) for j in range(i + 1, len(texts)))
 
     lo, hi = 1.0, 40.0
     while not ok(hi):
@@ -532,7 +527,7 @@ def _tail_clash(path: Path, item_box, obstacles: list, out: CycleLayout, clear: 
     center text, earlier tails), or its item within `clear` of one or of the circle's arrows."""
     pts = _samples(path)
     for b in obstacles:
-        if _gap(item_box, b) < clear:
+        if box_gap(item_box, b) < clear:
             return "its text or structure is too close to another item"
         if min(point_box_dist(q, b) for q in pts) < clear:
             return "its path runs too close to another item"

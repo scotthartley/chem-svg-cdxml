@@ -7,8 +7,8 @@ import pytest
 from pydantic import ValidationError
 
 from chem_svg_cdxml.arrows import arc_arrow, arc_equilibrium_arrow
-from chem_svg_cdxml.cycle import TailLayout, _box_at, _gap, _join_clash, arc_ends, build_cycle, check_cycle, solve, tail_items
-from chem_svg_cdxml.geometry import arc_point, length, point_box_dist, sub
+from chem_svg_cdxml.cycle import TailLayout, _box_at, _join_clash, arc_ends, build_cycle, check_cycle, solve, tail_items
+from chem_svg_cdxml.geometry import arc_point, box_gap, length, point_box_dist, sub
 from chem_svg_cdxml.figure import render_spec
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import TextRun
@@ -86,8 +86,8 @@ def test_labels_grow_the_radius_and_stay_clear():
     from chem_svg_cdxml.cycle import _label_line
     boxes = [_label_line(t, R, a0, a1, P, k).ink() for k, (t, (a0, a1)) in enumerate(zip(labels, arc_ends(th, al, -1.0)))]
     species = [_box_at(h, arc_point((0.0, 0.0), R, t)) for t, h in zip(th, halves)]
-    assert all(_gap(a, b) >= P.cycle.label_clear - 1e-6 for a in boxes for b in species)
-    assert all(_gap(boxes[i], boxes[j]) >= P.cycle.label_pair_clear - 1e-6 for i in range(3) for j in range(i + 1, 3))
+    assert all(box_gap(a, b) >= P.cycle.label_clear - 1e-6 for a in boxes for b in species)
+    assert all(box_gap(boxes[i], boxes[j]) >= P.cycle.label_pair_clear - 1e-6 for i in range(3) for j in range(i + 1, 3))
     for b in boxes:  # every corner label_gap inside the circle
         assert max(math.hypot(x, y) for x in (b[0], b[2]) for y in (b[1], b[3])) <= R - P.cycle.label_gap + 1e-3
 
@@ -246,7 +246,7 @@ def test_two_step_cycle(tmp_path):
     spec.cycle.center = "fuel"
     lay = build_cycle(spec, TWO_STEP.parent, TWO_STEP.stem)
     center = _ink(lay.center_text)
-    assert all(_gap(_ink(runs), center) >= P.cycle.label_pair_clear - 1e-3 for runs in lay.labels.values())
+    assert all(box_gap(_ink(runs), center) >= P.cycle.label_pair_clear - 1e-3 for runs in lay.labels.values())
     assert check_cycle(lay) == []
 
 

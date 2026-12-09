@@ -92,7 +92,7 @@ import math
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from .geometry import (Point, add, angle_deg, cubic_point, dot, length, mul, perp, point_box_dist, point_in_polygon,
+from .geometry import (Point, add, angle_deg, box_center, cubic_point, dot, length, mul, perp, point_box_dist, point_in_polygon,
                        ray_box_exit, rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
 from . import colors
 from .preset import Preset
@@ -305,8 +305,9 @@ def _seg_box(a, b) -> tuple:
 _BOX_EPS = 1e-6  # slack on box-gap pruning, so float noise in the exact test never decides a pair
 
 
-def _box_gap(p: tuple, q: tuple) -> float:
-    """A lower bound of every distance between the contents of boxes p and q."""
+def axis_gap_bound(p: tuple, q: tuple) -> float:
+    """A lower bound of every distance between the contents of boxes p and q: the larger axis
+    gap (cheaper than geometry.box_gap, for pruning)."""
     return max(p[0] - q[2], q[0] - p[2], p[1] - q[3], q[1] - p[3], 0.0)
 
 
@@ -325,9 +326,9 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
 
     def near(c, d, limit, among=None) -> bool:  # does any arrow segment (of `among`) come within `limit` of segment cd?
         box = _seg_box(c, d)
-        if _box_gap(whole, box) >= limit:
+        if axis_gap_bound(whole, box) >= limit:
             return False
-        return any(_box_gap(sb, box) < limit and segment_distance(a, b, c, d) < limit for a, b, sb in among or segs)
+        return any(axis_gap_bound(sb, box) < limit and segment_distance(a, b, c, d) < limit for a, b, sb in among or segs)
 
     def crossed(c, d) -> bool:  # a line of a bond the arrow passes through: the forming π bond, and on a
         if length(sub(d, c)) < 1e-9:  # chair the shared atom's bonds between source and target (Planner.swept)
@@ -352,9 +353,9 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
             if gap is not None:
                 out.append(f"passes {gap:.2f} pt from {sp} (margin_width {margin})")
         for box, text, src in pt.labels:
-            if _box_gap(whole, box) >= max(sw / 2, margin):
+            if axis_gap_bound(whole, box) >= max(sw / 2, margin):
                 continue
-            if any(_box_gap(sb, box) < sw / 2 and segment_box_dist(a, b, box) < sw / 2 for a, b, sb in segs):
+            if any(axis_gap_bound(sb, box) < sw / 2 and segment_box_dist(a, b, box) < sw / 2 for a, b, sb in segs):
                 out.append(f"crosses the {sp} label {text!r}")
                 continue
             # the stroke grazes the label of an atom it leaves (m4_carbene's fishhook from a C–H
@@ -372,7 +373,7 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
         for c, kind in pt.dots:
             lim = c.r + sw / 2
             x, y = c.center
-            if _box_gap(whole, (x, y, x, y)) >= lim:
+            if axis_gap_bound(whole, (x, y, x, y)) >= lim:
                 continue
             if any(seg_point_dist(c.center, a, b) < lim for a, b, _ in segs):
                 out.append(f"touches the {kind} on atom {c.source.split(':', 1)[-1]} of {sp}")
@@ -389,7 +390,7 @@ def arrow_gap(segs: list, pt: Parts, sw: float, margin: float) -> float | None:
     for c, d, hw, _ in pt.bonds:
         limit, box = hw + sw / 2 + margin, _seg_box(c, d)
         for a, b, sb in segs:
-            if _box_gap(sb, box) < limit:
+            if axis_gap_bound(sb, box) < limit:
                 g = segment_distance(a, b, c, d) - hw - sw / 2
                 if g < margin and (gap is None or g < gap):
                     gap = g
@@ -879,7 +880,7 @@ class Planner:
         elif tdata.idx == -1 and tdata.box:  # a plus sign where fishhooks meet: just past it, on the bow side
             fixed_tip, (_, nm) = None, self.meeting(arr)
             d = nm if dot(nm, bow) >= 0 else mul(nm, -1)
-            c = ((tdata.box[0] + tdata.box[2]) / 2, (tdata.box[1] + tdata.box[3]) / 2)
+            c = box_center(tdata.box)
             target = ("point", add(c, mul(d, ray_box_exit(c, d, tdata.box) + ca.head_gap)))
         else:
             fixed_tip = None
@@ -895,7 +896,7 @@ class Planner:
             if fixed_tip is not None:
                 return fixed_tip
             box = target[1] if target[0] == "box" else None
-            c = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) if box else target[1]
+            c = box_center(box) if box else target[1]
             return add(c, mul(t, -clear_along(c, mul(t, -1), box, dots, r, ca.head_gap + extra)))
 
         c1 = c2 = None
@@ -1035,7 +1036,7 @@ def _self_crossing(segs: list[tuple]) -> bool:
     for i in range(len(segs)):
         bi = boxes[i]
         for j in range(i + 2, len(segs)):
-            if _box_gap(bi, boxes[j]) <= _BOX_EPS and segments_cross(*segs[i], *segs[j]):
+            if axis_gap_bound(bi, boxes[j]) <= _BOX_EPS and segments_cross(*segs[i], *segs[j]):
                 return True
     return False
 
@@ -1077,11 +1078,11 @@ def tangent_clear(arrow: MechArrow, parts: dict[str, Parts], preset: Preset) -> 
     for pt in parts.values():
         for c, d, hw, _ in pt.bonds:
             limit, box = margin + half + hw, _seg_box(c, d)
-            if _box_gap(whole, box) < limit and any(_box_gap(b, box) < limit and segment_distance(p, q, c, d) < limit for p, q, b in stroke):
+            if axis_gap_bound(whole, box) < limit and any(axis_gap_bound(b, box) < limit and segment_distance(p, q, c, d) < limit for p, q, b in stroke):
                 return False
         limit = TANGENT_CLEAR_LABEL * margin + half
         for box, _, _ in pt.labels:
-            if _box_gap(whole, box) < limit and any(_box_gap(b, box) < limit and segment_box_dist(p, q, box) < limit for p, q, b in stroke):
+            if axis_gap_bound(whole, box) < limit and any(axis_gap_bound(b, box) < limit and segment_box_dist(p, q, box) < limit for p, q, b in stroke):
                 return False
     return True
 
@@ -1095,8 +1096,8 @@ def stroke_clear(arrow: MechArrow, parts: dict[str, Parts], preset: Preset) -> b
     for pt in parts.values():  # boxes farther apart than the limit can't hold a closer pair
         for c, d, hw, _ in pt.bonds:
             lim, box = limit + hw, _seg_box(c, d)
-            if _box_gap(whole, box) < lim + _BOX_EPS and any(
-                    _box_gap(b, box) < lim + _BOX_EPS and segment_distance(p, q, c, d) < lim for p, q, b in stroke):
+            if axis_gap_bound(whole, box) < lim + _BOX_EPS and any(
+                    axis_gap_bound(b, box) < lim + _BOX_EPS and segment_distance(p, q, c, d) < lim for p, q, b in stroke):
                 return False
     return True
 
@@ -1147,7 +1148,7 @@ def miss(arrow: MechArrow) -> float:
     kind, data = arrow.target[0], arrow.target[1]
     if kind == "bond":
         return 0.0
-    c = data if kind == "point" else ((data[0] + data[2]) / 2, (data[1] + data[3]) / 2)
+    c = data if kind == "point" else box_center(data)
     t, w = sub(arrow.tip, arrow.p3), sub(c, arrow.tip)
     return math.degrees(math.acos(max(-1.0, min(1.0, dot(t, w) / (length(t) * length(w) or 1.0)))))
 

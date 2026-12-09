@@ -121,7 +121,7 @@ from . import abbrev, chem, colors, polymer, richtext
 from . import formula as formulas
 from . import ts as ts_mod
 from .draw_mol import Drawer, is_labeled, parse_charge_text, salt_blocked
-from .geometry import point_box_dist, segment_box_dist
+from .geometry import box_gap, segment_box_dist
 from .preset import available, is_path, load_preset
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -1667,7 +1667,7 @@ def ion_pair(mol: chem.Molecule, i: int, text: str) -> chem.Molecule | None:
     def free(x: float, y: float) -> bool:
         box = (x + ION_BOX[0] * bl, y + ION_BOX[1] * bl, x + ION_BOX[2] * bl, y + ION_BOX[3] * bl)
         return (all(segment_box_dist(p, q, box) >= ION_CLEAR * bl for p, q in segs)
-                and all(_box_gap(box, o) >= ION_CLEAR * bl for o in boxes))
+                and all(box_gap(box, o) >= ION_CLEAR * bl for o in boxes))
     ids = [int(b.id) for b in mol.atoms if b.id.isdigit()]
     h = replace(h, id=str(max(ids, default=0) + 1))
     atoms[-1] = h
@@ -1681,12 +1681,6 @@ def ion_pair(mol: chem.Molecule, i: int, text: str) -> chem.Molecule | None:
                                 lone_pairs=4)
                 return replace(mol, atoms=atoms + [ion], bonds=bonds)
     return None
-
-
-def _box_gap(a: tuple, b: tuple) -> float:
-    dx = max(a[0] - b[2], b[0] - a[2], 0.0)
-    dy = max(a[1] - b[3], b[1] - a[3], 0.0)
-    return (dx * dx + dy * dy) ** 0.5
 
 
 def with_spin(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:

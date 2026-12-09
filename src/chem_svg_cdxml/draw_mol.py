@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from . import abbrev, richtext
 from .chem import ELECTRONEGATIVITY, Atom, Bond, Molecule, lewis_shape_domains
 from .fontmetrics import FontFace, load_face
-from .geometry import (Point, add, angle_deg, dot, length, mul, perp, ray_box_exit, seg_point_dist, segment_box_dist,
+from .geometry import (Point, add, angle_deg, boxes_overlap, dot, length, mul, perp, ray_box_exit, seg_point_dist, segment_box_dist,
                        segments_cross,
                        segment_distance, sub, unit)
 from .preset import Preset
@@ -542,10 +542,6 @@ class DotSet:
     bond: int | None = None
 
 
-def _boxes_overlap(a, b) -> bool:
-    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
-
-
 def _side_name(d: Point) -> str:
     return max(SIDES, key=lambda k: dot(SIDES[k], d))
 
@@ -579,7 +575,7 @@ class Drawer:
         hw = self.preset.lengths.line_width / 2
         boxes = [b for b in (r.bbox() for r in label.runs) if b]
         others = [b for j, lab in self.labels.items() if j != i for b in (r.bbox() for r in lab.runs) if b]
-        if any(_boxes_overlap(a, b) for a in boxes for b in others):
+        if any(boxes_overlap(a, b) for a in boxes for b in others):
             return True
         return any(segment_box_dist(self.mol.atoms[b.a].p, self.mol.atoms[b.b].p, box) < hw
                    for b in self.mol.bonds if i not in (b.a, b.b) for box in boxes)
@@ -1272,7 +1268,7 @@ class Drawer:
         segs = sign.clash_segments(p)
 
         def gap(box) -> float:
-            return min(self._box_gap(a, b, box) - hw for a, b, hw in segs)
+            return min(self.segment_box_gap(a, b, box) - hw for a, b, hw in segs)
         best = (gap(self.labels[i].elem_ink_box()) + margin, i)
         for j, lab in self.labels.items():
             if j != i:
@@ -1303,12 +1299,12 @@ class Drawer:
                     boxes.append((max(b[0], ex1 + 0.5), b[1], b[2], b[3]))
         lines = [ln for b in self.mol.bonds if i not in (b.a, b.b) for ln in self._bond_lines(b)]
         segs = sign.clash_segments(p)
-        gaps = [self._box_gap(s, e, box) - hw for s, e, hw in segs for box in boxes]
+        gaps = [self.segment_box_gap(s, e, box) - hw for s, e, hw in segs for box in boxes]
         gaps += [segment_distance(s, e, a, b) - w - hw for a, b, w in lines for s, e, hw in segs]
         return min(gaps, default=math.inf)
 
     @staticmethod
-    def _box_gap(s: Point, e: Point, box) -> float:
+    def segment_box_gap(s: Point, e: Point, box) -> float:
         """Distance from segment se to a box, negative (the depth) when the segment's middle is
         inside it."""
         d = segment_box_dist(s, e, box)

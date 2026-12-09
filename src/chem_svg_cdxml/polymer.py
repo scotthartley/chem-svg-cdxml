@@ -43,7 +43,7 @@ from rdkit import Chem
 
 from . import chem, richtext
 from .chem import POLY_END, POLY_SEG  # atom props: segment; "dangling" / "wavy" chain end
-from .geometry import Point, add, length, mul, segment_box_dist, sub, union_box, unit
+from .geometry import Point, add, box_gap, length, mul, segment_box_dist, sub, union_box, unit
 from .preset import Preset
 from .scene import Group, Path, Polyline, TextRun
 
@@ -639,7 +639,7 @@ def _pendants(m: chem.Molecule, seg: dict[int, int], s: int) -> list[tuple[float
         for j, _ in m.neighbors(i):
             if j in on or seg[j] != s or abs(m.atoms[j].x - m.atoms[i].x) > hw:
                 continue
-            br = _side(m, j, i)
+            br = chem.molecule_side_of(m, j, i)
             if br & on or any(b.stereo and b.a in br for b in m.bonds):
                 continue
             out.append((m.atoms[i].x, br))
@@ -665,9 +665,6 @@ def _clearance(m: chem.Molecule, preset: Preset, seg: dict[int, int], s: int) ->
                 if g.polygon:
                     lines += list(zip(g.polygon, g.polygon[1:] + g.polygon[:1]))
         return labels, lines
-
-    def box_gap(a, b):
-        return math.hypot(max(a[0] - b[2], b[0] - a[2], 0.0), max(a[1] - b[3], b[1] - a[3], 0.0))
 
     def gap(one, other):
         labels, _ = one
@@ -957,8 +954,8 @@ def stretch_bond(m: chem.Molecule, i: int, j: int, factor: float, bond_length: f
         raise ValueError(f"atoms {m.atoms[i].id} and {m.atoms[j].id} are not bonded")
     if b.ring:
         raise ValueError(f"bond {m.atoms[i].id}-{m.atoms[j].id} is in a ring; only acyclic bonds can be stretched")
-    side_j = _side(m, j, i)
-    side_i = _side(m, i, j)
+    side_j = chem.molecule_side_of(m, j, i)
+    side_i = chem.molecule_side_of(m, i, j)
     move, fixed, mover = (side_j, i, j) if len(side_j) <= len(side_i) else (side_i, j, i)
     d = sub(m.atoms[mover].p, m.atoms[fixed].p)
     delta = mul(unit(d), factor * bond_length - length(d))
@@ -966,13 +963,3 @@ def stretch_bond(m: chem.Molecule, i: int, j: int, factor: float, bond_length: f
         m.atoms[k].x += delta[0]
         m.atoms[k].y += delta[1]
 
-
-def _side(m: chem.Molecule, start: int, block: int) -> set[int]:
-    seen, stack = {start}, [start]
-    while stack:
-        u = stack.pop()
-        for w, _ in m.neighbors(u):
-            if w != block and w not in seen:
-                seen.add(w)
-                stack.append(w)
-    return seen

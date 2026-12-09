@@ -47,7 +47,7 @@ from rdkit import Chem, rdBase, Geometry
 from rdkit.Chem import rdAbbreviations, rdCoordGen, rdDepictor, rdFMCS
 
 from . import abbrev
-from .geometry import Point, add, point_in_polygon, reflect, rotate, segments_cross
+from .geometry import Point, add, angle_diff, direction_deg, point_in_polygon, reflect, rotate, segments_cross
 
 _SANITIZE = Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_SETAROMATICITY
 # a dative bond (P->[Pd]) is drawn as a single bond; bond_order_sum gives its pair to the donor
@@ -342,9 +342,7 @@ def _set_coords(mol: Chem.Mol, pts: list[Point]) -> None:
 
 
 def _bond_angles(mol, pts):
-    return [math.degrees(math.atan2(-(pts[b.GetEndAtomIdx()][1] - pts[b.GetBeginAtomIdx()][1]),
-                                    pts[b.GetEndAtomIdx()][0] - pts[b.GetBeginAtomIdx()][0]))
-            for b in mol.GetBonds()]
+    return [direction_deg(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in mol.GetBonds()]
 
 
 def _arm_metal(mol: Chem.Mol, i: int) -> bool:
@@ -361,7 +359,7 @@ def _cross_angles(mol: Chem.Mol, pts: list[Point]) -> list[float]:
         if not _arm_metal(mol, a.GetIdx()):
             continue
         c = pts[a.GetIdx()]
-        dirs = [math.degrees(math.atan2(-(pts[n.GetIdx()][1] - c[1]), pts[n.GetIdx()][0] - c[0])) for n in a.GetNeighbors()]
+        dirs = [direction_deg(c, pts[n.GetIdx()]) for n in a.GetNeighbors()]
         if all(_off(d - dirs[0], _ARM_STEP[a.GetDegree()]) < 1.0 for d in dirs):
             out += dirs
     return out
@@ -521,7 +519,7 @@ def _square_planar(mol: Chem.Mol, laid: Chem.Mol) -> None:
             mi, di = keep.index(i), keep.index(donor)
             step = math.dist(sp[mi], sp[di])
             arm = math.degrees(start) + k * step_deg
-            turn = arm - math.degrees(math.atan2(-(sp[di][1] - sp[mi][1]), sp[di][0] - sp[mi][0]))
+            turn = arm - direction_deg(sp[mi], sp[di])
             rel = {old: rotate((sp[new][0] - sp[mi][0], sp[new][1] - sp[mi][1]), turn)
                    for new, old in enumerate(keep) if old != i}
             # mirrored about the arm: rotate onto +x, flip y, rotate back
@@ -560,7 +558,7 @@ def _chicken_feet(mol: Chem.Mol, laid: Chem.Mol | None = None, fixed=frozenset()
         c = pts[i]
 
         def ang(j: int) -> float:
-            return math.degrees(math.atan2(-(pts[j][1] - c[1]), pts[j][0] - c[0]))
+            return direction_deg(c, pts[j])
 
         theta = ang(rest[0])
         feet.sort(key=lambda j: (ang(j) - theta) % 360)  # keep their order round the center
@@ -616,15 +614,29 @@ def _idx_by_map(mol: Chem.Mol, mp: int) -> int:
     raise ValueError(f"no atom has map number {mp}")
 
 
-def _side(mol: Chem.Mol, start: int, other: int) -> set[int]:
-    """Atoms reached from `start` without crossing bond start-other (`other` among them if the
-    bond is in a ring)."""
+def side_of(mol: Chem.Mol, start: int, other: int) -> set[int]:
+    """Atoms of an RDKit mol reached from `start` without crossing bond start-other (`other`
+    among them if the bond is in a ring). molecule_side_of is the same walk on a Molecule, which
+    never enters `other` at all."""
     seen, stack = {start}, [start]
     while stack:
         u = stack.pop()
         for nb in mol.GetAtomWithIdx(u).GetNeighbors():
             w = nb.GetIdx()
             if (u, w) != (start, other) and w not in seen:
+                seen.add(w)
+                stack.append(w)
+    return seen
+
+
+def molecule_side_of(m: Molecule, start: int, block: int) -> set[int]:
+    """Atoms of a Molecule reached from `start` without entering `block` (side_of's walk on the
+    drawn molecule; for a ring bond, `block` stays out)."""
+    seen, stack = {start}, [start]
+    while stack:
+        u = stack.pop()
+        for w, _ in m.neighbors(u):
+            if w != block and w not in seen:
                 seen.add(w)
                 stack.append(w)
     return seen
@@ -654,10 +666,10 @@ def flip_about(mol: Chem.Mol, m: int, n: int) -> None:
         raise ValueError(f"{key}: {e}") from None
     if mol.GetBondBetweenAtoms(i, j) is None:
         raise ValueError(f"{key}: atoms {m} and {n} are not bonded")
-    side_i = _side(mol, i, j)
+    side_i = side_of(mol, i, j)
     if j in side_i:
         raise ValueError(f"{key}: a ring bond (only an acyclic bond splits the molecule in two)")
-    side_j = _side(mol, j, i)
+    side_j = side_of(mol, j, i)
     move = side_i if len(side_i) < len(side_j) else side_j
     pts = _coords(mol)
     a, b = pts[i], pts[j]
@@ -1458,10 +1470,6 @@ def _ccw_key(d: float) -> tuple[float, float]:
     return round(-math.sin(math.radians(d)), 9), round(-math.cos(math.radians(d)), 9)
 
 
-def _ang_diff(a: float, b: float) -> float:
-    return abs((a - b + 180.0) % 360.0 - 180.0)
-
-
 def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "", geometry: str = "vsepr",
                  shapes: dict[int, str] | None = None) -> None:
     """Lewis structure layout: every bond `bond_length` long, whatever its order. Acyclic
@@ -1569,7 +1577,7 @@ def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "", geometry: st
                 if key in seen:
                     continue
                 seen.add(key)
-                yield sorted(rest, key=lambda d: (round(_ang_diff(d, into), 6), _ccw_key(d)))
+                yield sorted(rest, key=lambda d: (round(abs(angle_diff(d, into)), 6), _ccw_key(d)))
 
     def options(i: int, into: float | None):
         """Each way to give atom i's children directions: heavy children over every ordering
@@ -1980,7 +1988,7 @@ def off_arm_metals(mol: Chem.Mol) -> list[int]:
         if not _arm_metal(mol, i):
             continue
         c = pts[i]
-        dirs = [math.degrees(math.atan2(-(pts[n.GetIdx()][1] - c[1]), pts[n.GetIdx()][0] - c[0])) for n in a.GetNeighbors()]
+        dirs = [direction_deg(c, pts[n.GetIdx()]) for n in a.GetNeighbors()]
         if any(_off(d - dirs[0], _ARM_STEP[a.GetDegree()]) > LINEAR_TOL for d in dirs):
             out.append(i)
             continue
@@ -2014,7 +2022,7 @@ def crowded_atoms(mol: Chem.Mol) -> list[int]:
         if a.GetDegree() not in (2, 3) or ring.NumAtomRings(a.GetIdx()):
             continue
         p = pts[a.GetIdx()]
-        dirs = sorted(math.degrees(math.atan2(-(pts[n.GetIdx()][1] - p[1]), pts[n.GetIdx()][0] - p[0])) % 360
+        dirs = sorted(direction_deg(p, pts[n.GetIdx()]) % 360
                       for n in a.GetNeighbors())
         gaps = [b - a_ for a_, b in zip(dirs, dirs[1:])] + [360 - dirs[-1] + dirs[0]]
         if min(gaps) < 120 - ANGLE_TOL:
