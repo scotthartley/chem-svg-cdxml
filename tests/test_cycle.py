@@ -199,7 +199,31 @@ def test_species_tail_with_text_draws_structure_plus_text():
     pb, tb = plus[0].bbox(), text[0].bbox()
     assert sb[2] < pb[0] < pb[2] < tb[0]
     assert plus[0] in lay.pluses
+    assert (t.plus, t.line.runs, t.path, t.item) == (plus[0], text, t.group.children[0], lay.species["carbene"])
     assert check_cycle(lay) == []
+
+
+def test_arc_and_tail_translate_their_records():
+    """ArcLayout / TailLayout.translate move the group and every record with it (a cycle placed
+    beside another)."""
+    path = Path(__file__).parents[1] / "examples" / "m6" / "m6_sensitizer_cycle_x1.0.yaml"
+    lay = build_cycle(load_spec(path), path.parent)
+    d = (12.5, -7.25)
+    for a in lay.arcs:
+        b = a.group.ink_bbox()
+        a.translate(*d)
+        assert a.group.ink_bbox() == pytest.approx((b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]))
+        assert a.center == pytest.approx(d)
+        assert arc_point(a.center, a.r, a.a1) == pytest.approx([v + w for v, w in zip(arc_point((0, 0), a.r, a.a1), d)])
+    for t in lay.tails:
+        b, end, off = t.group.ink_bbox(), t.free_end, t.item.offset if t.item else None
+        o, b0, b1 = t.arc
+        t.translate(*d)
+        assert t.group.ink_bbox() == pytest.approx((b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]))
+        assert t.free_end == pytest.approx((end[0] + d[0], end[1] + d[1]))
+        assert t.arc[0] == pytest.approx((o[0] + d[0], o[1] + d[1])) and t.arc[1:] == (b0, b1)
+        if off is not None:
+            assert t.item.offset == pytest.approx((off[0] + d[0], off[1] + d[1]))
 
 
 def test_start_and_direction(tmp_path):
@@ -246,14 +270,9 @@ def test_two_step_cycle(tmp_path):
     assert check_cycle(lay) == []
     spec.cycle.center = "fuel"
     lay = build_cycle(spec, TWO_STEP.parent, TWO_STEP.stem)
-    center = _ink(lay.center_text)
-    assert all(box_gap(_ink(runs), center) >= P.cycle.label_pair_clear - 1e-3 for runs in lay.labels.values())
+    center = lay.center_text.ink()
+    assert all(box_gap(ln.ink(), center) >= P.cycle.label_pair_clear - 1e-3 for ln in lay.labels.values())
     assert check_cycle(lay) == []
-
-
-def _ink(runs):
-    boxes = [r.bbox() for r in runs]
-    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
 def test_cycle_and_steps_are_exclusive():
@@ -328,7 +347,7 @@ def test_position_row_at_top():
     s = P.scheme
     assert pb[0] - _sp_ink(a1)[2] == pytest.approx(s.plus_gap, abs=1e-6)
     assert _sp_ink(a2)[0] - pb[2] == pytest.approx(s.plus_gap, abs=1e-6)
-    tops = [min(r.bbox()[1] for r in lay.numbers[n]) for n in ("a1", "a2")]
+    tops = [lay.numbers[n].ink()[1] for n in ("a1", "a2")]
     assert tops[0] == pytest.approx(tops[1], abs=1e-6)
     assert check_cycle(lay) == []
 
@@ -344,7 +363,7 @@ def test_position_stacked_at_nine_oclock():
     plus, = lay.pluses
     pb = plus.bbox()
     assert (pb[0] + pb[2]) / 2 == pytest.approx(c1, abs=1e-6)
-    above = max(r.bbox()[3] for r in lay.numbers["a1"])
+    above = lay.numbers["a1"].ink()[3]
     assert pb[1] - above == pytest.approx(P.scheme.plus_gap, abs=1e-6)
     assert _sp_ink(a2)[1] - pb[3] == pytest.approx(P.scheme.plus_gap, abs=1e-6)
     assert check_cycle(lay) == []

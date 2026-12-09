@@ -424,8 +424,8 @@ def spec_doc(spec_path: Path, ref: mr.Doc) -> tuple[mr.Doc, str]:
                                  b.order, display, frag=name))
     arrows = [{"tail": (st.tail[0] + dx, st.tail[1] + dy), "head": (st.head[0] + dx, st.head[1] + dy), "attrs": {},
                "equilibrium": st.kind.startswith("equilibrium")} for st in lay.steps]
-    arrows += [{"tail": (t[0] + dx, t[1] + dy), "head": (h[0] + dx, h[1] + dy), "attrs": {"ArrowheadTail": "Full"}}
-               for res in lay.resonance for t, h, _ in res.arrows]
+    arrows += [{"tail": (a.tail[0] + dx, a.tail[1] + dy), "head": (a.head[0] + dx, a.head[1] + dy),
+                "attrs": {"ArrowheadTail": "Full"}} for res in lay.resonance for a in res.arrows]
     return mr.load_rendered(svg, spec_path.stem, atoms, bonds, copy.deepcopy(ref.settings), arrows), svg
 
 

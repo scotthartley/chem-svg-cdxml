@@ -158,7 +158,7 @@ def test_cycle_arcs_are_the_drawing(spec):
     cyc = build_cycle(s, path.parent, path.stem)
     _, off = to_svg(cyc.root)
     drawn = [tuple(v + o for v, o in zip(g.ink_bbox(), off + off)) for g in
-             [a.group for a in cyc.arcs] + [Group("tail", [t.group.children[0]]) for t in cyc.tails]]
+             [a.group for a in cyc.arcs] + [Group("tail", [t.path]) for t in cyc.tails]]
     arcs = _arcs(_export(spec))
     assert len(arcs) == len(drawn)
     for g, a in arcs:

@@ -140,15 +140,24 @@ def check_glyphs(parts: list[Run], text: str, source: str = "") -> None:
 
 @dataclass
 class Line:
-    """One laid-out line: glyph origin x0 of the first run, advance, and its TextRuns."""
+    """One laid-out line: its TextRuns, advance and text. Its position is its first run's, so it
+    moves with the runs (a group's translate moves them)."""
     runs: list[TextRun]
-    x0: float
-    baseline: float
     advance: float
     has_sub: bool
     text: str = ""
     parts: list[Run] = field(default_factory=list)
     hang: float | None = None  # a wrapped stage's later line: its origin's offset from tail + multistep_indent
+    rise: float = 0.0  # the first run's baseline offset (run_metrics; y down): a subscript's drop
+
+    @property
+    def x0(self) -> float:
+        """The first glyph's origin x."""
+        return self.runs[0].x
+
+    @property
+    def baseline(self) -> float:
+        return self.runs[0].y - self.rise
 
     def ink(self):
         return union_box(r.bbox() for r in self.runs)
@@ -157,8 +166,6 @@ class Line:
         for r in self.runs:
             r.x += dx
             r.y += dy
-        self.x0 += dx
-        self.baseline += dy
 
 
 def run_metrics(run: Run, size: float, preset: Preset) -> tuple[float, float]:
@@ -179,7 +186,7 @@ def layout_line(text: str | list[Run], x: float, baseline: float, size: float, p
     if not "".join(p.text for p in parts).strip():
         raise ValueError(f"{source + ': ' if source else ''}{shown!r} draws nothing; leave it out")
     check_glyphs(parts, shown, source)
-    runs, cx = [], x
+    runs, cx, rise = [], x, run_metrics(parts[0], size, preset)[1]
     for p in parts:
         sz, dy = run_metrics(p, size, preset)
         face = face_for(p.style)
@@ -187,7 +194,7 @@ def layout_line(text: str | list[Run], x: float, baseline: float, size: float, p
                             style="italic" if p.style == "italic" else "normal", source=source))
         cx += face.advance(p.text, sz)
     plain = "".join(p.text for p in parts)
-    return Line(runs, x, baseline, cx - x, has_sub(parts), plain, parts)
+    return Line(runs, cx - x, has_sub(parts), plain, parts, rise=rise)
 
 
 def line_pitch(upper: Line, lower: Line, size: float, preset: Preset) -> float:

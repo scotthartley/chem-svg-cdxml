@@ -229,8 +229,10 @@ class MechArrow:
     def polyline(self, n: int = SAMPLES) -> list[Point]:
         return [cubic_point(self.p0, self.c1, self.c2, self.p3, k / n) for k in range(n + 1)]
 
-    def shift(self, dx: float, dy: float) -> None:
-        """Move the arrow's records (not its group: the layout moves groups with their row)."""
+    def translate(self, dx: float, dy: float) -> None:
+        """Move the arrow's group and its records together."""
+        self.group.translate(dx, dy)
+
         def mv(p):
             return (p[0] + dx, p[1] + dy)
         self.p0, self.c1, self.c2, self.p3 = mv(self.p0), mv(self.c1), mv(self.c2), mv(self.p3)

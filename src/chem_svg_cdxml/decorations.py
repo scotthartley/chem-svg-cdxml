@@ -13,7 +13,7 @@ bracketed group, its data the BracketMarks)."""
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from . import chem, richtext
@@ -52,6 +52,7 @@ class Decoration:
     cdxml_kind: str  # "polymer" | "salt" | "brackets"
     group: Group
     data: object = None  # salt: its richtext.Line; brackets: their BracketMarks
+    brackets: list[Group] = field(default_factory=list)  # its square brackets, in the group: '[' then ']' per pair
 
 
 # --------------------------------------------------------------------------- polymers (§17)
@@ -85,12 +86,13 @@ def ratio_line(marks: PolymerMarks, preset: Preset, source: str = "") -> richtex
                                 preset.text.caption_size, preset, source)
 
 
-def draw_marks(m: chem.Molecule, preset: Preset, name: str) -> Group:
+def draw_marks(m: chem.Molecule, preset: Preset, name: str) -> tuple[Group, list[Group]]:
     """`species-<name>-polymer`: the brackets (sources polymer-bracket:<crossing bond ids>), the
-    subscripts, the slashes (polymer-slash:<bond id>) and the ratio."""
+    subscripts, the slashes (polymer-slash:<bond id>) and the ratio; and its brackets."""
 
     marks = m.polymer
     out = Group(f"species-{name}-polymer")
+    brackets = []
     lw = preset.lengths.line_width
     for k, pr in enumerate(marks.pairs, 1):
         src = "polymer-bracket:" + ",".join(m.bonds[bi].id for bi, _ in pr.crossing)
@@ -100,12 +102,13 @@ def draw_marks(m: chem.Molecule, preset: Preset, name: str) -> Group:
             for leaf in br.children:
                 leaf.source = src
             out.children.append(br)
+            brackets.append(br)
         out.children.append(Group(f"species-{name}-subscript-{k}", subscript_line(pr, preset, f"polymer-label:{k}").runs))
     for bi, a, b in marks.slashes:
         out.children.append(Polyline([a, b], lw, source=f"polymer-slash:{m.bonds[bi].id}"))
     if marks.ratio:
         out.children.append(Group(f"species-{name}-ratio", ratio_line(marks, preset, "polymer-ratio").runs))
-    return out
+    return out, brackets
 
 
 def wave(center: Point, along_dir: Point, preset: Preset, source: str = "") -> Path:
@@ -154,7 +157,8 @@ def polymer_marks(mol: chem.Molecule, preset: Preset, face: FontFace, name: str,
     """A polymer's brackets, subscripts, slashes and ratio (draw_marks)."""
     if mol.polymer is None:
         return None
-    return Decoration("polymer", draw_marks(mol, preset, name))
+    group, brackets = draw_marks(mol, preset, name)
+    return Decoration("polymer", group, brackets=brackets)
 
 
 # --------------------------------------------------------------------------- salts (§3.7)
@@ -231,21 +235,24 @@ def place_brackets(mol: chem.Molecule, preset: Preset, face: FontFace, box) -> B
     return BracketMarks(x, top, bottom, pol.lip_per_height * (bottom - top), None, sign, center)
 
 
-def bracket_group(t: BracketMarks, preset: Preset, face: FontFace, name: str) -> Group:
-    """The brackets and their mark: species-<name>-ts (‡) or species-<name>-bracket (the charge)."""
+def bracket_group(t: BracketMarks, preset: Preset, face: FontFace, name: str) -> tuple[Group, list[Group]]:
+    """The brackets and their mark: species-<name>-ts (‡) or species-<name>-bracket (the
+    charge); and the brackets, '[' first."""
     kind = "ts" if t.dagger is not None else "bracket"
     out = Group(f"species-{name}-{kind}")
+    brackets = []
     for x, side in zip(t.x, ("left", "right")):
         br = square_bracket(x, t.top, t.bottom, side, preset, f"species-{name}-{kind}-bracket-{side}", lip=t.lip)
         for leaf in br.children:
             leaf.source = f"{kind}-bracket" if kind == "ts" else "bracket"
         out.children.append(br)
+        brackets.append(br)
     if t.dagger is not None:
         out.children.append(TextRun(t.dagger[0], t.dagger[1], preset.polymer.label_size, DAGGER, face,
                                     source="ts-dagger"))
     elif t.charge is not None:
         out.children += t.charge.parts(t.charge_center, "bracket-charge")
-    return out
+    return out, brackets
 
 
 def brackets(mol: chem.Molecule, preset: Preset, face: FontFace, name: str,
@@ -255,7 +262,8 @@ def brackets(mol: chem.Molecule, preset: Preset, face: FontFace, name: str,
     if not (mol.transition_state or mol.bracket):
         return None
     marks = place_brackets(mol, preset, face, ink_box())
-    return Decoration("brackets", bracket_group(marks, preset, face, name), marks)
+    group, brackets = bracket_group(marks, preset, face, name)
+    return Decoration("brackets", group, marks, brackets)
 
 
 DECORATIONS: list[Callable[[chem.Molecule, Preset, FontFace, str, Callable[[], tuple | None]], Decoration | None]] = [

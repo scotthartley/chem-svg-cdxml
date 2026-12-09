@@ -533,11 +533,11 @@ def test_arrow_from_a_reagent_over_the_arrow_may_cross_it():
 
 
 def test_arrow_within_the_substrate_may_not_cross_its_reaction_arrow():
-    lay = copy.deepcopy(_fischer())  # shifts an arrow: not the shared layout
+    lay = copy.deepcopy(_fischer())  # moves an arrow: not the shared layout
     a = _arrow(lay, 5)  # no reagent over step 5
     st = next(s for s in lay.steps if s.n == 5)
     mid = a.polyline()[len(a.polyline()) // 2]
-    a.shift((st.tail[0] + st.head[0]) / 2 - mid[0], st.tail[1] - mid[1])
+    a.translate((st.tail[0] + st.head[0]) / 2 - mid[0], st.tail[1] - mid[1])
     assert any("curved-arrow-step-5-0 crosses arrow-step-5" in p for p in check_mechanism(lay))
 
 

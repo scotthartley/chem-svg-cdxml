@@ -126,8 +126,8 @@ def scheme_crop_boxes(lay: SchemeLayout, offset: tuple[float, float]) -> dict[st
             out[f"equilibrium-{st.n}-tail"] = moved((b[0] - 1, b[1] - 1, b[0] + 12, b[3] + 1))
             out[f"equilibrium-{st.n}-head"] = moved((b[2] - 12, b[1] - 1, b[2] + 1, b[3] + 1))
     for res in lay.resonance:
-        for k, (_, _, g) in enumerate(res.arrows, 1):
-            out[f"resonance-{res.n}-{k}"] = moved(g.bbox())
+        for k, a in enumerate(res.arrows, 1):
+            out[f"resonance-{res.n}-{k}"] = moved(a.group.bbox())
         for g in res.group.children:
             pts = g.children[0].points
             for corner, (x, y) in (("top", pts[1]), ("bottom", pts[2])):
@@ -145,7 +145,7 @@ def cycle_crop_boxes(cyc: CycleLayout, offset: tuple[float, float]) -> dict[str,
             x, y = arc_point(cyc.center, cyc.radius, ang)
             out[f"cycle-arc-{a.n}-{end}"] = shift_box(pad_box((x, y, x, y), 6), offset)
     for t in cyc.tails:
-        out[f"cycle-{t.side}-{t.n}-{t.index}"] = shift_box(pad_box(t.group.children[0].bbox(), 2), offset)
+        out[f"cycle-{t.side}-{t.n}-{t.index}"] = shift_box(pad_box(t.path.bbox(), 2), offset)
     return out
 
 

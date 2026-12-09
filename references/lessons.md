@@ -1365,3 +1365,22 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   gone. A decoration kind the writer doesn't know raises `CdxmlUnsupported`. `polymer._ink` and
   `species.stub_counter` already built only the labels (the Drawer draws nothing until it is
   asked to), so they needed no lighter API.
+- **Stage 5 (records follow their groups).** Each layout item has one `translate` that moves
+  its group and its records together: `Placed`, `StepLayout`, the new `ResonanceArrow`,
+  `ResonanceLayout`, `MechArrow`, and the cycle's `ArcLayout` and `TailLayout`. A scheme `Row`
+  keeps its items, and stacking rows calls `Row.translate`, which replaced
+  `_shift_row_records`. Every leaf belongs to exactly one item, so no leaf moves twice. A
+  `ResonanceLayout` moves only its brackets, because its arrows are row items of their own,
+  drawn between the contributors.
+  A float addition is the same however it is grouped, if each leaf and record gets one `+ d`.
+  So the golden check stayed identical without any special care.
+  `richtext.Line` reads `x0` and `baseline` from its first run, with `rise` holding that run's
+  subscript drop. The layouts keep `Line`s for numbers, cycle labels, center text and tail
+  text, and the writer takes caption text from their `parts` instead of parsing the spec again.
+  Ink boxes taken from the layout's groups and moved by the SVG offset gave the same 2-decimal
+  output as drawing them again at the offset. Each record has an `ink` field: records read from
+  a reference (tests, `compare.py`) have no drawing, so the writer still draws those itself.
+  The equilibrium stagger and the `<arrow>` box stay in the writer, not on `StepLayout`.
+  They are ChemDraw's conventions (Tail3D/Head3D, the BoundingBox computed from the head
+  attributes), not our ink. `compare.py` also builds `CdxArrow`s from references by reversing
+  the stagger.

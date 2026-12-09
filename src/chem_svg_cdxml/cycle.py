@@ -71,6 +71,12 @@ class ArcLayout:
     group: Group
     source: str
     target: str
+    center: Point  # its circle's
+    r: float
+
+    def translate(self, dx: float, dy: float) -> None:
+        self.group.translate(dx, dy)
+        self.center = add(self.center, (dx, dy))
 
 
 @dataclass
@@ -83,11 +89,25 @@ class TailLayout:
     radius: float  # its own arc's radius
     turn: float  # degrees
     free_end: Point
-    group: Group
+    group: Group  # cycle-in-<n>-<i> / cycle-out-<n>-<i>: path, then the species' group, plus and line
     text: str | None = None
     species: str | None = None
     clash: str | None = None  # what it still touches (None: clear)
     arc: tuple[Point, float, float] | None = None  # its own circle's center and angles, as drawn (from, to)
+    path: Path | None = None  # the tail itself (tail_path)
+    line: richtext.Line | None = None  # its text (after the structure, for a species tail)
+    plus: TextRun | None = None  # the '+' between a species tail's structure and its text
+    item: Placed | None = None  # its species
+    center: Point = CENTER  # the center of the circle it joins (join, r_join)
+
+    def translate(self, dx: float, dy: float) -> None:
+        """Move the tail, its species (group and records), plus and text, and its records."""
+        Group("", [self.path, *([self.plus] if self.plus else []), *(self.line.runs if self.line else [])]).translate(dx, dy)
+        if self.item is not None:
+            self.item.translate(dx, dy)
+        self.free_end, self.center = add(self.free_end, (dx, dy)), add(self.center, (dx, dy))
+        if self.arc is not None:
+            self.arc = (add(self.arc[0], (dx, dy)), *self.arc[1:])
 
 
 @dataclass
@@ -101,9 +121,9 @@ class CycleLayout:
     theta: dict[str, float] = field(default_factory=dict)
     arcs: list[ArcLayout] = field(default_factory=list)
     tails: list[TailLayout] = field(default_factory=list)
-    labels: dict[int, list[TextRun]] = field(default_factory=dict)
-    numbers: dict[str, list[TextRun]] = field(default_factory=dict)
-    center_text: list[TextRun] = field(default_factory=list)
+    labels: dict[int, richtext.Line] = field(default_factory=dict)  # step -> its label
+    numbers: dict[str, richtext.Line] = field(default_factory=dict)
+    center_text: richtext.Line | None = None
     pluses: list[TextRun] = field(default_factory=list)  # between the species of one position
 
     @property
@@ -294,14 +314,18 @@ def _drawers(spec: Spec, base_dir: FsPath, preset: Preset) -> dict[str, Placed]:
             for n, mol in scheme_molecules(spec, base_dir).items()}
 
 
-def _number(spec: Spec, p: Placed, preset: Preset) -> list[TextRun]:
+def _number(spec: Spec, p: Placed, preset: Preset) -> richtext.Line | None:
     """The species' bold compound number, ink-centered under its ink, number_gap below."""
     if p.name not in (spec.numbers or {}):
-        return []
+        return None
     ln = number_line(spec, p.name, preset)
     b = p.group.ink_bbox()
     center_under(ln, b, number_baseline(b[3], [ln], preset))
-    return ln.runs
+    return ln
+
+
+def _runs(ln: richtext.Line | None) -> list[TextRun]:
+    return ln.runs if ln is not None else []
 
 
 def _stacked(theta: float) -> bool:
@@ -309,7 +333,7 @@ def _stacked(theta: float) -> bool:
     return abs(math.cos(theta)) > abs(math.sin(theta)) + 1e-9
 
 
-def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: dict[str, list[TextRun]],
+def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: dict[str, richtext.Line | None],
               preset: Preset, stacked: bool, first_plus: int) -> tuple[list[TextRun], tuple]:
     """Lay out one position's species (more than one) with '+' between, in their own frame: a row
     as in a scheme (centers or rings on one axis, plus_gap to each '+', numbers on one baseline),
@@ -331,18 +355,17 @@ def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: 
                 x = right + s.plus_gap
         low = max(placed[n].group.ink_bbox()[3] for n in names)
         for n in names:
-            runs = _number(spec, placed[n], preset)
-            Group("", runs).translate(0.0, low - placed[n].group.ink_bbox()[3])
-            numbers[n] = runs
+            numbers[n] = _number(spec, placed[n], preset)
+            Group("", _runs(numbers[n])).translate(0.0, low - placed[n].group.ink_bbox()[3])
     else:
         y = 0.0
         for i, n in enumerate(names):
             p = placed[n]
             numbers[n] = _number(spec, p, preset)
-            b = union_box([p.group.ink_bbox()] + [r.bbox() for r in numbers[n]])
+            b = union_box([p.group.ink_bbox()] + [r.bbox() for r in _runs(numbers[n])])
             dx, dy = -(b[0] + b[2]) / 2, y - b[1]
             p.translate(dx, dy)
-            Group("", numbers[n]).translate(dx, dy)
+            Group("", _runs(numbers[n])).translate(dx, dy)
             y += b[3] - b[1]
             if i < len(names) - 1:
                 run, _ = plus(0.0, 0.0, preset, first_plus + len(pluses))
@@ -350,7 +373,7 @@ def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: 
                 Group("", [run]).translate(-(pb[0] + pb[2]) / 2, y + s.plus_gap - pb[1])
                 pluses.append(run)
                 y += s.plus_gap + (pb[3] - pb[1]) + s.plus_gap
-    boxes = [placed[n].group.ink_bbox() for n in names] + [r.bbox() for n in names for r in numbers[n]]
+    boxes = [placed[n].group.ink_bbox() for n in names] + [r.bbox() for n in names for r in _runs(numbers[n])]
     boxes += [r.bbox() for r in pluses]
     return pluses, union_box(boxes)
 
@@ -365,14 +388,14 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CycleLayou
     steps: list[CycleStep] = cyc.ordered_steps()
     theta0 = math.radians(cyc.start_deg)
 
-    numbers: dict[str, list[TextRun]] = {}
+    numbers: dict[str, richtext.Line | None] = {}
     pluses: dict[int, list[TextRun]] = {}
     halves = []
     for k, names in enumerate(positions):  # each position's box (ink, numbers, '+') centered on the origin
         if len(names) == 1:
             p = placed[names[0]]
             numbers[names[0]] = _number(spec, p, preset)
-            runs, b = [], union_box([p.group.ink_bbox()] + [r.bbox() for r in numbers[names[0]]])
+            runs, b = [], union_box([p.group.ink_bbox()] + [r.bbox() for r in _runs(numbers[names[0]])])
         else:  # cycle.stack, or (auto) by where the position would sit with equal boxes
             stacked = (cyc.stack == "column" if cyc.stack != "auto"
                        else _stacked(theta0 + sign * 2 * math.pi * k / len(positions)))
@@ -382,7 +405,7 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CycleLayou
         dx, dy = -(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2
         for n in names:
             placed[n].translate(dx, dy)
-            Group("", numbers[n]).translate(dx, dy)
+            Group("", _runs(numbers[n])).translate(dx, dy)
         Group("", runs).translate(dx, dy)
         halves.append(((b[2] - b[0]) / 2, (b[3] - b[1]) / 2))
 
@@ -403,29 +426,29 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CycleLayou
         for n in names:
             p = placed[n]
             p.translate(x, y)
-            Group("", numbers[n]).translate(x, y)
+            Group("", _runs(numbers[n])).translate(x, y)
             out.species[n], out.theta[n] = p, t
             out.root.children.append(p.group)
         for run in pluses[k]:
             Group("", [run]).translate(x, y)
             out.pluses.append(run)
             out.root.children.append(Group(f"cycle-plus-{len(out.pluses)}", [run]))
-        boxes.append(union_box([placed[n].group.ink_bbox() for n in names] + [r.bbox() for n in names for r in numbers[n]]
+        boxes.append(union_box([placed[n].group.ink_bbox() for n in names] + [r.bbox() for n in names for r in _runs(numbers[n])]
                                + [r.bbox() for r in pluses[k]]))
 
     ends = arc_ends(thetas, al, sign)
     label_boxes = []
     for k, (st, (a0, a1)) in enumerate(zip(steps, ends), 1):
         g = arc_step_arrow(st.arrow_type, CENTER, R, a0, a1, preset, f"cycle-arc-{k}", spec.arrow_head)
-        out.arcs.append(ArcLayout(k, a0, a1, st.arrow_type, g, " + ".join(st.sources), " + ".join(st.targets)))
+        out.arcs.append(ArcLayout(k, a0, a1, st.arrow_type, g, " + ".join(st.sources), " + ".join(st.targets), CENTER, R))
         out.root.children.append(g)
         if st.label:
             ln = _label_line(st.label, R, a0, a1, preset, k)
-            out.labels[k] = ln.runs
+            out.labels[k] = ln
             label_boxes.append(ln.ink())
             out.root.children.append(Group(f"cycle-label-{k}", ln.runs))
     if center_line:
-        out.center_text = center_line.runs
+        out.center_text = center_line
         out.root.children.append(Group("cycle-center", center_line.runs))
         label_boxes.append(center_line.ink())
 
@@ -444,8 +467,8 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CycleLayou
                 out.root.children.append(lay.group)
 
     if any(numbers.values()):
-        out.numbers = {n: runs for n, runs in numbers.items() if runs}
-        out.root.children.append(Group("numbers", [Group(f"number-{n}", runs) for n, runs in out.numbers.items()]))
+        out.numbers = {n: ln for n, ln in numbers.items() if ln is not None}
+        out.root.children.append(Group("numbers", [Group(f"number-{n}", ln.runs) for n, ln in out.numbers.items()]))
     return out
 
 
@@ -473,6 +496,7 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
     p = placed.get(species) if species else None
     siblings = [t for t in out.tails if t.n == k]  # placed in -> out, in spec order
     extra: list[TextRun] = []  # a species tail with text: "+" and the text after the structure, as in a scheme row
+    run = ln = None
     if p is not None and text:
         b = p.group.ink_bbox()
         p.translate(-b[0], axis_dy(p, preset, bool(p.ring_centers)))
@@ -504,7 +528,8 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
         clash = _tail_clash(path, box, obstacles, out, c.label_clear) or \
             _join_clash(join, side, siblings, a0, a1, r_join, c.tail_join_clear)
         lay = TailLayout(k, side, i, join, r_join, radius, turn, F,
-                         Group(name, [path] + ([item, *extra] if p is not None else item)), text, species, clash, arc)
+                         Group(name, [path] + ([item, *extra] if p is not None else item)), text, species, clash, arc,
+                         path, ln, run, p)
         if first is None:
             first = lay
         if clash is None:
@@ -512,10 +537,9 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
     else:
         lay = first
         if p is not None:  # the species was moved by the later tries: put it back at the default
-            path0 = lay.group.children[0]
             _, F, away, _ = tail_path(r_join, lay.join, lay.radius, lay.turn, sign, incoming, preset, name, spec.arrow_head)
             _move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
-            lay.group.children = [path0, p.group, *extra]
+            lay.group.children = [lay.path, p.group, *extra]
     if p is not None:
         out.species[species] = p
     out.pluses += extra[:1]  # the CDXML writes it with the position pluses

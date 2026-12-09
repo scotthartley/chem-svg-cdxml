@@ -30,24 +30,19 @@ def scheme(stem):
     return build_scheme(load_spec(EX / stem[:2] / f"{stem}.yaml"), EX, stem)
 
 
-def union(boxes):
-    boxes = list(boxes)
-    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
-
-
 @pytest.mark.parametrize("stem", SEQ)
 def test_numbers_share_a_baseline_and_center(stem):
     lay = scheme(stem)
     s = lay.preset.scheme
-    bases = {round(r.y, 6) for runs in lay.numbers.values() for r in runs}
+    bases = {round(ln.baseline, 6) for ln in lay.numbers.values()}
     assert len(bases) == 1 and len(lay.numbers) == 5
     bottom = max(p.group.ink_bbox()[3] for p in lay.species.values())
-    tops = [union(r.bbox() for r in runs)[1] for runs in lay.numbers.values()]
+    tops = [ln.ink()[1] for ln in lay.numbers.values()]
     assert min(tops) - bottom == pytest.approx(s.number_gap, abs=1e-6)
-    for name, runs in lay.numbers.items():
-        b, ink = lay.species[name].group.ink_bbox(), union(r.bbox() for r in runs)
+    for name, ln in lay.numbers.items():
+        b, ink = lay.species[name].group.ink_bbox(), ln.ink()
         assert (ink[0] + ink[2]) / 2 == pytest.approx((b[0] + b[2]) / 2, abs=1e-6)
-        assert all(r.weight == "bold" for r in runs)
+        assert all(r.weight == "bold" for r in ln.runs)
 
 
 @pytest.mark.parametrize("stem", SEQ)

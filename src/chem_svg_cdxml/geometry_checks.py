@@ -33,7 +33,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from .geometry import boxes_overlap, point_box_dist, seg_point_dist, segment_box_dist, segment_distance, union_box
+from .geometry import boxes_overlap, point_box_dist, seg_point_dist, segment_box_dist, segment_distance
 from .label_checks import check_labels, check_line_end_dots
 from .layout import SchemeLayout
 from .mechanism import arrow_gap, clashes
@@ -54,10 +54,10 @@ def elements(lay: SchemeLayout) -> list[tuple[str, tuple]]:
         for side in ("above", "below"):
             for k, ln in enumerate(getattr(st, side), 1):
                 out.append((f"conditions-step-{st.n}-{side}-{k}", ln.ink()))
-    out += [(f"number-{n}", union_box(r.bbox() for r in runs)) for n, runs in lay.numbers.items()]
+    out += [(f"number-{n}", ln.ink()) for n, ln in lay.numbers.items()]
     out += [(f"coefficient-{k}", ln.ink()) for k, ln in enumerate(lay.coefficients, 1)]
     for res in lay.resonance:
-        out += [(g.id, g.bbox()) for _, _, g in res.arrows]
+        out += [(a.group.id, a.group.bbox()) for a in res.arrows]
         for g in res.group.children:
             line = g.children[0]
             out += [(f"{g.id}-{k}", Polyline([a, b], line.width).ink_bbox())
@@ -98,7 +98,7 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
     scheme_boxes = [(n, b) for n, b in elements(lay)
                     if not n.startswith(("species-", "plus-", "arrow-step-", "resonance-arrow-"))]
     arrow_lines = {g.id: arrow_parts(g) for g in [st.group for st in lay.steps]
-                   + [g for res in lay.resonance for _, _, g in res.arrows]}
+                   + [a.group for res in lay.resonance for a in res.arrows]}
     for k, a in enumerate(lay.curved):
         problems += [f"{a.group.id} {c}" for c in clashes(a, parts, [o for o in lay.curved[:k] if o.step == a.step], lay.preset)]
         for el, box in scheme_boxes:

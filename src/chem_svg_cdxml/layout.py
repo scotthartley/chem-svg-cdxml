@@ -86,8 +86,10 @@ class StepLayout:
     variant: str | None = None  # head variant (spec arrow_head; None: the preset's default)
     over: list[str] = field(default_factory=list)  # reactants drawn above the arrow
 
-    def shift(self, dx: float, dy: float) -> None:
-        """Move the records (not the group: the layout moves groups with their row)."""
+    def translate(self, dx: float, dy: float) -> None:
+        """Move the arrow (its group) and its ends. Its conditions move with their own group
+        (conditions-step-<n>, an item of the row); the lines read their position from their runs."""
+        self.group.translate(dx, dy)
         self.tail, self.head = add(self.tail, (dx, dy)), add(self.head, (dx, dy))
 
     def shaft_offset(self, preset: Preset) -> float:
@@ -100,18 +102,32 @@ class StepLayout:
 
 
 @dataclass
+class ResonanceArrow:
+    """A double-headed arrow between two contributors: its tips and its group
+    (resonance-arrow-step-<n>-<k>)."""
+    tail: Point
+    head: Point
+    group: Group
+
+    def translate(self, dx: float, dy: float) -> None:
+        self.group.translate(dx, dy)
+        self.tail, self.head = add(self.tail, (dx, dy)), add(self.head, (dx, dy))
+
+
+@dataclass
 class ResonanceLayout:
     n: int
     contributors: list[str]
     row: int
     bar_x: tuple[float, float]  # stroke centers of the opening and closing brackets' bars
     bar_y: tuple[float, float] = (0.0, 0.0)  # their lips' stroke centers (top, bottom); set with the brackets
-    arrows: list[tuple[Point, Point, Group]] = field(default_factory=list)  # double-headed: tail tip, head tip
-    group: Group | None = None  # bracket-step-<n>, with -left and -right
+    arrows: list[ResonanceArrow] = field(default_factory=list)  # each an item of the row on its own
+    group: Group | None = None  # bracket-step-<n>: its children -left and -right, in that order (brackets.bracket_pair)
 
-    def shift(self, dx: float, dy: float) -> None:
-        """Move the records (not the groups: the layout moves groups with their row)."""
-        self.arrows = [(add(t, (dx, dy)), add(h, (dx, dy)), g) for t, h, g in self.arrows]
+    def translate(self, dx: float, dy: float) -> None:
+        """Move the brackets (the group) and their bars and lips. Its arrows move on their own:
+        they are items of the row, between the contributors."""
+        self.group.translate(dx, dy)
         self.bar_x = (self.bar_x[0] + dx, self.bar_x[1] + dx)
         self.bar_y = (self.bar_y[0] + dy, self.bar_y[1] + dy)
 
@@ -132,11 +148,30 @@ class Unit:
     species: list[str] = field(default_factory=list)
     over: list[str] = field(default_factory=list)  # reactants drawn above a mechanism step's arrow
     pluses: list[TextRun] = field(default_factory=list)
-    items: list = field(default_factory=list)
+    items: list = field(default_factory=list)  # in drawing order: Row.items
 
     @property
     def bracket(self) -> bool:
-        return any(getattr(it, "id", "").startswith("bracket-step-") for it in self.items)
+        return any(isinstance(it, ResonanceLayout) for it in self.items)
+
+
+@dataclass
+class Row:
+    """A finished row: its group (row-<k>) and its items, each moving its own group and records
+    together (translate): Placed, StepLayout, ResonanceArrow, ResonanceLayout, MechArrow, and plain
+    groups (a plus, a coefficient, a step's conditions, the numbers). Every leaf of the row's group
+    belongs to exactly one item."""
+    group: Group
+    items: list
+
+    def translate(self, dx: float, dy: float) -> None:
+        for it in self.items:
+            it.translate(dx, dy)
+
+
+def _group(item) -> Group:
+    """A row item's group (a plain group is its own)."""
+    return item if isinstance(item, Group) else item.group
 
 
 @dataclass
@@ -147,10 +182,11 @@ class SchemeLayout:
     steps: list[StepLayout] = field(default_factory=list)
     resonance: list[ResonanceLayout] = field(default_factory=list)
     pluses: list[TextRun] = field(default_factory=list)
-    numbers: dict[str, list[TextRun]] = field(default_factory=dict)
+    numbers: dict[str, richtext.Line] = field(default_factory=dict)
     coefficients: list[richtext.Line] = field(default_factory=list)  # step reactants' coefficients (n), as placed
     curved: list[MechArrow] = field(default_factory=list)
     checks: list[electrons.StepCheck] = field(default_factory=list)
+    rows: list[Row] = field(default_factory=list)
 
     @property
     def width(self) -> float:
@@ -282,7 +318,7 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
         if own is not None:
             b = union_box([b] + [a.group.ink_bbox() for a in curved_arrows(out, spec, own, [nm], [])])
         p.translate(x - b[0], 0.0)
-        units[-1].items.append(p.group)
+        units[-1].items.append(p)
         units[-1].species.append(nm)
         x += b[2] - b[0]
 
@@ -322,15 +358,16 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
             if k:
                 tail = (x + r.arrow_gap, 0.0)
                 head = (tail[0] + r.arrow_length, 0.0)
-                g = resonance_arrow(tail, head, preset, f"resonance-arrow-step-{n}-{k}", spec.arrow_head)
-                res.arrows.append((tail, head, g))
-                units[-1].items.append(g)
+                arrow = ResonanceArrow(tail, head, resonance_arrow(tail, head, preset, f"resonance-arrow-step-{n}-{k}",
+                                                                   spec.arrow_head))
+                res.arrows.append(arrow)
+                units[-1].items.append(arrow)
                 x = head[0] + r.arrow_gap
             put(nm, own.get(k))
         res.bar_x = (left, x + b.gap_x)
         x = res.bar_x[1] + b.stroke_width / 2
         res.group = Group(f"bracket-step-{n}")
-        units[-1].items.append(res.group)
+        units[-1].items.append(res)
         out.resonance.append(res)
 
     def put_over(names: list[str], st: StepLayout) -> None:
@@ -348,7 +385,7 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
                 cx = add_plus(cx + s.plus_gap, mid_y + s.center_above_axis) + s.plus_gap
             p = out.species[n]
             p.translate(cx - b[0], base - b[3])
-            units[-1].items.append(p.group)
+            units[-1].items.append(p)
             units[-1].over.append(n)
             cx += b[2] - b[0]
 
@@ -403,7 +440,7 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
         step = StepLayout(i, tail, head, above, below, staged, row, g, st.arrow_type, spec.arrow_head, list(over))
         _place_conditions(step, preset)
         out.steps.append(step)
-        units[-1].items.append(g)
+        units[-1].items.append(step)
         sides = [Group(f"conditions-step-{i}-{side}", [r for ln in lines for r in ln.runs])
                  for side, lines in (("above", above), ("below", below)) if lines]
         if sides:
@@ -518,31 +555,29 @@ def build_scheme(spec: Spec, base_dir: Path, name: str = "scheme") -> SchemeLayo
         rows[u.row].extend(u.over)
     units = _place(spec, out, breaks, rings, limits)
 
-    finished = [_finish_row(spec, out, [u for u in units if u.row == r], r, len(rows)) for r in sorted(rows)]
-    groups = [g for g, _ in finished]
-    if len(groups) == 1:
-        out.root.children = groups[0].children
+    out.rows = [_finish_row(spec, out, [u for u in units if u.row == r], r, len(rows)) for r in sorted(rows)]
+    if len(out.rows) == 1:
+        out.root.children = out.rows[0].group.children
         return out
-    bottom = groups[0].ink_bbox()[3]
-    for r, g in enumerate(groups[1:], 1):  # rows stacked with row_gap between their full ink
-        b = g.ink_bbox()
+    bottom = out.rows[0].group.ink_bbox()[3]
+    for row in out.rows[1:]:  # rows stacked with row_gap between their full ink
+        b = row.group.ink_bbox()
         dy = bottom + s.row_gap - b[1]
-        g.translate(0.0, dy)
-        _shift_row_records(out, r, rows[r], finished[r][1], dy)
+        row.translate(0.0, dy)
         bottom = b[3] + dy
-    out.root.children = groups
+    out.root.children = [row.group for row in out.rows]
     return out
 
 
-def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows: int) -> tuple[Group, list[MechArrow]]:
+def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows: int) -> Row:
     """Curved arrows (on the arrow sets whose species are in this row: a step's reactants can
-    end the row above its arrow), brackets and compound numbers of row r; its items as one
-    group, and its curved arrows."""
+    end the row above its arrow), brackets and compound numbers of row r: the row, its items
+    in one group."""
     preset = out.preset
     names = [n for u in units for n in u.species + u.over]
     pluses = [p for u in units for p in u.pluses]
     items = [it for u in units for it in u.items]
-    obstacles = {g.id: arrow_parts(g) for g in items if g.id.startswith(("arrow-step-", "resonance-arrow-step-"))}
+    obstacles = {it.group.id: arrow_parts(it.group) for it in items if isinstance(it, (StepLayout, ResonanceArrow))}
     curved: dict[int, list[MechArrow]] = {}
     for aset in spec.arrow_sets():
         if aset.sources[0] in names:
@@ -562,13 +597,15 @@ def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows:
         groups = []
         for n, ln in lines.items():
             center_under(ln, out.species[n].group.ink_bbox(), base)
-            out.numbers[n] = ln.runs
+            out.numbers[n] = ln
             groups.append(Group(f"number-{n}", ln.runs))
         items.append(Group("numbers" if nrows == 1 else f"numbers-row-{r + 1}", groups))
+    children = [_group(it) for it in items]
     for n, arrows in sorted(curved.items()):
         out.curved += arrows
-        items.append(Group(f"curved-arrows-step-{n}", [a.group for a in arrows]))
-    return Group(f"row-{r + 1}", items), [a for arrows in curved.values() for a in arrows]
+        children.append(Group(f"curved-arrows-step-{n}", [a.group for a in arrows]))
+        items += arrows
+    return Row(Group(f"row-{r + 1}", children), items)
 
 
 def _meeting_pairs(spec: Spec, out: SchemeLayout, step: int) -> list[frozenset]:
@@ -586,13 +623,6 @@ def _meeting_pairs(spec: Spec, out: SchemeLayout, step: int) -> list[frozenset]:
                 if len(pair) == 2:
                     pairs.append(pair)
     return pairs
-
-
-def _shift_row_records(out: SchemeLayout, r: int, names: list[str], curved: list[MechArrow], dy: float) -> None:
-    """After a row's group moved down by dy: move the records that hold coordinates."""
-    for rec in ([out.species[n] for n in names] + [st for st in out.steps if st.row == r]
-                + [res for res in out.resonance if res.row == r] + curved):
-        rec.shift(0.0, dy)
 
 
 def tail_directions(spec: Spec, mols: dict[str, Molecule]) -> dict[str, dict[int, dict[str, Point]]]:

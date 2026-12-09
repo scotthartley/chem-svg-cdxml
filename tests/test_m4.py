@@ -160,10 +160,10 @@ def test_resonance_gaps(stem):
     p = lay.preset
     (res,) = lay.resonance
     inks = [lay.species[n].group.ink_bbox() for n in res.contributors]
-    for (tail, head, _), left, right in zip(res.arrows, inks, inks[1:]):
-        assert head[0] - tail[0] == pytest.approx(p.resonance.arrow_length)
-        assert tail[0] - left[2] == pytest.approx(p.resonance.arrow_gap)
-        assert right[0] - head[0] == pytest.approx(p.resonance.arrow_gap)
+    for a, left, right in zip(res.arrows, inks, inks[1:]):
+        assert a.head[0] - a.tail[0] == pytest.approx(p.resonance.arrow_length)
+        assert a.tail[0] - left[2] == pytest.approx(p.resonance.arrow_gap)
+        assert right[0] - a.head[0] == pytest.approx(p.resonance.arrow_gap)
     content = (inks[0][0], min(b[1] for b in inks), inks[-1][2], max(b[3] for b in inks))
     lb, rb = (g.children[0].points for g in res.group.children)
     assert content[0] - lb[1][0] == pytest.approx(p.bracket.gap_x)
