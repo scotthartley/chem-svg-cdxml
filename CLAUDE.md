@@ -86,6 +86,10 @@ plan: what is done and what is left (Phase D).
   The GitHub remote is `scotthartley`, not `origin`: `git push scotthartley main v<version>`. Its URL uses the SSH host
   alias `github`, which the sandbox blocks and `allowed_domains` can't list, so pushes run outside the sandbox.
   `gh` is not installed: check the workflow by looking for its tag, `git ls-remote scotthartley 'refs/tags/plugin-v<version>'`.
+- `uv run python scripts/golden.py --write LABEL | --compare LABEL` is the byte-for-byte check for refactors: every spec's
+  SVG, CDXML and validate.py output (examples/, tests/specs/, tests/broken/), every reference render and every cdxml_gate
+  phase, in `build/golden/<LABEL>/`. Write the baseline on the commit before the refactor; `--compare` must show zero
+  differences (a difference's new outputs go to `build/golden/<LABEL>.new/`).
 - `uv run python scripts/readme_images.py` re-renders the README's example images (`docs/images/`).
 - `uv run python scripts/new_preset.py probe [--out DIR]` writes the style probe for ChemDraw; `... build --name X --probe <saved>.cdxml [--dry-run]` measures the re-saved file and writes `presets/X.yaml` and its CDXML templates, with a report of each value's source (style-spec.md §16). The hold-out test is `tests/test_preset_derivation.py`; real probes of the ACS settings go in `reference_renders/probes/style_probe_x<k>.cdxml`, other styles' in `style_probe_<name>.cdxml` (§16 "After the build" lists the checks for a new style).
 - `uv run python scripts/compare.py <ref>...` renders a reference's templates and prints ours vs
