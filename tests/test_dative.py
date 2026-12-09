@@ -91,3 +91,21 @@ def test_arrows_make_and_break_a_dative_bond(reactants, products, arrow):
                                  {k: chem.parse_smiles(v) for k, v in products.items()},
                                  [CurvedArrow.model_validate(arrow)])
     assert check.problems == []
+
+
+AMINE = "[*:1]->[Pd@SP2](<-Nc1ccccc1)(c1ccccc1)I"  # inbox 2026-12-07: PhNH2 donor in a square-planar cross
+
+
+def test_composed_donor_label_keeps_its_dative_bond(tmp_path, capfd):
+    """Ph on the donor N composes into one label (NH2Ph); its merged SMILES keeps the bond to Pd
+    dative, so N keeps valence 3 (it raised "Explicit valence for atom # 0 N, 4"), and the CDXML
+    nickname generated from it writes NumHydrogens 2 and lays out quietly."""
+    m = chem.from_smiles(AMINE, "amine", P.lengths.bond_length, abbreviate=["Ph"])
+    assert sorted(a.abbrev for a in m.atoms if a.abbrev) == ["NH2Ph", "Ph"]
+    spec = tmp_path / "amine.yaml"
+    spec.write_text(f'preset: acs1996\nlabels: {{1: L}}\nspecies:\n  amine: {{smiles: "{AMINE}", abbreviate: [Ph]}}\n')
+    root = etree.fromstring(spec_cdxml(spec, warn=lambda m: None).encode())
+    nick = next(n for n in root.iter("n") if n.get("NodeType") in ("Nickname", "Fragment")
+                and any(c.get("Element") == "7" for c in n.iter("n")))
+    assert [c.get("NumHydrogens") for c in nick.iter("n") if c.get("Element") == "7"] == ["2"]
+    assert "unrecognized bond type" not in capfd.readouterr().err

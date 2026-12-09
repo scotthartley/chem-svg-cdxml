@@ -162,7 +162,7 @@ from . import abbrev, colors, richtext
 from .arrows import ARROW_TYPES, NO_REACTION_MARKS, arc_step_arrow
 from .brackets import square_bracket
 from .abbrev import LabelInfo
-from .chem import Molecule
+from .chem import Molecule, _dative_as_single
 from .draw_mol import Drawer, label_info
 from .fontmetrics import load_face
 from .geometry import Point, add, arc_point, arc_segments, mul, shift_box, sub, union_box, unit
@@ -315,8 +315,9 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
     Nickname for a registry entry ChemDraw writes as one, else Fragment."""
     from rdkit.Chem import rdDepictor
     m = Chem.MolFromSmiles(info.smiles)
-    rdDepictor.Compute2DCoords(m)
-    conf = m.GetConformer()
+    laid = _dative_as_single(m)  # a donor label's [*:1]<-N (PhNH2 on Pd): CoordGen logs a dative bond
+    rdDepictor.Compute2DCoords(laid)
+    conf = laid.GetConformer()
     stars = sorted((a for a in m.GetAtoms() if a.GetAtomicNum() == 0), key=lambda a: a.GetAtomMapNum())
     if len(stars) != degree:
         raise CdxmlUnsupported(f"abbreviation {info.key}: {len(stars)} connection(s) for {degree} bond(s)")

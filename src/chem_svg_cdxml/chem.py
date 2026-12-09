@@ -1207,8 +1207,10 @@ def compose(mol: Chem.Mol, reg: abbrev.Registry | None = None) -> Chem.Mol:
         n_h = a.GetTotalNumHs(includeNeighbors=False)
         keys = [group_key(g) for g in groups]
         key = abbrev.compose(a.GetSymbol(), n_h, keys, reg)
+        donor = [mol.GetBondBetweenAtoms(a.GetIdx(), n.GetIdx()).GetBondType() == Chem.BondType.DATIVE
+                 for n in skeleton]  # a donor's dative bond (PhNH2->Pd) stays dative: N keeps its valence
         smiles = _composed_smiles(a.GetSymbol(), n_h, [reg.get(k).smiles for k in keys], len(skeleton),
-                                  a.GetFormalCharge())
+                                  a.GetFormalCharge(), donor)
         info = replace(abbrev.info(key, reg, element=a.GetSymbol()), kind="composed", smiles=smiles)
         dummy = Chem.Atom(0)
         dummy.SetNoImplicit(True)
@@ -1228,9 +1230,11 @@ def compose(mol: Chem.Mol, reg: abbrev.Registry | None = None) -> Chem.Mol:
     return out
 
 
-def _composed_smiles(element: str, n_h: int, groups: list[str], n_outer: int, charge: int = 0) -> str:
+def _composed_smiles(element: str, n_h: int, groups: list[str], n_outer: int, charge: int = 0,
+                     dative: list[bool] | None = None) -> str:
     """The merged atoms of a composed label: the heteroatom with its H and `charge`, each group's
-    SMILES bonded by its `*`, and [*:1]..[*:n] for the skeleton bonds (none for a free anion)."""
+    SMILES bonded by its `*`, and [*:1]..[*:n] for the skeleton bonds (none for a free anion).
+    `dative[k-1]`: skeleton bond k is a dative bond from the heteroatom ([*:1]<-N, a donor on a metal)."""
     rw = Chem.RWMol()
     x = rw.AddAtom(Chem.Atom(element))
     rw.GetAtomWithIdx(x).SetNumExplicitHs(n_h)
@@ -1239,7 +1243,7 @@ def _composed_smiles(element: str, n_h: int, groups: list[str], n_outer: int, ch
     for k in range(1, n_outer + 1):
         d = rw.AddAtom(Chem.Atom(0))
         rw.GetAtomWithIdx(d).SetAtomMapNum(k)
-        rw.AddBond(x, d, Chem.BondType.SINGLE)
+        rw.AddBond(x, d, Chem.BondType.DATIVE if dative and dative[k - 1] else Chem.BondType.SINGLE)
     for g in groups:
         gm = Chem.MolFromSmiles(g)
         off = rw.GetNumAtoms()

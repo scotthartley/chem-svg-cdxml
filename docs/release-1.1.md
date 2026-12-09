@@ -39,10 +39,11 @@ cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (references/less
 
 ### From use sessions (inbox and "After 1.0")
 
-- **C1. Dative donors and coordination geometry.** A neutral amine donor fails sanitisation
-  (`<-N` gives N valence 4); three-coordinate Pd with labels makes stub bonds; square-planar
-  crosses need a hand-written molfile (inbox 2026-12-07). Geometry templates (square planar,
-  tetrahedral, trigonal bipyramidal, octahedral) would go with F1 and F2.
+- **C1. Coordination geometry.** Inbox 2026-12-07: the amine donor's valence error (fixed
+  2026-12-09: a composed donor label keeps its dative bond) and the stub bonds on three-coordinate
+  Pd (fixed 2026-12-09, auto rotation) are done. Left: three-coordinate Pd is drawn trigonal
+  (120°), where the session wanted a T (90°, by hand-written molfile). Geometry templates (T-shaped,
+  square planar, tetrahedral, trigonal bipyramidal, octahedral) would go with F1 and F2.
 - **C2. Lewis structures beside each other or in a scheme** (✗ in 1.0). Inbox 2026-12-07: side by
   side, the gap reads smaller than the H spacing inside them, and the atom rows don't line up.
 - **C3. Transition states in a cycle or mechanism** (✗ in 1.0). The Tsuji–Trost session (F1 notes) wanted

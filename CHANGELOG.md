@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A neutral donor whose groups compose into one label (PhNH2 on Pd: `<-Nc1ccccc1` with
+  `abbreviate: [Ph]`) no longer fails with "Explicit valence for atom # 0 N, 4": the label keeps its
+  dative bond to the metal, in the SVG and in the CDXML nickname.
 - A structure turned automatically no longer clips a bond between two labels to a stub (σ-allyl
   Pd⁺(PPh3)2: a 0.7 pt P–Pd line): the next-best turn without one is taken, and a product aligned to a
   reactant is turned instead of pinned when pinning leaves a stub. An explicit `rotate` is kept as given.
