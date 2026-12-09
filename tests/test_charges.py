@@ -11,7 +11,8 @@ from chem_svg_cdxml.draw_mol import CHARGE_DOT_CLEARANCE, CHARGE_SUP_GAP, Drawer
 from chem_svg_cdxml.geometry import segment_box_dist
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Circle, Polyline, TextRun
-from chem_svg_cdxml.spec import Spec, molecules
+from chem_svg_cdxml.spec import Spec
+from chem_svg_cdxml.species import molecules
 from chem_svg_cdxml.svg_writer import to_svg
 
 PRESETS = ["acs1996", "acs1996_x0.8", "acs1996_x0.6"]

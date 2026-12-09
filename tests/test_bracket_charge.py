@@ -11,7 +11,8 @@ from cdxml_helpers import DTD_PATH, PARSER, _check_structure
 from chem_svg_cdxml.draw_mol import DAGGER, Drawer
 from chem_svg_cdxml.figure import spec_cdxml
 from chem_svg_cdxml.preset import load_preset
-from chem_svg_cdxml.spec import Spec, molecules
+from chem_svg_cdxml.spec import Spec
+from chem_svg_cdxml.species import molecules
 from validate import validate
 
 CHARGE = mr.REPO / "examples/m1/m1_bracket_charge_x1.0.yaml"

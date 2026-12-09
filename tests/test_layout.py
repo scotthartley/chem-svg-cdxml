@@ -16,7 +16,8 @@ from chem_svg_cdxml.layout import build_scheme
 from chem_svg_cdxml.row import face_plus_width
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Group
-from chem_svg_cdxml.spec import Spec, load_spec, molecules, scheme_prepared
+from chem_svg_cdxml.spec import Spec, load_spec
+from chem_svg_cdxml.species import molecules, scheme_prepared
 from chem_svg_cdxml.svg_writer import to_svg
 
 REPO = Path(__file__).resolve().parents[1]

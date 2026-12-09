@@ -155,7 +155,7 @@ class Molecule:
     lewis_lines: bool = False  # Lewis structure with bond lines instead of shared-pair dots
     circled_charges: bool = False  # ±1 signs drawn in a ring (spec charges.circled / circled_charges)
     front: list[int] = field(default_factory=list)  # bond indices drawn whole where they cross a bond at equal depth (spec front)
-    bridged: list[int] = field(default_factory=list)  # atoms of a bridged ring system RDKit laid out (spec.with_front; validate's hint)
+    bridged: list[int] = field(default_factory=list)  # atoms of a bridged ring system RDKit laid out (species.with_front; validate's hint)
     polymer: object | None = None  # polymer.PolymerMarks: brackets, subscripts, slashes (polymer.finish)
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
     salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only
@@ -418,7 +418,7 @@ def auto_rotations(mol: Chem.Mol, pts: list[Point], near: float | None = None) -
 def _rotation_without_stubs(mol: Chem.Mol, pts: list[Point], ranked: list[float], stubs,
                             flip_h: bool = False, flip_v: bool = False) -> float:
     """The first of `ranked` (rotations, best first) whose drawing has no bond clipped to a stub
-    between two labels (`stubs(mol)`: their count, with mol's coordinates set; spec.stub_counter),
+    between two labels (`stubs(mol)`: their count, with mol's coordinates set; species.stub_counter),
     else the one with the fewest; the first when `stubs` is None. Inbox 2026-12-07: a σ-allyl
     Pd⁺(PPh₃)₂ at auto showed a 0.71 pt P–Pd stub that a 30° turn cleared. `flip_h` / `flip_v`:
     the mirroring orient applies after the turn. Leaves mol's coordinates changed."""
@@ -2154,7 +2154,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         if polymer.chain_layout(mol):
             return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
     if any(b.HasProp(TS_PROP) for b in mol.GetBonds()):  # a transition state: its own layout, aligned to nothing
-        layout_2d(mol, chicken_foot)  # ts.finish straightens it in pt (spec.with_geometry)
+        layout_2d(mol, chicken_foot)  # ts.finish straightens it in pt (species.with_geometry)
         orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)
         return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), ts=True)
     if chair is not None:

@@ -117,7 +117,7 @@ def test_spec_group_composes():
 def test_text_label_through_labels():
     from pathlib import Path
 
-    from chem_svg_cdxml.spec import molecules
+    from chem_svg_cdxml.species import molecules
     spec = Spec.model_validate({"species": {"pd": {"smiles": "[*:1][Pd]([*:2])([*:3])[*:4]"}},
                                 "labels": {1: "Ln", 2: "dppf", 3: "L", 4: "X"}})
     (m,) = molecules(spec, Path("."))

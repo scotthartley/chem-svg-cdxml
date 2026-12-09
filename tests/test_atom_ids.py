@@ -9,7 +9,8 @@ from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.label_checks import check_labels
 from chem_svg_cdxml.parts import species_parts
 from chem_svg_cdxml.preset import load_preset
-from chem_svg_cdxml.spec import Spec, molecules
+from chem_svg_cdxml.spec import Spec
+from chem_svg_cdxml.species import molecules
 
 HERE = Path(__file__).parent
 MIXED = ["C[C:1](C)(C)[Br:2]", "FB(F)[F:1]", "F[B:3](F)F", "Cl[C:2](Cl)(Cl)[Cl:1]", "CC(C)=[O+:2][B-:3](F)(F)F"]

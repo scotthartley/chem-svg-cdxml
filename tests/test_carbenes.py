@@ -14,7 +14,8 @@ from chem_svg_cdxml.figure import spec_cdxml
 from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.geometry import dot, sub, unit
 from chem_svg_cdxml.preset import load_preset
-from chem_svg_cdxml.spec import CurvedArrow, Spec, load_spec, mark_triplets, molecules, parsed_species
+from chem_svg_cdxml.spec import CurvedArrow, Spec, load_spec, mark_triplets, parsed_species
+from chem_svg_cdxml.species import molecules
 
 ROOT = Path(__file__).resolve().parents[1]
 P = load_preset("acs1996")

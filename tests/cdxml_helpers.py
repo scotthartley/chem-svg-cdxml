@@ -460,7 +460,7 @@ RDKIT_GENERICS = {"A", "Q", "R", "X"}  # GenericNickname names RDKit's CDXML rea
 def _generic_maps(spec) -> dict[int, str]:
     """Atom map -> symbol of each plain `labels:` symbol (Z, X, R): written as ChemDraw
     GenericNickname nodes, which RDKit reads back as a carbon with no H, or as '*' for the generics
-    it knows (RDKIT_GENERICS) (spec.relabel; a text label has no chemistry)."""
+    it knows (RDKIT_GENERICS) (species.relabel; a text label has no chemistry)."""
     reg = spec.registry
     return {k: t for k, t in spec.labels.items() if not (reg.get(t) is not None and reg.get(t).kind == "text")}
 
@@ -516,7 +516,7 @@ def _spec_smiles(spec_path) -> dict[str, str]:
 
 
 def _as_ion_pair(m: Chem.Mol, salt) -> Chem.Mol:
-    """A hydrohalide on a tertiary amine N (spec.ion_pair) is drawn as R3NH+ and a free X−, and the CDXML
+    """A hydrohalide on a tertiary amine N (species.ion_pair) is drawn as R3NH+ and a free X−, and the CDXML
     holds what is drawn, so it reads back as that, not as the spec's free base."""
     hx = re.match(r"^H(F|Cl|Br|I)$", salt.text.strip()) if salt is not None and salt.atom is not None else None
     n = next((a for a in m.GetAtoms() if a.GetAtomMapNum() == salt.atom), None) if hx else None

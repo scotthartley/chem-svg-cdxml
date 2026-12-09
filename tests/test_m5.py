@@ -97,7 +97,7 @@ def test_an_alignment_that_bends_nitronium_only_orients():
 
 def test_silyl_abbreviations():
     # inbox 2026-10-25 (use session): "unknown abbreviation TMS"
-    from chem_svg_cdxml.spec import molecules
+    from chem_svg_cdxml.species import molecules
     spec = Spec.model_validate({"species": {
         "tmsa": {"smiles": "C#C[Si](C)(C)C", "abbreviate": ["TMS"]},
         "tbs": {"smiles": "CC(C)(C)[Si](C)(C)OCCO", "abbreviate": ["TBS"]}}})

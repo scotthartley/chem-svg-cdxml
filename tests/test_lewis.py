@@ -566,8 +566,8 @@ def test_hypervalent_halogen_through_the_spec():
     spec = Spec.model_validate(yaml.safe_load('species: {clf3: {smiles: "FCl(F)F", lewis: true}}'))
     from pathlib import Path
 
-    from chem_svg_cdxml.spec import _parsed
-    mol, _ = _parsed(spec.species["clf3"], Path("."))
+    from chem_svg_cdxml.spec import parse_species
+    mol, _ = parse_species(spec.species["clf3"], Path("."))
     assert chem.lone_pairs(mol.GetAtomWithIdx(1)) == 2
 
 

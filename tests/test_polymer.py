@@ -13,7 +13,8 @@ from chem_svg_cdxml import polymer
 from chem_svg_cdxml.figure import build_figure
 from chem_svg_cdxml.layout import build_scheme
 from chem_svg_cdxml.preset import load_preset
-from chem_svg_cdxml.spec import Polymer, Spec, molecules
+from chem_svg_cdxml.spec import Polymer, Spec
+from chem_svg_cdxml.species import molecules
 
 P = load_preset("acs1996")
 L = P.lengths.bond_length

@@ -44,7 +44,7 @@ from chem_svg_cdxml.label_checks import check_labels, check_lewis, check_line_en
 from chem_svg_cdxml.layout import SchemeLayout, build_scheme
 from chem_svg_cdxml.placed import m1_drawers
 from chem_svg_cdxml.preset import load_preset, stale_warning
-from chem_svg_cdxml.spec import ResonanceStep, Spec, _parsed, formula_mols, load_spec, upgrade_keys
+from chem_svg_cdxml.spec import ResonanceStep, Spec, formula_mols, load_spec, parse_species, upgrade_keys
 
 
 def validate(path: Path) -> list[str]:
@@ -240,7 +240,7 @@ def _radical(spec: Spec, name: str, base_dir: Path) -> bool:
     if sp is None:
         return False
     try:
-        mol, _ = _parsed(sp, base_dir, name)
+        mol, _ = parse_species(sp, base_dir, name)
     except (ValueError, FileNotFoundError):
         return False
     return any(a.GetNumRadicalElectrons() for a in mol.GetAtoms())

@@ -10,7 +10,8 @@ from chem_svg_cdxml import chem
 from chem_svg_cdxml.draw_mol import Drawer, element_x, h_side
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Polyline
-from chem_svg_cdxml.spec import Spec, scheme_prepared
+from chem_svg_cdxml.spec import Spec
+from chem_svg_cdxml.species import scheme_prepared
 
 P = load_preset("acs1996")
 TOL = 0.01

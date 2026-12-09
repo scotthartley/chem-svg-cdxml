@@ -11,7 +11,8 @@ import pytest
 from chem_svg_cdxml import chem
 from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.preset import load_preset
-from chem_svg_cdxml.spec import load_spec, scheme_molecules
+from chem_svg_cdxml.spec import load_spec
+from chem_svg_cdxml.species import scheme_molecules
 
 P = load_preset("acs1996")
 BL = P.lengths.bond_length
@@ -98,7 +99,8 @@ def test_sonogashira_cycle_si_centered():
 def test_species_override_keeps_coordgen():
     """`chicken_foot: false` on a species keeps CoordGen's layout (m4_nitration's H2SO4, drawn
     like bisulfate; the user, 2026-11-25)."""
-    from chem_svg_cdxml.spec import Spec, molecules
+    from chem_svg_cdxml.spec import Spec
+    from chem_svg_cdxml.species import molecules
     smi = "[O:5]=[S:6](=[O:7])([OH:8])[O:9][H:10]"
 
     def s_dirs(flag):

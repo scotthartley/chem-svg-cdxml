@@ -56,7 +56,8 @@ chem-svg-cdxml/
 ├── reference_renders/       # local only (gitignored)
 │   └── chemdraw/            # User-supplied ChemDraw SVG/PDF exports (visual ground truth)
 ├── src/chem_svg_cdxml/
-│   ├── spec.py              # Load + validate YAML
+│   ├── spec.py              # Load + validate YAML; parse each species (parse_species)
+│   ├── species.py           # Species laid out, aligned and decorated for drawing (DISPLAY_STEPS)
 │   ├── chem.py              # RDKit: parse, 2D coords, alignment, stereo, ring perception
 │   ├── electrons.py         # Electron-bookkeeping validator for curved arrows
 │   ├── fontmetrics.py       # Text measurement for labels and captions

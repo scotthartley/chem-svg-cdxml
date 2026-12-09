@@ -52,7 +52,8 @@ from .placed import Placed, number_line, place
 from .preset import Preset, load_preset
 from .row import axis_dy, center_under, number_baseline, plus
 from .scene import Group, Path, TextRun
-from .spec import CycleStep, Spec, scheme_molecules
+from .spec import CycleStep, Spec
+from .species import scheme_molecules
 
 CENTER = (0.0, 0.0)
 # a crowded tail's alternatives, tried in order after the default: radius factor, turn (deg) and

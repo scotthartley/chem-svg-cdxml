@@ -67,7 +67,8 @@ from .preset import Preset, load_preset
 from . import row as row_rules
 from .row import axis_dy, center_under, face_plus_width, number_baseline
 from .scene import Group, TextRun
-from .spec import ArrowSet, ResonanceStep, Spec, scheme_molecules
+from .spec import ArrowSet, ResonanceStep, Spec
+from .species import scheme_molecules
 
 
 @dataclass

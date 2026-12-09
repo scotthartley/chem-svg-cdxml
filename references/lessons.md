@@ -1340,3 +1340,10 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   `d._charge_ink_gap`) is outside what its AST walk sees, so those were made public by hand.
 - `chat_skill.py --check` builds from git's file list, so a new module fails every example until
   it is `git add`ed.
+- **Stage 3 (species.py).** The schema's `_formulas` validator parses species (`formula_mols`),
+  so parsing stays in `spec.py` (`parse_species`, `parsed_species`, `mark_*`). Moving it would
+  make `spec` and `species` import each other. `species.py` holds what follows parsing: layout,
+  alignment and the display decorators, which now run from one ordered `DISPLAY_STEPS` table
+  instead of a nested call. Each step takes `(spec, name, mol)`; `relabel` and `with_front` were
+  given that signature. The ion pair's placement search is `draw_mol.ion_spot`, beside
+  `salt_blocked`; `species.ion_pair` only builds the N–H and the X⁻.

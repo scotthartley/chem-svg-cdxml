@@ -16,7 +16,8 @@ from rdkit.Chem import rdDepictor
 from chem_svg_cdxml import chem, colors, formula
 from chem_svg_cdxml.figure import build_figure, spec_cdxml
 from chem_svg_cdxml.geometry import point_in_polygon, reflect
-from chem_svg_cdxml.spec import Spec, formula_mols, molecules, scheme_molecules
+from chem_svg_cdxml.spec import Spec, formula_mols
+from chem_svg_cdxml.species import molecules, scheme_molecules
 
 BIARYL = "c1ccccc1[c:1]1[cH:2]c[c:4]([CH2:5][CH3:6])cc1"
 ALANINE = "[CH3:1][C@@:2]([H:9])([NH2:3])[C:4](=O)[OH:5]"

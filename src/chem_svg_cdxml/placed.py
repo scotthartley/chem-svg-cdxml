@@ -15,7 +15,8 @@ from .geometry import Point
 from .preset import Preset, load_preset
 from .row import face_plus_width
 from .scene import Group
-from .spec import Spec, molecules
+from .spec import Spec
+from .species import molecules
 
 
 @dataclass

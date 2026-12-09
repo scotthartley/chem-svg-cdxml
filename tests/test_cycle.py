@@ -307,7 +307,7 @@ def test_position_schema():
 
 
 def test_position_aligns_to_every_species_before_it():
-    from chem_svg_cdxml.spec import reference_for
+    from chem_svg_cdxml.species import reference_for
     spec = _plus_spec("top")
     assert reference_for(spec, "b") == "a1|a2"
     assert reference_for(spec, "a1") is None and reference_for(spec, "a2") is None  # the start position

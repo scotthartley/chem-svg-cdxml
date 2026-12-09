@@ -13,7 +13,8 @@ from chem_svg_cdxml.chem import TS_PROP
 from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.figure import spec_cdxml
 from chem_svg_cdxml.preset import load_preset
-from chem_svg_cdxml.spec import Spec, load_spec, reference_for, scheme_molecules
+from chem_svg_cdxml.spec import Spec, load_spec
+from chem_svg_cdxml.species import reference_for, scheme_molecules
 from chem_svg_cdxml.ts import dash_spans, parse
 from validate import validate
 
@@ -28,7 +29,7 @@ def _ts(path):
 
 
 def _ts_named(path, name):
-    from chem_svg_cdxml.spec import molecules
+    from chem_svg_cdxml.species import molecules
     spec = load_spec(path)
     return next(m for m, n in zip(molecules(spec, path.parent), spec.species) if n == name)
 
@@ -133,7 +134,7 @@ def test_delta_on_an_unlabeled_carbon():
     spec = Spec.model_validate({"species": {"ts": {
         "smiles": "[Cl:1][CH2:2][CH2:3][Br:4]",
         "transition_state": {"partial": ["3-4"], "partial_charges": {3: "+", 4: "-"}}}}})
-    from chem_svg_cdxml.spec import molecules
+    from chem_svg_cdxml.species import molecules
     m, = molecules(spec, Path("."))
     d = Drawer(m, load_preset("acs1996"))
     i = next(a.idx for a in m.atoms if a.map == 3)

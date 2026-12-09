@@ -18,7 +18,7 @@ from . import abbrev, richtext
 from .brackets import square_bracket
 from .chem import ELECTRONEGATIVITY, Atom, Bond, Molecule, lewis_shape_domains
 from .fontmetrics import FontFace, load_face
-from .geometry import (Point, add, angle_deg, boxes_overlap, dot, length, mul, perp, ray_box_exit, seg_point_dist, segment_box_dist,
+from .geometry import (Point, add, angle_deg, box_gap, boxes_overlap, dot, length, mul, perp, ray_box_exit, seg_point_dist, segment_box_dist,
                        segments_cross,
                        segment_distance, sub, unit)
 from .preset import Preset
@@ -34,6 +34,12 @@ HORIZONTAL_CLIP_DEG = 15.0
 # The centered_label_probe re-save (2026-12-01): 160° apart is not centered, 170° and 190° are.
 CENTER_PAIR_DEG = 165.0
 SALT_BLOCK_COS = 0.5  # a bond within 60° of a label salt's direction runs through the salt text (add_salt)
+# ion_spot: a hydrohalide's free X⁻ beside a protonated chain N (species.ion_pair; user, 2026-12-04)
+ION_RADII = (1.0, 1.25, 1.5, 1.75, 2.0)  # counterion distances tried, in bond lengths (hand-placed, unmeasured)
+ION_STEP = 15  # degrees between the directions tried
+ION_BOX = (-0.35, -0.65, 1.25, 0.4)  # the X⁻ label and its sign (upper right) around its atom point, in bond lengths (x0, y0, x1, y1; y down)
+ION_CLEAR = 0.15  # its least distance from a bond or another label's box, in bond lengths
+LABEL_HALF = 0.4  # a label's half-size around its atom for the clearance, in bond lengths
 # Sum of bond unit-vector x below which h_side calls a tie (numerical, not a style value): 0.01 is
 # ~0.6° on one bond. A rotated RDKit layout leaves up to ~0.0045 on a vertical bond (C–Nu at rotate -120:
 # 0.03 pt over 14.4, inbox 2026-12-05), which at 1e-3 right-justified a two-letter label (Nu) onto its
@@ -106,6 +112,29 @@ def salt_blocked(mol: Molecule, i: int, side: str | None = None) -> bool:
     sign = 1.0 if side == "right" else -1.0
     return any(sign * unit(sub(mol.atoms[j].p, mol.atoms[i].p))[0] >= SALT_BLOCK_COS for j, _ in mol.neighbors(i))
 
+
+
+def ion_spot(mol: Molecule, i: int, want: float, bl: float) -> Point | None:
+    """Where a free counterion (X⁻) goes beside atom i: the first spot, by distance (ION_RADII) and
+    then by angle from `want` (radians, y down), whose ion box (ION_BOX) keeps ION_CLEAR from every
+    bond and every label's box (LABEL_HALF around a labeled atom); None when none is free."""
+    a = mol.atoms[i]
+    boxes = [(b.x - LABEL_HALF * bl, b.y - LABEL_HALF * bl, b.x + LABEL_HALF * bl, b.y + LABEL_HALF * bl)
+             for b in mol.atoms if is_labeled(mol, b.idx)]
+    segs = [(mol.atoms[b.a].p, mol.atoms[b.b].p) for b in mol.bonds]
+
+    def free(x: float, y: float) -> bool:
+        box = (x + ION_BOX[0] * bl, y + ION_BOX[1] * bl, x + ION_BOX[2] * bl, y + ION_BOX[3] * bl)
+        return (all(segment_box_dist(p, q, box) >= ION_CLEAR * bl for p, q in segs)
+                and all(box_gap(box, o) >= ION_CLEAR * bl for o in boxes))
+    for r in ION_RADII:
+        spots = sorted(range(0, 360, ION_STEP), key=lambda d: abs((math.radians(d) - want + math.pi) % (2 * math.pi)
+                                                                   - math.pi))
+        for d in spots:
+            x, y = a.x + r * bl * math.cos(math.radians(d)), a.y + r * bl * math.sin(math.radians(d))
+            if free(x, y):
+                return x, y
+    return None
 
 def h_side(mol: Molecule, i: int) -> str:
     """H goes opposite the mean bond direction in x; right on a tie (§2, H₂N vs NH₂), but left on
@@ -215,7 +244,7 @@ def layout_label(mol: Molecule, i: int, preset: Preset, face: FontFace, side: st
     sub_base = base + r.subscript_drop_per_size * size
     side = side or ("center" if centered_label(mol, i) else h_side(mol, i))
     src = f"atom:{atom.id}"
-    if atom.salt is not None and salt_blocked(mol, i, side):  # spec.with_salt moves such a salt beside the structure
+    if atom.salt is not None and salt_blocked(mol, i, side):  # species.with_salt moves such a salt beside the structure
         raise ValueError(f"species {mol.name}: salt: atom {atom.id}'s label has no free end for '·{atom.salt}'")
     if atom.abbrev is not None:
         return add_salt(layout_abbreviation(mol, i, preset, face, side, base), atom, preset)

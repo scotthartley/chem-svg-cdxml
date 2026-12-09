@@ -137,7 +137,7 @@ def test_signs_sit_nearest_their_atom(spec):
     (phase 4b gate), so every drawn sign symbol is nearer its own atom than any other. Digits
     (+1, 2+) are free text there and exempt; so is a sign whose rule place ran into a label and
     that has no clear spot nearest its own atom (Drawer.charge_center: visual first)."""
-    from chem_svg_cdxml.spec import molecules
+    from chem_svg_cdxml.species import molecules
     sp = load_spec(mr.REPO / spec)
     for mol in molecules(sp, (mr.REPO / spec).parent):
         d = Drawer(mol, load_preset(sp.preset))
