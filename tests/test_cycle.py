@@ -7,7 +7,8 @@ import pytest
 from pydantic import ValidationError
 
 from chem_svg_cdxml.arrows import arc_arrow, arc_equilibrium_arrow
-from chem_svg_cdxml.cycle import TailLayout, _box_at, _join_clash, arc_ends, build_cycle, check_cycle, solve, tail_items
+from chem_svg_cdxml.cycle import TailLayout, _box_at, _join_clash, arc_ends, build_cycle, solve, tail_items
+from chem_svg_cdxml.geometry_checks import check_cycle
 from chem_svg_cdxml.geometry import arc_point, box_gap, length, point_box_dist, sub
 from chem_svg_cdxml.figure import render_spec
 from chem_svg_cdxml.preset import load_preset

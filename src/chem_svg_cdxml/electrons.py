@@ -43,7 +43,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-from .chem import _D_BLOCK, _ORDER, TRIPLET_PROP, nonbonding, valence_electrons
+from .chem import D_BLOCK, BOND_ORDER, TRIPLET_PROP, nonbonding, valence_electrons
 from .spec import CurvedArrow, ResonanceStep, Spec, parsed_species
 
 SECOND_ROW = {"Li", "Be", "B", "C", "N", "O", "F", "Ne"}
@@ -121,7 +121,7 @@ def build_model(mols: dict[str, Chem.Mol]) -> Model:
                 out.by_map[a.GetAtomMapNum()] = k
         for b in mol.GetBonds():
             pair = frozenset({(name, b.GetBeginAtomIdx()), (name, b.GetEndAtomIdx())})
-            out.bonds[pair] = 2 * _ORDER[b.GetBondType()]
+            out.bonds[pair] = 2 * BOND_ORDER[b.GetBondType()]
     return out
 
 
@@ -369,7 +369,7 @@ def check_step(n: int, reactants: dict[str, Chem.Mol], products: dict[str, Chem.
     # a d-block acceptor's d electrons are not drawn as lone pairs (Ag+ in AgBr formation)
     # a map the reactants lack is apply_arrows' problem ("no atom with map number"), not a KeyError here (r4)
     out.targets = {m for a in arrows for m in a.target.atoms if m in model.by_map
-                   and Chem.GetPeriodicTable().GetAtomicNumber(model.atoms[model.by_map[m]].element) not in _D_BLOCK}
+                   and Chem.GetPeriodicTable().GetAtomicNumber(model.atoms[model.by_map[m]].element) not in D_BLOCK}
     new, problems, _ = apply_arrows(model, arrows, where)
     out.problems += problems
     if problems:

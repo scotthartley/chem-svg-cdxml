@@ -62,12 +62,15 @@ chem-svg-cdxml/
 │   ├── fontmetrics.py       # Text measurement for labels and captions
 │   ├── draw_mol.py          # ACS molecule renderer → scene graph
 │   ├── layout.py            # Scheme layout: species, arrows, text, brackets
+│   ├── row.py               # Rules shared by scheme rows and cycles: axis anchor, '+', number baseline
 │   ├── mechanism.py         # Lone pairs, radicals, curved-arrow geometry
-│   ├── geometry_checks.py   # Collisions, crossings, clearances
+│   ├── parts.py             # Drawn species and arrows as obstacles (segments, boxes, dots)
+│   ├── label_checks.py      # Checks on one drawn species: label overlaps, crossings, Lewis dots
+│   ├── geometry_checks.py   # Checks on a whole scheme, mechanism or cycle
 │   ├── abbrev.py, chair.py, cycle.py, polymer.py, ts.py   # Abbreviations, chairs, cycles, polymers, transition states
 │   ├── arrows.py, brackets.py # Reaction arrows; square brackets
 │   ├── richtext.py, colors.py, formula.py   # Conditions and label text; highlight colours; formula check
-│   ├── scene.py, geometry.py, placed.py, preset.py   # Scene graph, 2D helpers, placed species, preset access
+│   ├── scene.py, geometry.py, placed.py, preset.py   # Scene graph, 2D helpers, placed species (and M1 rows), preset access
 │   ├── figure.py            # Spec → laid-out figure (shared by render.py and the gallery)
 │   ├── svg_writer.py        # Scene graph → SVG
 │   ├── cdxml_writer.py      # Same layout → CDXML (style-spec.md §13)
@@ -253,7 +256,7 @@ Run in order on every render. Failures return actionable messages; Claude fixes 
    - Apply each curved arrow to an explicit electron model (bond orders, lone pairs, formal charges) of the step's starting species.
    - Compare the result, as atom-mapped canonical SMILES with charges, to the declared product(s).
    - For resonance sets: contributors share atoms, connectivity, and total charge, and the arrows interconvert them.
-4. **Geometric checks** (`geometry_checks.py`, numeric, on the scene graph):
+4. **Geometric checks** (`label_checks.py` per species and `geometry_checks.py` per figure, numeric, on the scene graph):
    - Curved arrows crossing bonds, labels, or other arrows.
    - Arrowheads or tails within `margin_width` of label glyph boxes.
    - Lone pairs overlapping bonds or labels.

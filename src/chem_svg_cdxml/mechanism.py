@@ -96,9 +96,9 @@ from .geometry import (Point, add, angle_deg, box_center, cubic_point, dot, leng
                        ray_box_exit, rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
 from . import colors
 from .preset import Preset
-from .chem import Molecule
 from .draw_mol import DotSet
-from .scene import Circle, Group, Marker, Path, Polygon, Polyline, TextRun
+from .parts import Parts, segments
+from .scene import Group, Marker, Path
 from .spec import ArrowOverride, CurvedArrow
 
 # Arc handles: user decision 2026-10-26, smoothed. ChemDraw's tangent angles kept (63.8° and 72.8° off the
@@ -243,61 +243,6 @@ class MechArrow:
             self.target = (self.target[0], *(mv(p) for p in self.target[1:]))
 
 
-@dataclass
-class Parts:
-    """What a curved arrow must avoid in one species, in scheme coordinates."""
-    bonds: list = field(default_factory=list)  # (a, b, half width, source)
-    labels: list = field(default_factory=list)  # (ink box, text, source), one per text run
-    charges: list = field(default_factory=list)  # (a, b, half width, source)
-    dots: list = field(default_factory=list)  # (Circle, "lone pair" | "radical")
-    mol: Molecule | None = None  # for naming a crossed bond by its atoms (bond_name)
-    offset: Point = (0.0, 0.0)  # mol coordinates + offset = scheme coordinates
-    reaction_arrow: bool = False  # a reaction or resonance arrow (layout.arrow_parts): kept margin_width off
-
-    def bond_name(self, src: str, c: Point, d: Point) -> str:
-        """The bond of scene source src nearest the segment c-d, by its atoms (C3-H4, the ids spec
-        references use); a chain polyline's source lists several bonds. src itself without a mol."""
-        if self.mol is None or not src.startswith("bond:"):
-            return src
-        by_id = {b.id: b for b in self.mol.bonds}
-        bonds = [by_id[i] for i in src[5:].split(",") if i in by_id]
-        if not bonds:
-            return src
-        mid, (ox, oy) = mul(add(c, d), 0.5), self.offset
-        at = lambda i: (self.mol.atoms[i].p[0] + ox, self.mol.atoms[i].p[1] + oy)
-        bd = min(bonds, key=lambda b: seg_point_dist(mid, at(b.a), at(b.b)))
-        lab = lambda i: f"{self.mol.atoms[i].abbrev or self.mol.atoms[i].element}{self.mol.atoms[i].id}"
-        return f"{lab(bd.a)}-{lab(bd.b)}"
-
-
-def _segments(points: list, closed: bool = False) -> list[tuple]:
-    pts = points + ([points[0]] if closed and len(points) > 2 else [])
-    return list(zip(pts, pts[1:]))
-
-
-def species_parts(group: Group, mol: Molecule | None = None, offset: Point = (0.0, 0.0)) -> Parts:
-    """Bonds, labels, charges and dots of a drawn species (draw_mol.Drawer.draw groups); mol and
-    offset only name crossed bonds (Parts.bond_name)."""
-    out = Parts(mol=mol, offset=offset)
-    for g in group.children:
-        if not isinstance(g, Group):
-            continue
-        kind = g.id.rsplit("-", 1)[-1]  # bonds | labels | charges | pairs (-lone-pairs) | radicals
-        for leaf in g.leaves():
-            if isinstance(leaf, Polyline):
-                segs = [(a, b, leaf.width / 2, leaf.source) for a, b in _segments(leaf.points, leaf.closed)]
-                (out.charges if kind == "charges" else out.bonds).extend(segs)
-            elif isinstance(leaf, Polygon):
-                out.bonds += [(a, b, 0.0, leaf.source) for a, b in _segments(leaf.points, True)]
-            elif isinstance(leaf, TextRun) and leaf.bbox():
-                out.labels.append((leaf.bbox(), leaf.text, leaf.source))
-            elif isinstance(leaf, Circle) and kind == "charges":  # a circled charge's ring, as a disc
-                out.charges.append((leaf.center, leaf.center, leaf.r + (leaf.stroke or 0.0) / 2, leaf.source))
-            elif isinstance(leaf, Circle):
-                out.dots.append((leaf, "radical" if kind == "radicals" else "lone pair"))
-    return out
-
-
 def _seg_box(a, b) -> tuple:
     return (min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
 
@@ -319,7 +264,7 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
     arrow (Parts.reaction_arrow) also when the arrow passes within margin_width of it. Pairs whose
     boxes are farther apart than the threshold are skipped: their distance can't be below it."""
     sw, margin = preset.curved_arrow.stroke_width, preset.lengths.margin_width
-    stroke, head = _segments(arrow.polyline()), _segments(arrow.head, True)
+    stroke, head = segments(arrow.polyline()), segments(arrow.head, True)
     segs = [(a, b, _seg_box(a, b)) for a, b in stroke + head]
     heads = segs[len(stroke):]
     whole = (min(s[2][0] for s in segs), min(s[2][1] for s in segs), max(s[2][2] for s in segs), max(s[2][3] for s in segs))
@@ -378,7 +323,7 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
             if any(seg_point_dist(c.center, a, b) < lim for a, b, _ in segs):
                 out.append(f"touches the {kind} on atom {c.source.split(':', 1)[-1]} of {sp}")
     for o in others:
-        if any(near(c, d, sw) for c, d in _segments(o.polyline()) + _segments(o.head, True)):
+        if any(near(c, d, sw) for c, d in segments(o.polyline()) + segments(o.head, True)):
             out.append(f"crosses {o.group.id}")
     return list(dict.fromkeys(out))
 
@@ -793,7 +738,7 @@ class Planner:
     def over_plus(self, arrow: MechArrow) -> bool:
         """Whether the arrow's stroke or head runs within margin_width of a plus sign."""
         limit = self.preset.lengths.margin_width + self.preset.curved_arrow.stroke_width / 2
-        segs = _segments(arrow.polyline()) + _segments(arrow.head, True)
+        segs = segments(arrow.polyline()) + segments(arrow.head, True)
         return any(segment_box_dist(p, q, box) < limit for box in self.pluses for p, q in segs)
 
     def meeting(self, arr: CurvedArrow) -> tuple[frozenset, Point] | None:
@@ -1025,7 +970,7 @@ def curve_shape(p0: Point, c1: Point, c2: Point, p3: Point, n: int = SAMPLES) ->
         if prev is not None and v > 1e-9:
             turn += angle_deg(prev, d1)
         prev = d1 if v > 1e-9 else prev
-    loops = turn > 180.0 and _self_crossing(_segments(pts))  # turning less than a half circle, it can't
+    loops = turn > 180.0 and _self_crossing(segments(pts))  # turning less than a half circle, it can't
     return (1 / tight if tight else math.inf), turn, energy * length(sub(p3, p0)), loops
 
 
@@ -1071,7 +1016,7 @@ def tangent_clear(arrow: MechArrow, parts: dict[str, Parts], preset: Preset) -> 
     margin, half = preset.lengths.margin_width, preset.curved_arrow.stroke_width / 2
     ends = preset.curved_arrow.head_length
     pts = [q for q in arrow.polyline() if length(sub(q, arrow.p0)) >= ends and length(sub(q, arrow.p3)) >= ends]
-    stroke = [(p, q, _seg_box(p, q)) for p, q in _segments(pts)]
+    stroke = [(p, q, _seg_box(p, q)) for p, q in segments(pts)]
     if not stroke:
         return True
     whole = (min(x[0] for x in pts), min(x[1] for x in pts), max(x[0] for x in pts), max(x[1] for x in pts))
@@ -1091,7 +1036,7 @@ def stroke_clear(arrow: MechArrow, parts: dict[str, Parts], preset: Preset) -> b
     """Whether the stroke stays margin_width from every bond and reaction arrow line."""
     limit = preset.lengths.margin_width + preset.curved_arrow.stroke_width / 2
     pts = arrow.polyline()
-    stroke = [(p, q, _seg_box(p, q)) for p, q in _segments(pts)]
+    stroke = [(p, q, _seg_box(p, q)) for p, q in segments(pts)]
     whole = (min(x[0] for x in pts), min(x[1] for x in pts), max(x[0] for x in pts), max(x[1] for x in pts))
     for pt in parts.values():  # boxes farther apart than the limit can't hold a closer pair
         for c, d, hw, _ in pt.bonds:

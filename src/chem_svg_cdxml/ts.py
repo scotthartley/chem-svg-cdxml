@@ -120,7 +120,7 @@ def parse(smiles: str, partial: list[tuple[int, int]], hbond: list[tuple[int, in
         a.SetNumExplicitHs(h)
         a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
     reduced = rw.GetMol()
-    reduced = chem._sanitize(reduced, kekule)
+    reduced = chem.sanitize(reduced, kekule)
     # the drawing: the sanitized atoms with every TS bond back
     draw = Chem.RWMol(reduced)
     for bi, key in kinds.items():

@@ -1313,3 +1313,30 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   `tests/broken/bond_clipped_to_stub.yaml` now gives `rotate: 0`. No gallery case changed.
   Test: `tests/test_stub_rotation.py`.
 
+
+## 2026-12-09 (pre-1.1 refactor on dev-1.1: golden baseline, stages 1–2)
+
+- **Golden baseline.** The gallery's pixel tolerance is too loose for a refactor that should change
+  nothing, so `scripts/golden.py` writes every spec's SVG, CDXML and validate.py output, every
+  reference render and every cdxml_gate phase to `build/golden/<label>/` and compares them byte for
+  byte. Two runs on one commit are identical, so any difference is real. In the sandbox,
+  `ProcessPoolExecutor` fails on its `sysconf` check; `multiprocessing.Pool` works.
+- **Stage 1 (geometry vocabulary).** The duplicates were replaced only where the arithmetic is the
+  same operation for operation: `a + (-b)` equals `a - b` and `math.radians(-d)` equals
+  `-math.radians(d)` in IEEE, so `ts.rotate_about(p, d, c)` is `geometry.rotate(p, -d, c)` and
+  `spec._box_gap`'s `sqrt(dx² + dy²)` could become `math.hypot`. The golden check stayed
+  identical. Inline `atan2` calls were replaced by `direction_deg` only where the expression was
+  already `degrees(atan2(-(q.y - p.y), q.x - p.x))`. The ones in radians (sort keys) stay, because
+  `degrees` can merge two keys that differ.
+- The two flood fills are not the same walk: `chem.side_of` (RDKit) blocks only the bond's own
+  edge, so in a ring it reaches `other`, while `chem.molecule_side_of` never enters `block`. Both
+  are kept, each with its docstring.
+- **Stage 2 (module boundaries).** A local closure in `layout._place` was already called `plus`,
+  so importing `row.plus` by name shadowed it and broke every scheme. Layout now uses
+  `row_rules.plus`. A cycle build no longer imports layout, mechanism or electrons:
+  `check_labels` lives in `label_checks.py`, the obstacle extraction in `parts.py`, and
+  `check_cycle` moved to `geometry_checks`. `tests/test_module_boundaries.py` fails when a module
+  imports another module's `_name`. Method-level private access (`sign._layout`,
+  `d._charge_ink_gap`) is outside what its AST walk sees, so those were made public by hand.
+- `chat_skill.py --check` builds from git's file list, so a new module fails every example until
+  it is `git add`ed.

@@ -1,18 +1,21 @@
 """A species drawn and placed by a layout (layout.py, cycle.py): its group, molecule, Drawer
-and the offset the layout added to its atom coordinates; and its compound number's line."""
+and the offset the layout added to its atom coordinates; and its compound number's line. Also
+the M1 layout, species side by side (m1_placed)."""
 
 from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import dataclass
+from pathlib import Path
 
 from . import richtext
 from .chem import Molecule
 from .draw_mol import Drawer
 from .geometry import Point
-from .preset import Preset
+from .preset import Preset, load_preset
+from .row import face_plus_width
 from .scene import Group
-from .spec import Spec
+from .spec import Spec, molecules
 
 
 @dataclass
@@ -55,3 +58,29 @@ def number_line(spec: Spec, name: str, preset: Preset) -> richtext.Line:
     """The species' compound number (bold, caption size) at the origin; each layout places it."""
     return richtext.layout_line(str(spec.numbers[name]), 0.0, 0.0, preset.text.caption_size, preset,
                                 f"number:{name}", style="bold")
+
+
+def m1_drawers(spec: Spec, base_dir: Path) -> list[Drawer]:
+    """M1: one Drawer per species, in spec order (not drawn yet)."""
+    preset = load_preset(spec.preset)
+    return [drawer(mol, preset, sp.show_lone_pairs) for sp, mol in zip(spec.species.values(), molecules(spec, base_dir))]
+
+
+def m1_placed(spec: Spec, base_dir: Path) -> list[Placed]:
+    """M1: species side by side, layout.species_gap between ink boxes (default: the pitch a '+' between them
+    would give, 2 x plus_gap + its width, so neighbouring structures don't read as one); each centered on its
+    atom positions, not its ink, so charges and dots don't move it and like skeletons line up (inbox 2026-12-07).
+    Each with its offset and Drawer (cdxml_writer reads them)."""
+    preset = load_preset(spec.preset)
+    gap = spec.layout.species_gap
+    if gap is None:
+        gap = 2 * preset.scheme.plus_gap + face_plus_width(preset)
+    out, x = [], 0.0
+    for (name, sp), mol in zip(spec.species.items(), molecules(spec, base_dir)):
+        p = place(name, mol, preset, sp.show_lone_pairs)
+        x0, _, x1, _ = p.group.bbox()
+        ys = [a.y for a in mol.atoms]
+        p.translate(x - x0, -(min(ys) + max(ys)) / 2)
+        x += (x1 - x0) + gap
+        out.append(p)
+    return out

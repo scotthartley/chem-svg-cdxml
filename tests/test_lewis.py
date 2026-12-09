@@ -8,7 +8,7 @@ import yaml
 from chem_svg_cdxml import chem
 from chem_svg_cdxml.draw_mol import Drawer, element_x
 from chem_svg_cdxml.fontmetrics import load_face
-from chem_svg_cdxml.geometry_checks import check_lewis
+from chem_svg_cdxml.label_checks import check_lewis
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Circle, Group, Polyline
 from chem_svg_cdxml.spec import Spec

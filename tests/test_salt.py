@@ -13,7 +13,8 @@ from validate import notes
 
 from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.figure import spec_cdxml
-from chem_svg_cdxml.layout import build_scheme, m1_drawers
+from chem_svg_cdxml.layout import build_scheme
+from chem_svg_cdxml.placed import m1_drawers
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Group
 from chem_svg_cdxml.spec import Spec, Species, parsed_species

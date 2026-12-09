@@ -1,6 +1,6 @@
 """Four-coordinate metals drawn as a cross (chem._square_planar), ChemDraw's centered two-letter
 labels (draw_mol.centered_label; metals_x*), and the check for a layout that lays one group over
-another (geometry_checks.check_overlaid). inbox 2026-10-30."""
+another (label_checks.check_overlaid). inbox 2026-10-30."""
 
 import math
 from pathlib import Path
@@ -13,7 +13,7 @@ from chem_svg_cdxml import chem
 from chem_svg_cdxml.chem import Atom, Bond, Molecule
 from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.geometry import sub
-from chem_svg_cdxml.geometry_checks import check_overlaid
+from chem_svg_cdxml.label_checks import check_overlaid
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import Spec, scheme_prepared
 
@@ -35,7 +35,7 @@ def _arms(smiles: str, metal: str) -> list[tuple[str, float, float]]:
 
 
 def _arms_of(m, metal: str) -> list[tuple[str, float, float]]:
-    pts = chem._coords(m)
+    pts = chem.coords(m)
     med = sorted(math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in m.GetBonds())[m.GetNumBonds() // 2]
     a = next(a for a in m.GetAtoms() if a.GetSymbol() == metal)
     c = pts[a.GetIdx()]
@@ -134,7 +134,7 @@ def _star(element: str, dirs: list[float], length: float = 14.4) -> Molecule:
     ("Pd", [90, 270], True), ("Pd", [90, 260], True), ("Pd", [100, 285], True),  # within 165-195°, near vertical
     ("Pd", [0, 180], True), ("Pd", [5, 190], True),  # horizontal P–Pd–P (the user, 2026-10-30)
     ("Pd", [30, 210], True),  # opposite at any orientation (the user, 2026-11-25; unmeasured)
-    ("Si", [30, 120, 210, 300], True),  # a tilted chicken-foot SiMe3 (chem._chicken_feet)
+    ("Si", [30, 120, 210, 300], True),  # a tilted chicken-foot SiMe3 (chem.chicken_feet)
     ("Si", [60, 120, 210, 330], True), ("Si", [30, 120, 180, 270], True),  # three or more bonds (probe; abbrev_2_x1.0)
     ("Ru", [90, 210, 330], True), ("Ru", [0, 120, 240], True),  # Ru=CHPh in metathesis (probe)
     ("Pd", [90, 240], False), ("Cl", [90], False), ("Br", [270], False), ("Cl", [0], False),  # no opposite bond; terminal (clearance_x*)

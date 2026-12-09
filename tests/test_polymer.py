@@ -382,7 +382,7 @@ def test_random_copolymer_mirrors_pendants_whose_labels_meet():
     slashed bond. finish() mirrors the units' upright side groups: each C=O points at the other unit, the
     same drawing as the workaround (branches reordered in the SMILES), and validate passes."""
     from chem_svg_cdxml.draw_mol import Drawer
-    from chem_svg_cdxml.geometry_checks import check_labels
+    from chem_svg_cdxml.label_checks import check_labels
 
     def draw(units):
         spec = _spec({"x": {"polymer": {"kind": "random", "units": units, "start": "OC(=O)C(C)*",

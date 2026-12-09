@@ -1,5 +1,5 @@
 """Acyclic four-coordinate centers with three terminal heavy atoms (tBu, SiMe3, CF3) drawn as a
-"chicken foot" (chem._chicken_feet), and a two-letter symbol centered when two of its bonds are
+"chicken foot" (chem.chicken_feet), and a two-letter symbol centered when two of its bonds are
 opposite at any orientation (draw_mol.centered_label). The user, 2026-11-25; unmeasured.
 inbox 2026-11-17."""
 
@@ -76,7 +76,7 @@ def test_ring_quaternary_carbon_unchanged():
     ref = chem.parse_smiles(smi)
     rdDepictor.SetPreferCoordGen(True)
     rdDepictor.Compute2DCoords(ref)
-    assert chem._coords(mol) == pytest.approx(chem._coords(ref), abs=1e-9)
+    assert chem.coords(mol) == pytest.approx(chem.coords(ref), abs=1e-9)
 
 
 def test_sonogashira_cycle_si_centered():

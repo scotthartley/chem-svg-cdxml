@@ -2,7 +2,7 @@
 
 - cycle: a catalytic cycle (cycle.build_cycle), when the spec has `cycle:`;
 - scheme: an M2 scheme or M3/M4 mechanism (layout.build_scheme), when it has `steps:`;
-- species: M1 species side by side (layout.m1_placed) otherwise.
+- species: M1 species side by side (placed.m1_placed) otherwise.
 
 The SVG is the figure's root (svg_writer.to_svg); its CDXML (Figure.cdxml) comes from the same
 layout, in the SVG's frame.
@@ -17,8 +17,8 @@ from pathlib import Path
 from .cdxml_writer import cycle_records, scheme_records, species_records, to_cdxml, warn_stderr
 from .cycle import CycleLayout, build_cycle
 from .geometry import Point
-from .layout import SchemeLayout, build_scheme, m1_placed
-from .placed import Placed
+from .layout import SchemeLayout, build_scheme
+from .placed import Placed, m1_placed
 from .scene import Group
 from .spec import Spec, load_spec
 from .svg_writer import svg_offset

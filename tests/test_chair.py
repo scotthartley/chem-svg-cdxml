@@ -212,7 +212,7 @@ def test_cut_ring_bond_keeps_the_miters():
     ring = [c for c in chains if len(c.points) > 2]
     assert ring and not any(c.closed for c in ring)  # the ring is cut, so it is no longer one closed line
     assert sum(len(c.points) - 2 for c in ring) == 6  # a miter join at every ring atom
-    from chem_svg_cdxml.geometry_checks import check_labels
+    from chem_svg_cdxml.label_checks import check_labels
     assert not [p for p in check_labels("t", g, mol) if "crosses" in p]
 
 

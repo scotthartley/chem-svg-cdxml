@@ -13,7 +13,7 @@ arrows are measured (arrows.arc_arrow, §15.1).
   make every free arc between neighbouring boxes the same length (a fixed-point loop from
   θ0), so a wide species takes more of the circle.
 - A position with several species (a list in a step's from / to) is one box: a scheme row with
-  '+' between (layout._anchor_y, layout._plus, plus_gap, numbers on one baseline) where it sits
+  '+' between (row.py: anchor_y, plus, plus_gap, numbers on one baseline) where it sits
   nearer 12 or 6 o'clock at the equal-box angles, else a column (_position).
 - Radius: the smallest one where the free arc reaches the longest step's need
   (scheme.arrow_min_length, plus tail_room per tail on that step's busier side), the boxes keep
@@ -48,10 +48,9 @@ from pathlib import Path as FsPath
 from . import richtext
 from .arrows import arc_arrow, arc_step_arrow
 from .geometry import Point, add, arc_point, arc_segments, box_gap, cubic_point, mul, point_box_dist, union_box
-from .geometry_checks import check_labels
-from .layout import _anchor_y, _plus
 from .placed import Placed, number_line, place
 from .preset import Preset, load_preset
+from .row import axis_dy, center_under, number_baseline, plus
 from .scene import Group, Path, TextRun
 from .spec import CycleStep, Spec, scheme_molecules
 
@@ -299,8 +298,8 @@ def _number(spec: Spec, p: Placed, preset: Preset) -> list[TextRun]:
     if p.name not in (spec.numbers or {}):
         return []
     ln = number_line(spec, p.name, preset)
-    b, ink = p.group.ink_bbox(), ln.ink()
-    ln.shift((b[0] + b[2]) / 2 - (ink[0] + ink[2]) / 2, b[3] + preset.scheme.number_gap - ink[1])
+    b = p.group.ink_bbox()
+    center_under(ln, b, number_baseline(b[3], [ln], preset))
     return ln.runs
 
 
@@ -323,10 +322,10 @@ def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: 
         for i, n in enumerate(names):
             p = placed[n]
             b = p.group.ink_bbox()
-            p.translate(x - b[0], -_anchor_y(p, use_rings))
+            p.translate(x - b[0], axis_dy(p, preset, use_rings))
             x += b[2] - b[0]
             if i < len(names) - 1:
-                run, right = _plus(x + s.plus_gap, 0.0, preset, first_plus + len(pluses))
+                run, right = plus(x + s.plus_gap, 0.0, preset, first_plus + len(pluses))
                 pluses.append(run)
                 x = right + s.plus_gap
         low = max(placed[n].group.ink_bbox()[3] for n in names)
@@ -345,7 +344,7 @@ def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: 
             Group("", numbers[n]).translate(dx, dy)
             y += b[3] - b[1]
             if i < len(names) - 1:
-                run, _ = _plus(0.0, 0.0, preset, first_plus + len(pluses))
+                run, _ = plus(0.0, 0.0, preset, first_plus + len(pluses))
                 pb = run.bbox()  # a run's bbox is its ink
                 Group("", [run]).translate(-(pb[0] + pb[2]) / 2, y + s.plus_gap - pb[1])
                 pluses.append(run)
@@ -475,8 +474,8 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
     extra: list[TextRun] = []  # a species tail with text: "+" and the text after the structure, as in a scheme row
     if p is not None and text:
         b = p.group.ink_bbox()
-        p.translate(-b[0], -_anchor_y(p, bool(p.ring_centers)))
-        run, right = _plus(p.group.ink_bbox()[2] + preset.scheme.plus_gap, 0.0, preset, len(out.pluses) + 1)
+        p.translate(-b[0], axis_dy(p, preset, bool(p.ring_centers)))
+        run, right = plus(p.group.ink_bbox()[2] + preset.scheme.plus_gap, 0.0, preset, len(out.pluses) + 1)
         ln = richtext.layout_line(text, 0.0, 0.0, preset.text.caption_size, preset, f"cycle-{side}:{k}")
         ib = ln.ink()
         ln.shift(right + preset.scheme.plus_gap - ib[0], -preset.scheme.center_above_axis - (ib[1] + ib[3]) / 2)
@@ -555,19 +554,3 @@ def _join_clash(join: float, side: str, siblings: list[TailLayout], a0: float, a
         if side == "out" and t.side == "in" and frac(join) < frac(t.join):
             return f"it joins upstream of entering tail {t.index}"
     return None
-
-
-def check_cycle(lay: CycleLayout) -> list[str]:
-    """Problems: each species' label checks (geometry_checks.check_labels) and every tail still
-    crowded after its tries."""
-    out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol, pl.drawer)]
-    return out + [f"cycle step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
-                  f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}"
-                  for t in lay.tails if t.clash]
-
-
-def _advice(clash: str) -> str:
-    """check_cycle's suggestion for a crowded tail."""
-    if clash.startswith("it joins"):
-        return "use fewer tails on this step, or merge its text tails into one"
-    return "shorten its text (tails never move the species)"

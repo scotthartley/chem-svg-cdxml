@@ -548,7 +548,7 @@ class Species(BaseModel):
     abbreviate: list[str] | None = None  # collapse these groups to labels (abbrev registry ∪ spec abbreviations): OMe, OBn, ...
     align: bool = True  # take the orientation of the species it is drawn from (steps); false = own layout
     align_to: str | None = None  # align to this species instead
-    chicken_foot: bool = True  # false: keep CoordGen's layout round tBu / SiMe3 / SO3H-type centers (chem._chicken_feet)
+    chicken_foot: bool = True  # false: keep CoordGen's layout round tBu / SiMe3 / SO3H-type centers (chem.chicken_feet)
     show_lone_pairs: list[int] = Field(default_factory=list)  # atom-map numbers whose lone pairs are drawn (M3)
     lewis: bool | LewisOptions | None = None  # Lewis structure (M1 only): true = {electrons: shared}
     circled_charges: bool | None = None  # None: the spec's charges.circled
@@ -1036,7 +1036,7 @@ class Layout(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     width: float | None = Field(None, gt=0)  # pt; rows wrap to stay within it (default: preset scheme.wrap_width)
     # pt between the ink boxes of species drawn side by side (a spec without steps or cycle); default: the pitch a
-    # '+' would give, 2 x scheme.plus_gap + the '+' width (layout.m1_placed; inbox 2026-12-07)
+    # '+' would give, 2 x scheme.plus_gap + the '+' width (placed.m1_placed; inbox 2026-12-07)
     species_gap: float | None = Field(None, ge=0)
 
 
@@ -1743,7 +1743,7 @@ def with_highlight(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
         # on a d-block metal an H is a hydride ligand, not the metal's own H (r4 heck_cycle, user 2026-12-04)
         for h, a in ((b.a, b.b), (b.b, b.a)):
             if (a in atom_ink and mol.atoms[h].element == "H" and not mol.atoms[h].map and h not in atom_ink
-                    and Chem.GetPeriodicTable().GetAtomicNumber(mol.atoms[a].element) not in chem._D_BLOCK):
+                    and Chem.GetPeriodicTable().GetAtomicNumber(mol.atoms[a].element) not in chem.D_BLOCK):
                 atom_ink[h] = atom_ink[a]
     bond_ink = {drawn[p]: colors.ink(c) for p, c in bonds.items() if p in drawn}
     return replace(mol, atoms=[replace(a, color=atom_ink[a.idx]) if a.idx in atom_ink else a for a in mol.atoms],

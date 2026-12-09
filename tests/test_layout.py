@@ -10,8 +10,10 @@ from chem_svg_cdxml import chem
 from chem_svg_cdxml.arrows import notch_x
 from chem_svg_cdxml.draw_mol import Drawer, draw_molecule
 from chem_svg_cdxml.figure import render_spec
-from chem_svg_cdxml.geometry_checks import check_overlaid, check_scheme
-from chem_svg_cdxml.layout import build_scheme, face_plus_width
+from chem_svg_cdxml.geometry_checks import check_scheme
+from chem_svg_cdxml.label_checks import check_overlaid
+from chem_svg_cdxml.layout import build_scheme
+from chem_svg_cdxml.row import face_plus_width
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Group
 from chem_svg_cdxml.spec import Spec, load_spec, molecules, scheme_prepared
@@ -234,7 +236,7 @@ def test_enamine_keeps_its_iminiums_prolyl_ring():
 
 
 def _bonds_on_grid(mol) -> bool:
-    return all(chem._off(a, 30) < 0.5 for a in chem._bond_angles(mol, chem._coords(mol)))
+    return all(chem._off(a, 30) < 0.5 for a in chem._bond_angles(mol, chem.coords(mol)))
 
 
 def test_correspondence_seeds_mcs_with_maps():
@@ -253,7 +255,7 @@ def test_norcarane_aligns_to_cyclohexene():
     assert p.aligned_to == "cyclohexene"
     assert len(p.matched) >= 4
     ring = next(r for r in p.mol.GetRingInfo().BondRings() if len(r) == 6)
-    angles = chem._bond_angles(p.mol, chem._coords(p.mol))
+    angles = chem._bond_angles(p.mol, chem.coords(p.mol))
     assert all(chem._off(angles[b], 30) < 0.5 for b in ring)
 
 
@@ -298,7 +300,7 @@ def test_aligned_product_keeps_acyclic_ch2_o(abbreviate):
     def ch2_o(mol):  # direction of the CH2's bond to its O (or OTBS label)
         ch2 = next(a for a in mol.GetAtoms() if a.GetSymbol() == "C" and not a.IsInRing() and a.GetDegree() == 2)
         o = next(n for n in ch2.GetNeighbors() if not n.IsInRing())
-        pts = chem._coords(mol)
+        pts = chem.coords(mol)
         (x0, y0), (x1, y1) = pts[ch2.GetIdx()], pts[o.GetIdx()]
         return math.degrees(math.atan2(y1 - y0, x1 - x0))
 

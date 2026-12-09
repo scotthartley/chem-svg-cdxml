@@ -420,7 +420,7 @@ LEWIS_PRESETS = {"x1.0": "acs1996", "x0.8": "acs1996_x0.8", "x0.6": "acs1996_x0.
 def lewis_draft(out: Path = OUT / "lewis_draft") -> list[Path]:
     """The charges_lewis draft files (module docstring), one per preset. Never overwrites: the
     user saved the reference over the first draft (2026-10-28)."""
-    from chem_svg_cdxml.layout import m1_placed
+    from chem_svg_cdxml.placed import m1_placed
     (out / "specs").mkdir(parents=True, exist_ok=True)
     rows_species = (
         ("charges", {k: f'smiles: "{v}"' + (", show_lone_pairs: [1]" if ":1]" in v else "")

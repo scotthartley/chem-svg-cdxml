@@ -42,10 +42,11 @@ from dataclasses import dataclass, field, replace
 from rdkit import Chem
 
 from . import chem, richtext
+from .brackets import square_bracket
 from .chem import POLY_END, POLY_SEG  # atom props: segment; "dangling" / "wavy" chain end
 from .geometry import Point, add, box_gap, length, mul, segment_box_dist, sub, union_box, unit
 from .preset import Preset
-from .scene import Group, Path, Polyline, TextRun
+from .scene import Group, Path, Polyline
 
 KAPPA = 0.5523  # cubic handle of a quarter ellipse
 CHAIN_STRETCH = 2.0  # chain_layout's stretched last bond: polymer.crossing_stretch (polymer_x1.0, 2.000; every preset)
@@ -114,7 +115,7 @@ def assemble(p) -> Chem.Mol:
     for i in sorted(drop, reverse=True):
         rw.RemoveAtom(i)
     mol = rw.GetMol()
-    Chem.SanitizeMol(mol, chem._SANITIZE)
+    Chem.SanitizeMol(mol, chem.SANITIZE_OPS)
     Chem.AssignStereochemistry(mol, cleanIt=True, force=True)
     return mol
 
@@ -213,15 +214,15 @@ def layout(mol: Chem.Mol) -> None:
     b = chem.STANDARD_BOND
     cmap = {i: Geometry.Point2D(k * b * math.cos(math.radians(30)), -b / 2 if (k + phase) % 2 == 0 else 0.0)
             for k, i in enumerate(path)}  # y up: the phase's vertices low
-    m = chem._dative_as_single(mol)
+    m = chem.dative_as_single(mol)
     prefer = rdDepictor.GetPreferCoordGen()
     rdDepictor.SetPreferCoordGen(False)  # RDKit's depictor holds a coordMap exactly, at 1.5 A bonds
     try:
         rdDepictor.Compute2DCoords(m, coordMap=cmap)
     finally:
         rdDepictor.SetPreferCoordGen(prefer)
-    chem._take_conformer(mol, m)
-    chem._chicken_feet(mol, fixed=frozenset(cmap))
+    chem.take_conformer(mol, m)
+    chem.chicken_feet(mol, fixed=frozenset(cmap))
     if not _tree_layout(mol, path, phase):
         _upright_pairs(mol, path, phase)
     orient(mol, level=True)
@@ -426,15 +427,15 @@ def chain_layout(mol: Chem.Mol) -> bool:
         pinned bond); the stretch moves the pinned atoms only, so the rings keep their shape."""
         run = b * math.cos(math.radians(30))
         cmap = {i: Geometry.Point2D(k * run, -b / 2 if (k + phase) % 2 == 0 else 0.0) for k, i in enumerate(path)}
-        m = chem._dative_as_single(mol)
+        m = chem.dative_as_single(mol)
         prefer = rdDepictor.GetPreferCoordGen()
         rdDepictor.SetPreferCoordGen(False)
         try:
             rdDepictor.Compute2DCoords(m, coordMap=cmap)
         finally:
             rdDepictor.SetPreferCoordGen(prefer)
-        chem._take_conformer(mol, m)
-        chem._chicken_feet(mol, fixed=frozenset(cmap))
+        chem.take_conformer(mol, m)
+        chem.chicken_feet(mol, fixed=frozenset(cmap))
         dx = math.sqrt((stretch * b) ** 2 - (b / 2) ** 2) - run
         conf = mol.GetConformer()
         for k in range(cut, len(path)):
@@ -451,7 +452,7 @@ def chain_layout(mol: Chem.Mol) -> bool:
     if _tree_layout(mol, path, phase):  # still clashing: continue the zigzag instead
         return True
     if keep.GetNumConformers():
-        chem._take_conformer(mol, keep)
+        chem.take_conformer(mol, keep)
     return False
 
 
@@ -471,7 +472,7 @@ def _upright_pairs(mol: Chem.Mol, path: list[int], phase: int) -> None:
     """A backbone atom with two pendant branches (PMMA's C(CH3)(CO2Me)) has them upright, as
     polymer_x1.0 draws them: the larger away from the chain (below a low vertex), the smaller
     straight the other way, between the backbone bonds. Each branch turns rigidly."""
-    pts = chem._coords(mol)  # y down
+    pts = chem.coords(mol)  # y down
     on = set(path)
     for k, i in enumerate(path):
         nbs = [nb.GetIdx() for nb in mol.GetAtomWithIdx(i).GetNeighbors()
@@ -490,7 +491,7 @@ def _upright_pairs(mol: Chem.Mol, path: list[int], phase: int) -> None:
             for x in br:
                 dx, dy = pts[x][0] - c[0], pts[x][1] - c[1]
                 pts[x] = (c[0] + dx * cr - dy * sr, c[1] + dx * sr + dy * cr)
-    chem._set_coords(mol, pts)
+    chem.set_coords(mol, pts)
 
 
 def orient(mol: Chem.Mol, level: bool = False) -> None:
@@ -500,7 +501,7 @@ def orient(mol: Chem.Mol, level: bool = False) -> None:
     seg = segs(mol)
     n = max(seg)
     path = _backbone(mol)
-    pts = chem._coords(mol)
+    pts = chem.coords(mol)
     pp = [pts[i] for i in path]
     cx, cy = sum(p[0] for p in pp) / len(pp), sum(p[1] for p in pp) / len(pp)
     sxx = sum((p[0] - cx) ** 2 for p in pp)
@@ -516,7 +517,7 @@ def orient(mol: Chem.Mol, level: bool = False) -> None:
     pend = [out[i][1] for i in range(len(out)) if i not in on_path and 1 <= seg[i] <= n - 1]
     if pend and sum(pend) / len(pend) < 0:  # pendants above the backbone: mirror (wedges come later)
         out = [(x, -y) for x, y in out]
-    chem._set_coords(mol, out)
+    chem.set_coords(mol, out)
 
 
 # --------------------------------------------------------------------------- drawn geometry
@@ -881,7 +882,6 @@ def ratio_line(marks: PolymerMarks, preset: Preset, source: str = "") -> richtex
 def draw_marks(m: chem.Molecule, preset: Preset, name: str) -> Group:
     """`species-<name>-polymer`: the brackets (sources polymer-bracket:<crossing bond ids>), the
     subscripts, the slashes (polymer-slash:<bond id>) and the ratio."""
-    from .brackets import square_bracket
 
     marks = m.polymer
     out = Group(f"species-{name}-polymer")

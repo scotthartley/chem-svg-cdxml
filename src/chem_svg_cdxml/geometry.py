@@ -201,9 +201,9 @@ def box_gap(a, b) -> float:
     return math.hypot(max(a[0] - b[2], b[0] - a[2], 0.0), max(a[1] - b[3], b[1] - a[3], 0.0))
 
 
-def boxes_overlap(a, b) -> bool:
-    """Whether boxes a and b share interior (touching edges don't count)."""
-    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+def boxes_overlap(a, b, tol: float = 0.0) -> bool:
+    """Whether boxes a and b share interior deeper than tol (touching edges don't count)."""
+    return a[0] < b[2] - tol and b[0] < a[2] - tol and a[1] < b[3] - tol and b[1] < a[3] - tol
 
 
 def box_center(b) -> Point:

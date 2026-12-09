@@ -6,10 +6,10 @@ scheme_basic_x* and scheme_multi_x*, user decision 2026-10-24):
 - Vertical: if every structure in the row has a ring, the ring nearest each structure's ink
   center is centered on the arrow axis (center_above_axis, 0 by default); otherwise the ink
   centers are. A structure whose rings straddle its ink center (stacked rings: the nearest ring
-  on the other side less than 1 / RING_STRADDLE = 2.5 times as far as the nearest ring, a tie
+  on the other side less than 1 / row.RING_STRADDLE = 2.5 times as far as the nearest ring, a tie
   included) puts its ink center there instead (unmeasured rule, user decision 2026-12-07). The
   plus sign's ink center sits there too. Resonance rows and catalytic cycles (cycle.py) use the
-  same rule (_anchor_y).
+  same rule (row.anchor_y).
 - Horizontal: structure ink -> plus ink plus_gap; structure ink -> arrow tail and head -> next
   structure ink arrow_gap. A mechanism step's '+' that fishhooks meet at (between(a, b) with a
   and b on either side of it) gets meeting_plus_gap instead, so their short arrows fit (user
@@ -58,13 +58,16 @@ from . import electrons, richtext
 from .arrows import conditions_mid, head_room, resonance_arrow, shaft_offset, step_arrow
 from .brackets import bracket_pair, bracket_ys
 from .chem import Molecule
-from .draw_mol import DotSet, Drawer
+from .draw_mol import DotSet
 from .geometry import Point, add, shift_box, sub, union_box, unit
-from .mechanism import AtomRef, MechArrow, Parts, plan_step, species_parts
-from .placed import Placed, drawer, number_line, place
+from .mechanism import AtomRef, MechArrow, plan_step
+from .parts import Parts, arrow_parts, species_parts
+from .placed import Placed, number_line, place
 from .preset import Preset, load_preset
-from .scene import Group, Polyline, TextRun
-from .spec import ArrowSet, ResonanceStep, Spec, molecules, scheme_molecules
+from . import row as row_rules
+from .row import axis_dy, center_under, face_plus_width, number_baseline
+from .scene import Group, TextRun
+from .spec import ArrowSet, ResonanceStep, Spec, scheme_molecules
 
 
 @dataclass
@@ -151,77 +154,6 @@ class SchemeLayout:
     def width(self) -> float:
         b = self.root.bbox()
         return b[2] - b[0]
-
-
-def m1_drawers(spec: Spec, base_dir: Path) -> list[Drawer]:
-    """M1: one Drawer per species, in spec order (not drawn yet)."""
-    preset = load_preset(spec.preset)
-    return [drawer(mol, preset, sp.show_lone_pairs) for sp, mol in zip(spec.species.values(), molecules(spec, base_dir))]
-
-
-def m1_placed(spec: Spec, base_dir: Path) -> list[Placed]:
-    """M1: species side by side, layout.species_gap between ink boxes (default: the pitch a '+' between them
-    would give, 2 x plus_gap + its width, so neighbouring structures don't read as one); each centered on its
-    atom positions, not its ink, so charges and dots don't move it and like skeletons line up (inbox 2026-12-07).
-    Each with its offset and Drawer (cdxml_writer reads them)."""
-    preset = load_preset(spec.preset)
-    gap = spec.layout.species_gap
-    if gap is None:
-        gap = 2 * preset.scheme.plus_gap + face_plus_width(preset)
-    out, x = [], 0.0
-    for (name, sp), mol in zip(spec.species.items(), molecules(spec, base_dir)):
-        p = place(name, mol, preset, sp.show_lone_pairs)
-        x0, _, x1, _ = p.group.bbox()
-        ys = [a.y for a in mol.atoms]
-        p.translate(x - x0, -(min(ys) + max(ys)) / 2)
-        x += (x1 - x0) + gap
-        out.append(p)
-    return out
-
-
-# A species whose rings straddle its ink center sits on that center instead of its nearest ring when the nearest
-# ring on the other side is less than 1 / RING_STRADDLE times as far (_anchor_y; unmeasured rule, user decision 2026-12-07).
-RING_STRADDLE = 0.4
-
-
-def _anchor_y(p: Placed, use_rings: bool) -> float:
-    """The y a species is centered on. A lone label (one atom, no bonds: H2O, Br-, HO-) uses the middle of its
-    cap height above the label baseline, so subscripts and charges don't move it and neighbouring labels share
-    a baseline; anything else its ink center, or with use_rings the ring center nearest it, unless the rings
-    straddle it (RING_STRADDLE)."""
-    if len(p.mol.atoms) == 1 and not p.mol.bonds:
-        runs = [r for r in p.group.leaves() if isinstance(r, TextRun) and r.source == "atom:1"]
-        if runs:
-            main = max(runs, key=lambda r: r.size)  # the label's own letters, not its subscripts or digits
-            cap = main.face.ink_bounds("H", main.size)
-            return main.y - (cap[1] + cap[3]) / 2
-    b = p.group.ink_bbox()
-    cy = (b[1] + b[3]) / 2
-    if use_rings and p.ring_centers:
-        ys = [c[1] - cy for c in p.ring_centers]
-        near = min(ys, key=abs)
-        other = [abs(y) for y in ys if y * near < 0]  # the rings on the other side of the ink center
-        if other and abs(near) >= RING_STRADDLE * min(other):
-            return cy  # rings stacked across the center (a tie among them, or close to one): no ring is the anchor
-        return cy + near
-    return cy
-
-
-def face_plus_width(preset: Preset) -> float:
-    """Ink width of a '+' at caption size."""
-    b = richtext.face_for("regular").ink_bounds("+", preset.text.caption_size)
-    return b[2] - b[0]
-
-
-def _plus(x: float, axis_y: float, preset: Preset, i: int) -> tuple[TextRun, float]:
-    """A '+' (regular, caption size) with its ink left at x and ink center center_above_axis
-    above the axis. Returns the run and its ink right edge."""
-    size = preset.text.caption_size
-    face = richtext.face_for("regular")
-    b = face.ink_bounds("+", size)
-    cy = axis_y - preset.scheme.center_above_axis
-    run = TextRun(x - b[0], cy + (b[1] + b[3]) / 2, size, "+", face, source=f"plus:{i}")
-    return run, x - b[0] + b[2]
 
 
 def _line_need(ln: richtext.Line, staged: bool, preset: Preset) -> float:
@@ -319,8 +251,8 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
         units.append(Unit(kind, step, row, x, lead, new_row=new_row, glue=glue))
 
     def add_plus(px: float, axis_y: float) -> float:
-        """A '+' with its ink left at px (_plus), in the current unit; its ink right."""
-        run, right = _plus(px, axis_y, preset, len(out.pluses) + 1)
+        """A '+' with its ink left at px (row.plus), in the current unit; its ink right."""
+        run, right = row_rules.plus(px, axis_y, preset, len(out.pluses) + 1)
         out.pluses.append(run)
         units[-1].pluses.append(run)
         units[-1].items.append(Group(f"plus-{len(out.pluses)}", [run]))
@@ -343,7 +275,7 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
         nonlocal x
         p = out.species[nm]
         use_rings = rings[row] if rings is not None else False
-        p.translate(0.0, -s.center_above_axis - _anchor_y(p, use_rings))
+        p.translate(0.0, axis_dy(p, preset, use_rings))
         b = p.group.ink_bbox()
         if own is not None:
             b = union_box([b] + [a.group.ink_bbox() for a in curved_arrows(out, spec, own, [nm], [])])
@@ -625,13 +557,10 @@ def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows:
     if lines:
         bottom = max([out.species[n].group.ink_bbox()[3] for n in names]
                      + [res.group.ink_bbox()[3] for res in out.resonance if res.row == r])
-        rise = max(-ln.ink()[1] for ln in lines.values())  # tallest ink above the baseline
-        base = bottom + preset.scheme.number_gap + rise
+        base = number_baseline(bottom, list(lines.values()), preset)
         groups = []
         for n, ln in lines.items():
-            b = out.species[n].group.ink_bbox()
-            ink = ln.ink()
-            ln.shift((b[0] + b[2]) / 2 - (ink[0] + ink[2]) / 2, base)
+            center_under(ln, out.species[n].group.ink_bbox(), base)
             out.numbers[n] = ln.runs
             groups.append(Group(f"number-{n}", ln.runs))
         items.append(Group("numbers" if nrows == 1 else f"numbers-row-{r + 1}", groups))
@@ -639,19 +568,6 @@ def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows:
         out.curved += arrows
         items.append(Group(f"curved-arrows-step-{n}", [a.group for a in arrows]))
     return Group(f"row-{r + 1}", items), [a for arrows in curved.values() for a in arrows]
-
-
-def arrow_parts(g: Group) -> Parts:
-    """A reaction or resonance arrow as an obstacle for curved arrows: its shaft and the
-    outlines of its heads."""
-    out = Parts(reaction_arrow=True)
-    for shaft in g.leaves():
-        for leaf in [shaft, *getattr(shaft, "head_leaves", list)()]:
-            pts = leaf.points
-            closed = not isinstance(leaf, Polyline)
-            hw = leaf.width / 2 if isinstance(leaf, Polyline) else 0.0
-            out.bonds += [(a, b, hw, g.id) for a, b in zip(pts, pts[1:] + (pts[:1] if closed else []))]
-    return out
 
 
 def _meeting_pairs(spec: Spec, out: SchemeLayout, step: int) -> list[frozenset]:

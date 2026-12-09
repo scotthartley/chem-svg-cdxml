@@ -1,7 +1,7 @@
 """Validate a spec (design.md §6): schema, chemistry (RDKit sanitize, abbreviations, alignment),
 electron bookkeeping for curved arrows (electrons.check_spec), then scheme and mechanism
 geometry (geometry_checks). A catalytic cycle gets its schema (closure, names), each species'
-label checks and its crowded tails (cycle.check_cycle). Prints one line per problem; exit 1 if any.
+label checks and its crowded tails (geometry_checks.check_cycle). Prints one line per problem; exit 1 if any.
 
 When the arrows of a step don't give its declared products, it also prints what they do give,
 one `suggested: <name>: {smiles: "..."}` line per molecule, ready to paste into `species:`
@@ -36,11 +36,13 @@ import yaml
 from pydantic import ValidationError
 
 from chem_svg_cdxml import formula as formulas
-from chem_svg_cdxml.cycle import build_cycle, check_cycle
+from chem_svg_cdxml.cycle import build_cycle
+from chem_svg_cdxml.geometry_checks import check_cycle
 from chem_svg_cdxml.electrons import StepCheck, check_spec
-from chem_svg_cdxml.geometry_checks import (check_labels, check_lewis, check_line_end_dots, check_mechanism,
-                                          check_scheme)
-from chem_svg_cdxml.layout import SchemeLayout, build_scheme, m1_drawers
+from chem_svg_cdxml.geometry_checks import check_cycle, check_mechanism, check_scheme
+from chem_svg_cdxml.label_checks import check_labels, check_lewis, check_line_end_dots
+from chem_svg_cdxml.layout import SchemeLayout, build_scheme
+from chem_svg_cdxml.placed import m1_drawers
 from chem_svg_cdxml.preset import load_preset, stale_warning
 from chem_svg_cdxml.spec import ResonanceStep, Spec, _parsed, formula_mols, load_spec, upgrade_keys
 

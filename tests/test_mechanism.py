@@ -14,10 +14,11 @@ from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.geometry import (add, angle_deg, dot, length, mul, perp, point_box_dist, segment_box_dist,
                                    segment_distance, sub, unit)
 from chem_svg_cdxml.geometry_checks import check_mechanism
-from chem_svg_cdxml.layout import arrow_parts, build_scheme
+from chem_svg_cdxml.layout import build_scheme
 from chem_svg_cdxml.mechanism import (ARC_HANDLES, FARTHER, MISS_DEG, TANGENT_CLEAR_LABEL, TANGENT_MAX_LENGTH, TANGENT_MIN_TURN, aims,
-                                    curve_shape, fishhook_side, miss, species_parts, stroke_clear, stroke_length,
+                                    curve_shape, fishhook_side, miss, stroke_clear, stroke_length,
                                     tangent_barb_stable, tangent_clear)
+from chem_svg_cdxml.parts import arrow_parts, species_parts
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Circle
 from chem_svg_cdxml.spec import Spec

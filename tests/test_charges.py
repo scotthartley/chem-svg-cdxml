@@ -208,13 +208,13 @@ def test_charge_never_lands_on_an_h_run():
     d = scheme(example("m3_silver_sn1_x1.0")).species["oxonium"].drawer
     i = next(a.idx for a in d.mol.atoms if a.map == 4)
     sign = d.charge_sign(i)
-    assert d._charge_ink_gap(i, sign, d.charge_center(i)) >= 0.5 - 1e-6
-    assert d._charge_ink_gap(i, sign, d._rule_charge_center(i)) < 0  # the case this covers
+    assert d.charge_ink_gap(i, sign, d.charge_center(i)) >= 0.5 - 1e-6
+    assert d.charge_ink_gap(i, sign, d._rule_charge_center(i)) < 0  # the case this covers
 
 
 def test_validate_flags_a_charge_on_a_label(monkeypatch):
-    """geometry_checks.check_labels, given the Drawer, reports a sign drawn over another label."""
-    from chem_svg_cdxml.geometry_checks import check_labels
+    """label_checks.check_labels, given the Drawer, reports a sign drawn over another label."""
+    from chem_svg_cdxml.label_checks import check_labels
     d = label_drawer("C[N+](C)(C)Br")
     br = next(a.idx for a in d.mol.atoms if a.element == "Br")
     assert check_labels("x", d.draw("x"), d.mol, d) == []
@@ -230,7 +230,7 @@ def test_charge_label_beside_a_near_label_reads_as_its_own():
     from layouts import example
     from validate import validate
     from chem_svg_cdxml.cycle import build_cycle
-    from chem_svg_cdxml.geometry_checks import check_labels
+    from chem_svg_cdxml.label_checks import check_labels
     from chem_svg_cdxml.spec import load_spec
     path = example("m6_atrp_cycle_x1.0")
     lay = build_cycle(load_spec(path), path.parent)
@@ -258,7 +258,7 @@ def test_charge_label_on_a_crowded_four_coordinate_centre(smiles):
     Cr; CrCl4's +4 sat level with the left Cl. It now sits over the symbol, moved right off the
     upper bond, nearer its own symbol than any other label by CHARGE_SUP_OWNER_MARGIN."""
     from chem_svg_cdxml.draw_mol import CHARGE_SUP_OWNER_MARGIN
-    from chem_svg_cdxml.geometry_checks import check_labels
+    from chem_svg_cdxml.label_checks import check_labels
     d = label_drawer(smiles, charge_labels={1: "+6"})
     i = next(a.idx for a in d.mol.atoms if a.map == 1)
     sign = d.charge_sign(i)

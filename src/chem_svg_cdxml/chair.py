@@ -32,7 +32,7 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor
 from rdkit.Geometry import Point2D
 
-from .geometry import Point
+from .geometry import Point, seg_point_dist, segments_cross
 from .preset import Chair
 
 # Conformational free energies (kcal/mol) for an axial substituent on cyclohexane: chemistry
@@ -323,7 +323,6 @@ def _score(mol: Chem.Mol, m: Chem.Mol, ring: list[int]) -> tuple[float, int]:
     """(crowding, crossings) of a laid-out copy, in bond lengths (1.5 A). Crowding sums how far
     non-bonded atom pairs come inside CROWDED_PER_BOND (CROWDED_LABELED_PER_BOND when one is
     labeled), and labeled atoms inside CROWDED_PER_BOND of a bond not on them."""
-    from .geometry import seg_point_dist, segments_cross
     conf = m.GetConformer()
     pts = [(conf.GetAtomPosition(i).x / 1.5, conf.GetAtomPosition(i).y / 1.5) for i in range(m.GetNumAtoms())]
     labeled = [a.GetSymbol() != "C" or a.HasProp("atomLabel") for a in m.GetAtoms()]

@@ -6,8 +6,8 @@ from rdkit import Chem
 
 from chem_svg_cdxml import chem
 from chem_svg_cdxml.draw_mol import Drawer
-from chem_svg_cdxml.geometry_checks import check_labels
-from chem_svg_cdxml.mechanism import species_parts
+from chem_svg_cdxml.label_checks import check_labels
+from chem_svg_cdxml.parts import species_parts
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import Spec, molecules
 

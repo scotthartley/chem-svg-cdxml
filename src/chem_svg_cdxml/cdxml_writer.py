@@ -162,7 +162,7 @@ from . import abbrev, colors, richtext
 from .arrows import ARROW_TYPES, NO_REACTION_MARKS, arc_step_arrow
 from .brackets import square_bracket
 from .abbrev import LabelInfo
-from .chem import Molecule, _dative_as_single
+from .chem import Molecule, dative_as_single
 from .draw_mol import Drawer, label_info
 from .fontmetrics import load_face
 from .geometry import Point, add, arc_point, arc_segments, mul, shift_box, sub, union_box, unit
@@ -315,7 +315,7 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
     Nickname for a registry entry ChemDraw writes as one, else Fragment."""
     from rdkit.Chem import rdDepictor
     m = Chem.MolFromSmiles(info.smiles)
-    laid = _dative_as_single(m)  # a donor label's [*:1]<-N (PhNH2 on Pd): CoordGen logs a dative bond
+    laid = dative_as_single(m)  # a donor label's [*:1]<-N (PhNH2 on Pd): CoordGen logs a dative bond
     rdDepictor.Compute2DCoords(laid)
     conf = laid.GetConformer()
     stars = sorted((a for a in m.GetAtoms() if a.GetAtomicNum() == 0), key=lambda a: a.GetAtomMapNum())
@@ -680,7 +680,7 @@ class _Writer:
             text, p, box = self.digit_text(d, a, off)
             self.digit_texts.append(self.free_text(text, p, box, sign.size, ink))
             return
-        segs, _ = sign._layout(center)
+        segs, _ = sign.layout(center)
         p, q = segs[0]
         c = add(mul(add(p, q), 0.5), off)
         if sign.circled:
@@ -1138,7 +1138,7 @@ class _Writer:
                                         "color": self.s_attrs["color"]}).text = DAGGER
             texts, dboxes = [txt], [dbox]
         elif t.charge is not None and t.charge.circled:  # a free ring symbol, bound to nothing
-            segs, _ = t.charge._layout(t.charge_center)
+            segs, _ = t.charge.layout(t.charge_center)
             c = add(mul(add(*segs[0]), 0.5), off)
             g = etree.Element("graphic", {"id": self.ids.new(),
                                           "BoundingBox": pts(c[0], c[1], c[0] - self.preset.cdxml.circled_box_dx, c[1]),

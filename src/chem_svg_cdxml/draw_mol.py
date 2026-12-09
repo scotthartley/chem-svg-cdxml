@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass, field, replace
 
 from . import abbrev, richtext
+from .brackets import square_bracket
 from .chem import ELECTRONEGATIVITY, Atom, Bond, Molecule, lewis_shape_domains
 from .fontmetrics import FontFace, load_face
 from .geometry import (Point, add, angle_deg, boxes_overlap, dot, length, mul, perp, ray_box_exit, seg_point_dist, segment_box_dist,
@@ -636,7 +637,7 @@ class Drawer:
 
     def stub_bonds(self) -> list[tuple[Bond, float, float]]:
         """(bond, shown, length) of each bond whose drawn line between its two ends' clips is
-        shorter than STUB_FRACTION of its length (geometry_checks.check_labels)."""
+        shorter than STUB_FRACTION of its length (label_checks.check_labels)."""
         out = []
         for b in self.mol.bonds:
             length = math.dist(self.mol.atoms[b.a].p, self.mol.atoms[b.b].p)
@@ -1170,7 +1171,7 @@ class Drawer:
                 return p
             return self._rule_charge_center(i)
         p = self._rule_charge_center(i)
-        if self._charge_ink_gap(i, sign, p) < 0.0:
+        if self.charge_ink_gap(i, sign, p) < 0.0:
             # nearest its own atom if any spot allows it; else visual first (m3_silver_sn1's
             # oxonium ⊕: the H, the H run and two methyls leave the O no clear spot of its own,
             # and ChemDraw then binds the sign to a neighbor: the drawing stays, the charge moves)
@@ -1196,7 +1197,7 @@ class Drawer:
             # richtext raises a superscript (ratios.superscript_raise_per_size, measured), and
             # raised further while something is in the way
             gap = DELTA_GAP if sign.text else CHARGE_SUP_GAP
-            segs, run = sign._layout((0.0, 0.0))
+            segs, run = sign.layout((0.0, 0.0))
             ink = [x for a, b, hw in sign.clash_segments((0.0, 0.0)) for x in (a[0] - hw, b[0] + hw)]
             base = self.labels[i].elem_origin[1] - self.preset.ratios.superscript_raise_per_size * self.preset.text.label_size
             cy = base - (run[1] if run else 0.0)
@@ -1233,7 +1234,7 @@ class Drawer:
         """The first of _label_charge_spots, each moved out along its direction in
         CHARGE_DOT_STEP_PT steps up to CHARGE_DOT_EXTRA_PT before the next is tried, where the
         sign's ink clears atom i's dots and bonds (charge_clearance) by CHARGE_DOT_CLEARANCE and
-        every other label and bond (_charge_ink_gap) by CHARGE_INK_CLEARANCE (a sign with
+        every other label and bond (charge_ink_gap) by CHARGE_INK_CLEARANCE (a sign with
         digits: CHARGE_DOT_CLEARANCE, text needs the room); with need_own, only where the sign stays
         nearest atom i (a symbol ChemDraw binds, _nearest_atom; digits are free text there).
         None when no spot clears (unmeasured rule, user review 2026-12-02: a multi-character
@@ -1255,7 +1256,7 @@ class Drawer:
                     continue
                 segs = sign.clash_segments(q)
                 if (self.charge_clearance(i, segs) >= clear - 1e-9
-                        and self._charge_ink_gap(i, sign, q) >= ink - 1e-9
+                        and self.charge_ink_gap(i, sign, q) >= ink - 1e-9
                         and (not sign.superscript or self.charge_label_owner(i, sign, q, CHARGE_SUP_OWNER_MARGIN) == i)):
                     return q
         return None
@@ -1277,7 +1278,7 @@ class Drawer:
                         best = min(best, (gap(run.bbox()), j))
         return best[1]
 
-    def _charge_ink_gap(self, i: int, sign: ChargeSign, p: Point) -> float:
+    def charge_ink_gap(self, i: int, sign: ChargeSign, p: Point) -> float:
         """Least gap (pt) between atom i's sign centered at p and the ink it must not touch
         besides its own bonds and dots: every other atom's label, the parts of atom i's own label
         beyond its element symbol (an H run, a count, a tail), and the bonds of other atoms
@@ -2017,7 +2018,6 @@ class Drawer:
 
     def bracket_group(self, name: str) -> Group:
         """The brackets and their mark: species-<name>-ts (‡) or species-<name>-bracket (the charge)."""
-        from .brackets import square_bracket
         t = self.ts_marks
         kind = "ts" if t.dagger is not None else "bracket"
         out = Group(f"species-{name}-{kind}")
@@ -2136,7 +2136,7 @@ class ChargeSign:
         hw, hh = self.half_size()
         return abs(d[0]) * (hw - h) + abs(d[1]) * (hh - h)
 
-    def _layout(self, center: Point):
+    def layout(self, center: Point):
         """(bar segments, digit TextRun args (x, y) or None) at center."""
         cx, cy = center
         h = self.c.bar_length / 2
@@ -2158,7 +2158,7 @@ class ChargeSign:
         return segs, run
 
     def parts(self, center: Point, source: str = "") -> list:
-        segs, run = self._layout(center)
+        segs, run = self.layout(center)
         out = [Polyline([p, q], self.c.bar_thickness, source=source) for p, q in segs]
         if self.circled:
             out.append(Circle(center, self.c.circle_radius, source=source, stroke=self.c.bar_thickness))
@@ -2169,7 +2169,7 @@ class ChargeSign:
     def clash_segments(self, center: Point) -> list[tuple[Point, Point, float]]:
         """(a, b, half width) that cover the sign's ink: the bars; the ring as a disc (a
         zero-length segment); the digits' ink box as the stadium along its longer side."""
-        segs, run = self._layout(center)
+        segs, run = self.layout(center)
         hw = self.c.bar_thickness / 2
         out = [(p, q, hw) for p, q in segs]
         if self.circled:

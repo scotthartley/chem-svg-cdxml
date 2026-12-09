@@ -6,7 +6,8 @@ so charge labels above one structure don't move it off its neighbours' atom rows
 import pytest
 from pydantic import ValidationError
 
-from chem_svg_cdxml.layout import face_plus_width, m1_placed
+from chem_svg_cdxml.placed import m1_placed
+from chem_svg_cdxml.row import face_plus_width
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import load_spec
 
