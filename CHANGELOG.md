@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+## 1.0.4 (2026-12-09)
+
 - A species aligned to one that differs only in bond orders along a chain (an iminium and its enamine)
   now keeps all its atoms where the reference had them: before, the match stopped at the changed bonds and
   the far side was laid out afresh, sometimes turned over (a proline enamine's CO2H on the other side,
