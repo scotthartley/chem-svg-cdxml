@@ -375,3 +375,42 @@ def test_bond_lengths_on_a_junction_keep_its_rise():
     assert length0 == pytest.approx(P.polymer.crossing_stretch)
     assert length == pytest.approx(2.6)
     assert rise == pytest.approx(rise0)
+
+
+def test_random_copolymer_mirrors_pendants_whose_labels_meet():
+    """issues 2026-12-07: poly(acrylamide-co-acrylic acid) drew the amide's NH2 on the acid's HO across the
+    slashed bond. finish() mirrors the units' upright side groups: each C=O points at the other unit, the
+    same drawing as the workaround (branches reordered in the SMILES), and validate passes."""
+    from chem_svg_cdxml.draw_mol import Drawer
+    from chem_svg_cdxml.geometry_checks import check_labels
+
+    def draw(units):
+        spec = _spec({"x": {"polymer": {"kind": "random", "units": units, "start": "OC(=O)C(C)*",
+                                        "end": "*SC(=S)SCC", "label": 100, "ratio": "70:30"}}})
+        m, = molecules(spec, Path("."))
+        return m
+
+    m = draw(["*CC(*)C(N)=O", "*CC(*)C(=O)O"])
+    hand = draw(["*CC(*)C(=O)N", "*CC(*)C(O)=O"])
+
+    def heteroatoms(mol, s):
+        return sorted((a.element, a.num_h, round(a.x, 2), round(a.y, 2)) for a in mol.atoms
+                      if a.seg == s and a.element in ("N", "O"))
+    for s in (1, 2):
+        assert heteroatoms(m, s) == heteroatoms(hand, s)
+    n, = (a for a in m.atoms if a.element == "N")
+    oh, = (a for a in m.atoms if a.seg == 2 and a.element == "O" and a.num_h)
+    c = [a for a in m.atoms if a.seg in (1, 2) and a.element == "C" and any(o.element == "O" for o in
+         (m.atoms[j] for j, _ in m.neighbors(a.idx)))]
+    assert n.x < c[0].x and oh.x > c[1].x  # the wide labels point outward
+    d = Drawer(m, P)
+    assert not [p for p in check_labels("x", d.draw("x"), m, d) if "label overlaps" in p]
+
+
+def test_random_copolymer_without_clash_is_not_mirrored(mols):
+    """Units whose labels clear each other keep the layout's pendants (polymer_x1.0's random PMMA/PEMA)."""
+    m = mols["random"]
+    for a in m.atoms:
+        if a.seg in (1, 2) and a.element == "O" and any(m.bonds[b.idx].order == 2 for _, b in m.neighbors(a.idx)):
+            c = m.atoms[m.neighbors(a.idx)[0][0]]
+            assert a.x < c.x  # =O toward the head, as the reference's esters

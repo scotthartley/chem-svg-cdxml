@@ -1650,7 +1650,9 @@ its principal axis. Then, in pt with the labels known:
 - a block copolymer's `bracket: false` unit (atoms joining two blocks, as a RAFT adduct's S–C(Z)–S) has no
   brackets; the brackets on either side of it take the end-group rule above, its ink kept `min_gap_x` away;
 - a random copolymer's bonds between units are `crossing_stretch` x long, slashed at the middle; one
-  bracket pair holds all units and `ratio` is centered `ratio_drop` below;
+  bracket pair holds all units and `ratio` is centered `ratio_drop` below; where a unit's label meets the
+  next unit's ink across a slashed bond, upright pendant branches (no wedges inside) are mirrored left to right
+  about their bond to the backbone, choosing the units that leave the most room (issues 2026-12-07; no reference);
 - block brackets on one junction bond are `block_gap` apart (wider if the left subscript needs it);
 - every bracket of a polymer spans the enclosed ink (and crossing points) plus `gap_above` / `gap_below`;
 - the subscript's letters are italic, digits and signs regular (n−1: italic n, regular −1), at

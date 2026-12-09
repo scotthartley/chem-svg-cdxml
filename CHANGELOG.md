@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A random copolymer whose neighboring units' side-group labels collided across the slashed bond
+  (poly(acrylamide-*co*-acrylic acid): NH2 on HO) now mirrors those side groups so the labels point outward.
+
 ## 1.0.3 (2026-12-07)
 
 - A structure with rings stacked across its middle (2-chloro-3-phenylpyrazine or 3,3'-diphenyl-2,2'-bipyrazine
