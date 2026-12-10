@@ -230,6 +230,7 @@ class MechArrow:
     tangent: bool = False  # set by its end directions (Planner.tangent_pass), not an arc, loop or hook
     square: Point | None = None  # a lone-pair tail: the pair's direction, a square exit (geometry_checks.check_mechanism)
     shaped: bool = False  # an override sets its shape or curvature (overrides.arrows)
+    exit_dir: Point | None = None  # a square exit: the tail pair's or electron's direction, or the source bond's normal on the tail's side
 
     @property
     def s_shape(self) -> bool:
@@ -1020,6 +1021,7 @@ class Planner:
             out.crosses = tuple(over)
         out.tangent = tangent is not None
         out.square = ds.direction if src.kind == "lp" and ds is not None else None
+        out.exit_dir = self.exit_direction(src, ds, bow)
         return out
 
 
