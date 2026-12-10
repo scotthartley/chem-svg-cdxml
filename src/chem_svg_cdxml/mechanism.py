@@ -79,7 +79,9 @@ Hand-placed (§4.2, round placement defaults):
   fixed handle ratios. An arc or loop of at least TANGENT_MIN_CHORD bond lengths whose exit is more
   than TANGENT_OFF off square, or which clashes, gives way to the smoothest clean cubic that leaves
   square (the pair's direction, a bond's normal), or as near as TANGENT_TURNS gets, and lands exactly
-  on its aim (Planner.tangent_pass). A clean FLATTER arc stays (its route is the point), and a tangent
+  on its aim (Planner.tangent_pass). A clean FLATTER arc stays (its route is the point) when it leaves
+  within TANGENT_OFF of square (user decision 2026-12-10: one leaving its pair sideways didn't read as
+  starting at its electrons), and a tangent
   stroke longer than TANGENT_MAX_LENGTH × chord is a detour.
   It comes out a C or an S by geometry; its handles are TANGENT_HANDLES × chord, the first that
   gives a clean curve with margin_width from bonds and plus signs and TANGENT_CLEAR_LABEL × that from labels.
@@ -684,8 +686,8 @@ class Planner:
             off = angle_deg(unit(sub(arc.c1, arc.p0)), self.exit_direction(arr.source, arc_ds, arc_bow))
             if off <= TANGENT_OFF and arc_score[0] == 0:
                 return None
-            if arc_score[0] == 0 and arc_score[1] >= EXCURSION_RANK:
-                return None  # a clean FLATTER arc: the route was chosen through a gap (user review 2026-11-05)
+            if arc_score[0] == 0 and arc_score[1] >= EXCURSION_RANK and off <= TANGENT_OFF:
+                return None  # a clean FLATTER arc leaving square: the route was chosen through a gap (user reviews 2026-11-05, 2026-12-10)
         if self.target(arr)[0] == "bond":
             landings = [(None, pick, far) for pick in range(len(HOOK_SCAN)) for far in (0, 1)]
         else:

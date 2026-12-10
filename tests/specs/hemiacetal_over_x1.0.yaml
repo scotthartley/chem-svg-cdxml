@@ -1,0 +1,18 @@
+# A lone pair over the reaction arrow (issues, screenshot 2026-12-10): MeOH over the arrow takes the
+# O+-H proton of a protonated hemiacetal. Every SOFTER arc clashes; a clean FLATTER arc fit under
+# MeOH, above the arrow, but left the lower pair sideways, so the arrow didn't read as starting at
+# its electrons. It now gives way to a tangent S from the upper pair (user decision 2026-12-10).
+preset: acs1996
+species:
+  hemi:   {smiles: "c1ccccc1[CH:1]([O:2][H:3])[O+:4]([H:5])[CH3:6]", abbreviate: [Ph], show_carbons: terminal, orientation: {rotate: 210}}
+  meoh:   {smiles: "[CH3][OH:7]", show_carbons: terminal}
+  acetal: {smiles: "c1ccccc1[CH:1]([OH:2])[O:4][CH3:6]", abbreviate: [Ph], show_carbons: terminal}
+  meoh2:  {smiles: "[CH3][OH+:7][H:5]", show_carbons: terminal}
+steps:
+  - from: [hemi, meoh]
+    to: [acetal, meoh2]
+    over: [meoh]
+    arrow_type: equilibrium
+    arrows:
+      - {from: "lp(7)", to: "between(7,5)"}
+      - {from: "bond(4-5)", to: "atom(4)"}

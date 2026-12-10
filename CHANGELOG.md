@@ -9,6 +9,9 @@ has no dated section here (`scripts/check_changelog.py`).
 - An O, N or other heteroatom with one H written as an atom (`[CH3:5][OH+:3][H:4]`, `[H:5][OH:4]`) now
   draws all its H's as bonds, as a carbon already did: before, the rest stayed in the label ("OH"), and the
   drawn H's bond could run into it. Water written with one mapped H draws as H–O–H.
+- A curved arrow from a reagent over its reaction arrow no longer leaves its lone pair sideways to squeeze
+  flat between the reagent and the arrow: when no ordinary arc is clean, it now leaves the pair square, as
+  an S or C from the pair on the other side.
 
 ## 1.0.4 (2026-12-09)
 

@@ -1404,3 +1404,22 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   `[H:13][OH2+:10]` as three O–H bonds (m3_silver_sn1, m4_nitration, the Fischer and cyanohydrin
   test specs). `test_passing_near_an_arrows_tail_is_not_a_crossing` turns h3 by 100° so its arc
   passes the arrow tail as before.
+
+## 2026-12-10 (user report: a lone-pair arrow leaving its pair sideways)
+
+- **Seen in a use session (screenshot, no spec):** MeOH over an equilibrium arrow takes the O⁺–H
+  proton of a protonated hemiacetal. Every SOFTER arc clashed, so the planner took a clean FLATTER
+  arc from MeOH's lower pair, running flat between MeOH and the reaction arrow. It left the pair
+  about 80° off square, so it didn't read as coming from those electrons. Reproduced as
+  tests/specs/hemiacetal_over_x1.0.yaml (an orientation sweep found it at rotate 120°–210°).
+- **Cause:** `tangent_pass` kept every clean FLATTER arc (2026-11-05: "its route is the point"),
+  whatever its exit. Now one stays only if it leaves within `TANGENT_OFF` (30°) of square; otherwise
+  the tangent pass runs as for any bad exit. Here that gives an S from the upper pair.
+- **fischer_over step 2,** the case FLATTER was made for, changes too: a tangent arrow from the
+  upper pair, over the top and down onto the carbonyl C, and step 2's C=O → O arrow flips sides.
+  Shown to the user beside the alternatives (FLATTER rule for lone pairs only with a stricter S
+  test; leave the rule alone); the user chose the plain rule (option 1). No other golden output
+  changed (golden.py over 705 files). The test that pinned the flat route is now
+  `test_reagent_over_the_arrow_reaches_a_carbonyl_carbon_square_from_its_pair`.
+- **Not changed:** a target below the arrow's axis still lets the arc cross the reaction arrow
+  (the 2026-11-05 fallback); the sweep's other orientations do that.

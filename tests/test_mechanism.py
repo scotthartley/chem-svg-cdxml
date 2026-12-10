@@ -16,7 +16,7 @@ from chem_svg_cdxml.geometry import (add, angle_deg, dot, length, mul, perp, poi
 from chem_svg_cdxml.geometry_checks import check_mechanism
 from chem_svg_cdxml.layout import build_scheme
 from chem_svg_cdxml.mechanism import (ARC_HANDLES, FARTHER, MISS_DEG, TANGENT_CLEAR_LABEL, TANGENT_MAX_LENGTH, TANGENT_MIN_TURN, aims,
-                                    curve_shape, fishhook_side, miss, stroke_clear, stroke_length,
+                                    curve_shape, fishhook_side, miss, stroke_length,
                                     tangent_barb_stable, tangent_clear)
 from chem_svg_cdxml.parts import arrow_parts, species_parts
 from chem_svg_cdxml.preset import load_preset
@@ -483,19 +483,15 @@ def test_fischer_validates():
     assert layouts.problems(FISCHER) == []
 
 
-def test_flat_arc_reaches_a_carbonyl_carbon_from_the_side():
+def test_reagent_over_the_arrow_reaches_a_carbonyl_carbon_square_from_its_pair():
     """No SOFTER arc reaches C from MeOH over the arrow: above it goes through the C=O, below it
-    through the reaction arrow. A FLATTER arc passes between them, from the pair facing the target."""
+    through the reaction arrow. A FLATTER arc fit between them but left its lone pair sideways;
+    it gives way to a tangent arrow that leaves the pair square (user decision 2026-12-10)."""
     lay = _fischer()
     a = _arrow(lay, 2)
-    p = lay.species["prot"]
-    c, o = (add(next(x for x in p.mol.atoms if x.map == m).p, p.offset) for m in (1, 2))
-    meoh = lay.species["meoh"]
-    o_me = add(next(x for x in meoh.mol.atoms if x.map == 6).p, meoh.offset)
-    assert a.p0[1] > o_me[1]  # the lower lone pair
-    assert a.p3[0] > c[0] and a.p3[1] > o[1]  # lands from the right, below the carbonyl O
-    assert stroke_clear(a, {n: species_parts(lay.species[n].group) for n in ("prot", "meoh")}, lay.preset)
-    assert _reaches(lay, a) >= lay.preset.lengths.margin_width
+    assert a.tangent
+    assert _pair_exit_off(lay, a) <= 30.01
+    assert not [p for p in check_mechanism(lay) if "step-2-" in p]
 
 
 def test_passing_near_an_arrows_tail_is_not_a_crossing(monkeypatch):
@@ -680,8 +676,19 @@ def test_a_detour_keeps_the_arc():
     assert stroke_length(_curved("m4_perkin_x1.0", 3)) <= TANGENT_MAX_LENGTH * length(sub(_curved("m4_perkin_x1.0", 3).p3, _curved("m4_perkin_x1.0", 3).p0))
 
 
-def test_a_clean_flat_arc_keeps_its_route():
-    assert not _arrow(_fischer(), 2).tangent
+HEMIACETAL = Path(__file__).parent / "specs" / "hemiacetal_over_x1.0.yaml"
+
+
+def test_a_flat_arc_leaving_its_pair_sideways_gives_way():
+    """The clean FLATTER arc from MeOH's lower pair ran flat between MeOH and the reaction arrow,
+    leaving the pair sideways (screenshot 2026-12-10); the arrow now leaves the upper pair square."""
+    lay = layouts.scheme(HEMIACETAL)
+    a = _arrow(lay, 1)
+    meoh = lay.species["meoh"]
+    o = add(next(x for x in meoh.mol.atoms if x.map == 7).p, meoh.offset)
+    assert a.tangent and a.p0[1] < o[1]  # the upper lone pair
+    assert _pair_exit_off(lay, a) <= 30.01
+    assert layouts.problems(HEMIACETAL) == []
 
 
 def test_the_cyanide_arrow_stays_tangent():
