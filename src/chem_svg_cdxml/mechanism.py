@@ -27,7 +27,8 @@ Hand-placed (§4.2, round placement defaults):
   - between(a,b), not bonded: for a two-electron arrow, the atom that is not part of the
     source (lp(1) -> between(1,2) points at 2). For a fishhook, and with neither or both, the
     midpoint of a and b, where the bond forms; when a plus sign sits there, head_gap past its
-    ink box on the bow side (fishhooks meeting there share that side).
+    ink box on the bow side (fishhooks meeting there share that side, so their heads end at one
+    spot; without a plus sign they meet from either side: user decisions 2026-12-10).
 - Bow: away from the centroid of the species the arrow touches. When the chord passes near
   the centroid, it bows up. The planner also tries the other bow and the other lone pairs, and
   keeps whichever clashes least with bonds, labels, dots, charges and the step's earlier arrows
@@ -377,7 +378,7 @@ class Planner:
         self.preset, self.atoms, self.bonds, self.centroids = preset, atoms, bonds, centroids
         self.parts, self.pluses, self.strict = parts or {}, pluses or [], strict
         self.bond_sides: dict[frozenset, float] = {}
-        self.meet_sides: dict[frozenset, float] = {}
+        self.meet_sides: dict[frozenset, float] = {}  # fishhooks meeting at a plus sign: the side they share
         self.used_sets: set[int] = set()
         self.done: list[MechArrow] = []
 
@@ -547,7 +548,7 @@ class Planner:
     def plan(self, step: int, index: int, arr: CurvedArrow, o: ArrowOverride, name: str,
              flip: bool = False) -> tuple[MechArrow, tuple] | None:
         """The arrow and its score (clashes, flip, rank). `flip` takes the other default bow; None
-        when the bow left for it is ruled out (a bond's second arrow, a meeting side)."""
+        when the bow left for it is ruled out (a bond's second arrow, a plus sign's meeting side)."""
         src = arr.source
         s0, p_anchor = self.anchors(arr)
         u0 = unit(sub(p_anchor, s0))
@@ -561,6 +562,10 @@ class Planner:
         same = False  # a second arrow from this bond on the first one's side (its tail slides along the bond)
         if key is not None and key in self.bond_sides:
             same = (1.0 if dot(self.bond_normal(src), bows[0]) >= 0 else -1.0) == self.bond_sides[key]
+        # a side's cost, like two flips: a π bond's arrows start beside its second line, both of
+        # them if two; another bond's second arrow takes the side its first one left free
+        pi = self.pi_side(src, s0)
+        side = 0 if o.bow else 2 * (dot(pi, bows[0]) < 0) if pi is not None else 2 * same
         sets: list = [None]
         if src.kind in ("lp", "electron"):
             ref = self.ref(src.atoms[0], src.text)
@@ -578,8 +583,10 @@ class Planner:
                     raise ValueError(f"step {step} arrows[{index}]: tail_side {o.tail_side!r}: atom {src.atoms[0]} "
                                      f"has no {kind} there (has: {', '.join(d.side for d in ref.dots if d.kind == kind)})"
                                      f"{hint}")
+        # fishhooks meeting past a plus sign share a side, so both heads end at one spot; elsewhere
+        # they meet at the forming bond's midpoint from either side (user decisions 2026-12-10)
         meet = self.meeting(arr)
-        if meet is not None and meet[0] in self.meet_sides and not o.bow and self.strict:  # fishhooks meet on one side
+        if meet is not None and meet[0] in self.meet_sides and not o.bow and self.strict:
             bows = [b for b in bows if (1.0 if dot(meet[1], b) >= 0 else -1.0) == self.meet_sides[meet[0]]]
         if not bows:
             return None
@@ -622,7 +629,7 @@ class Planner:
                                 if far == sides[-1]:
                                     break
                                 continue
-                            consider(cand, (flip + 2 * (same and not o.bow),
+                            consider(cand, (flip + side,
                                             rank_b + rank_s + rank_f + rank_x + pick + sides.index(far)))
                         if best[0][0] == 0 and rank_x == 0:
                             break  # the head clears everything at head_gap
@@ -634,7 +641,7 @@ class Planner:
                     for pick, far in itertools.product(range(len(HOOK_SCAN)), (0, 1)):
                         cand = self.build(step, index, arr, o, name, bow, ds, s0, p_anchor, pick, 1.0, 0.0, far, same,
                                           slid=True)
-                        consider(cand, (flip + 2 * (same and not o.bow) + EXCURSION_RANK, rank_b + rank_s + pick + far))
+                        consider(cand, (flip + side + EXCURSION_RANK, rank_b + rank_s + pick + far))
                     if best[0][0] == 0:
                         break
             for rank_b, bow in enumerate(bows if best[0][0] > 0 else ()):
@@ -648,7 +655,7 @@ class Planner:
                                                   far, same, exc=(turn, EXCURSION_REACH + grow))
                                 if cand is None:
                                     continue
-                                consider(cand, (flip + 2 * (same and not o.bow) + EXCURSION_RANK,
+                                consider(cand, (flip + side + EXCURSION_RANK,
                                                 SLID_RANK + rank_b + rank_s + rank_g + rank_d + pick + far))
                         if best[0][0] == 0:
                             break
@@ -664,12 +671,12 @@ class Planner:
                                 if cand is None:
                                     break
                                 if stroke_clear(cand, self.parts, self.preset):
-                                    consider(cand, (flip + 2 * (same and not o.bow) + EXCURSION_RANK,
+                                    consider(cand, (flip + side + EXCURSION_RANK,
                                                     rank_b + rank_s + rank_f + rank_x + pick))
         forced = o.shape == "tangent"
         if forced or (o.shape is None and o.curvature is None and not hook):
             best = self.tangent_pass(arr, o, name, step, index, bows, ranked, s0, p_anchor, same, meet, best,
-                                     (flip + 2 * (same and not o.bow), 0)) or best
+                                     (flip + side, 0)) or best
         score, arrow, bow, ds = best
         # a tangent arrow's bow is the side it leaves toward: an S ends on the other side
         side = sub(arrow.c1, arrow.p0) if arrow.tangent else bow
@@ -723,7 +730,7 @@ class Planner:
                 for ds in ranked(bow):
                     for land, pick, far in landings:
                         if meet_side is not None and land is not None and dot(land, meet_side) >= 0:
-                            continue  # fishhooks meet on the bow side: come in from there
+                            continue  # fishhooks meet past the plus sign on the bow side: come in from there
                         c = self.build(step, index, arr, o, name, bow, ds, s0, p_anchor, pick, 1.0, 0.0, far, same,
                                        tangent=(land, handle, turn))
                         if c is None or not aims(c, r) or stroke_shown(c) < MIN_STROKE * ca.head_length:
@@ -767,10 +774,11 @@ class Planner:
         return any(segment_box_dist(p, q, box) < limit for box in self.pluses for p, q in segs)
 
     def meeting(self, arr: CurvedArrow) -> tuple[frozenset, Point] | None:
-        """For an arrow aimed at the midpoint of two unbonded atoms: its key and the unit normal
-        of the a -> b line (a, b in map order), so arrows meeting there can share a side."""
+        """For an arrow aimed at a plus sign between two unbonded atoms (fishhooks meeting
+        there): its key and the unit normal of the a -> b line (a, b in map order), so arrows
+        meeting there share a side. Without a plus sign they meet at the midpoint, from either side."""
         kind, ref = self.target(arr)
-        if kind != "atom" or ref.idx != -1:
+        if kind != "atom" or ref.idx != -1 or not ref.box:
             return None
         a, b = (self.atoms[m] for m in sorted(arr.target.atoms))
         return frozenset(arr.target.atoms), perp(unit(sub(b.p, a.p)))
@@ -781,6 +789,24 @@ class Planner:
         lo, hi = sorted(src.atoms)
         n = perp(unit(sub(self.atoms[hi].p, self.atoms[lo].p)))
         return n if bow is None or dot(n, bow) >= 0 else mul(n, -1)
+
+    def pi_side(self, src, s0: Point) -> Point | None:
+        """For a bond source drawn as an offset double bond: the unit normal toward its second
+        line (the π bond, not joined to the other bonds), else None. Its arrows start there
+        (user review 2026-12-10: m7_propagation's styrene, phenoxy's ring C=C)."""
+        if src.kind != "bond":
+            return None
+        gap = self.preset.curved_arrow.bond_tail_gap
+        lo, hi = sorted(src.atoms)
+        u = unit(sub(self.atoms[hi].p, self.atoms[lo].p))
+        nb = perp(u)
+        lines = [dot(sub(mul(add(a, b), 0.5), s0), nb) for a, b, _, _ in self.parts.get(self.atoms[lo].species, Parts()).bonds
+                 if length(sub(b, a)) > 1e-9 and abs(dot(unit(sub(b, a)), u)) > 0.999
+                 and min(dot(sub(a, s0), u), dot(sub(b, s0), u)) < 0 < max(dot(sub(a, s0), u), dot(sub(b, s0), u))]
+        off = [v for v in lines if 0.5 * gap < abs(v) < 2 * gap]
+        if not any(abs(v) < 0.1 * gap for v in lines) or not off or min(off) < 0 < max(off):
+            return None  # not an offset double bond (single, centered, triple)
+        return nb if off[0] > 0 else mul(nb, -1)
 
     def bond_tail(self, src, s0: Point, bow: Point, p_anchor: Point, same: bool) -> Point:
         """A bond tail: bond_tail_gap off the axis on the bow side, or that far beyond the bond's
@@ -1273,8 +1299,8 @@ def plan_step(step: int, arrows: list[CurvedArrow], overrides: list[ArrowOverrid
     """Each arrow is planned in turn against the ones before it; every combination of default
     or flipped bows is tried (arrows with a `bow` override take theirs), and the plan with the
     fewest clashes, then the fewest flips, then the lowest ranks, wins. So an early arrow gives way when its choice
-    would force a later one into a bond (fishhooks meeting on one side, a bond's second arrow).
-    If overrides leave no plan that keeps those side rules, they are dropped. `offset` numbers
+    would force a later one into a bond (fishhooks meeting at a plus sign on one side, a bond's
+    second arrow). If overrides leave no plan that keeps those side rules, they are dropped. `offset` numbers
     the arrows from there (a resonance step's later lists)."""
     best = None
 
@@ -1291,14 +1317,14 @@ def plan_step(step: int, arrows: list[CurvedArrow], overrides: list[ArrowOverrid
         for flip in (False, True):
             if flip and overrides[k].bow:
                 continue
-            saved = (dict(pl.bond_sides), dict(pl.meet_sides), set(pl.used_sets), len(pl.done))
+            saved = (dict(pl.bond_sides), set(pl.used_sets), dict(pl.meet_sides), len(pl.done))
             r = pl.plan(step, offset + k, arrows[k], overrides[k], f"curved-arrow-step-{step}-{offset + k}", flip)
             if r is not None:
                 search(pl, k + 1, out + [r[0]], tuple(x + y for x, y in zip(total, r[1])))
-            pl.bond_sides, pl.meet_sides, pl.used_sets = saved[:3]
+            pl.bond_sides, pl.used_sets, pl.meet_sides = saved[:3]
             del pl.done[saved[3]:]
 
-    for strict in (True, False):
+    for strict in (True, False):  # bow overrides may leave no plan that keeps a plus sign's shared side
         if best is None:
             search(Planner(preset, atoms, bonds, centroids, parts, pluses, strict), 0, [], (0, 0, 0))
     for a, o in zip(best[1], overrides):

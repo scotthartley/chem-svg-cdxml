@@ -1448,3 +1448,19 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   (no real spec trips it; tests/broken/lp_without_lone_pair.yaml adds the line, from its bad source).
 - **Open:** phenol_x_abstraction's resonance step: the user wants both π-bond fishhooks inside the
   ring, the C=O one crossing the C4–C7 ring bond, and maybe O's radical drawn below O.
+
+## 2026-12-10 (user review: arrows from a π bond, fishhooks meeting)
+
+- **Seen:** m7_propagation's styrene fishhook to the forming bond left its C=C from the main line's
+  side; the user reads the second line (not joined to other bonds) as the π bond, and arrows should
+  leave from it (phenoxy's ring C=C too, where both fishhooks should be inside the ring).
+- **Change:** `Planner.pi_side`: a bond source drawn as an offset double bond prefers the second
+  line's side, costing like two flips on the other side (as a bond's second arrow on its first one's
+  side did); both arrows of one π bond may take it (the second tail still slides along the bond).
+  bf3, perkin, snar ×2 and resonance_wrong_arrow changed (approved). m7 didn't: the arrow was held by
+  the rule that fishhooks meeting share a side.
+- **Meeting side:** the user dropped that rule ("no particular reason"). Without a plus sign the
+  fishhooks aim at the forming bond's midpoint, so they still meet; at a plus sign each head stops
+  past the plus on its own bow side, so m3_radical_propagation's ended above and below it and no longer
+  read as one bond. Aiming both at the first one's point made them wrap round the plus. Kept: a shared
+  side at a plus sign only (`Planner.meeting` returns None without one).

@@ -336,6 +336,44 @@ def test_target_atoms_keep_their_lone_pairs_in_place():
     assert layouts.problems(layouts.example("m3_carbonyl_addition_x1.0")) == []  # no head touches them
 
 
+def _second_line_side(lay, a) -> float:
+    """> 0 when the arrow's tail lies on the side of its source bond's second line (an offset
+    double bond), < 0 on the other side."""
+    m1, m2 = sorted(a.spec.source.atoms)
+    def ends(p):
+        return [add(next(x for x in p.mol.atoms if x.map == m).p, p.offset) for m in (m1, m2)]
+    p = min((p for p in lay.species.values() if p.mol is not None and {m1, m2} <= {x.map for x in p.mol.atoms}),
+            key=lambda p: length(sub(mul(add(*ends(p)), 0.5), a.p0)))  # a map number recurs across species
+    pa, pb = ends(p)
+    u, mid = unit(sub(pb, pa)), mul(add(pa, pb), 0.5)
+    n = perp(u)
+    offs = [dot(sub(mul(add(c, d), 0.5), mid), n) for c, d, _, _ in species_parts(p.group, p.mol, p.offset).bonds
+            if length(sub(d, c)) > 1e-9 and abs(dot(unit(sub(d, c)), u)) > 0.999 and 0.5 < abs(dot(sub(mul(add(c, d), 0.5), mid), n)) < 6
+            and min(dot(sub(c, mid), u), dot(sub(d, mid), u)) < 0 < max(dot(sub(c, mid), u), dot(sub(d, mid), u))]
+    assert offs, "not an offset double bond"
+    return dot(sub(a.p0, mid), n) * offs[0]
+
+
+@pytest.mark.parametrize("stem, step, indices", [("m7_propagation_x1.0", 1, (1, 2)), ("m4_snar_x1.0", 1, (1,)),
+                                                 ("m4_snar_x1.0", 2, (1,)), ("m4_perkin_x1.0", 2, (2,)),
+                                                 ("m3_bf3_x1.0", 2, (0,))])
+def test_arrows_from_a_pi_bond_start_beside_its_second_line(stem, step, indices):
+    """user review 2026-12-10: m7_propagation's styrene arrow left its C=C from the main line's side."""
+    lay = scheme(stem)
+    for i in indices:
+        a = next(x for x in lay.curved if (x.step, x.index) == (step, i))
+        assert _second_line_side(lay, a) > 0, (stem, i)
+
+
+def test_fishhooks_meeting_without_a_plus_may_come_from_either_side():
+    """m7_propagation: the radical's fishhook comes in from above, the styrene π bond's from below
+    (its second line's side); both end at the forming bond's midpoint (user decision 2026-12-10)."""
+    lay = scheme("m7_propagation_x1.0")
+    a, b = (x for x in lay.curved if x.spec.to == "between(3,4)")
+    assert a.bow == b.bow  # opposite sides of the 3 -> 4 line: they travel toward each other
+    assert length(sub(a.tip, b.tip)) < 3 * P.curved_arrow.head_gap
+
+
 def test_fishhooks_meet_where_the_bond_forms():
     # tBu· + Br2: electron(3) and bond(7-8) both go to between(3,7), past the plus sign, on one side
     lay = scheme("m3_radical_propagation_2_x1.0")

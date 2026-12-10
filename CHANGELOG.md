@@ -18,6 +18,10 @@ has no dated section here (`scripts/check_changelog.py`).
   a little more tightly.
 - Curved arrows keep at least 0.64 pt (×1.0) from lone pairs and radicals other than the ones they leave;
   a loop that grazed a pair goes round it.
+- Curved arrows from a double bond drawn with an offset second line start beside that line (the π bond),
+  inside the ring for a ring C=C; two fishhooks from one π bond may both start there.
+- Fishhooks that meet where a bond forms may come from either side (they had to share one); at a plus
+  sign they still share a side, so both heads end at the same spot.
 - validate.py reports an arrow that leaves its lone pair more than 30° off square, or passes too close to
   a lone pair or radical.
 
