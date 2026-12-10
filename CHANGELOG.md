@@ -24,6 +24,11 @@ has no dated section here (`scripts/check_changelog.py`).
   sign they still share a side, so both heads end at the same spot.
 - validate.py reports an arrow that leaves its lone pair more than 30° off square, or passes too close to
   a lone pair or radical.
+- A fishhook from a ring C=C onto an exocyclic bond (phenoxy's C=C → C–O) now leaves inside the ring and
+  crosses the ring bond to reach it; the radical whose fishhook meets it is drawn on the other side of the
+  forming bond (below O in phenoxy), so the two come in from opposite sides.
+- `tail_side` on a radical's arrow now moves the radical to that side (if free); before, it only picked
+  among the drawn radicals.
 
 ## 1.0.4 (2026-12-09)
 

@@ -53,7 +53,9 @@ Hand-placed (§4.2, round placement defaults):
     crossing isn't a clash (MechArrow.crosses). On a chair a ring bond lies in that angle
     (Planner.swept: the C3-C4 bond of an E2): the hook first lands on the near side, one arc
     across that ring bond with its tip slid RING_SLIDE out along the target bond; the stroke may
-    cross it, the head may not. The pass-through, crossing it too, is the fallback. When the
+    cross it, the head may not. The pass-through, crossing it too, is the fallback. From inside a
+    ring onto an exocyclic bond (phenoxy's C3=C4 -> C4-O), the hook first crosses the shared atom's
+    other ring bond and lands on the target's side facing it (Planner.over_ring). When the
     best hook still costs something (a clash, or a stroke too short to show), the planner tries,
     after every default candidate, slid arcs (the tip slid RING_SLIDE away from the shared atom,
     handles at least SLID_REACH), then excursions: the exit turned up to ±75° (EXCURSION_SCAN;
@@ -125,6 +127,7 @@ HOOK_SCAN = (0.0, 10.0, -10.0, 20.0, -20.0)  # a hook onto a bond: landing direc
 HOOK_REACH = 0.35  # a hook's handles are at least this × bond_length, so a short hook still stands off its bond
 CROSS_REACH = 0.9  # a cramped hook's handles (through the bond and back): at least this × bond_length
 RING_SLIDE = 0.25  # a ring hook's ends move this × bond_length along their bonds, away from the shared atom (user choice 2026-10-27)
+OVER_TURN = 45.0  # over_ring: the hook leaves its bond's normal turned this far toward the ring bond it crosses (unmeasured)
 RING_SIZE = 8  # ring_center looks for rings of at most this many atoms
 CROSS_TILT = 30.0  # degrees its head turns from the target bond's normal toward the shared atom (user choice 2026-10-26, option D)
 EXCURSION_REACH = 0.65  # an excursion's apex stands at least this × bond_length off its chord (user decision 2026-10-29; unmeasured)
@@ -502,18 +505,57 @@ class Planner:
         c, ua, ub = self.vertex(arr)
         return _between(ua, ub, sub(tail, c))
 
+    def over_ring(self, arr: CurvedArrow, tail: Point) -> list[tuple[Point, Point]]:
+        """For a hook from a bond whose tail sits inside the angle between its bond and one other
+        bond on the shared atom (inside a ring: phenoxy's C3=C4 π bond), with the target bond past
+        that one (C4-O): that bond, which the hook crosses to land on the target's side facing it
+        (user decision 2026-12-10); else []."""
+        if arr.source.kind != "bond" or arr.target.kind == "atom" or self.cramped(arr, tail) \
+                or not self.in_ring(*arr.source.atoms) or self.in_ring(*arr.target.atoms):
+            return []
+        sw = self.swept(arr, tail)
+        if len(sw) != 1:
+            return []
+        c, ua, _ = self.vertex(arr)
+        return sw if _between(ua, unit(sub(sw[0][1], sw[0][0])), sub(tail, c)) else []
+
+    def in_ring(self, a: int, b: int) -> bool:
+        """Whether bond a-b lies in a ring of at most RING_SIZE atoms (a path from a to b without it)."""
+        if frozenset((a, b)) not in self.bonds:
+            return False
+        seen, frontier = {a}, [a]
+        for _ in range(RING_SIZE - 1):
+            nxt = []
+            for x in frontier:
+                for e in self.bonds:
+                    if x in e and e != frozenset((a, b)):
+                        (y,) = e - {x}
+                        if y == b:
+                            return True
+                        if y not in seen:
+                            seen.add(y)
+                            nxt.append(y)
+            frontier = nxt
+        return False
+
     def vertex(self, arr: CurvedArrow) -> tuple[Point, Point, Point]:
         """A hook's shared atom and the unit directions from it to the source and target bonds."""
         (s,) = set(arr.source.atoms) & set(arr.target.atoms)
         c = self.atoms[s].p
         return c, *(unit(sub(self.atoms[next(m for m in e.atoms if m != s)].p, c)) for e in (arr.source, arr.target))
 
-    def swept(self, arr: CurvedArrow) -> list[tuple[Point, Point]]:
+    def swept(self, arr: CurvedArrow, tail: Point | None = None) -> list[tuple[Point, Point]]:
         """The shared atom's other bonds whose direction lies inside the angle a cramped hook
         sweeps from its source bond to its target bond (the C3-C4 ring bond of an E2 on a chair):
         a pass-through crosses them too, which isn't a clash (user decision 2026-10-29). Each as
-        (shared atom, the far end of its drawn line), from the species' drawn bond lines."""
+        (shared atom, the far end of its drawn line), from the species' drawn bond lines. With
+        `tail`, the angle swept from the source bond past the tail's side to the target bond,
+        which may pass 180° (over_ring)."""
         c, ua, ub = self.vertex(arr)
+        if tail is None:
+            inside = lambda v: _between(ua, ub, v)  # noqa: E731
+        else:
+            inside = lambda v: _swept_through(ua, ub, sub(tail, c), v)  # noqa: E731
         L = self.preset.lengths.bond_length
         out = []
         for p, q, _, _ in self.parts.get(self.atoms[next(iter(arr.source.atoms))].species, Parts()).bonds:
@@ -524,7 +566,8 @@ class Planner:
                 continue
             near, far = sorted((p, q), key=lambda x: length(sub(x, c)))
             v = unit(sub(far, c))
-            if length(sub(near, c)) > 0.5 * L or max(dot(v, ua), dot(v, ub)) > 0.99 or not _between(ua, ub, v):
+            if length(sub(near, c)) > 0.5 * L or max(dot(v, ua), dot(v, ub)) > 0.99 or not inside(v) \
+                    or any(abs(dot(u, w)) > 0.99 and dot(v, w) > 0 for w in (ua, ub)):  # a line of the source or target bond (a ring double bond's inner line)
                 continue
             end = add(c, mul(v, dot(sub(far, c), v)))
             if all(angle_deg(v, unit(sub(e, c))) > 1.0 for _, e in out):
@@ -618,6 +661,8 @@ class Planner:
                 if hook and src.kind == "bond" and self.cramped(arr, add(s0, self.bond_normal(src, bow))):
                     # on a chair a ring bond lies in the angle: cross it and land on the near side first
                     sides = (1, 0, 2) if self.swept(arr) else (0, 1, 2)
+                elif hook and src.kind == "bond" and self.over_ring(arr, add(s0, self.bond_normal(src, bow))):
+                    sides = (3, 0, 1)  # from inside a ring: over the ring bond first
             for rank_s, ds in enumerate(ranked(bow)):
                 for rank_f, soft in enumerate(SOFTER if o.curvature is None else (1.0,)):
                     for rank_x, extra in enumerate(FARTHER):
@@ -861,13 +906,21 @@ class Planner:
             tail = add(ds.center, mul(ds.direction, r + ca.tail_gap))
         tkind, tdata = self.target(arr)
         cross = near = False  # a cramped hook through the bond and back, or onto its near side
+        over: list = []  # over_ring: the ring bond it crosses
         if tkind == "bond":
             a, b = tdata
             m = add(self.bond_mid(*arr.target.atoms), slide)
             nb = perp(unit(sub(b.p, a.p)))
             if self.hook(arr, o) and not slid and exc is None and tangent is None and self.cramped(arr, tail):  # 0: through and back, 1: the tail's side, 2: the far side
                 cross, near, far = far == 0, far == 1, far == 2
-            nb = nb if (dot(nb, sub(tail, m)) >= 0) != (bool(far) or cross) else mul(nb, -1)
+            if far == 3:  # over_ring: across the ring bond, onto the target's side facing it
+                over = self.over_ring(arr, tail) if self.hook(arr, o) and not slid and exc is None else []
+                if not over:
+                    return None
+                w = unit(sub(over[0][1], over[0][0]))
+                nb = nb if dot(nb, w) >= 0 else mul(nb, -1)
+            else:
+                nb = nb if (dot(nb, sub(tail, m)) >= 0) != (bool(far) or cross) else mul(nb, -1)
             if near or slid:  # out along the target bond, away from the shared atom (a chair: where the angle to the ring bond opens)
                 (shared,) = set(src.atoms) & set(arr.target.atoms)
                 fb = next(x for x in (a, b) if x.idx != self.atoms[shared].idx)
@@ -909,6 +962,9 @@ class Planner:
                 t0 = nb if dot(nb, bow) >= 0 else mul(nb, -1)
             else:
                 t0 = ds.direction
+            if over:  # leave turned OVER_TURN toward the ring bond it crosses
+                w = unit(sub(over[0][1], over[0][0]))
+                t0 = max((rotate(t0, OVER_TURN), rotate(t0, -OVER_TURN)), key=lambda v: dot(v, w))
             d = unit(sub(m, fixed_tip))  # back at the bond
             if cross:  # from the far side, turned toward the shared atom, so the loop opens away from it
                 (shared,) = set(src.atoms) & set(arr.target.atoms)
@@ -960,9 +1016,20 @@ class Planner:
             out.crosses = ((tdata[0].p, tdata[1].p), *self.swept(arr))
         elif tkind == "bond" and near:  # a chair: across the ring bond onto the near side
             out.crosses = tuple(self.swept(arr))
+        elif over:
+            out.crosses = tuple(over)
         out.tangent = tangent is not None
         out.square = ds.direction if src.kind == "lp" and ds is not None else None
         return out
+
+
+def _swept_through(ua: Point, ub: Point, t: Point, w: Point) -> bool:
+    """Whether w lies strictly inside the turn from ua to ub that starts toward t."""
+    def turn(x):  # degrees from ua toward t's side, 0..360
+        a = math.degrees(math.atan2(ua[0] * x[1] - ua[1] * x[0], dot(ua, x)))
+        return (a if s > 0 else -a) % 360.0
+    s = 1.0 if ua[0] * t[1] - ua[1] * t[0] > 0 else -1.0
+    return 1.0 < turn(w) < turn(ub) - 1.0
 
 
 def _between(ua: Point, ub: Point, w: Point) -> bool:

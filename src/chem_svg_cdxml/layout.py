@@ -59,8 +59,8 @@ from .arrows import conditions_mid, head_room, resonance_arrow, shaft_offset, st
 from .brackets import bracket_pair, bracket_ys
 from .chem import Molecule
 from .decorations import subscript_runs
-from .dots import DotSet
-from .geometry import Point, add, shift_box, sub, union_box, unit
+from .dots import SIDES, DotSet
+from .geometry import Point, add, dot, shift_box, sub, union_box, unit
 from .mechanism import AtomRef, MechArrow, plan_step
 from .parts import Parts, arrow_parts, species_parts
 from .placed import Placed, number_line, place
@@ -651,18 +651,57 @@ def tail_directions(spec: Spec, mols: dict[str, Molecule]) -> dict[str, dict[int
     out: dict[str, dict] = {n: {} for n in mols}
     for aset in spec.arrow_sets():
         where = {a.map: (n, a) for n in aset.sources for a in mols[n].atoms if a.map}
-        for arr in aset.arrows:
+        for k, arr in enumerate(aset.arrows):
             src, dst = arr.source, arr.target
             if src.kind not in ("lp", "electron") or src.atoms[0] not in where:
                 continue
             n, a = where[src.atoms[0]]
+            side = spec.arrow_override(aset.step, aset.offset + k).tail_side
+            if src.kind == "electron" and side:  # a radical goes where its arrow is told to leave
+                out[n].setdefault(a.idx, {}).setdefault("radical", SIDES[side])
+                continue
             m = next((x for x in dst.atoms if x != src.atoms[0]), dst.atoms[0])
             if m not in where:
                 continue
             tn, ta = where[m]
             d = unit(sub(ta.p, a.p)) if tn == n and ta.idx != a.idx else ((1.0, 0.0) if pos[tn] >= pos[n] else (-1.0, 0.0))
+            if src.kind == "electron" and dst.kind == "between" and tn == n:
+                d = _clear_of_ring_partner(mols[n], a, ta, aset.arrows, {x: q for x, (sp, q) in where.items() if sp == n}) or d
             out[n].setdefault(a.idx, {}).setdefault("pair" if src.kind == "lp" else "radical", d)
     return out
+
+
+def _clear_of_ring_partner(mol: Molecule, a, b, arrows, where) -> Point | None:
+    """A radical on `a` whose fishhook forms a π bond to its neighbor `b`, the other fishhook
+    coming from b's ring double bond (phenoxy: C3=C4 -> C4-O): that one leaves inside the ring
+    and crosses b's other ring bond (Planner.over_ring) to land on the side of a-b facing it, so
+    the radical faces the other side and the two meet from opposite sides (user decision
+    2026-12-10). `where`: the species' atoms by map number. The direction, or None when no such
+    partner."""
+    bonds = {frozenset((x.a, x.b)): x for x in mol.bonds}
+    ab = bonds.get(frozenset((a.idx, b.idx)))
+    if ab is None or ab.ring:
+        return None
+    for arr in arrows:
+        src, dst = arr.source, arr.target
+        if src.kind != "bond" or arr.type != "fishhook" or dst.kind != "between" \
+                or not all(x in where for x in (*src.atoms, *dst.atoms)) \
+                or {where[x].idx for x in dst.atoms} != {a.idx, b.idx}:
+            continue
+        ends = [where[x] for x in src.atoms]
+        if b.idx not in {x.idx for x in ends}:
+            continue
+        k = next(x for x in ends if x.idx != b.idx)
+        pi = bonds.get(frozenset((b.idx, k.idx)))
+        if pi is None or pi.order != 2 or not pi.ring:
+            continue
+        others = [mol.atoms[j] for j, e in mol.neighbors(b.idx) if e.ring and j != k.idx]
+        if len(others) != 1:
+            continue
+        u = unit(sub(b.p, a.p))
+        n = (-u[1], u[0])
+        return n if dot(n, sub(others[0].p, a.p)) < 0 else (u[1], -u[0])
+    return None
 
 
 def _moved(ds: DotSet, d: Point) -> DotSet:

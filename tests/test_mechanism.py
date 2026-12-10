@@ -365,6 +365,38 @@ def test_arrows_from_a_pi_bond_start_beside_its_second_line(stem, step, indices)
         assert _second_line_side(lay, a) > 0, (stem, i)
 
 
+def test_a_ring_pi_bond_fishhook_crosses_a_ring_bond_to_meet_the_radical():
+    """user review 2026-12-10: phenoxy's C3=C4 -> C4-O fishhook leaves inside the ring (its second
+    line's side), crosses C4-C7 and lands on the C7 side of C4-O; O's radical sits on the other side
+    of C4-O, so its fishhook comes in from there."""
+    assert layouts.problems(PHENOL) == []
+    lay = layouts.scheme(PHENOL)
+    rad, pi = (next(a for a in lay.curved if (a.step, a.index) == (2, i)) for i in (0, 1))
+    sp = lay.species["phenoxy"]
+    c4, o5, c7 = (next(add(a.p, sp.offset) for a in sp.mol.atoms if a.map == m) for m in (4, 5, 7))
+    n = perp(unit(sub(o5, c4)))
+    def side(q):
+        return dot(sub(q, c4), n) * dot(sub(c7, c4), n)
+    assert _second_line_side(lay, pi) > 0
+    assert side(pi.tip) > 0 and side(rad.tip) < 0 and side(rad.p0) < 0
+    u, m = unit(sub(c7, c4)), perp(unit(sub(c7, c4)))
+    pts = pi.polyline()
+    assert any(dot(sub(a, c4), m) * dot(sub(b, c4), m) < 0 and 0 < dot(sub(a, c4), u) < length(sub(c7, c4))
+               for a, b in zip(pts, pts[1:]))  # the stroke crosses C4-C7
+
+
+@pytest.mark.parametrize("side", ["top", "right"])
+def test_tail_side_places_a_radical(side):
+    """tail_side on an electron(n) tail draws the radical on that side (if free), over the default."""
+    lay = layouts.overridden(PHENOL, layouts.arrow_overrides({"step": 2, "index": 0, "tail_side": side}))
+    rad = next(a for a in lay.curved if (a.step, a.index) == (2, 0))
+    sp = lay.species["phenoxy"]
+    o5 = next(a for a in sp.mol.atoms if a.map == 5)
+    (ds,) = (d for d in sp.drawer.dot_sets()[o5.idx] if d.kind == "radical")
+    assert ds.side == side
+    assert length(sub(rad.p0, add(ds.center, sp.offset))) < 3 * P.lone_pair.dot_radius + P.curved_arrow.tail_gap
+
+
 def test_fishhooks_meeting_without_a_plus_may_come_from_either_side():
     """m7_propagation: the radical's fishhook comes in from above, the styrene π bond's from below
     (its second line's side); both end at the forming bond's midpoint (user decision 2026-12-10)."""

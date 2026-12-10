@@ -1447,7 +1447,8 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
 - **New check:** `check_mechanism` reports a lone-pair arrow leaving more than `TANGENT_OFF` off square
   (no real spec trips it; tests/broken/lp_without_lone_pair.yaml adds the line, from its bad source).
 - **Open:** phenol_x_abstraction's resonance step: the user wants both π-bond fishhooks inside the
-  ring, the C=O one crossing the C4–C7 ring bond, and maybe O's radical drawn below O.
+  ring, the C=O one crossing the C4–C7 ring bond, and maybe O's radical drawn below O (done: next entry
+  but one).
 
 ## 2026-12-10 (user review: arrows from a π bond, fishhooks meeting)
 
@@ -1464,3 +1465,19 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   past the plus on its own bow side, so m3_radical_propagation's ended above and below it and no longer
   read as one bond. Aiming both at the first one's point made them wrap round the plus. Kept: a shared
   side at a plus sign only (`Planner.meeting` returns None without one).
+
+## 2026-12-10 (user review: phenoxy's fishhooks inside the ring)
+
+- **Seen:** phenoxy → o-radical: the C3=C4 → C4–O fishhook went round outside the ring under C4, because
+  from inside the ring every route to C4–O crossed a ring bond (a clash), and O's radical sat on top,
+  where the fishhook from it landed. The user: both π-bond fishhooks inside the ring, the C=O one
+  crossing the vertical ring bond, the radical maybe below O.
+- **Changes:** `Planner.over_ring`: a hook from a ring bond onto an exocyclic bond whose tail is inside
+  the ring tries first to cross the shared atom's other ring bond (`swept` with the tail: the sweep may
+  pass 180°) and land on the target's side facing it, leaving turned `OVER_TURN` (45°; 20–60° rendered,
+  little difference). `layout._clear_of_ring_partner`: a radical whose fishhook meets such a hook faces
+  the other side of the forming bond. `tail_side` on a radical now places it.
+- **Caught by golden:** without the ring test the E2 chair's C–H → C–C hook took the new route too (its
+  tail sits between C–H and a ring bond); and dropping lines parallel to the source or target bond
+  (to skip a ring C=C's inner line) also dropped a chair ring bond parallel to the target. Only phenol
+  changes now.
