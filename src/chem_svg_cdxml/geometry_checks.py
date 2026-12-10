@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING
 from .geometry import angle_deg, boxes_overlap, point_box_dist, seg_point_dist, segment_box_dist, segment_distance, sub
 from .label_checks import check_labels, check_line_end_dots
 from .layout import SchemeLayout
-from .mechanism import TANGENT_OFF, arrow_gap, clashes
+from .mechanism import TANGENT_OFF, clearance
 from .parts import arrow_parts, species_parts
 from .scene import Polyline
 
@@ -98,13 +98,16 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
     """Problems with curved arrows and dots as readable strings (module docstring)."""
     parts = {n: species_parts(p.group, p.mol, p.offset) for n, p in lay.species.items()}
     problems = []
-    sw, margin = lay.preset.curved_arrow.stroke_width, lay.preset.lengths.margin_width
+    sw = lay.preset.curved_arrow.stroke_width
     scheme_boxes = [(n, b) for n, b in elements(lay)
                     if not n.startswith(("species-", "plus-", "arrow-step-", "resonance-arrow-"))]
     arrow_lines = {g.id: arrow_parts(g) for g in [st.group for st in lay.steps]
                    + [a.group for res in lay.resonance for a in res.arrows]}
+    pluses = [r.bbox() for r in lay.pluses]
     for k, a in enumerate(lay.curved):
-        problems += [f"{a.group.id} {c}" for c in clashes(a, parts, [o for o in lay.curved[:k] if o.step == a.step], lay.preset)]
+        over = frozenset({f"arrow-step-{a.step}"}) if _touches_over(lay, a) else frozenset()
+        problems += [f"{a.group.id} {c}" for c in clearance(a, parts | arrow_lines, [o for o in lay.curved[:k] if o.step == a.step],
+                                                             pluses, lay.preset, over)]
         if a.square is not None and not a.shaped and (off := angle_deg(sub(a.c1, a.p0), a.square)) > TANGENT_OFF + 0.01:
             problems.append(f"{a.group.id} leaves its lone pair {off:.0f}° off square (at most {TANGENT_OFF:.0f}°): "
                             f"try tail_side or shape: tangent (overrides.arrows)")
@@ -113,15 +116,6 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
                 continue  # the step after a bracket reaches into it
             if any(segment_box_dist(p, q, box) < sw / 2 for p, q in zip(a.polyline(), a.polyline()[1:])):
                 problems.append(f"{a.group.id} crosses {el}")
-        segs = list(zip(a.polyline(), a.polyline()[1:])) + list(zip(a.head, a.head[1:] + a.head[:1]))
-        boxed = [(p, q, (min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1]))) for p, q in segs]
-        for el, pt in arrow_lines.items():
-            if any(segment_distance(p, q, c, d) < hw + sw / 2 for p, q in segs for c, d, hw, _ in pt.bonds):
-                if not (el == f"arrow-step-{a.step}" and _touches_over(lay, a)):
-                    problems.append(f"{a.group.id} crosses {el}")
-            elif (gap := arrow_gap(boxed, pt, sw, margin)) is not None:
-                problems.append(f"{a.group.id} passes {gap:.2f} pt from {el} (at least margin_width {margin}): "
-                                f"try the other bow (overrides.arrows)")
     for sp, pt in parts.items():
         for k, (c, kind) in enumerate(pt.dots):
             atom_id = c.source.split(':', 1)[-1]
@@ -150,7 +144,9 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
 
 def _touches_over(lay: SchemeLayout, a) -> bool:
     """Whether the curved arrow starts or ends on a reagent drawn above its step's arrow."""
-    st = next(s for s in lay.steps if s.n == a.step)
+    st = next((s for s in lay.steps if s.n == a.step), None)
+    if st is None:  # a resonance step: no reaction arrow
+        return False
     maps = {x.map for n in st.over for x in lay.species[n].mol.atoms}
     return not maps.isdisjoint((*a.spec.source.atoms, *a.spec.target.atoms))
 

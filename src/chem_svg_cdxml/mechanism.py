@@ -72,7 +72,7 @@ Hand-placed (§4.2, round placement defaults):
   (SOFTER), and tips FARTHER out. When every one of those arcs still clashes, it tries flatter
   arcs (FLATTER), ranked after every other candidate, flipped or not, so an arrow can reach an
   atom between two substituents in a nearly straight line. Their strokes must stay margin_width
-  from every bond and reaction arrow (stroke_clear): a nearly straight line through a gap reads
+  from every bond and reaction arrow (clearance): a nearly straight line through a gap reads
   as touching what it grazes. Loops stay loops. A head that doesn't aim (aims: into a labeled target's ink
   box past its dots and within MISS_LABEL_DEG of its center, else within MISS_DEG of the
   center) costs half a clash plus its miss / 360: less than a clash, and the closest miss first. For an arc or loop
@@ -87,10 +87,9 @@ Hand-placed (§4.2, round placement defaults):
   starting at its electrons), and a tangent
   stroke longer than TANGENT_MAX_LENGTH × chord is a detour.
   It comes out a C or an S by geometry; its handles are TANGENT_HANDLES × chord (equal, then unequal
-  tail / head pairs), the first that gives a clean curve with margin_width from bonds and plus signs and
-  TANGENT_CLEAR_LABEL × that from labels. A clean curve round a reaction arrow's far end (around_far_end)
+  tail / head pairs), the first that gives a clean curve (clearance). A clean curve round a reaction arrow's far end (around_far_end)
   is kept only when nothing clean passes between that arrow and the target (user decision 2026-12-10).
-- Every curved arrow keeps DOT_CLEAR × margin_width from dots other than its own tail's (clashes).
+- Clearance (one rule for every arrow and for geometry_checks): see clearance().
 """
 
 from __future__ import annotations
@@ -144,7 +143,6 @@ TANGENT_HANDLES = (1 / 3, 0.45, 0.25, 0.6)  # a tangent arrow's handles, × chor
 # ChemDraw arrow, issues 2026-12-10 (1.01 / 0.25; fischer_over step 3); unmeasured
 TANGENT_HANDLES += ((1.0, 0.25), (0.8, 0.25), (0.8, 0.35), (1.0, 0.35))
 TANGENT_TURNS = (0.0, 10.0, -10.0, 20.0, -20.0, 30.0, -30.0)  # degrees off a square exit, in rank order: within TANGENT_OFF, when square has no clean curve (user review 2026-11-06; unmeasured)
-TANGENT_CLEAR_LABEL = 2.0  # × margin_width: a tangent stroke's clearance from labels; from bonds and plus signs, 1 × (user decision 2026-11-06; unmeasured)
 TANGENT_MIN_CHORD = 1.2  # × bond_length: shorter arrows keep their arc or loop (measured on the example specs' exits, not on ChemDraw)
 TANGENT_OFF = 30.0  # degrees: an arc whose exit is off square by no more than this stays (user decision 2026-11-05; unmeasured)
 TANGENT_MIN_RADIUS = 0.17  # × bond_length: a tangent arrow bending tighter is a kink (user decisions 2026-11-05, 2026-12-10: the user's ChemDraw arrow, issues/fisher_s3.cdxml, bends at 0.18; unmeasured)
@@ -274,98 +272,184 @@ def axis_gap_bound(p: tuple, q: tuple) -> float:
     return max(p[0] - q[2], q[0] - p[2], p[1] - q[3], q[1] - p[3], 0.0)
 
 
-DOT_CLEAR = 0.4  # × margin_width: a curved arrow's stroke clearance from dots other than its own tail's (user decision 2026-12-10; unmeasured)
+DOT_CLEAR = 0.4  # × margin_width: a curved arrow's stroke clearance from dots (user decision 2026-12-10; unmeasured)
+LABEL_CLEAR = 2.0  # × margin_width: a curved arrow's stroke clearance from labels (user decision 2026-11-06; unmeasured)
 LABEL_GRAZE = 0.5  # pt: a curved arrow's stroke ink this near the label of an atom it leaves reads as touching it (unmeasured)
 
 
-def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow"], preset: Preset) -> list[str]:
-    """What the arrow's stroke and head run into (geometry_checks.check_mechanism); a reaction
-    arrow (Parts.reaction_arrow) also when the arrow passes within margin_width of it. Pairs whose
-    boxes are farther apart than the threshold are skipped: their distance can't be below it."""
-    sw, margin = preset.curved_arrow.stroke_width, preset.lengths.margin_width
-    stroke, head = segments(arrow.polyline()), segments(arrow.head, True)
-    segs = [(a, b, _seg_box(a, b)) for a, b in stroke + head]
-    heads = segs[len(stroke):]
-    whole = (min(s[2][0] for s in segs), min(s[2][1] for s in segs), max(s[2][2] for s in segs), max(s[2][3] for s in segs))
+NEAR_COST = (0.25, 0.95)  # a margin shortfall's cost to the planner, from a graze to a near-touch; a touch costs 1 (unmeasured)
 
-    def near(c, d, limit, among=None) -> bool:  # does any arrow segment (of `among`) come within `limit` of segment cd?
-        box = _seg_box(c, d)
-        if axis_gap_bound(whole, box) >= limit:
-            return False
-        return any(axis_gap_bound(sb, box) < limit and segment_distance(a, b, c, d) < limit for a, b, sb in among or segs)
 
-    def crossed(c, d) -> bool:  # a line of a bond the arrow passes through: the forming π bond, and on a
-        if length(sub(d, c)) < 1e-9:  # chair the shared atom's bonds between source and target (Planner.swept)
-            return False
-        for a, b in arrow.crosses:
-            u, L = unit(sub(b, a)), length(sub(b, a))
-            if abs(dot(unit(sub(d, c)), u)) > 0.999 and abs(dot(sub(c, a), perp(u))) < 0.3 * L \
-                    and all(-0.01 <= dot(sub(q, a), u) <= L + 0.01 for q in (c, d)):
-                return True
+class Problem(str):
+    """A clearance problem: its text, and for a margin shortfall the fraction of the margin missing (`short`, 0..1;
+    None for a touch)."""
+    short: float | None = None
+
+
+def _near(text: str, gap: float, need: float) -> Problem:
+    p = Problem(text)
+    p.short = min(max(1.0 - gap / need, 0.0), 1.0) if need > 0 else 1.0
+    return p
+
+
+def cost(problems: list) -> float:
+    """The planner's cost of clearance problems: 1 per touch; a margin shortfall NEAR_COST, more the deeper it is
+    (a stroke 0.1 pt off a dot reads as touching it, one 1 pt off a label merely close)."""
+    lo, hi = NEAR_COST
+    return sum(1.0 if getattr(p, "short", None) is None else lo + (hi - lo) * p.short for p in problems)
+
+
+def _crossed(arrow: "MechArrow", c: Point, d: Point) -> bool:
+    """Whether segment cd is a line of a bond the arrow may pass through (MechArrow.crosses): the
+    forming π bond, and on a chair the shared atom's bonds between source and target (Planner.swept)."""
+    if length(sub(d, c)) < 1e-9:
         return False
+    for a, b in arrow.crosses:
+        u, L = unit(sub(b, a)), length(sub(b, a))
+        if abs(dot(unit(sub(d, c)), u)) > 0.999 and abs(dot(sub(c, a), perp(u))) < 0.3 * L \
+                and all(-0.01 <= dot(sub(q, a), u) <= L + 0.01 for q in (c, d)):
+            return True
+    return False
 
-    # the arrow's own tail dots (the pair or electron it leaves, tail_gap off them) need no clearance
-    lp = preset.lone_pair
+
+def clearance(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow"], pluses: list[tuple],
+              preset: Preset, may_cross: frozenset = frozenset()) -> list[str]:
+    """What the arrow runs into or passes too close to, as readable strings: the one clearance rule
+    of the planner and geometry_checks.check_mechanism.
+
+    - Touching: no part of the stroke or head may touch a bond, a reaction arrow's line, a label, a
+      charge, a dot, a plus sign or another curved arrow (`others`).
+    - Margins, per obstacle class, on the stroke away from its ends: bonds, charges, reaction-arrow
+      lines and plus signs margin_width; labels LABEL_CLEAR × that; dots DOT_CLEAR × that; other
+      curved arrows margin_width (both ways: this stroke from the whole other arrow, and the whole
+      of this one from the other's stroke).
+    - The end exemption: the stroke within head_length of its tail and of its stroke end keeps no
+      margin from species (its own atom's label and dots lie there). The head and tail still keep
+      margin_width from labels; a stroke grazing the label of an atom it leaves (LABEL_GRAZE) touches.
+      Dots keep no end exemption: only the pair or electron the arrow leaves keeps no margin (a stroke
+      skimming another pair, its target's too, reads as touching it: user decision 2026-12-10).
+    - The crossing exemption: the stroke (not the head) may cross the bonds of MechArrow.crosses.
+    - A plus sign the arrow ends at (fishhooks meeting there) keeps no margin; `may_cross` names
+      the parts (reaction arrows) the arrow may cross, though not pass within margin_width of.
+    Pairs whose boxes are farther apart than the threshold are skipped: their distance can't be below it."""
+    sw, margin = preset.curved_arrow.stroke_width, preset.lengths.margin_width
+    ends = preset.curved_arrow.head_length
+    pts = arrow.polyline()
+    stroke, head = segments(pts), segments(arrow.head, True)
+    far = [(a, b) for a, b in stroke if min(math.dist(q, x) for q in (a, b) for x in (arrow.p0, arrow.p3)) >= ends]
+    allsegs = [(a, b, _seg_box(a, b)) for a, b in stroke + head]
+    heads = allsegs[len(stroke):]
+    fars = [(a, b, _seg_box(a, b)) for a, b in far]
+    lp = preset.lone_pair  # the pair or electron it leaves, tail_gap off it
     own = lp.dot_radius + preset.curved_arrow.tail_gap + lp.dot_spacing if arrow.tail_source != "bond" else -1.0
+    whole = _hull(allsegs)
+
+    def gap(among, c, d, limit) -> float:  # the least distance from segment cd to `among`, when under limit
+        box, out = _seg_box(c, d), math.inf
+        if not among or axis_gap_bound(_hull(among), box) >= limit:
+            return out
+        for a, b, sb in among:
+            if axis_gap_bound(sb, box) < limit:
+                out = min(out, segment_distance(a, b, c, d))
+        return out
+
+    def box_gap(among, box, limit) -> float:
+        if not among or axis_gap_bound(_hull(among), box) >= limit:
+            return math.inf
+        return min((segment_box_dist(a, b, box) for a, b, sb in among if axis_gap_bound(sb, box) < limit), default=math.inf)
+
     out = []
     leave = set(arrow.spec.source.atoms) - set(arrow.spec.target.atoms)
     for sp, pt in parts.items():
+        if pt.reaction_arrow:  # one it may cross (may_cross) still may not skim it
+            g = min((gap(allsegs, c, d, hw + sw / 2 + margin) - hw - sw / 2 for c, d, hw, _ in pt.bonds), default=math.inf)
+            if g < 0:
+                if sp not in may_cross:
+                    out.append(f"crosses {sp}")
+            elif g < margin:
+                out.append(_near(f"passes {g:.2f} pt from {sp} (at least margin_width {margin}): try the other bow (overrides.arrows)", g, margin))
+            continue
         leaving = {f"atom:{a.id}" for a in pt.mol.atoms if a.map in leave} if pt.mol is not None and leave else set()
-        hit = next(((c, d, src) for c, d, hw, src in pt.bonds  # the stroke may cross a crossed bond, the head may not
-                    if near(c, d, hw + sw / 2, heads if crossed(c, d) else None)), None)
+        hit = near = None
+        for c, d, hw, src in pt.bonds:  # the stroke may cross a crossed bond, the head may not
+            crossed = _crossed(arrow, c, d)
+            if gap(heads if crossed else allsegs, c, d, hw + sw / 2) < hw + sw / 2:
+                hit = (c, d, src)
+                break
+            if near is None and not crossed:
+                g = gap(fars, c, d, hw + sw / 2 + margin) - hw - sw / 2
+                if g < margin:
+                    near = (g, c, d, src)
         if hit:
             out.append(f"crosses a bond of {sp} ({pt.bond_name(hit[2], hit[0], hit[1])})")
-        elif pt.reaction_arrow:  # a stroke skimming a reaction arrow reads as touching it
-            gap = arrow_gap(segs, pt, sw, margin)
-            if gap is not None:
-                out.append(f"passes {gap:.2f} pt from {sp} (margin_width {margin})")
+        elif near:
+            out.append(_near(f"passes {near[0]:.2f} pt from a bond of {sp} ({pt.bond_name(near[3], near[1], near[2])}) "
+                             f"(at least margin_width {margin})", near[0], margin))
         for box, text, src in pt.labels:
-            if axis_gap_bound(whole, box) >= max(sw / 2, margin):
+            lim = max(sw / 2 + LABEL_GRAZE, sw / 2 + LABEL_CLEAR * margin, margin)
+            if axis_gap_bound(whole, box) >= lim:
                 continue
-            if any(axis_gap_bound(sb, box) < sw / 2 and segment_box_dist(a, b, box) < sw / 2 for a, b, sb in segs):
+            if box_gap(allsegs, box, sw / 2) < sw / 2:
                 out.append(f"crosses the {sp} label {text!r}")
                 continue
-            # the stroke grazes the label of an atom it leaves (m4_carbene's fishhook from a C–H
-            # bond to the C dipping onto the H: user review 2026-12-02); unmeasured rule
-            d = min(segment_box_dist(a, b, box) for a, b in stroke)
-            if src in leaving and d < sw / 2 + LABEL_GRAZE:
-                out.append(f"passes {d - sw / 2:.2f} pt from the {sp} label {text!r} (at least {LABEL_GRAZE})")
+            d = box_gap([(a, b, _seg_box(a, b)) for a, b in stroke], box, sw / 2 + LABEL_GRAZE)
+            if src in leaving and d < sw / 2 + LABEL_GRAZE:  # m4_carbene's fishhook from a C–H bond to the C dipping
+                out.append(f"passes {d - sw / 2:.2f} pt from the {sp} label {text!r} (at least {LABEL_GRAZE})")  # onto the H (2026-12-02)
                 continue
-            for end, d in (("head", min(segment_box_dist(a, b, box) for a, b in head)),
-                           ("tail", point_box_dist(arrow.p0, box))):
+            d = box_gap(fars, box, sw / 2 + LABEL_CLEAR * margin) - sw / 2
+            if d < LABEL_CLEAR * margin:
+                out.append(_near(f"passes {d:.2f} pt from the {sp} label {text!r} (at least {LABEL_CLEAR * margin:.2f})", d, LABEL_CLEAR * margin))
+                continue
+            for end, d in (("head", box_gap(heads, box, margin)), ("tail", point_box_dist(arrow.p0, box))):
                 if d < margin:
-                    out.append(f"{end} is {d:.2f} pt from the {sp} label {text!r} (margin_width {margin})")
-        if any(near(c, d, hw + sw / 2) for c, d, hw, _ in pt.charges):
-            out.append(f"crosses a charge in {sp}")
+                    out.append(_near(f"{end} is {d:.2f} pt from the {sp} label {text!r} (margin_width {margin})", d, margin))
+        for c, d, hw, _ in pt.charges:
+            if gap(allsegs, c, d, hw + sw / 2) < hw + sw / 2:
+                out.append(f"crosses a charge in {sp}")
+                break
+            if (g := gap(fars, c, d, hw + sw / 2 + margin) - hw - sw / 2) < margin:
+                out.append(_near(f"passes {g:.2f} pt from a charge in {sp} (at least margin_width {margin})", g, margin))
+                break
         for c, kind in pt.dots:
-            lim = c.r + sw / 2
-            x, y = c.center
+            lim, x, y = c.r + sw / 2, *c.center
             if axis_gap_bound(whole, (x, y, x, y)) >= lim + DOT_CLEAR * margin:
                 continue
             on = f"on atom {c.source.split(':', 1)[-1]} of {sp}"
-            d = min(seg_point_dist(c.center, a, b) for a, b, _ in segs)
+            d = min(seg_point_dist(c.center, a, b) for a, b, _ in allsegs)
             if d < lim:
                 out.append(f"touches the {kind} {on}")
-            elif d < lim + DOT_CLEAR * margin and math.dist(c.center, arrow.p0) > own:
-                out.append(f"passes {d - lim:.2f} pt from the {kind} {on} (at least {DOT_CLEAR * margin:.2f})")
+                continue
+            if math.dist(c.center, arrow.p0) <= own:
+                continue
+            d = min(seg_point_dist(c.center, a, b) for a, b, _ in allsegs)
+            if d < lim + DOT_CLEAR * margin:
+                out.append(_near(f"passes {d - lim:.2f} pt from the {kind} {on} (at least {DOT_CLEAR * margin:.2f})", d - lim, DOT_CLEAR * margin))
+    for box in pluses:
+        if point_box_dist(arrow.tip, box) < preset.curved_arrow.head_gap + margin:
+            continue  # the plus sign it ends at
+        if box_gap(allsegs, box, sw / 2) < sw / 2:
+            out.append("crosses a plus sign")
+        elif (d := box_gap(fars, box, sw / 2 + margin) - sw / 2) < margin:
+            out.append(_near(f"passes {d:.2f} pt from a plus sign (at least margin_width {margin})", d, margin))
     for o in others:
-        if any(near(c, d, sw) for c, d in segments(o.polyline()) + segments(o.head, True)):
+        theirs = [(a, b, _seg_box(a, b)) for a, b in segments(o.polyline()) + segments(o.head, True)]
+        if axis_gap_bound(whole, _hull(theirs)) >= sw + margin:
+            continue
+        if any(gap(allsegs, c, d, sw) < sw for c, d, _ in theirs):
             out.append(f"crosses {o.group.id}")
-    return list(dict.fromkeys(out))
+            continue
+        their_far = [(a, b, sb) for a, b, sb in theirs[:SAMPLES]
+                     if min(math.dist(q, x) for q in (a, b) for x in (o.p0, o.p3)) >= ends]
+        g = min([gap(fars, c, d, sw + margin) for c, d, _ in theirs] + [gap(allsegs, c, d, sw + margin) for c, d, _ in their_far],
+                default=math.inf) - sw
+        if g < margin:
+            out.append(_near(f"passes {g:.2f} pt from {o.group.id} (at least margin_width {margin})", g, margin))
+    return list({str(p): p for p in out}.values())
 
 
-def arrow_gap(segs: list, pt: Parts, sw: float, margin: float) -> float | None:
-    """The ink gap between curved-arrow segments (a, b, box) and a reaction arrow's lines when it
-    is under margin_width, else None (geometry_checks.check_mechanism, user decision 2026-11-30)."""
-    gap = None
-    for c, d, hw, _ in pt.bonds:
-        limit, box = hw + sw / 2 + margin, _seg_box(c, d)
-        for a, b, sb in segs:
-            if axis_gap_bound(sb, box) < limit:
-                g = segment_distance(a, b, c, d) - hw - sw / 2
-                if g < margin and (gap is None or g < gap):
-                    gap = g
-    return gap
+def _hull(segs: list) -> tuple:
+    """The box of segments (a, b, box)."""
+    return (min(s[2][0] for s in segs), min(s[2][1] for s in segs), max(s[2][2] for s in segs), max(s[2][3] for s in segs))
 
 
 class Planner:
@@ -646,12 +730,12 @@ class Planner:
             off = 0.0 if aims(cand, r) else 0.5 + miss(cand) / 360.0  # under a clash; the closer miss first
             if stroke_shown(cand) < MIN_STROKE * self.preset.curved_arrow.head_length \
                     and not (hook and self.ringpoint_in_polygon(arr, add(s0, bow))):  # ring hooks: RING_SLIDE shows theirs
-                off += 0.5  # the head hides the stroke
+                off += 1.0  # the head hides the stroke: like a touch
             if head_spill(cand) > self.preset.curved_arrow.stroke_width:
-                off += 0.5  # the stroke leaves its head again
+                off += 1.0  # the stroke leaves its head again
             if best is not None and (off, *rest) >= best[0]:
                 return  # can't win even without clashes
-            score = (len(clashes(cand, self.parts, self.done, self.preset)) + off, *rest)
+            score = (cost(clearance(cand, self.parts, self.done, self.pluses, self.preset)) + off, *rest)
             if best is None or score < best[0]:
                 best = (score, cand, bow, ds)
 
@@ -716,9 +800,7 @@ class Planner:
                                                   same, ends)
                                 if cand is None:
                                     break
-                                if stroke_clear(cand, self.parts, self.preset):
-                                    consider(cand, (flip + side + EXCURSION_RANK,
-                                                    rank_b + rank_s + rank_f + rank_x + pick))
+                                consider(cand, (flip + side + EXCURSION_RANK, rank_b + rank_s + rank_f + rank_x + pick))
         forced = o.shape == "tangent"
         if forced or (o.shape is None and o.curvature is None and not hook):
             best = self.tangent_pass(arr, o, name, step, index, bows, ranked, s0, p_anchor, same, meet, best,
@@ -794,7 +876,7 @@ class Planner:
                             continue
                         if meet_side is not None and not c.s_shape and dot(sub(c.c1, c.p0), meet_side) < 0:
                             continue  # a meeting C bows to the side they share; an S lands from it (above)
-                        near = (meet is None and self.over_plus(c)) or not tangent_clear(c, self.parts, P)
+                        near = bool(clearance(c, self.parts, [], self.pluses, P))
                         if near and not forced:
                             continue
                         out.append((near, energy, len(out), c, bow, ds))
@@ -803,7 +885,7 @@ class Planner:
         around = None  # a clean arrow around a reaction arrow's far end: only when nothing clean passes on the near side
         for turn, handle in itertools.product(TANGENT_TURNS, TANGENT_HANDLES):
             for near, _, _, c, bow, ds in candidates(turn, handle):
-                n = len(clashes(c, self.parts, self.done, P))
+                n = cost(clearance(c, self.parts, self.done, self.pluses, P))
                 if n == 0 and not near and around_far_end(c, self.parts, L):
                     around = around or ((0.0, *rest), c, bow, ds)
                     continue
@@ -812,12 +894,6 @@ class Planner:
                 if n == 0 and not near:
                     return found
         return around or found
-
-    def over_plus(self, arrow: MechArrow) -> bool:
-        """Whether the arrow's stroke or head runs within margin_width of a plus sign."""
-        limit = self.preset.lengths.margin_width + self.preset.curved_arrow.stroke_width / 2
-        segs = segments(arrow.polyline()) + segments(arrow.head, True)
-        return any(segment_box_dist(p, q, box) < limit for box in self.pluses for p, q in segs)
 
     def meeting(self, arr: CurvedArrow) -> tuple[frozenset, Point] | None:
         """For an arrow aimed at a plus sign between two unbonded atoms (fishhooks meeting
@@ -1155,44 +1231,6 @@ def excursion_controls(tail: Point, d: Point, end: Point, t1: Point, reach: floa
         mid = (lo + hi) / 2
         lo, hi = (lo, mid) if apex(tail, *at(mid), end) >= reach else (mid, hi)
     return at(hi)
-
-
-def tangent_clear(arrow: MechArrow, parts: dict[str, Parts], preset: Preset) -> bool:
-    """Whether a tangent stroke stays margin_width from every bond and reaction arrow line and
-    TANGENT_CLEAR_LABEL × that from every label, leaving out what lies within head_length of its
-    ends (a tail beside its own atom, a tip at its target)."""
-    margin, half = preset.lengths.margin_width, preset.curved_arrow.stroke_width / 2
-    ends = preset.curved_arrow.head_length
-    pts = [q for q in arrow.polyline() if length(sub(q, arrow.p0)) >= ends and length(sub(q, arrow.p3)) >= ends]
-    stroke = [(p, q, _seg_box(p, q)) for p, q in segments(pts)]
-    if not stroke:
-        return True
-    whole = (min(x[0] for x in pts), min(x[1] for x in pts), max(x[0] for x in pts), max(x[1] for x in pts))
-    for pt in parts.values():
-        for c, d, hw, _ in pt.bonds:
-            limit, box = margin + half + hw, _seg_box(c, d)
-            if axis_gap_bound(whole, box) < limit and any(axis_gap_bound(b, box) < limit and segment_distance(p, q, c, d) < limit for p, q, b in stroke):
-                return False
-        limit = TANGENT_CLEAR_LABEL * margin + half
-        for box, _, _ in pt.labels:
-            if axis_gap_bound(whole, box) < limit and any(axis_gap_bound(b, box) < limit and segment_box_dist(p, q, box) < limit for p, q, b in stroke):
-                return False
-    return True
-
-
-def stroke_clear(arrow: MechArrow, parts: dict[str, Parts], preset: Preset) -> bool:
-    """Whether the stroke stays margin_width from every bond and reaction arrow line."""
-    limit = preset.lengths.margin_width + preset.curved_arrow.stroke_width / 2
-    pts = arrow.polyline()
-    stroke = [(p, q, _seg_box(p, q)) for p, q in segments(pts)]
-    whole = (min(x[0] for x in pts), min(x[1] for x in pts), max(x[0] for x in pts), max(x[1] for x in pts))
-    for pt in parts.values():  # boxes farther apart than the limit can't hold a closer pair
-        for c, d, hw, _ in pt.bonds:
-            lim, box = limit + hw, _seg_box(c, d)
-            if axis_gap_bound(whole, box) < lim + _BOX_EPS and any(
-                    axis_gap_bound(b, box) < lim + _BOX_EPS and segment_distance(p, q, c, d) < lim for p, q, b in stroke):
-                return False
-    return True
 
 
 def stroke_shown(arrow: MechArrow) -> float:
