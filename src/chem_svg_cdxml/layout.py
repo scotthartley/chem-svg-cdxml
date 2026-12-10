@@ -266,162 +266,173 @@ def _place_conditions(st: StepLayout, preset: Preset) -> None:
         ln.shift(x_for(ln), base)
 
 
-def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: dict[int, bool] | None,
-           limits: dict[int, tuple[list[float | None], float]] | None = None) -> list[Unit]:
+class RowPlacer:
     """One placement pass in row-local coordinates (each row's axis at y = 0, its first unit at
     x = 0): units in order, with a new row at each new_row step and before each step in
     `breaks`. `rings` (row -> every structure has a ring) picks the vertical anchor; None in
     the measuring pass, where only x matters. `limits` (step -> (the tail -> notch lengths its
-    conditions may need, the row width)): steps whose conditions wrap (_condition_limits)."""
-    preset = out.preset
-    s = preset.scheme
-    out.steps, out.pluses, out.resonance, out.coefficients = [], [], [], []
-    units: list[Unit] = []
-    x, row = 0.0, 0
+    conditions may need, the row width)): steps whose conditions wrap (_condition_limits).
 
-    def unit(kind: str, step: int, lead: float, new_row: bool = False, glue: bool = False) -> None:
-        nonlocal x, row
-        if units:
-            units[-1].x1 = x
-            if new_row or (kind, step) in breaks:
-                row += 1
-                x = 0.0 if new_row else -lead  # a continuation row starts at 0 with its first ink
-        units.append(Unit(kind, step, row, x, lead, new_row=new_row, glue=glue))
+    The cursor is `x` on row `row`; each put_* method draws from it, adds its items to the
+    current unit and moves it past their ink."""
 
-    def add_plus(px: float, axis_y: float) -> float:
+    def __init__(self, spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: dict[int, bool] | None,
+                 limits: dict[int, tuple[list[float | None], float]] | None = None):
+        self.spec, self.out, self.breaks, self.rings, self.limits = spec, out, breaks, rings, limits
+        self.preset = out.preset
+        self.s = self.preset.scheme
+        self.units: list[Unit] = []
+        self.x, self.row = 0.0, 0
+
+    def place(self) -> list[Unit]:
+        spec, out, s = self.spec, self.out, self.s
+        out.steps, out.pluses, out.resonance, out.coefficients = [], [], [], []
+        after_bracket = False
+        for i, st in enumerate(spec.steps, 1):
+            if isinstance(st, ResonanceStep):
+                if i == 1:
+                    self.start("reactants", 0, 0.0)
+                    self.put_bracket(1)
+                    after_bracket = True
+                continue  # otherwise drawn with the step before it
+            # a mechanism step's arrow stays with its reactants (its curved arrows are drawn on them),
+            # and the reactants it adds (or its `over`) sit above it
+            over = spec.over_names(i)
+            if i == 1 or st.new_row:
+                self.start("reactants", i, 0.0, new_row=i > 1)
+                self.put_species([n for n in st.sources if n not in over], st.coefficients, i)
+            else:
+                extra = [n for n in st.sources[spec.kept(i):] if n not in over]
+                if extra:  # more reactants join the previous products: "+ X" (after a bracket, no plus)
+                    kept = [n for n in st.sources[:spec.kept(i)] if n not in over]
+                    if after_bracket:
+                        self.x += s.plus_gap
+                    else:
+                        self.plus(self.gap_before(kept + extra, len(kept), i))
+                    self.put_species(extra, st.coefficients, i, kept)
+            self.start("step", i, s.arrow_gap, glue=bool(st.arrows))
+            step = self.put_arrow(i, st, over)
+            self.x = step.head[0]
+            if st.arrows:
+                self.start("products", i, s.arrow_gap)
+            self.x += s.arrow_gap
+            if i < len(spec.steps) and isinstance(spec.steps[i], ResonanceStep):
+                self.put_bracket(i + 1)  # opens with the first product; the other drawn products follow the bracket ("+ HX")
+                after_bracket = len(st.drawn_products) == 1
+                if not after_bracket:
+                    self.plus()
+                    self.put_species(st.drawn_products[1:])
+            else:
+                self.put_species(st.drawn_products)
+                after_bracket = False
+        self.units[-1].x1 = self.x
+        return self.units
+
+    def start(self, kind: str, step: int, lead: float, new_row: bool = False, glue: bool = False) -> None:
+        """A new unit from the cursor (a new row first if it starts one)."""
+        if self.units:
+            self.units[-1].x1 = self.x
+            if new_row or (kind, step) in self.breaks:
+                self.row += 1
+                self.x = 0.0 if new_row else -lead  # a continuation row starts at 0 with its first ink
+        self.units.append(Unit(kind, step, self.row, self.x, lead, new_row=new_row, glue=glue))
+
+    def add_plus(self, px: float, axis_y: float) -> float:
         """A '+' with its ink left at px (row.plus), in the current unit; its ink right."""
-        run, right = row_rules.plus(px, axis_y, preset, len(out.pluses) + 1)
+        out = self.out
+        run, right = row_rules.plus(px, axis_y, self.preset, len(out.pluses) + 1)
         out.pluses.append(run)
-        units[-1].pluses.append(run)
-        units[-1].items.append(Group(f"plus-{len(out.pluses)}", [run]))
+        self.units[-1].pluses.append(run)
+        self.units[-1].items.append(Group(f"plus-{len(out.pluses)}", [run]))
         return right
 
-    def plus(gap: float | None = None) -> None:
-        nonlocal x
-        gap = s.plus_gap if gap is None else gap
-        x = add_plus(x + gap, 0.0) + gap
+    def plus(self, gap: float | None = None) -> None:
+        gap = self.s.plus_gap if gap is None else gap
+        self.x = self.add_plus(self.x + gap, 0.0) + gap
 
-    def gap_before(names: list[str], k: int, step: int) -> float:
+    def gap_before(self, names: list[str], k: int, step: int) -> float:
         """The gap on each side of the '+' before names[k] (a step's sources, in order)."""
         left, right = set(names[:k]), set(names[k:])
-        meet = any(len(pair & left) == 1 and len(pair & right) == 1 for pair in _meeting_pairs(spec, out, step))
-        return s.meeting_plus_gap if meet else s.plus_gap
+        meet = any(len(pair & left) == 1 and len(pair & right) == 1
+                   for pair in _meeting_pairs(self.spec, self.out, step))
+        return self.s.meeting_plus_gap if meet else self.s.plus_gap
 
-    def put(nm: str, own: ArrowSet | None = None) -> None:
+    def put(self, nm: str, own: ArrowSet | None = None) -> None:
         """Species nm from x. A resonance contributor's own curved arrows (`own`, planned on it
         alone) count as its ink here, so the double-headed arrows and brackets clear them."""
-        nonlocal x
-        p = out.species[nm]
-        use_rings = rings[row] if rings is not None else False
-        p.translate(0.0, axis_dy(p, preset, use_rings))
+        p = self.out.species[nm]
+        use_rings = self.rings[self.row] if self.rings is not None else False
+        p.translate(0.0, axis_dy(p, self.preset, use_rings))
         b = p.group.ink_bbox()
         if own is not None:
-            b = union_box([b] + [a.group.ink_bbox() for a in curved_arrows(out, spec, own, [nm], [])])
-        p.translate(x - b[0], 0.0)
-        units[-1].items.append(p)
-        units[-1].species.append(nm)
-        x += b[2] - b[0]
+            b = union_box([b] + [a.group.ink_bbox() for a in curved_arrows(self.out, self.spec, own, [nm], [])])
+        p.translate(self.x - b[0], 0.0)
+        self.units[-1].items.append(p)
+        self.units[-1].species.append(nm)
+        self.x += b[2] - b[0]
 
-    def coefficient(text: str, nm: str) -> None:
+    def coefficient(self, text: str, nm: str) -> None:
         """A reactant's coefficient (n) from x, its ink centered on the axis and coefficient_gap
         before the species (polymer_x1.0's n styrene; style-spec.md §17). Plain text is set like a
         polymer subscript (letters italic, digits regular: n, 2n); richtext markup is kept as written."""
-        nonlocal x
+        preset = self.preset
         parts = richtext.parse(text) if "*" in text or "\\" in text else subscript_runs(text)
         ln = richtext.layout_line(parts, 0.0, 0.0, preset.text.caption_size, preset, f"coefficient:{nm}")
         ink = ln.ink()
-        ln.shift(x - ink[0], -s.center_above_axis - (ink[1] + ink[3]) / 2)
-        out.coefficients.append(ln)
-        units[-1].items.append(Group(f"coefficient-{nm}", ln.runs))
-        x = ln.ink()[2] + preset.polymer.coefficient_gap
+        ln.shift(self.x - ink[0], -self.s.center_above_axis - (ink[1] + ink[3]) / 2)
+        self.out.coefficients.append(ln)
+        self.units[-1].items.append(Group(f"coefficient-{nm}", ln.runs))
+        self.x = ln.ink()[2] + preset.polymer.coefficient_gap
 
-    def put_species(names: list[str], coefficients: dict | None = None, step: int = 0, before: list[str] = ()) -> None:
+    def put_species(self, names: list[str], coefficients: dict | None = None, step: int = 0,
+                    before: list[str] = ()) -> None:
         """names from x, '+' between them; `before`: the step's sources already drawn."""
         order = list(before) + list(names)
         for k, nm in enumerate(names):
             if k:
-                plus(gap_before(order, len(before) + k, step))
+                self.plus(self.gap_before(order, len(before) + k, step))
             if nm in (coefficients or {}):
-                coefficient(str(coefficients[nm]), nm)
-            put(nm)
+                self.coefficient(str(coefficients[nm]), nm)
+            self.put(nm)
 
-    def put_bracket(n: int) -> None:
+    def put_bracket(self, n: int) -> None:
         """Step n's contributors from x (the opening bracket's ink left); the brackets' heights
         come after the curved arrows (_finish_row)."""
-        nonlocal x
+        spec, preset = self.spec, self.preset
         st, r, b = spec.steps[n - 1], preset.resonance, preset.bracket
-        left = x + b.stroke_width / 2
-        x = left + b.gap_x
-        res = ResonanceLayout(n, list(st.resonance), row, (left, 0.0))
+        left = self.x + b.stroke_width / 2
+        self.x = left + b.gap_x
+        res = ResonanceLayout(n, list(st.resonance), self.row, (left, 0.0))
         own = {a.contributor: a for a in spec.arrow_sets() if a.step == n}
         for k, nm in enumerate(st.resonance):
             if k:
-                tail = (x + r.arrow_gap, 0.0)
+                tail = (self.x + r.arrow_gap, 0.0)
                 head = (tail[0] + r.arrow_length, 0.0)
                 arrow = ResonanceArrow(tail, head, resonance_arrow(tail, head, preset, f"resonance-arrow-step-{n}-{k}",
                                                                    spec.arrow_head))
                 res.arrows.append(arrow)
-                units[-1].items.append(arrow)
-                x = head[0] + r.arrow_gap
-            put(nm, own.get(k))
-        res.bar_x = (left, x + b.gap_x)
-        x = res.bar_x[1] + b.stroke_width / 2
+                self.units[-1].items.append(arrow)
+                self.x = head[0] + r.arrow_gap
+            self.put(nm, own.get(k))
+        res.bar_x = (left, self.x + b.gap_x)
+        self.x = res.bar_x[1] + b.stroke_width / 2
         res.group = Group(f"bracket-step-{n}")
-        units[-1].items.append(res)
-        out.resonance.append(res)
+        self.units[-1].items.append(res)
+        self.out.resonance.append(res)
 
-    def put_over(names: list[str], st: StepLayout) -> None:
-        """Reactants a mechanism step adds, side by side (with '+') above its arrow: centered on
-        tail -> notch, their ink bottom conditions_above_baseline above the arrow or above its
-        conditions (unmeasured rule, style-spec.md §4.3)."""
-        top = min([ln.ink()[1] for ln in st.above] + [-st.shaft_offset(preset)])
-        base = top - s.conditions_above_baseline
-        boxes = [out.species[n].group.ink_bbox() for n in names]
-        width = sum(b[2] - b[0] for b in boxes) + (len(names) - 1) * (2 * s.plus_gap + face_plus_width(preset))
-        cx = st.mid_x(preset) - width / 2
-        mid_y = base - max(b[3] - b[1] for b in boxes) / 2
-        for k, (n, b) in enumerate(zip(names, boxes)):
-            if k:
-                cx = add_plus(cx + s.plus_gap, mid_y + s.center_above_axis) + s.plus_gap
-            p = out.species[n]
-            p.translate(cx - b[0], base - b[3])
-            units[-1].items.append(p)
-            units[-1].over.append(n)
-            cx += b[2] - b[0]
-
-    after_bracket = False
-    for i, st in enumerate(spec.steps, 1):
-        if isinstance(st, ResonanceStep):
-            if i == 1:
-                unit("reactants", 0, 0.0)
-                put_bracket(1)
-                after_bracket = True
-            continue  # otherwise drawn with the step before it
-        # a mechanism step's arrow stays with its reactants (its curved arrows are drawn on them),
-        # and the reactants it adds (or its `over`) sit above it
-        over = spec.over_names(i)
-        if i == 1 or st.new_row:
-            unit("reactants", i, 0.0, new_row=i > 1)
-            put_species([n for n in st.sources if n not in over], st.coefficients, i)
-        else:
-            extra = [n for n in st.sources[spec.kept(i):] if n not in over]
-            if extra:  # more reactants join the previous products: "+ X" (after a bracket, no plus)
-                kept = [n for n in st.sources[:spec.kept(i)] if n not in over]
-                if after_bracket:
-                    x += s.plus_gap
-                else:
-                    plus(gap_before(kept + extra, len(kept), i))
-                put_species(extra, st.coefficients, i, kept)
-        unit("step", i, s.arrow_gap, glue=bool(st.arrows))
+    def put_arrow(self, i: int, st, over: list[str]) -> StepLayout:
+        """Step i's arrow from x with its conditions (wrapped to the first of its `limits` they
+        fit), and the reactants it carries above it (`over`)."""
+        out, preset, s = self.out, self.preset, self.s
         staged = bool(st.stages)
-        inset = head_room(st.arrow_type, preset, spec.arrow_head)
+        inset = head_room(st.arrow_type, preset, self.spec.arrow_head)
         floor = s.arrow_min_length - inset  # what the arrow needs without its conditions
         boxes = [out.species[n].group.ink_bbox() for n in over]
         if over:
             plus_w = face_plus_width(preset)
             floor = max(floor, sum(b[2] - b[0] for b in boxes) + (len(over) - 1) * (2 * s.plus_gap + plus_w)
                         + 2 * s.conditions_pad)
-        tries, width = (limits or {}).get(i, ([None], 0.0))
+        tries, width = (self.limits or {}).get(i, ([None], 0.0))
         for limit in tries:  # the first the step fits once its conditions wrap (_condition_limits)
             above, below, need = _conditions(st.lines(), staged, preset, i, limit)
             if limit is None or max(need, floor) <= limit + 1e-9:
@@ -434,34 +445,41 @@ def _place(spec: Spec, out: SchemeLayout, breaks: set[tuple[str, int]], rings: d
                              f"{width:g} pt: set layout.width to at least that, or shorten the conditions")
         need = max(need, floor)
         length = max(s.arrow_min_length, need + inset)
-        tail = (x + s.arrow_gap, 0.0)
+        tail = (self.x + s.arrow_gap, 0.0)
         head = (tail[0] + length, 0.0)
-        g = step_arrow(st.arrow_type, tail, head, preset, f"arrow-step-{i}", spec.arrow_head)
-        step = StepLayout(i, tail, head, above, below, staged, row, g, st.arrow_type, spec.arrow_head, list(over))
+        g = step_arrow(st.arrow_type, tail, head, preset, f"arrow-step-{i}", self.spec.arrow_head)
+        step = StepLayout(i, tail, head, above, below, staged, self.row, g, st.arrow_type, self.spec.arrow_head,
+                          list(over))
         _place_conditions(step, preset)
         out.steps.append(step)
-        units[-1].items.append(step)
+        self.units[-1].items.append(step)
         sides = [Group(f"conditions-step-{i}-{side}", [r for ln in lines for r in ln.runs])
                  for side, lines in (("above", above), ("below", below)) if lines]
         if sides:
-            units[-1].items.append(Group(f"conditions-step-{i}", sides))
+            self.units[-1].items.append(Group(f"conditions-step-{i}", sides))
         if over:
-            put_over(over, step)
-        x = head[0]
-        if st.arrows:
-            unit("products", i, s.arrow_gap)
-        x += s.arrow_gap
-        if i < len(spec.steps) and isinstance(spec.steps[i], ResonanceStep):
-            put_bracket(i + 1)  # opens with the first product; the other drawn products follow the bracket ("+ HX")
-            after_bracket = len(st.drawn_products) == 1
-            if not after_bracket:
-                plus()
-                put_species(st.drawn_products[1:])
-        else:
-            put_species(st.drawn_products)
-            after_bracket = False
-    units[-1].x1 = x
-    return units
+            self.put_over(over, step)
+        return step
+
+    def put_over(self, names: list[str], st: StepLayout) -> None:
+        """Reactants a mechanism step adds, side by side (with '+') above its arrow: centered on
+        tail -> notch, their ink bottom conditions_above_baseline above the arrow or above its
+        conditions (unmeasured rule, style-spec.md §4.3)."""
+        out, preset, s = self.out, self.preset, self.s
+        top = min([ln.ink()[1] for ln in st.above] + [-st.shaft_offset(preset)])
+        base = top - s.conditions_above_baseline
+        boxes = [out.species[n].group.ink_bbox() for n in names]
+        width = sum(b[2] - b[0] for b in boxes) + (len(names) - 1) * (2 * s.plus_gap + face_plus_width(preset))
+        cx = st.mid_x(preset) - width / 2
+        mid_y = base - max(b[3] - b[1] for b in boxes) / 2
+        for k, (n, b) in enumerate(zip(names, boxes)):
+            if k:
+                cx = self.add_plus(cx + s.plus_gap, mid_y + s.center_above_axis) + s.plus_gap
+            p = out.species[n]
+            p.translate(cx - b[0], base - b[3])
+            self.units[-1].items.append(p)
+            self.units[-1].over.append(n)
+            cx += b[2] - b[0]
 
 
 def _blocks(units: list[Unit]) -> list[list[Unit]]:
@@ -541,19 +559,19 @@ def build_scheme(spec: Spec, base_dir: Path, name: str = "scheme") -> SchemeLayo
 
     # pass 1 measures the units on unbroken rows; pass 2 places them on the wrapped rows
     width = spec.layout.width or s.wrap_width
-    units = _place(spec, out, set(), None)
+    units = RowPlacer(spec, out, set(), None).place()
     limits = _condition_limits(units, out, width)
     if limits:
-        units = _place(spec, out, set(), None, limits)
+        units = RowPlacer(spec, out, set(), None, limits).place()
     breaks = _breaks(units, width)
-    units = _place(spec, out, breaks, None, limits)
+    units = RowPlacer(spec, out, breaks, None, limits).place()
     rows: dict[int, list[str]] = {}
     for u in units:
         rows.setdefault(u.row, []).extend(u.species)
     rings = {r: all(out.species[n].ring_centers for n in names) for r, names in rows.items()}
     for u in units:
         rows[u.row].extend(u.over)
-    units = _place(spec, out, breaks, rings, limits)
+    units = RowPlacer(spec, out, breaks, rings, limits).place()
 
     out.rows = [_finish_row(spec, out, [u for u in units if u.row == r], r, len(rows)) for r in sorted(rows)]
     if len(out.rows) == 1:

@@ -508,9 +508,26 @@ class _Writer:
         return self.color_ids[color]
 
     def fragment(self, page, mol: Molecule, d: Drawer, drawing: Drawing, off: Point) -> tuple:
+        """mol's <fragment> (its atoms, bonds and decorations, `off` added); its box."""
         frag = etree.SubElement(page, "fragment", {"id": self.ids.new()})
+        node_ids, label_boxes, outer_nodes = self.atoms(frag, mol, d, off)
+        bond_ids = self.bonds(frag, mol, d, node_ids, outer_nodes)
+        dot_boxes = self.decorations(frag, mol, d, off, node_ids)
+        self.frag_ids = (node_ids, bond_ids)
+        # ChemDraw's fragment box: the drawn ink (strokes, second lines, signs), the stored label
+        # boxes, and each dot center plus cdxml.*_box_reach
+        b = drawing.fragment_ink_bbox()
+        box = union_box(([shift_box(b, off)] if b else [])
+                        + label_boxes + dot_boxes)
+        frag.set("BoundingBox", pts(*box))
+        frag.set("Z", self.ids.next_z())
+        return box
+
+    def atoms(self, frag, mol: Molecule, d: Drawer, off: Point) -> tuple[dict, list[tuple], list]:
+        """The fragment's <n>s, in atom order: atom idx -> node id, the stored label boxes, and the
+        (node, atom idx) of labels with two or more bonds, which get BondOrdering (bonds)."""
         node_ids, label_boxes = {}, []
-        outer_nodes = []  # (node, atom idx): labels with two or more bonds get BondOrdering
+        outer_nodes = []
         wavy = 0
         for a in mol.atoms:
             x, y = a.x + off[0], a.y + off[1]
@@ -520,92 +537,103 @@ class _Writer:
             self.label_color = self.color_id(a.color)
             if self.label_color is not None:
                 attrs["color"] = self.label_color
-            if a.abbrev is not None:  # a nickname node: no Element; its atoms are in the inner fragment
-                info = label_info(a)
-                lab = d.labels[a.idx]
-                if info.kind == "text":  # no chemistry: Unspecified, no inner fragment (ligands_x*: L, dppf)
-                    n = etree.SubElement(frag, "n", {**attrs, "NodeType": "Unspecified", "NeedsClean": "yes"})
-                    text, markup = a.abbrev, info.text
-                    if lab.h_side == "left" and abbrev.reads_as_formula(a.abbrev):
-                        # ChemDraw reads IPr as I + Pr and reverses it: store the text its reversal
-                        # turns into ours (PrI shows IPr; phase 4c label variants, row B)
-                        text = markup = abbrev.chemdraw_stored(a.abbrev)
-                    label_boxes.append(self.label(n, lab, text, off, markup=markup))
-                    continue
-                if lab.h_side == "left" and abbrev.chemdraw_tokens(a.abbrev) is None:
-                    # right-justified, a label ChemDraw can't read (Bpin, P(o-tol)3, p-Tol, a spec's
-                    # own group): ChemDraw reverses a stored nickname glyph by glyph (pinB -> Bnip)
-                    # and keeps the text only as its own form, Unspecified with its Warning and no
-                    # inner fragment (abbrev_2_x*'s typed pinB; label variants, row C). No chemistry.
-                    n = etree.SubElement(frag, "n", {**attrs, "Warning": CANT_INTERPRET,
-                                                     "NodeType": "Unspecified", "NeedsClean": "yes"})
-                    label_boxes.append(self.label(n, lab, abbrev.plain(info.markup("left")), off,
-                                                  markup=info.markup("left")))
-                    continue
-                tpl = self.nickname_template(mol, a, info)
-                if not mol.degree(a.idx):  # a free anion (TfO-): ChemDraw's form (free_label)
-                    shown = info.markup(lab.h_side)
-                    lab, attrs["p"] = free_label(lab, off, y)
-                    n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType")})
-                    self.nickname(n, tpl, mol, a, off)
-                    label_boxes.append(self.label(n, lab, abbrev.plain(shown), off, tpl.get("IsNickname"), markup=shown))
-                    continue
-                n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType"), "NeedsClean": "yes"})
-                ecps = self.nickname(n, tpl, mol, a, off)
-                if len(ecps) > 1:
-                    outer_nodes.append((n, a.idx))
-                label_boxes.append(self.label(n, lab, a.abbrev, off, tpl.get("IsNickname"), markup=info.text))
-                continue
-            if a.end == "wavy":  # ChemDraw's wavy chain end (polymer_x1.0, style-spec.md §17)
+            if a.abbrev is not None:
+                label_boxes.append(self.nickname_node(frag, mol, d, a, attrs, off, y, outer_nodes))
+            elif a.end == "wavy":  # ChemDraw's wavy chain end (polymer_x1.0, style-spec.md §17)
                 wavy += 1
                 etree.SubElement(frag, "n", {**attrs, "NodeType": "ExternalConnectionPoint",
                                              "ExternalConnectionType": "Wavy", "ExternalConnectionNum": str(wavy)})
-                continue
-            if a.generic:  # a spec labels: symbol: ChemDraw's GenericNickname, no Element (equilibrium_x1.0's
-                # "A"; other symbols and a generic label with H, HX, unmeasured: style-spec.md §13, Open 37)
-                attrs["NodeType"] = "GenericNickname"
-                # the name as typed (R'); its label text shows the prime (R′). Unmeasured: style-spec.md §13
-                attrs["GenericNickname"] = a.element.replace("\u2032", "'")
-            elif a.element != "C":
-                attrs["Element"] = str(_PT.GetAtomicNumber(a.element))
-            lab = d.labels.get(a.idx)
-            if lab is not None:
-                attrs["NumHydrogens"] = str(a.num_h)
-            if a.charge:
-                attrs["Charge"] = str(a.charge)
-            if a.radicals:  # two Electron symbols: ChemDraw writes Singlet (charges_lewis_x*' CH2)
-                attrs["Radical"] = "Doublet" if a.radicals == 1 else "Singlet"
-            elif a.singlet:  # a carbene's pair (unmeasured)
-                attrs["Radical"] = "Singlet"
-            if lab is not None:
-                attrs["NeedsClean"] = "yes"
-            lone_h_first = (lab is not None and lab.h_side == "left" and lab.salt is None
-                            and not mol.neighbors(a.idx) and len(label_text(a.element, a.num_h)) > 1)
-            if lone_h_first:
-                # a lone atom drawn H first (HO-): ChemDraw re-lays a Right label with no bonds left to
-                # right (OH), whatever LabelDisplay says. Stored as ChemDraw stores its own HO- (user's
-                # reference, gate 2026-12-02): the drawn text "HO", Left, the node on the first glyph's
-                # center (the H), the <t> at its origin; the charge symbol keeps its drawn place. The <t>'s
-                # y as any label's (the re-save keeps 3.68 below the node for HO in the formula face)
-                first = min(lab.runs, key=lambda r: r.x)
-                h0 = first.x
-                hx = h0 + lab.face.advance(first.text[0], lab.size) / 2
-                attrs["p"] = pts(hx + off[0], a.y + off[1])
-            n = etree.SubElement(frag, "n", attrs)
-            if lab is not None:
-                if lone_h_first:
-                    shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
-                    head = replace(lab, element=first.text[0], h_side="right", elem_origin=(h0, lab.elem_origin[1]),
-                                   internal_dx=0.0)
-                    label_boxes.append(self.label(n, head, shown, off))  # y as any label (3.68 for HO: re-save)
-                elif lab.salt is not None and lab.h_side == "left":
-                    # ChemDraw reverses a Right formula label (NH2 -> H2N) but not one with a "·" in it:
-                    # "NH2·HCl" stays as stored (phase 8 gate, 2026-12-01), so store the drawn order
-                    shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
-                    label_boxes.append(self.label(n, replace(lab, salt=None), shown, off))
-                else:
-                    label_boxes.append(self.label(n, lab, label_text(a.element, a.num_h), off))
+            else:
+                box = self.atom_node(frag, mol, d, a, attrs, off)
+                if box is not None:
+                    label_boxes.append(box)
         self.label_color = None
+        return node_ids, label_boxes, outer_nodes
+
+    def nickname_node(self, frag, mol: Molecule, d: Drawer, a, attrs: dict, off: Point, y: float,
+                      outer_nodes: list) -> tuple:
+        """An abbreviation's <n>: no Element; its atoms are in the inner fragment. Its label box."""
+        info = label_info(a)
+        lab = d.labels[a.idx]
+        if info.kind == "text":  # no chemistry: Unspecified, no inner fragment (ligands_x*: L, dppf)
+            n = etree.SubElement(frag, "n", {**attrs, "NodeType": "Unspecified", "NeedsClean": "yes"})
+            text, markup = a.abbrev, info.text
+            if lab.h_side == "left" and abbrev.reads_as_formula(a.abbrev):
+                # ChemDraw reads IPr as I + Pr and reverses it: store the text its reversal
+                # turns into ours (PrI shows IPr; phase 4c label variants, row B)
+                text = markup = abbrev.chemdraw_stored(a.abbrev)
+            return self.label(n, lab, text, off, markup=markup)
+        if lab.h_side == "left" and abbrev.chemdraw_tokens(a.abbrev) is None:
+            # right-justified, a label ChemDraw can't read (Bpin, P(o-tol)3, p-Tol, a spec's
+            # own group): ChemDraw reverses a stored nickname glyph by glyph (pinB -> Bnip)
+            # and keeps the text only as its own form, Unspecified with its Warning and no
+            # inner fragment (abbrev_2_x*'s typed pinB; label variants, row C). No chemistry.
+            n = etree.SubElement(frag, "n", {**attrs, "Warning": CANT_INTERPRET,
+                                             "NodeType": "Unspecified", "NeedsClean": "yes"})
+            return self.label(n, lab, abbrev.plain(info.markup("left")), off, markup=info.markup("left"))
+        tpl = self.nickname_template(mol, a, info)
+        if not mol.degree(a.idx):  # a free anion (TfO-): ChemDraw's form (free_label)
+            shown = info.markup(lab.h_side)
+            lab, attrs["p"] = free_label(lab, off, y)
+            n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType")})
+            self.nickname(n, tpl, mol, a, off)
+            return self.label(n, lab, abbrev.plain(shown), off, tpl.get("IsNickname"), markup=shown)
+        n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType"), "NeedsClean": "yes"})
+        ecps = self.nickname(n, tpl, mol, a, off)
+        if len(ecps) > 1:
+            outer_nodes.append((n, a.idx))
+        return self.label(n, lab, a.abbrev, off, tpl.get("IsNickname"), markup=info.text)
+
+    def atom_node(self, frag, mol: Molecule, d: Drawer, a, attrs: dict, off: Point) -> tuple | None:
+        """An element's (or a generic symbol's) <n>, with its label if it has one: its label box."""
+        if a.generic:  # a spec labels: symbol: ChemDraw's GenericNickname, no Element (equilibrium_x1.0's
+            # "A"; other symbols and a generic label with H, HX, unmeasured: style-spec.md §13, Open 37)
+            attrs["NodeType"] = "GenericNickname"
+            # the name as typed (R'); its label text shows the prime (R′). Unmeasured: style-spec.md §13
+            attrs["GenericNickname"] = a.element.replace("′", "'")
+        elif a.element != "C":
+            attrs["Element"] = str(_PT.GetAtomicNumber(a.element))
+        lab = d.labels.get(a.idx)
+        if lab is not None:
+            attrs["NumHydrogens"] = str(a.num_h)
+        if a.charge:
+            attrs["Charge"] = str(a.charge)
+        if a.radicals:  # two Electron symbols: ChemDraw writes Singlet (charges_lewis_x*' CH2)
+            attrs["Radical"] = "Doublet" if a.radicals == 1 else "Singlet"
+        elif a.singlet:  # a carbene's pair (unmeasured)
+            attrs["Radical"] = "Singlet"
+        if lab is not None:
+            attrs["NeedsClean"] = "yes"
+        lone_h_first = (lab is not None and lab.h_side == "left" and lab.salt is None
+                        and not mol.neighbors(a.idx) and len(label_text(a.element, a.num_h)) > 1)
+        if lone_h_first:
+            # a lone atom drawn H first (HO-): ChemDraw re-lays a Right label with no bonds left to
+            # right (OH), whatever LabelDisplay says. Stored as ChemDraw stores its own HO- (user's
+            # reference, gate 2026-12-02): the drawn text "HO", Left, the node on the first glyph's
+            # center (the H), the <t> at its origin; the charge symbol keeps its drawn place. The <t>'s
+            # y as any label's (the re-save keeps 3.68 below the node for HO in the formula face)
+            first = min(lab.runs, key=lambda r: r.x)
+            h0 = first.x
+            hx = h0 + lab.face.advance(first.text[0], lab.size) / 2
+            attrs["p"] = pts(hx + off[0], a.y + off[1])
+        n = etree.SubElement(frag, "n", attrs)
+        if lab is None:
+            return None
+        if lone_h_first:
+            shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
+            head = replace(lab, element=first.text[0], h_side="right", elem_origin=(h0, lab.elem_origin[1]),
+                           internal_dx=0.0)
+            return self.label(n, head, shown, off)  # y as any label (3.68 for HO: re-save)
+        if lab.salt is not None and lab.h_side == "left":
+            # ChemDraw reverses a Right formula label (NH2 -> H2N) but not one with a "·" in it:
+            # "NH2·HCl" stays as stored (phase 8 gate, 2026-12-01), so store the drawn order
+            shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
+            return self.label(n, replace(lab, salt=None), shown, off)
+        return self.label(n, lab, label_text(a.element, a.num_h), off)
+
+    def bonds(self, frag, mol: Molecule, d: Drawer, node_ids: dict, outer_nodes: list) -> dict:
+        """The fragment's <b>s, their Z in drawing order (z_order); bond idx -> bond id. Then each
+        outer node's BondOrdering (ring NTs, abbrev_2_x*: its outer bonds, in ECP order)."""
         zs = [self.ids.next_z() for _ in mol.bonds]
         rank = z_order(mol, d)
         bond_ids = {}
@@ -628,8 +656,13 @@ class _Writer:
             if mol.lewis and not mol.lewis_lines:  # the dots show the bond; the bond keeps the chemistry
                 attrs["Visible"] = "no"
             etree.SubElement(frag, "b", attrs)
-        for n, i in outer_nodes:  # ring NTs (abbrev_2_x*): the outer bonds, in ECP order
+        for n, i in outer_nodes:
             n.set("BondOrdering", " ".join(bond_ids[b.idx] for _, b in outer_bonds(mol, i)))
+        return bond_ids
+
+    def decorations(self, frag, mol: Molecule, d: Drawer, off: Point, node_ids: dict) -> list[tuple]:
+        """What the fragment holds besides its atoms and bonds: charge symbols, dots and a random
+        copolymer's slashes. The dots' boxes (each center plus cdxml.*_box_reach)."""
         for a in mol.atoms:
             if d.charge_sign(a.idx) is not None:
                 self.charge(frag, d, a, off, node_ids[a.idx])
@@ -643,15 +676,7 @@ class _Writer:
                                                  "ArrowheadHead": "None", "ArrowheadTail": "None",
                                                  "ArrowheadType": "Solid",
                                                  "CurvePoints": pts(*p0, *p0, *p0, *p1, *p1, *p1)})
-        self.frag_ids = (node_ids, bond_ids)
-        # ChemDraw's fragment box: the drawn ink (strokes, second lines, signs), the stored label
-        # boxes, and each dot center plus cdxml.*_box_reach
-        b = drawing.fragment_ink_bbox()
-        box = union_box(([shift_box(b, off)] if b else [])
-                        + label_boxes + dot_boxes)
-        frag.set("BoundingBox", pts(*box))
-        frag.set("Z", self.ids.next_z())
-        return box
+        return dot_boxes
 
     def digit_text(self, d: Drawer, a, off: Point) -> tuple[str, Point, tuple]:
         """Atom a's drawn charge digits and sign ("2+", "+3"): the text, its origin with its ink

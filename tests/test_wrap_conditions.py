@@ -12,7 +12,7 @@ from lxml import etree
 from chem_svg_cdxml import richtext
 from chem_svg_cdxml.figure import spec_cdxml
 from chem_svg_cdxml.geometry_checks import check_scheme
-from chem_svg_cdxml.layout import _blocks, _place, build_scheme
+from chem_svg_cdxml.layout import RowPlacer, _blocks, build_scheme
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import load_spec
 from chem_svg_cdxml.svg_writer import to_svg
@@ -88,7 +88,7 @@ def test_long_conditions_wrap_to_the_row_width(tmp_path, preset):
     assert len(st.above) >= 2 and len(st.below) == 1
     b = lay.root.ink_bbox()
     assert b[2] - b[0] <= width + 1.0
-    units = _place(spec, copy.deepcopy(lay), set(), None, None)
+    units = RowPlacer(spec, copy.deepcopy(lay), set(), None, None).place()
     assert any(b[-1].x1 - (b[0].x0 + b[0].lead) > width for b in _blocks(units))  # unwrapped, too wide
     assert len({sl.row for sl in lay.steps}) == 1  # one step: it wrapped to stay beside its reactants
     for ln in st.above:  # whole formulas: Pd(PPh3)4 is never split

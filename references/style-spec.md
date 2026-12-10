@@ -984,9 +984,9 @@ Module `src/chem_svg_cdxml/draw_mol.py` unless noted.
 |---|---|---|
 | ↔ arrows: reaction heads at both ends, shaft notch to notch | §4.1 | `arrows.resonance_arrow`; `tests/test_resonance_vs_chemdraw.py` (exact, 0.1 pt) |
 | Square brackets: bar and lips, stroke exempt, lips × k | §4.1 | `brackets.square_bracket`, `brackets.bracket_pair`; `tests/test_resonance_vs_chemdraw.py` |
-| Resonance placement: ↔ length and gaps, bracket gaps | §4.3 | `layout._place` (`put_bracket`), `layout._finish_row`; `scripts/compare.py resonance_x* --spec examples/m4/m4_resonance_x*.yaml` |
+| Resonance placement: ↔ length and gaps, bracket gaps | §4.3 | `layout.RowPlacer` (`put_bracket`), `layout._finish_row`; `scripts/compare.py resonance_x* --spec examples/m4/m4_resonance_x*.yaml` |
 | Resonance bookkeeping | design.md §6.3 | `electrons.check_resonance` (`skeleton`, `check_step` per list) |
-| Rows: units, greedy breaks, continuation rows start with an arrow, row gap, per-row numbers and vertical rule | §3.4 | `layout._place` (`Unit`), `layout._breaks`, `layout.build_scheme` (`Row.translate`); `scripts/compare.py scheme_wrap_x* --spec examples/m4/m4_wrap_x*.yaml` |
+| Rows: units, greedy breaks, continuation rows start with an arrow, row gap, per-row numbers and vertical rule | §3.4 | `layout.RowPlacer` (`Unit`), `layout._breaks`, `layout.build_scheme` (`Row.translate`); `scripts/compare.py scheme_wrap_x* --spec examples/m4/m4_wrap_x*.yaml` |
 | Curved arrows avoid reaction and ↔ arrows; a bond target may take its far side (ring bonds) | §4.2 | `parts.arrow_parts`, `mechanism.Planner.build(far=…)` |
 | Checks: ↔ arrows and bracket segments join the overlap checks; the step after a bracket may cross it; an arrow on a reagent over the reaction arrow may cross that arrow (user decision 2026-11-05); a curved arrow that doesn't cross a reaction or resonance arrow keeps margin_width from its lines, and the planner counts a closer pass as a clash (2026-11-30, inbox r2 carbonyl_addition: 0.05 pt read as touching) | design.md §6.4 | `geometry_checks.elements`, `check_mechanism` |
 

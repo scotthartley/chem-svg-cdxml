@@ -1384,3 +1384,10 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   They are ChemDraw's conventions (Tail3D/Head3D, the BoundingBox computed from the head
   attributes), not our ink. `compare.py` also builds `CdxArrow`s from references by reversing
   the stagger.
+- **Stage 6 (long functions).** `layout._place` became `RowPlacer`: the closures' shared cursor
+  (`x`, `row`, `units`) is now on the object, and a step's arrow and conditions are their own
+  method (`put_arrow`). The closure `unit` was renamed `start`, because it hid
+  `geometry.unit`, which the module imports. `cdxml_writer._Writer.fragment` now calls
+  `atoms` (`nickname_node`, `atom_node`), `bonds` and `decorations`. The ids and Z values are
+  handed out in the same order as before, which the golden check confirms. Each extracted piece
+  kept its expressions word for word, so nothing in the floating-point output could change.
