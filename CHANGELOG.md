@@ -12,6 +12,14 @@ has no dated section here (`scripts/check_changelog.py`).
 - A curved arrow from a reagent over its reaction arrow no longer leaves its lone pair sideways to squeeze
   flat between the reagent and the arrow: when no ordinary arc is clean, it now leaves the pair square, as
   an S or C from the pair on the other side.
+- A curved arrow from a reagent over its reaction arrow onto a species before it now passes between the
+  arrow's tail and that species (an S, as ChemDraw users draw it) instead of swinging round the arrowhead
+  or crossing the arrow. Tangent arrows can have a long tail handle and a short head handle, and may bend
+  a little more tightly.
+- Curved arrows keep at least 0.64 pt (×1.0) from lone pairs and radicals other than the ones they leave;
+  a loop that grazed a pair goes round it.
+- validate.py reports an arrow that leaves its lone pair more than 30° off square, or passes too close to
+  a lone pair or radical.
 
 ## 1.0.4 (2026-12-09)
 

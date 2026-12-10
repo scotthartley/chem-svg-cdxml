@@ -11,13 +11,13 @@ from validate import checked_layout
 
 from chem_svg_cdxml import chem
 from chem_svg_cdxml.draw_mol import Drawer
-from chem_svg_cdxml.geometry import (add, angle_deg, dot, length, mul, perp, point_box_dist, segment_box_dist,
-                                   segment_distance, sub, unit)
+from chem_svg_cdxml.geometry import (add, angle_deg, dot, length, mul, perp, point_box_dist, rotate, seg_point_dist,
+                                   segment_box_dist, segment_distance, sub, unit)
 from chem_svg_cdxml.geometry_checks import check_mechanism
 from chem_svg_cdxml.layout import build_scheme
-from chem_svg_cdxml.mechanism import (ARC_HANDLES, FARTHER, MISS_DEG, TANGENT_CLEAR_LABEL, TANGENT_MAX_LENGTH, TANGENT_MIN_TURN, aims,
-                                    curve_shape, fishhook_side, miss, stroke_length,
-                                    tangent_barb_stable, tangent_clear)
+from chem_svg_cdxml.mechanism import (ARC_HANDLES, DOT_CLEAR, FARTHER, MISS_DEG, TANGENT_CLEAR_LABEL, TANGENT_MAX_LENGTH,
+                                    TANGENT_MIN_TURN, aims, around_far_end, curve_shape, fishhook_side, miss,
+                                    stroke_length, tangent_barb_stable, tangent_clear, tangent_controls)
 from chem_svg_cdxml.parts import arrow_parts, species_parts
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Circle
@@ -525,7 +525,8 @@ def test_planner_keeps_margin_from_an_arrows_tail():
 
 
 def test_arrow_from_a_reagent_over_the_arrow_may_cross_it():
-    lay = _fischer()
+    # step 3's arc (its default until 2026-12-10, now an S past the arrow's tail) crosses the arrow
+    lay = layouts.overridden(FISCHER, layouts.arrow_overrides({"step": 3, "index": 0, "shape": "arc"}))
     assert _reaches(lay, _arrow(lay, 3)) < lay.preset.curved_arrow.stroke_width / 2
     assert not [p for p in check_mechanism(lay) if "arrow-step-3" in p]
 
@@ -670,9 +671,60 @@ def test_perkin_step_3_starts_from_the_lone_pair_facing_its_route():
     assert a.tangent and _pair_exit_off(lay, a) < 0.01
 
 
-def test_a_detour_keeps_the_arc():
-    a = _arrow(_fischer(), 3)  # a square exit would swing round the reaction arrow, 1.79 × its chord
-    assert not a.tangent
+def test_a_reagent_over_the_arrow_passes_its_tail_not_round_its_head():
+    """fischer_over step 3: H2O over the arrow onto the O+-H below the tetrahedral intermediate. Its
+    arc left the right pair 75° off square; a C round the arrowhead was clean, but the user's
+    ChemDraw arrow (issues 2026-12-10) is an S from the top pair down between the OH label and the
+    arrow's tail: unequal handles (1.0 / 0.25), a tighter bend (TANGENT_MIN_RADIUS 0.17) and
+    around_far_end, which ranks a route round the far end last."""
+    lay = _fischer()
+    a = _arrow(lay, 3)
+    st = next(s for s in lay.steps if s.n == 3)
+    assert a.tangent and a.s_shape
+    assert _pair_exit_off(lay, a) <= 30.01
+    assert a.p0[1] < st.tail[1] - 5  # the top pair
+    crossing = [p for p, q in zip(a.polyline(), a.polyline()[1:]) if (p[1] - st.tail[1]) * (q[1] - st.tail[1]) <= 0]
+    assert crossing and all(p[0] < st.tail[0] for p in crossing)
+    assert not around_far_end(a, {"arrow": arrow_parts(st.group)}, P.lengths.bond_length)
+    assert not [p for p in check_mechanism(lay) if "step-3-" in p]
+
+
+def test_unequal_tangent_handles():
+    c1, c2 = tangent_controls((0.0, 0.0), (0.0, -1.0), (10.0, 0.0), (1.0, 0.0), (1.0, 0.25))
+    assert c1 == pytest.approx((0.0, -10.0)) and c2 == pytest.approx((7.5, 0.0))
+    assert tangent_controls((0.0, 0.0), (0.0, -1.0), (10.0, 0.0), (1.0, 0.0), 0.5) == \
+        tangent_controls((0.0, 0.0), (0.0, -1.0), (10.0, 0.0), (1.0, 0.0), (0.5, 0.5))
+
+
+def _dot_gap(lay, a):
+    """The stroke's clearance from every dot but its own tail's (mechanism.clashes)."""
+    own = P.lone_pair.dot_radius + P.curved_arrow.tail_gap + P.lone_pair.dot_spacing
+    sw = lay.preset.curved_arrow.stroke_width
+    dots = [c for p in lay.species.values() for c in p.group.leaves() if isinstance(c, Circle)
+            and (a.tail_source == "bond" or math.dist(c.center, a.p0) > own)]
+    pl = a.polyline()
+    return min(seg_point_dist(c.center, p, q) - c.r - sw / 2 for c in dots for p, q in zip(pl, pl[1:]))
+
+
+@pytest.mark.parametrize("path, step, index", [(FISCHER, 3, 1), (FISCHER, 2, 0),
+                                               (Path(__file__).parent / "specs" / "phenol_x_abstraction.yaml", 1, 2)])
+def test_curved_arrows_keep_clear_of_dots(path, step, index):
+    """fischer step 3's loop from O-H to O+ passed 0.10 pt from O+'s pair (issues 2026-12-10).
+    1.6 pt (margin_width) left it no clean route and re-routed nine specs; 0.4 × it is the rule."""
+    lay = layouts.scheme(path)
+    assert _dot_gap(lay, _arrow(lay, step, index)) >= DOT_CLEAR * lay.preset.lengths.margin_width - 1e-6
+
+
+def test_a_lone_pair_arrow_leaving_off_square_is_reported():
+    lay = copy.deepcopy(_fischer())  # bends an arrow: not the shared layout
+    a = _arrow(lay, 3)
+    a.c1 = add(a.p0, rotate(sub(a.c1, a.p0), 60.0))
+    assert any("curved-arrow-step-3-0 leaves its lone pair" in p and "off square" in p for p in check_mechanism(lay))
+    a.shaped = True  # an override's shape is the user's
+    assert not [p for p in check_mechanism(lay) if "off square" in p]
+
+
+def test_a_tangent_stroke_is_no_detour():
     assert stroke_length(_curved("m4_perkin_x1.0", 3)) <= TANGENT_MAX_LENGTH * length(sub(_curved("m4_perkin_x1.0", 3).p3, _curved("m4_perkin_x1.0", 3).p0))
 
 

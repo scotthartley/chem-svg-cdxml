@@ -83,8 +83,11 @@ Hand-placed (§4.2, round placement defaults):
   within TANGENT_OFF of square (user decision 2026-12-10: one leaving its pair sideways didn't read as
   starting at its electrons), and a tangent
   stroke longer than TANGENT_MAX_LENGTH × chord is a detour.
-  It comes out a C or an S by geometry; its handles are TANGENT_HANDLES × chord, the first that
-  gives a clean curve with margin_width from bonds and plus signs and TANGENT_CLEAR_LABEL × that from labels.
+  It comes out a C or an S by geometry; its handles are TANGENT_HANDLES × chord (equal, then unequal
+  tail / head pairs), the first that gives a clean curve with margin_width from bonds and plus signs and
+  TANGENT_CLEAR_LABEL × that from labels. A clean curve round a reaction arrow's far end (around_far_end)
+  is kept only when nothing clean passes between that arrow and the target (user decision 2026-12-10).
+- Every curved arrow keeps DOT_CLEAR × margin_width from dots other than its own tail's (clashes).
 """
 
 from __future__ import annotations
@@ -133,15 +136,19 @@ SLID_REACH = 0.45  # a slid arc's handles: at least this × bond_length (user ch
 SLID_RANK = 100  # excursions rank after every slid arc
 EXCURSION_RANK = 10  # added to an excursion's flip count: it ranks after every default candidate, flipped or not
 TANGENT_HANDLES = (1 / 3, 0.45, 0.25, 0.6)  # a tangent arrow's handles, × chord, in rank order: 1/3 unless it can't clear (user decisions 2026-11-05, 2026-11-06; unmeasured)
+# then unequal (tail, head) pairs: a long reach out of the tail, a short turn into the head, from the user's
+# ChemDraw arrow, issues 2026-12-10 (1.01 / 0.25; fischer_over step 3); unmeasured
+TANGENT_HANDLES += ((1.0, 0.25), (0.8, 0.25), (0.8, 0.35), (1.0, 0.35))
 TANGENT_TURNS = (0.0, 10.0, -10.0, 20.0, -20.0, 30.0, -30.0)  # degrees off a square exit, in rank order: within TANGENT_OFF, when square has no clean curve (user review 2026-11-06; unmeasured)
 TANGENT_CLEAR_LABEL = 2.0  # × margin_width: a tangent stroke's clearance from labels; from bonds and plus signs, 1 × (user decision 2026-11-06; unmeasured)
 TANGENT_MIN_CHORD = 1.2  # × bond_length: shorter arrows keep their arc or loop (measured on the example specs' exits, not on ChemDraw)
 TANGENT_OFF = 30.0  # degrees: an arc whose exit is off square by no more than this stays (user decision 2026-11-05; unmeasured)
-TANGENT_MIN_RADIUS = 0.3  # × bond_length: a tangent arrow bending tighter is a kink (user decision 2026-11-05; unmeasured)
+TANGENT_MIN_RADIUS = 0.17  # × bond_length: a tangent arrow bending tighter is a kink (user decisions 2026-11-05, 2026-12-10: the user's ChemDraw arrow, issues/fisher_s3.cdxml, bends at 0.18; unmeasured)
 TANGENT_MAX_LENGTH = 1.6  # a tangent stroke's length ÷ chord: longer is a detour (fischer_over's 1.79; arcs are 1.27; unmeasured)
 TANGENT_MIN_TURN = 35.0  # degrees of total turning: less doesn't read as a curved arrow (unmeasured)
 TANGENT_MIN_BEND = 0.05  # a tangent fishhook's end bend (c1 off the end tangent) ÷ chord: less leaves its barb's side to noise (unmeasured)
 TANGENT_SCAN = 36  # approach directions tried for an atom target
+AROUND_REACH = 2.0  # × bond_length: around_far_end looks this far past a reaction arrow's end (unmeasured)
 MIN_STROKE = 2.0  # a stroke showing less than this × head_length beyond its head costs like a miss (user decision 2026-10-29; unmeasured)
 
 
@@ -217,6 +224,8 @@ class MechArrow:
     bow: str = ""  # the side chosen, "left" | "right" of tail -> head (as overrides.arrows write it)
     crosses: tuple = ()  # ((a, b), ...): bonds a cramped hook passes through (not a clash): a pass-through's target bond first
     tangent: bool = False  # set by its end directions (Planner.tangent_pass), not an arc, loop or hook
+    square: Point | None = None  # a lone-pair tail: the pair's direction, a square exit (geometry_checks.check_mechanism)
+    shaped: bool = False  # an override sets its shape or curvature (overrides.arrows)
 
     @property
     def s_shape(self) -> bool:
@@ -260,6 +269,7 @@ def axis_gap_bound(p: tuple, q: tuple) -> float:
     return max(p[0] - q[2], q[0] - p[2], p[1] - q[3], q[1] - p[3], 0.0)
 
 
+DOT_CLEAR = 0.4  # × margin_width: a curved arrow's stroke clearance from dots other than its own tail's (user decision 2026-12-10; unmeasured)
 LABEL_GRAZE = 0.5  # pt: a curved arrow's stroke ink this near the label of an atom it leaves reads as touching it (unmeasured)
 
 
@@ -289,6 +299,9 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
                 return True
         return False
 
+    # the arrow's own tail dots (the pair or electron it leaves, tail_gap off them) need no clearance
+    lp = preset.lone_pair
+    own = lp.dot_radius + preset.curved_arrow.tail_gap + lp.dot_spacing if arrow.tail_source != "bond" else -1.0
     out = []
     leave = set(arrow.spec.source.atoms) - set(arrow.spec.target.atoms)
     for sp, pt in parts.items():
@@ -322,10 +335,14 @@ def clashes(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow
         for c, kind in pt.dots:
             lim = c.r + sw / 2
             x, y = c.center
-            if axis_gap_bound(whole, (x, y, x, y)) >= lim:
+            if axis_gap_bound(whole, (x, y, x, y)) >= lim + DOT_CLEAR * margin:
                 continue
-            if any(seg_point_dist(c.center, a, b) < lim for a, b, _ in segs):
-                out.append(f"touches the {kind} on atom {c.source.split(':', 1)[-1]} of {sp}")
+            on = f"on atom {c.source.split(':', 1)[-1]} of {sp}"
+            d = min(seg_point_dist(c.center, a, b) for a, b, _ in segs)
+            if d < lim:
+                out.append(f"touches the {kind} {on}")
+            elif d < lim + DOT_CLEAR * margin and math.dist(c.center, arrow.p0) > own:
+                out.append(f"passes {d - lim:.2f} pt from the {kind} {on} (at least {DOT_CLEAR * margin:.2f})")
     for o in others:
         if any(near(c, d, sw) for c, d in segments(o.polyline()) + segments(o.head, True)):
             out.append(f"crosses {o.group.id}")
@@ -699,7 +716,7 @@ class Planner:
         if arc_score[0] > 0:  # standing in for an arc that clashes: after a flipped arc through a gap (FLATTER), whose route was chosen
             rest = (rest[0] + 2 * EXCURSION_RANK, rest[1])
 
-        def candidates(turn: float, handle: float) -> list:
+        def candidates(turn: float, handle: float | tuple[float, float]) -> list:
             out = []
             for bow in bows:
                 meet_side = None if meet is None else meet[1] if dot(meet[1], bow) >= 0 else mul(meet[1], -1)
@@ -730,14 +747,18 @@ class Planner:
                         out.append((near, energy, len(out), c, bow, ds))
             return sorted(out, key=lambda x: x[:3])
 
+        around = None  # a clean arrow around a reaction arrow's far end: only when nothing clean passes on the near side
         for turn, handle in itertools.product(TANGENT_TURNS, TANGENT_HANDLES):
             for near, _, _, c, bow, ds in candidates(turn, handle):
                 n = len(clashes(c, self.parts, self.done, P))
+                if n == 0 and not near and around_far_end(c, self.parts, L):
+                    around = around or ((0.0, *rest), c, bow, ds)
+                    continue
                 if n < limit or (n == 0 and found is None):
                     limit, found = n, ((float(n), *rest), c, bow, ds)
                 if n == 0 and not near:
                     return found
-        return found
+        return around or found
 
     def over_plus(self, arrow: MechArrow) -> bool:
         """Whether the arrow's stroke or head runs within margin_width of a plus sign."""
@@ -914,6 +935,7 @@ class Planner:
         elif tkind == "bond" and near:  # a chair: across the ring bond onto the near side
             out.crosses = tuple(self.swept(arr))
         out.tangent = tangent is not None
+        out.square = ds.direction if src.kind == "lp" and ds is not None else None
         return out
 
 
@@ -936,11 +958,38 @@ def hook_controls(tail: Point, t0: Point, end: Point, t1: Point, soft: float = 1
     return add(tail, mul(t0, k)), sub(end, mul(t1, k))
 
 
-def tangent_controls(tail: Point, t0: Point, end: Point, t1: Point, handle: float) -> tuple[Point, Point]:
-    """Controls that leave `tail` along unit t0 and reach `end` along unit t1, both handles
-    `handle` × chord. A C or an S, whichever those directions make."""
-    k = handle * length(sub(end, tail))
-    return add(tail, mul(t0, k)), sub(end, mul(t1, k))
+def tangent_controls(tail: Point, t0: Point, end: Point, t1: Point,
+                     handle: float | tuple[float, float]) -> tuple[Point, Point]:
+    """Controls that leave `tail` along unit t0 and reach `end` along unit t1, the handles
+    `handle` × chord: one number for both, or a (tail, head) pair. A C or an S, whichever
+    those directions make."""
+    h0, h1 = handle if isinstance(handle, tuple) else (handle, handle)
+    chord = length(sub(end, tail))
+    return add(tail, mul(t0, h0 * chord)), sub(end, mul(t1, h1 * chord))
+
+
+def around_far_end(arrow: MechArrow, parts: dict[str, Parts], L: float) -> bool:
+    """Whether the stroke crosses a reaction arrow's line beyond the end away from the arrow's
+    head, within AROUND_REACH × bond_length of that end: it goes round the reaction arrow where
+    it could pass between it and its target (fischer_over step 3: user decision 2026-12-10)."""
+    pts = arrow.polyline()
+    for pt in parts.values():
+        if not pt.reaction_arrow or not pt.bonds:
+            continue
+        c, d = pt.bonds[0][0], pt.bonds[0][1]
+        u = unit(sub(d, c))
+        span = [dot(sub(q, c), u) for b in pt.bonds for q in b[:2]]
+        lo, hi = min(span), max(span)
+        far = hi if abs(dot(sub(arrow.p3, c), u) - lo) < abs(dot(sub(arrow.p3, c), u) - hi) else lo
+        n = perp(u)
+        for a, b in zip(pts, pts[1:]):
+            sa, sb = dot(sub(a, c), n), dot(sub(b, c), n)
+            if sa * sb > 0 or sa == sb:
+                continue
+            x = dot(sub(add(a, mul(sub(b, a), sa / (sa - sb))), c), u)
+            if (x > hi if far == hi else x < lo) and abs(x - far) < AROUND_REACH * L:
+                return True
+    return False
 
 
 def stroke_length(arrow: MechArrow) -> float:
@@ -1253,6 +1302,7 @@ def plan_step(step: int, arrows: list[CurvedArrow], overrides: list[ArrowOverrid
         if best is None:
             search(Planner(preset, atoms, bonds, centroids, parts, pluses, strict), 0, [], (0, 0, 0))
     for a, o in zip(best[1], overrides):
+        a.shaped = o.shape is not None or o.curvature is not None
         if o.shape == "tangent" and not a.tangent:
             raise ValueError(f"step {step} arrows[{a.index}]: shape tangent: no such curve from {a.spec.from_} to "
                              f"{a.spec.to} (kinked, too short or nearly straight); try tail_side or shape: arc")

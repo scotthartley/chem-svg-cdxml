@@ -21,6 +21,10 @@ segments), and these must hold:
   (a stroke 0.05 pt off a shaft reads as touching it; user decision 2026-11-30), and the
   planner counts a closer pass as a clash (mechanism.clashes);
 - its head and tail stay at least margin_width from label glyph boxes (each text run's ink box);
+- its stroke keeps margin_width from every dot but those of its own tail (mechanism.clashes; user
+  decision 2026-12-10);
+- an arrow from a lone pair leaves within TANGENT_OFF of the pair's direction, unless an
+  override sets its shape or curvature (user decision 2026-12-10);
 - lone-pair and radical dots do not overlap bonds, labels, charges or other dots, and no bond
   runs between the two dots of a pair.
 
@@ -33,10 +37,10 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from .geometry import boxes_overlap, point_box_dist, seg_point_dist, segment_box_dist, segment_distance
+from .geometry import angle_deg, boxes_overlap, point_box_dist, seg_point_dist, segment_box_dist, segment_distance, sub
 from .label_checks import check_labels, check_line_end_dots
 from .layout import SchemeLayout
-from .mechanism import arrow_gap, clashes
+from .mechanism import TANGENT_OFF, arrow_gap, clashes
 from .parts import arrow_parts, species_parts
 from .scene import Polyline
 
@@ -101,6 +105,9 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
                    + [a.group for res in lay.resonance for a in res.arrows]}
     for k, a in enumerate(lay.curved):
         problems += [f"{a.group.id} {c}" for c in clashes(a, parts, [o for o in lay.curved[:k] if o.step == a.step], lay.preset)]
+        if a.square is not None and not a.shaped and (off := angle_deg(sub(a.c1, a.p0), a.square)) > TANGENT_OFF + 0.01:
+            problems.append(f"{a.group.id} leaves its lone pair {off:.0f}° off square (at most {TANGENT_OFF:.0f}°): "
+                            f"try tail_side or shape: tangent (overrides.arrows)")
         for el, box in scheme_boxes:
             if el.startswith(f"bracket-step-{a.step - 1}-"):
                 continue  # the step after a bracket reaches into it

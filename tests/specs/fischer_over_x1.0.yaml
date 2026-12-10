@@ -1,7 +1,8 @@
 # Fischer esterification with water and hydronium over the arrows (issues/inbox.md, 2026-11-04).
 # Step 2: an arrow that only a nearly straight arc could bring to the carbonyl carbon, leaving its
 # pair sideways; a tangent arrow from the upper pair since 2026-12-10. Step 3: a target
-# below the axis, so its arrow crosses the reaction arrow (accepted). Step 4: passes near an arrow's tail.
+# below the axis; its arc crossed the reaction arrow (accepted), since 2026-12-10 an S from the top
+# pair down past the arrow's tail (the user's ChemDraw arrow). Step 4: passes near an arrow's tail.
 preset: acs1996
 species:
   acid:   {smiles: "[CH3:5][C:1](=[O:2])[OH:3]"}

@@ -83,7 +83,7 @@
       <s font="21" size="10" color="0">+</s>
     </t>
     <graphic id="33" SupersededBy="34" BoundingBox="133.49 16.02 93.49 16.02" Z="32" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
-    <curve id="35" Z="33" CurveType="32" ArrowheadHead="HalfLeft" ArrowheadType="Solid" CurvePoints="17.49 18.04 20.98 16.02 24.47 14.01 27.41 9.16 31.38 9.86 35.34 10.56"/>
+    <curve id="35" Z="33" CurveType="32" ArrowheadHead="HalfLeft" ArrowheadType="Solid" CurvePoints="16.95 16.02 20.98 16.02 25.01 16.02 27.41 9.16 31.38 9.86 35.34 10.56"/>
     <curve id="36" Z="34" CurveType="32" ArrowheadHead="HalfRight" ArrowheadType="Solid" CurvePoints="66.72 31.35 65.92 16.91 65.12 2.47 49.39 -1.58 42.27 6.17 35.16 13.92"/>
     <curve id="37" Z="35" CurveType="32" ArrowheadHead="HalfRight" ArrowheadType="Solid" CurvePoints="64.15 12.01 68.42 21.24 72.69 30.47 75.44 30.03 74.45 25.71 73.45 21.39"/>
     <scheme id="38">

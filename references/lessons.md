@@ -1423,3 +1423,28 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   `test_reagent_over_the_arrow_reaches_a_carbonyl_carbon_square_from_its_pair`.
 - **Not changed:** a target below the arrow's axis still lets the arc cross the reaction arrow
   (the 2026-11-05 fallback); the sweep's other orientations do that.
+
+## 2026-12-10 (user report: fischer_over step 3 leaves its lone pair 75° off square)
+
+- **Seen:** H₂O over the step 3 arrow onto the O⁺–H below the tetrahedral intermediate: an arc from
+  the right pair, 75° off square, crossing the reaction arrow; the O–H → O⁺ loop passed 0.10 pt from
+  O⁺'s pair. The user's ChemDraw fix (issues/fisher_s3.cdxml) is one cubic, an S from the top pair
+  down between the OH label and the arrow's tail, handles 1.01 × chord at the tail and 0.25 at the head.
+- **Why the planner missed it:** every curve left of the arrow either crossed OH or bent under
+  `TANGENT_MIN_RADIUS` (0.3 × bond_length; the user's own S bends at 0.18), and tangent handles were
+  equal (at most 0.6). With unequal handles alone the planner found a clean C round the arrowhead
+  (route "A", first chosen), but the user wanted the S: it is what the fix was for.
+- **Changes:** unequal handle pairs after the equal ones; `TANGENT_MIN_RADIUS` 0.17; `around_far_end`
+  ranks a clean curve round a reaction arrow's far end last. Ranking all clean curves by stroke length
+  was tried first and rejected: 22 specs re-routed, arcs straightened (carbonyl_addition, sn2_inversion),
+  m7_propagation garbled. The kink limit alone moved three fishhooks slightly (radical_propagation,
+  m7_propagation, phenol's X·), approved.
+- **Dot clearance:** margin_width (1.6 pt), approved in planning, made things worse once rendered:
+  fischer's loop had no clean route and crossed the H label, and nine specs re-routed (arrows pass
+  1.0–1.5 pt from their *target* atom's dots: m4_carbene's fishhook became a stub). 0.4 × margin_width
+  (`DOT_CLEAR`) changes only fischer. Lesson: a clearance approved on one case needs a golden run
+  before it becomes a rule.
+- **New check:** `check_mechanism` reports a lone-pair arrow leaving more than `TANGENT_OFF` off square
+  (no real spec trips it; tests/broken/lp_without_lone_pair.yaml adds the line, from its bad source).
+- **Open:** phenol_x_abstraction's resonance step: the user wants both π-bond fishhooks inside the
+  ring, the C=O one crossing the C4–C7 ring bond, and maybe O's radical drawn below O.
