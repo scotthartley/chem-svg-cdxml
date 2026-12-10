@@ -441,7 +441,8 @@ def test_hash_stops_short_of_a_carbon_with_other_bonds(n, count, far):
     ("[H:4][CH2:3][CH2:2][Br:5]", 3, {4}),
 ])
 def test_one_explicit_h_draws_all_of_a_carbons_hs(smiles, carbon, maps):
-    """Inbox 2026-10-26: a carbon with one H atom gets all its H's as atoms; added ones are unmapped."""
+    """Inbox 2026-10-26: a carbon with one H atom gets all its H's as atoms; added ones are unmapped
+(any atom since inbox 2026-12-10)."""
     m = chem.from_smiles(smiles, "x", P.lengths.bond_length)
     c = next(a for a in m.atoms if a.map == carbon)
     hs = [m.atoms[j] for j, _ in m.neighbors(c.idx) if m.atoms[j].element == "H"]
@@ -450,7 +451,20 @@ def test_one_explicit_h_draws_all_of_a_carbons_hs(smiles, carbon, maps):
     assert sorted(a.map for a in m.atoms if a.map) == sorted({a.GetAtomMapNum() for a in chem.parse_smiles(smiles).GetAtoms()} - {0})
 
 
-@pytest.mark.parametrize("smiles, n_atoms", [("C[O:5][H:7]", 3), ("C[OH+:4][H:10]", 3), ("[H:2][CH3:1]", 5)])
-def test_explicit_h_on_heteroatoms_left_alone(smiles, n_atoms):
+@pytest.mark.parametrize("smiles, n_atoms", [("C[O:5][H:7]", 3), ("C[OH+:4][H:10]", 4), ("[H:2][CH3:1]", 5),
+                                              ("[H:3][NH:1]C", 4), ("[H][H]", 2)])
+def test_one_explicit_h_draws_all_hs_on_any_atom(smiles, n_atoms):
+    """Inbox 2026-12-10: the rule holds for heteroatoms too ([OH+:3][H:4] drew "OH" plus an H atom
+    whose bond ran into the label); an atom with no implicit H is left alone."""
     m = chem.from_smiles(smiles, "x", P.lengths.bond_length)
     assert len(m.atoms) == n_atoms
+    assert all(a.num_h == 0 for a in m.atoms if any(m.atoms[j].element == "H" for j, _ in m.neighbors(a.idx)))
+
+
+def test_protonated_methanol_with_one_mapped_h_is_clean(tmp_path):
+    """Inbox 2026-12-10: validate reported "atom:3 label overlaps atom:4 label"."""
+    from validate import checked_layout
+    f = tmp_path / "oh_mapped_h.yaml"
+    f.write_text('preset: acs1996\nspecies:\n  acid1: {smiles: "[CH3:5][OH+:3][H:4]", show_carbons: terminal}\n')
+    problems, _, _ = checked_layout(f)
+    assert not [p for p in problems if "overlaps" in p], problems

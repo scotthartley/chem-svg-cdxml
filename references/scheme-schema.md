@@ -123,8 +123,8 @@ and a worked example are in `references/workflow.md`, a full mechanism in `examp
 
 Map numbers are atom identities. They must be unique among a step's reactants (and among its
 products) and keep the same atom across steps. H atoms that move must be atoms in the SMILES
-(`[H:4]`). A SMILES carbon with one H written as an atom gets its other H's as unmapped atoms
-(`[H:4][CH2:3]` draws three C–H bonds), so write only the H that moves. An arrow can't start or end inside an abbreviation; a heteroatom whose group merges into its label (the O of OTf, OTBS) stays an atom and can be an arrow end.
+(`[H:4]`). A SMILES atom with one H written as an atom gets its other H's as unmapped atoms
+(`[H:4][CH2:3]` draws three C–H bonds, `C[OH+:3][H:4]` two O–H bonds), so write only the H that moves. An arrow can't start or end inside an abbreviation; a heteroatom whose group merges into its label (the O of OTf, OTBS) stays an atom and can be an arrow end.
 
 ### Electron bookkeeping (`electrons.py`)
 

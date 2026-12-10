@@ -1391,3 +1391,16 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   `atoms` (`nickname_node`, `atom_node`), `bonds` and `decorations`. The ids and Z values are
   handed out in the same order as before, which the golden check confirms. Each extracted piece
   kept its expressions word for word, so nothing in the floating-point output could change.
+
+## 2026-12-10 (inbox triage: protonated methanol with one mapped H)
+
+- **`[CH3:5][OH+:3][H:4]` drew "OH" plus an H atom whose bond ran into the label** (validate:
+  "atom:3 label overlaps atom:4 label"). C and H:4 both lean down, so `h_side`'s tie put the
+  label's H on the right, over the H:4 bond; `vertical_h` (H on top) is for neutral NH only.
+  Rather than another side rule, `chem.parse_smiles`'s 2026-10-26 fill (a carbon with one H
+  atom gets all its H's as atoms) now covers every atom, which is the use session's workaround
+  and what `electrons.py` already did for suggested products. A heteroatom then has no H in its
+  label once one of its H's is drawn. Water written `[H:5][OH:4]` draws as H–O–H, H₃O⁺ written
+  `[H:13][OH2+:10]` as three O–H bonds (m3_silver_sn1, m4_nitration, the Fischer and cyanohydrin
+  test specs). `test_passing_near_an_arrows_tail_is_not_a_crossing` turns h3 by 100° so its arc
+  passes the arrow tail as before.

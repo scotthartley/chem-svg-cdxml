@@ -2,8 +2,9 @@
 
 The output is a plain `Molecule` in pt, y down, so drawing never touches RDKit.
 
-- A SMILES carbon with one H written as an atom ([H:6][CH2:5]...) gets all its H's as atoms
-  (unmapped), so a drawn C–H never hides the others. Molfiles keep their own H atoms.
+- A SMILES atom with one H written as an atom ([H:6][CH2:5]..., [CH3:5][OH+:3][H:4]) gets all its
+  H's as atoms (unmapped), so a drawn C–H never hides the others and a drawn O–H never runs into
+  an "OH" label (inbox 2026-12-10). Molfiles keep their own H atoms.
 - `show_h` (atom ids) turns an atom's implicit H's into H atoms (show_hs): a stereocenter's H drawn
   with its wedge or hash, without hand-editing the SMILES (inbox 2026-12-03).
 - Kekulé bonds are kept as written. Aromatic SMILES are kekulized by RDKit, or
@@ -299,7 +300,7 @@ def parse_smiles(smiles: str, kekule: list[str] | None = None, hypervalent: bool
     if mol is None:
         raise ValueError(f"RDKit could not parse SMILES {smiles!r}")
     mol = sanitize(mol, kekule, hypervalent)
-    partial = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == "C" and a.GetTotalNumHs(includeNeighbors=False)
+    partial = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() != 1 and a.GetTotalNumHs(includeNeighbors=False)
                and any(n.GetAtomicNum() == 1 for n in a.GetNeighbors())]
     return Chem.AddHs(mol, onlyOnAtoms=partial) if partial else mol
 

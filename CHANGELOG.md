@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- An O, N or other heteroatom with one H written as an atom (`[CH3:5][OH+:3][H:4]`, `[H:5][OH:4]`) now
+  draws all its H's as bonds, as a carbon already did: before, the rest stayed in the label ("OH"), and the
+  drawn H's bond could run into it. Water written with one mapped H draws as H–O–H.
+
 ## 1.0.4 (2026-12-09)
 
 - A species aligned to one that differs only in bond orders along a chain (an iminium and its enamine)

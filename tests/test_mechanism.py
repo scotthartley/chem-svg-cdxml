@@ -507,6 +507,8 @@ def test_passing_near_an_arrows_tail_is_not_a_crossing(monkeypatch):
     monkeypatch.setattr(mechanism, "arrow_gap", lambda *a: None)  # the planner as it was
     raw = yaml.safe_load(FISCHER.read_text())
     raw["overrides"] = {"arrows": [{"step": 4, "index": 0, "shape": "arc"}]}
+    # h3 draws as H3O+ since inbox 2026-12-10; turned so H:30 is where "H-OH2" had it, by the tail
+    raw["species"]["h3"]["orientation"] = {"rotate": 100}
     lay = build_scheme(Spec.model_validate(raw), FISCHER.parent, FISCHER.stem)
     a = _arrow(lay, 4)
     st = next(s for s in lay.steps if s.n == 4)
