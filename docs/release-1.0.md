@@ -194,6 +194,8 @@ of work: about 8 gallery cases, in two approval rounds.
 
 ## After 1.0
 
+Moved 2026-12-11: these items are now in docs/release-1.1.md (F3, F7) or docs/backlog.md.
+
 - **Users' own styles and new features.** A preset built from the style probe (`new_preset.py`)
   covers the features the probe had when it was saved. When a release adds a feature with a probe
   specimen, users with their own styles need to re-save the probe. Needed: the probe's version

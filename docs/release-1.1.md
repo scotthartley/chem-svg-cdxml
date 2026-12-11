@@ -1,6 +1,7 @@
 # 1.1 release plan
 
-Started 2026-12-09, from 1.0.3. Items marked **[decide]** need the user's call before work starts.
+Started 2026-12-09, from 1.0.3; scope set 2026-12-11 (user). Candidates not taken are in
+docs/backlog.md.
 1.1 keeps the 1.0 promises (docs/release-1.0.md, "What 1.0 promises"): new keys only, nothing
 renamed or removed, and a new feature fills its feature-matrix row with no `?` cells.
 
@@ -8,7 +9,7 @@ Each feature follows the 1.0 path: reference → `measure_refs.py` method → st
 preset keys → schema section → feature-matrix row → gallery case (approved) → CDXML gate passed
 (ChemDraw re-save) → SKILL.md Features row → CHANGELOG line.
 
-## Features (user, 2026-12-09)
+## Features (user, 2026-12-09; F5–F8 added 2026-12-11)
 
 | # | Feature | Reference needed | Notes |
 |---|---|---|---|
@@ -16,6 +17,10 @@ preset keys → schema section → feature-matrix row → gallery case (approved
 | F2 | **Interacting catalytic cycles** (Sonogashira Pd + Cu, dual photoredox: photocatalyst + Ni or organocatalyst) | Probably none (arcs measured, §15.1); positions hand-placed | Two circles side by side or stacked, linked by a shared species or an exchange arrow (transmetalation, SET). `tests/specs/sonogashira_cycle` is the single-cycle version |
 | F3 | **Bridged bicyclic templates** | ChemDraw drawings of norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine, in perspective | release-1.0.md "After 1.0": CoordGen scrambles most cages; validate now points to a molfile. Templates as for chairs (`templates/`, front bonds), matched by substructure |
 | F4 | **Polymers with several polymeric segments** (crosslinked chains, graft and nested brackets, a polymer repeat unit inside a larger one) | polymer_x1.0 covers one bracket; nested and crosslinked brackets need a new reference | Bracket bookkeeping for brackets inside brackets and for a bond shared by two chains |
+| F5 | **Atropisomers** (biaryl axial chirality: BINOL, BINAP, ortho-substituted biaryls) | ChemDraw drawings of (R)- and (S)-BINOL, BINAP, 2,2′-dimethylbiphenyl with its wedge, at ×0.6 / ×0.8 / ×1.0: the angle between the rings, which bond next to the axis takes the wedge or hash, how the 2,2′ groups are kept apart | User 2026-12-11. Wedge and hash geometry is measured (stereo_x*, hash_end_x*); new are the input and the layout. SMILES has no axial chirality, and RDKit 2026.09 found none in a 3D embed of BINOL with default settings, so the spec needs a key (sketch: `axial: [{axis: "1-2", wedge: "2-3", config: Ra}]`) or a molfile with the wedge drawn. The stereo must survive `flip_h` / `flip_about` / alignment. Ra/Sa or P/M labels belong with C10 (backlog) |
+| F6 | **Coordination geometry** (was C1) | Probably ChemDraw drawings of T-shaped, square-planar, tetrahedral, trigonal-bipyramidal and octahedral complexes (wedges for the out-of-plane ligands) | Inbox 2026-12-07: three-coordinate Pd is drawn trigonal (120°), where the session wanted a T (90°, by hand-written molfile). The donor-label valence error and the stub bonds on three-coordinate Pd were fixed 2026-12-09. Geometry templates go with F1 and F2 |
+| F7 | **Probe version in generated presets** (was C5) | None | The open half of release-1.0.md "After 1.0", users' own styles: record the probe's version in each preset `new_preset.py` writes, and warn when a preset predates a specimen, naming the keys carried over from acs1996 rather than measured (including a specimen whose key already exists: a change of rule, not a new key). README: how to re-save the probe |
+| F8 | **Fused and spiro chairs, and boats** (was C6) | A chair_x* follow-up: trans- and cis-decalin, a steroid A/B ring pair, a spiro chair, a boat cyclohexane | Lifts a standing refusal. Templates and front bonds as for chair_x* (style-spec.md §14.1) |
 
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
@@ -32,48 +37,28 @@ spec for the cation:
     cation: {smiles: "[*:1]/C=C/C[Pd+](<-PPh3...)<-PPh3...", abbreviate: [PPh3], align: false, orientation: {rotate: 30}}
 
 Done when the Tsuji–Trost cycle can be drawn with its η³ and η² species (a gallery case, approved).
-That needs C3 too, or an η³ drawing that isn't a transition state. The stub P–Pd bond the same
+C3 (transition states in a cycle) is deferred, so the η³-allyl needs a drawing that isn't a
+transition state. The stub P–Pd bond the same
 cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (references/lessons.md).
 
-## Candidates **[decide]**
+## Done on dev-1.1 (not features)
 
-### From use sessions (inbox and "After 1.0")
+- **Refactor in six stages** (2026-12-09 on): shared geometry vocabulary, module boundaries,
+  species.py, charges / dots / decorations, records follow their groups, RowPlacer. Checked
+  byte for byte with `scripts/golden.py`.
+- **Curved-arrow planner:** one curve model, one cost and one clearance rule for every arrow
+  (planner and validator), hooks included; π-bond and fishhook starts; `arrow_report.py` and
+  `arrow_fit.py`; property tests.
 
-- **C1. Coordination geometry.** Inbox 2026-12-07: the amine donor's valence error (fixed
-  2026-12-09: a composed donor label keeps its dative bond) and the stub bonds on three-coordinate
-  Pd (fixed 2026-12-09, auto rotation) are done. Left: three-coordinate Pd is drawn trigonal
-  (120°), where the session wanted a T (90°, by hand-written molfile). Geometry templates (T-shaped,
-  square planar, tetrahedral, trigonal bipyramidal, octahedral) would go with F1 and F2.
-- **C2. Lewis structures beside each other or in a scheme** (✗ in 1.0). Inbox 2026-12-07: side by
-  side, the gap reads smaller than the H spacing inside them, and the atom rows don't line up.
-- **C3. Transition states in a cycle or mechanism** (✗ in 1.0). The Tsuji–Trost session (F1 notes) wanted
-  partial bonds in a cycle.
-- **C4. Cycle step labels on more than one line** (list form, as `above` / `below`).
-- **C5. Probe version in generated presets**, with a warning when a preset predates a specimen
-  (the open half of the 1.0 "users' own styles" item).
+## References to draw
 
-Not features, for the next inbox triage: cycle alignment turns a shared proline unit over
-(inbox 2026-12-07).
+One ChemDraw session for all of them, saved to `reference_renders/chemdraw/` at ×0.6 / ×0.8 / ×1.0:
 
-### Standing refusals that could be lifted
+- F1: η²-alkene Pd, η³-allyl Pd, ferrocene, a CpM half-sandwich, (η⁶-benzene)Cr(CO)₃.
+- F3: norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine.
+- F4: nested brackets, a graft copolymer, a crosslink between two chains.
+- F5: (R)- and (S)-BINOL, BINAP, 2,2′-dimethylbiphenyl.
+- F6: the five coordination geometries (F6 row).
+- F8: trans- and cis-decalin, a steroid A/B pair, a spiro chair, a boat.
 
-- **C6. Fused and spiro chairs** (decalins, steroids) and **boats**. Needs a chair_x* follow-up reference.
-- **C7. Internal CH₂ / CH labels and condensed text labels** (CH₃Cl). Style-spec Open 8: needs a reference.
-- **C8. Aromatic circles.** Small; needs a reference for the circle's inset.
-
-### New depictions
-
-- **C9. Newman, Fischer and Haworth projections.** Common in teaching (conformations, sugars,
-  amino acids). Each is a template family, like chairs.
-- **C10. Atom annotations:** R/S descriptors, atom numbering, NMR shift labels, as small text at
-  an atom (the charge digits' ranked spots).
-- **C11. Foldamer templates** (design.md §10 "Later").
-
-### Infrastructure
-
-- **C12. Presets for other journals** (RSC, Wiley, Elsevier) from the style probe: only re-saves,
-  no new code.
-- **C13. M5 round r5** on the 1.1 RC: r4's prompts plus new ones for each 1.1 feature.
-
-Probably not for 1.1: reaction-coordinate energy diagrams and MO diagrams (not structures; a
-plotting tool does them better), CDXML import into a spec (large).
+F2 and F7 need none and can start first.

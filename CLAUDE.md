@@ -3,7 +3,8 @@
 `docs/design.md` is the design brief (README.md is the introduction for new users; code and
 references cite the brief as `design.md §n`). `references/style-spec.md` is the measured style spec. Where
 they disagree, `style-spec.md` (the ChemDraw references) wins. `docs/release-1.0.md` is the 1.0 release
-plan: what is done and what is left (Phase D).
+plan: what is done and what is left (Phase D). `docs/release-1.1.md` is the 1.1 plan; `docs/backlog.md`
+holds work not scheduled for a release.
 
 ## Location
 

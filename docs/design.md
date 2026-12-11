@@ -328,7 +328,7 @@ Each milestone ends with renders the user approves, which are added to `tests/ga
 | **M3** | Mechanisms: lone pairs, radicals, two-electron and fishhook arrows; electron bookkeeping; geometric checks; zoomed-crop inspection. | SN2, E2, carbonyl addition, and radical bromination pass validation and visual review. Deliberately broken specs are caught. |
 | **M4** | Resonance brackets, ↔ arrows, multi-row wrapping. | Full nitration mechanism approved. |
 | **M5** | Natural-language workflow polish; benchmark prompts in `examples/`. | From a one-sentence request, Claude produces an approved nitration mechanism without the user editing the spec. |
-| Later | Catalytic cycles (done, M6, examples `m6/`); CDXML backend from the same layout (done); polymers (done, M7, examples `m7/`); foldamer templates (not started, after 1.0; `docs/release-1.0.md` "After 1.0" lists the rest). | — |
+| Later | Catalytic cycles (done, M6, examples `m6/`); CDXML backend from the same layout (done); polymers (done, M7, examples `m7/`); foldamer templates (not started, after 1.0; `docs/backlog.md` lists the rest). | — |
 
 Status: M0–M7 are done, released as 1.0.0 (2026-12-04; `CHANGELOG.md`). M5 was accepted on 2026-10-25: a use session turned the one-sentence
 nitration prompt (`examples/benchmarks/prompts.yaml`) into `examples/benchmarks/nitration_accepted.yaml`,
