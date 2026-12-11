@@ -674,7 +674,7 @@ def tail_directions(spec: Spec, mols: dict[str, Molecule]) -> dict[str, dict[int
 def _clear_of_ring_partner(mol: Molecule, a, b, arrows, where) -> Point | None:
     """A radical on `a` whose fishhook forms a π bond to its neighbor `b`, the other fishhook
     coming from b's ring double bond (phenoxy: C3=C4 -> C4-O): that one leaves inside the ring
-    and crosses b's other ring bond (Planner.over_ring) to land on the side of a-b facing it, so
+    and crosses b's other ring bond (Planner.ring_swept) to land on the side of a-b facing it, so
     the radical faces the other side and the two meet from opposite sides (user decision
     2026-12-10). `where`: the species' atoms by map number. The direction, or None when no such
     partner."""
@@ -733,7 +733,8 @@ def curved_arrows(lay: SchemeLayout, spec: Spec, aset: ArrowSet, row: list[str] 
         centroids[n] = (sum(a.x for a in mol.atoms) / len(mol.atoms) + off[0],
                         sum(a.y for a in mol.atoms) / len(mol.atoms) + off[1])
     overrides = [spec.arrow_override(aset.step, aset.offset + k) for k in range(len(aset.arrows))]
-    parts = {n: species_parts(lay.species[n].group) for n in (row if row is not None else lay.species)}
+    parts = {n: species_parts(lay.species[n].group, lay.species[n].mol, lay.species[n].offset)
+             for n in (row if row is not None else lay.species)}  # with the mol: bond names, the labels an arrow leaves
     parts |= obstacles or {}
     return plan_step(aset.step, list(aset.arrows), overrides, lay.preset, atoms, bonds, centroids, parts,
                      [r.bbox() for r in (pluses if pluses is not None else lay.pluses)], aset.offset)

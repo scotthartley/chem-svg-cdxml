@@ -17,4 +17,4 @@ steps:
       - {from: "bond(2-5)", to: "atom(5)"}
 overrides:
   arrows:
-    - {step: 1, index: 0, curvature: 0.02, tail_side: bottom}
+    - {step: 1, index: 0, bulge: 0.1, tail_side: bottom}

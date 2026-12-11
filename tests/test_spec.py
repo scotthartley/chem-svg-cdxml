@@ -89,8 +89,16 @@ def test_m1_spec_has_no_steps():
 def test_curved_arrows_and_overrides():
     sp = {k: SPECIES[k] for k in "ab"}
     s = spec([{"from": "a", "to": "b", "arrows": [{"from": "lp(1)", "to": "between(1,2)"}]}], species=sp,
-             overrides={"arrows": [{"step": 1, "index": 0, "bow": "left", "curvature": 0.6}]})
+             overrides={"arrows": [{"step": 1, "index": 0, "bow": "left", "bulge": 0.6, "approach": "top"}]})
     assert s.steps[0].arrows[0].type == "two_electron" and s.arrow_override(1, 0).bow == "left"
+    assert s.arrow_override(1, 0).bulge == 0.6 and s.arrow_override(1, 0).approach == "top"
+    for old, new in (("curvature", "use bulge"), ("shape", "use approach")):  # retired: the error names the new keys
+        with pytest.raises(ValidationError, match=f"{old} is retired.*{new}"):
+            spec([{"from": "a", "to": "b", "arrows": [{"from": "lp(1)", "to": "atom(2)"}]}], species=sp,
+                 overrides={"arrows": [{"step": 1, "index": 0, old: 0.6 if old == "curvature" else "tangent"}]})
+    with pytest.raises(ValidationError, match="bulge"):
+        spec([{"from": "a", "to": "b", "arrows": [{"from": "lp(1)", "to": "atom(2)"}]}], species=sp,
+             overrides={"arrows": [{"step": 1, "index": 0, "bulge": 0.05}]})
     with pytest.raises(ValidationError, match="expected lp"):
         spec([{"from": "a", "to": "b", "arrows": [{"from": "lone(1)", "to": "atom(2)"}]}], species=sp)
     with pytest.raises(ValidationError, match="no arrow with index 1"):

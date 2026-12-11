@@ -28,7 +28,7 @@ M3 mechanisms: a step lists curved arrows, drawn on its reactants and checked by
     species:
       ether: {smiles: "...", show_lone_pairs: [4]}     # also draw these atoms' lone pairs
     overrides:
-      arrows: [{step: 1, index: 0, bow: left, curvature: 0.6, tail_side: top}]
+      arrows: [{step: 1, index: 0, bow: left, bulge: 0.6, tail_side: top}]
 
 Endpoints use atom-map numbers: from lp(n), bond(a-b) / bond(a=b) / bond(a#b) (the written
 order is checked), electron(n) (a radical); to atom(n) or between(a,b) (a new or stronger bond).
@@ -217,16 +217,22 @@ class ArrowOverride(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     step: int  # 1-based
     index: int  # 0-based, in the step's `arrows` list
-    bow: Literal["left", "right"] | None = None  # side of the tail -> head direction the curve bulges to
-    curvature: float | None = Field(None, gt=0, le=3)  # control offset / chord
+    bow: Literal["left", "right"] | None = None  # side of the tail -> head direction the arrow leaves toward
     tail_side: Literal["top", "right", "bottom", "left"] | None = None  # which lone pair (lp tails)
-    shape: Literal["arc", "tangent"] | None = None  # force an arc, or a curve set by its end directions (a C or an S)
+    approach: Literal["top", "right", "bottom", "left"] | None = None  # the side of the target the head comes in from
+    bulge: float | None = Field(None, ge=0.1, le=2)  # handle lengths × this (1: automatic; smaller is flatter)
 
-    @model_validator(mode="after")
-    def _shape_vs_curvature(self):
-        if self.shape == "tangent" and self.curvature is not None:
-            raise ValueError("overrides.arrows: curvature applies to arcs, not shape: tangent")
-        return self
+    @model_validator(mode="before")
+    @classmethod
+    def _retired(cls, data):
+        if isinstance(data, dict):
+            if "curvature" in data:
+                raise ValueError("overrides.arrows: curvature is retired: use bulge (0.1-2, handle lengths × this; "
+                                 "smaller is flatter) or approach (top|right|bottom|left: the side the head comes in from)")
+            if "shape" in data:
+                raise ValueError("overrides.arrows: shape is retired: every arrow is one curve set by its end "
+                                 "directions; use approach (top|right|bottom|left) or bulge (0.1-2)")
+        return data
 
 
 class Overrides(BaseModel):

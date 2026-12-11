@@ -175,8 +175,8 @@
     </t>
     <graphic id="66" SupersededBy="67" BoundingBox="126.74 48.53 86.74 48.53" Z="65" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
     <graphic id="68" SupersededBy="69" BoundingBox="215.50 48.53 171.98 48.53" Z="66" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
-    <curve id="70" Z="67" color="10" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="14.34 44.46 28.61 49.65 42.87 54.85 53.25 72.72 60.84 59.57 68.43 46.43"/>
-    <curve id="71" Z="68" color="11" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="71.82 43.61 61.62 49.41 51.43 55.21 50.87 51.30 55.29 47.36 59.71 43.43"/>
+    <curve id="70" Z="67" color="10" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="20.08 44.73 28.61 49.65 37.14 54.58 47.96 56.74 57.66 55.03 67.36 53.32"/>
+    <curve id="71" Z="68" color="11" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="68.83 44.01 61.62 49.41 54.41 54.80 53.68 51.94 56.60 48.46 59.52 44.98"/>
     <curve id="72" Z="69" color="11" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="136.79 43.48 149.36 18.91 161.94 -5.66 192.51 -0.55 198.93 18.48 205.34 37.51"/>
     <curve id="73" Z="70" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="189.56 26.61 197.00 34.30 204.44 42.00 202.95 44.54 199.09 41.92 195.23 39.29"/>
     <scheme id="74">

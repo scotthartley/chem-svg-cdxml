@@ -466,16 +466,16 @@
     <graphic id="198" SupersededBy="199" BoundingBox="469.41 132.25 420.74 132.25" Z="192" GraphicType="Line" ArrowType="FullHead" HeadSize="1500"/>
     <graphic id="200" BoundingBox="148.74 154.56 148.74 109.94" Z="193" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
     <graphic id="201" BoundingBox="410.44 109.94 410.44 154.56" Z="194" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
-    <curve id="202" Z="195" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="41.78 53.25 34.40 39.03 27.03 24.82 39.74 12.08 50.89 15.46 62.04 18.84"/>
+    <curve id="202" Z="195" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="38.61 50.98 34.40 39.03 30.20 27.08 42.16 14.38 50.81 16.25 59.45 18.11"/>
     <curve id="203" Z="196" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="72.79 20.15 65.32 12.36 57.85 4.56 59.36 2.00 63.24 4.67 67.12 7.33"/>
-    <curve id="204" Z="197" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="136.43 47.29 136.43 53.68 136.43 60.07 148.88 51.48 145.69 45.95 142.50 40.42"/>
+    <curve id="204" Z="197" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="136.43 38.81 136.43 33.77 136.43 28.73 139.73 28.42 142.25 32.79 144.77 37.15"/>
     <curve id="205" Z="198" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="161.59 34.97 154.16 42.44 146.73 49.90 148.15 52.42 151.99 49.90 155.83 47.37"/>
-    <curve id="206" Z="199" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="16.80 139.72 29.75 132.26 42.69 124.80 50.77 115.70 62.21 125.31 73.66 134.91"/>
-    <curve id="207" Z="200" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="64.85 117.30 63.66 134.80 62.47 152.29 57.75 153.28 56.70 145.70 55.65 138.13"/>
+    <curve id="206" Z="199" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="16.61 139.83 29.75 132.26 42.89 124.69 51.64 114.18 62.59 124.67 73.54 135.16"/>
+    <curve id="207" Z="200" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="65.49 116.89 63.66 134.80 61.83 152.70 56.14 153.59 56.14 145.74 56.14 137.89"/>
     <curve id="208" Z="201" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="157.82 145.81 160.70 140.83 163.58 135.85 170.71 134.58 173.58 139.57 176.46 144.55"/>
     <curve id="209" Z="202" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="265.40 123.85 268.27 128.84 271.14 133.82 268.67 140.63 262.92 140.63 257.17 140.62"/>
-    <curve id="210" Z="203" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="445.94 94.16 431.47 94.16 417.00 94.16 401.87 100.02 390.78 109.32 379.70 118.62"/>
-    <curve id="211" Z="204" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="388.77 129.47 376.59 125.03 364.42 120.58 355.27 136.90 366.50 130.42 377.73 123.95"/>
+    <curve id="210" Z="203" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="446.28 102.29 431.47 94.16 416.66 86.02 389.15 96.02 385.74 106.37 382.32 116.71"/>
+    <curve id="211" Z="204" CurveType="8" ArrowheadHead="Full" ArrowheadType="Solid" CurvePoints="388.77 129.47 376.59 125.03 364.42 120.58 359.06 141.43 367.40 131.51 375.74 121.58"/>
     <scheme id="212">
       <step id="213" ReactionStepReactants="2" ReactionStepProducts="28" ReactionStepArrows="188" ReactionStepObjectsAboveArrow="14"/>
       <step id="214" ReactionStepReactants="28" ReactionStepProducts="47" ReactionStepArrows="190" ReactionStepObjectsAboveArrow="187"/>

@@ -14,90 +14,58 @@ Hand-placed (§4.2, round placement defaults):
     facing the bow side and the target, or `tail_side`.
   - electron(n): the same, from the radical dot.
   - bond(a-b): bond_tail_gap off the bond axis at the drawn bond's midpoint (bond_mid: a label
-    shortens it), on the bow side, or that far
-    beyond the bond's second line when it lies on that side (inside a ring double bond). Two
-    arrows from one bond prefer opposite sides; on the same side (counted like two flips), the
-    second tail moves bond_tail_gap along the bond toward its target.
+    shortens it), on the bow side, or that far beyond the bond's second line when it lies on that
+    side (inside a ring double bond). A π bond's arrow also starts beside its second line when the
+    bow is on the other side, then crosses its own bond (Planner.tails). Two arrows from one bond
+    prefer opposite sides (a π bond's: both on its second line); on the same side the second tail
+    moves bond_tail_gap along the bond toward its target.
 - Head: the tip points at the target, head_gap from it.
   - atom(n): the target is n's element ink box, or n's center when unlabeled. The tip keeps
     head_gap from the box and from n's dots, at the nearest point (clear_along), so it stops
-    above a lone pair rather than between its dots; the planner also tries tips FARTHER out.
-  - between(a,b), already bonded: head_gap off the bond axis at its drawn midpoint, on the
-    tail's side (or the far side: a ring bond next to the tail's bond).
+    above a lone pair rather than between its dots; an unlabeled atom's tip may also stand FARTHER out.
+  - between(a,b), already bonded: head_gap off the bond axis at its drawn midpoint, on either side.
   - between(a,b), not bonded: for a two-electron arrow, the atom that is not part of the
     source (lp(1) -> between(1,2) points at 2). For a fishhook, and with neither or both, the
     midpoint of a and b, where the bond forms; when a plus sign sits there, head_gap past its
     ink box on the bow side (fishhooks meeting there share that side, so their heads end at one
     spot; without a plus sign they meet from either side: user decisions 2026-12-10).
-- Bow: away from the centroid of the species the arrow touches. When the chord passes near
-  the centroid, it bows up. The planner also tries the other bow and the other lone pairs, and
-  keeps whichever clashes least with bonds, labels, dots, charges and the step's earlier arrows
-  (ties keep the default). `bow: left|right` (relative to the tail -> head direction) and
-  `tail_side` override.
-- Shape. An arrow onto a bond next to its source (a bond sharing one atom; lp(n) or
-  electron(n) onto a bond on n) is a hook. Others use the chord frame (tail -> stroke end, along u and offset n on
-  the bow side; ratios of the chord). There, a chord shorter than one bond is a loop
-  (loop_curvature) and longer ones are arcs (curvature). `curvature` overrides h, and makes a
-  hook an arc or loop.
-  - arc: c1 = (0.258, 0.987 h), c2 = (0.874, 0.770 h): leaves gently and lands steeply, at
-    ChemDraw's 2e⁻ tangent angles, with its handle lengths refit so the curvature runs evenly
-    to the head (user decision 2026-10-26);
-  - loop: c1 = (1.19, h), c2 = (1.45, 0.59 h): ChemDraw's fishhooks, which curl back onto
-    the atom (also every bond -> own-atom arrow, 2e⁻ or fishhook);
-  - hook: leaves along the source bond's normal on the bow side (lp, electron: the dots' direction),
-    lands along the target bond's normal (HOOK_SCAN tries ±10°, ±20°); both handles the
-    circular arc's for that turn, at least HOOK_REACH bond lengths (hook_controls). When the
-    tail lies inside the angle between the two bonds (cramped: C-H -> C-C), the hook passes
-    through the target bond and curls back onto it from the far side, its head turned
-    CROSS_TILT toward the shared atom, handles at least CROSS_REACH bond lengths; that
-    crossing isn't a clash (MechArrow.crosses). On a chair a ring bond lies in that angle
-    (Planner.swept: the C3-C4 bond of an E2): the hook first lands on the near side, one arc
-    across that ring bond with its tip slid RING_SLIDE out along the target bond; the stroke may
-    cross it, the head may not. The pass-through, crossing it too, is the fallback. From inside a
-    ring onto an exocyclic bond (phenoxy's C3=C4 -> C4-O), the hook first crosses the shared atom's
-    other ring bond and lands on the target's side facing it (Planner.over_ring). When the
-    best hook still costs something (a clash, or a stroke too short to show), the planner tries,
-    after every default candidate, slid arcs (the tip slid RING_SLIDE away from the shared atom,
-    handles at least SLID_REACH), then excursions: the exit turned up to ±75° (EXCURSION_SCAN;
-    a lone pair's stays on the pair's direction), the landing EXCURSION_LAND, opening at least
-    EXCURSION_OPEN, with equal handles scaled so the apex stands EXCURSION_REACH bond lengths
-    off the chord (excursion_controls; user decisions 2026-10-29). A hook between two bonds of one ring
-    (ring_center) bows into the ring: leaving one bond's inward normal and landing across the
-    next is a 120° turn, drawn as a circular arc (no HOOK_REACH minimum), with both ends slid
-    RING_SLIDE bond lengths along their bonds away from the shared atom, so a small preset's
-    head still leaves a stroke showing (user decision 2026-10-27).
-  Every arrow whose stroke shows less than MIN_STROKE head lengths outside its head
-  (stroke_shown) costs like a miss; ring hooks are exempt (RING_SLIDE is their rule).
-  When the default clashes, the planner also tries h (a hook: its handles) × 0.75 and × 0.5
-  (SOFTER), and tips FARTHER out. When every one of those arcs still clashes, it tries flatter
-  arcs (FLATTER), ranked after every other candidate, flipped or not, so an arrow can reach an
-  atom between two substituents in a nearly straight line. Their strokes must stay margin_width
-  from every bond and reaction arrow (clearance): a nearly straight line through a gap reads
-  as touching what it grazes. Loops stay loops. A head that doesn't aim (aims: into a labeled target's ink
-  box past its dots and within MISS_LABEL_DEG of its center, else within MISS_DEG of the
-  center) costs half a clash plus its miss / 360: less than a clash, and the closest miss first. For an arc or loop
-  onto an atom the tip, stroke end and controls are solved together (solve_end), since the end
-  tangent decides where the tip stops.
-- Tangent arrows (user decision 2026-11-05; style-spec.md §4.2): set by their end directions, not by
-  fixed handle ratios. An arc or loop of at least TANGENT_MIN_CHORD bond lengths whose exit is more
-  than TANGENT_OFF off square, or which clashes, gives way to the smoothest clean cubic that leaves
-  square (the pair's direction, a bond's normal), or as near as TANGENT_TURNS gets, and lands exactly
-  on its aim (Planner.tangent_pass). A clean FLATTER arc stays (its route is the point) when it leaves
-  within TANGENT_OFF of square (user decision 2026-12-10: one leaving its pair sideways didn't read as
-  starting at its electrons), and a tangent
-  stroke longer than TANGENT_MAX_LENGTH × chord is a detour.
-  It comes out a C or an S by geometry; its handles are TANGENT_HANDLES × chord (equal, then unequal
-  tail / head pairs), the first that gives a clean curve (clearance). A clean curve round a reaction arrow's far end (around_far_end)
-  is kept only when nothing clean passes between that arrow and the target (user decision 2026-12-10).
+- Bow: away from the centroid of the species the arrow touches (a hook between two bonds of one
+  ring: into the ring, user decision 2026-10-27). When the chord passes near the centroid, it bows
+  up. plan_step also tries the other bow for every arrow, and the planner the other lone pairs.
+  `bow: left|right` (relative to the tail -> head direction: the side it leaves toward) and
+  `tail_side` override; `approach` and `bulge` shape it.
+- Shape: one curve model for every arrow, controls(tail, t0, end, t1, h0, h1): it leaves the tail
+  along t0 and reaches the stroke end along t1; a C or an S follows from those. Planner.candidates
+  generates them (landings × exits × handles), each with a named cost (Candidate), and the planner
+  takes the cheapest whose clearance it has checked, in order of a lower bound:
+  - ChemDraw's arc (chord of a bond or more) or loop (shorter: ARC_HANDLES / LOOP_HANDLES, canonical()),
+    and flatter (SOFTER), cost the miss of their landing from ChemDraw's for the chord;
+  - any other curve: exits EXIT_FROM_CHORD and EXIT_FROM_SQUARE, handles HANDLES × chord;
+  - exits off square (a pair's or electron's direction, a source bond's normal) cost beyond
+    EXIT_FREE (a pair's or electron's may not pass TANGENT_OFF); bending energy, length beyond the
+    chord (W_LENGTH: a shallow S over a deep arc), a kink, a detour, a loop curling past LOOP_TURN.
+  A hook (an arrow onto a bond next to its source: a bond sharing one atom; lp(n) or electron(n)
+  onto a bond on n; Planner.hook) is one of these curves: exits HOOK_EXITS off square (never the
+  slant a bond's own-atom loop takes), landings HOOK_TILT off the target's normal on either side,
+  both ends also slid RING_SLIDE away from the shared atom (W_SLIDE; inside a ring the slid ends
+  cost nothing: user decision 2026-10-27), circular-arc handles at least HOOK_REACHES. Its stroke may
+  pass through its target bond and back (W_CROSS per line) and over the shared atom's ring bonds
+  between source and target (W_CROSS_OTHER: a chair's E2, phenoxy; Planner.ring_swept): that
+  crossing isn't a clash (MechArrow.crosses). A head landing in the gap between bonds its tail sits
+  in (C–H -> C–C, outside a ring) costs W_CRAMPED, so it goes through the bond and back instead
+  (user choice 2026-10-26).
+  Every arrow must aim (aims), show MIN_STROKE head lengths of stroke (stroke_shown) and not leave
+  its head again (head_spill); a fishhook's barb must be stable (tangent_barb_stable). A clean
+  curve round a reaction arrow's far end (around_far_end) costs W_AROUND (user decision 2026-12-10).
 - Clearance (one rule for every arrow and for geometry_checks): see clearance().
 """
 
 from __future__ import annotations
 
+import copy
 import itertools
 import math
 from dataclasses import dataclass, field
-from functools import lru_cache
 
 from .geometry import (Point, add, angle_deg, box_center, cubic_point, dot, length, mul, perp, point_box_dist, point_in_polygon,
                        ray_box_exit, rotate, seg_point_dist, segment_box_dist, segment_distance, segments_cross, shift_box, sub, unit)
@@ -113,45 +81,67 @@ from .spec import ArrowOverride, CurvedArrow
 # spiking at it. mech_basic_x*: (0.261, 0.531) and (0.921, 0.256) / 0.531, i.e. ((0.26, 1.0), (0.92, 0.48)).
 ARC_HANDLES = ((0.258, 0.987), (0.874, 0.770))
 LOOP_HANDLES = ((1.19, 1.0), (1.45, 0.59))  # mech_basic_x*: (1.194, 1.311) and (1.446, 0.769) / 1.311
-ITERATIONS = 12
-SCAN = 360  # approach directions tried for an atom target (solve_end)
-ROOTS = 3  # solve_end roots the planner tries per bow and tail set
-FARTHER = (0.0, 1.5, 3.0)  # tip distances beyond head_gap the planner tries, so a head can clear the target's dots
 MISS_DEG = 10.0  # a head pointing farther than this off an unlabeled target's center counts as a clash
 MISS_LABEL_DEG = 20.0  # the same for a labeled target's ink-box center (its head must also enter the box)
-SOFTER = (1.0, 0.75, 0.5)  # curvature multipliers the planner tries (flatter loops and arcs), in rank order
-FLATTER = (0.4, 0.3, 0.2, 0.1)  # a last resort for arcs, after SOFTER: curvature 0.2 down to 0.05 (user request 2026-11-05; unmeasured)
+SOFTER = (1.0, 0.75, 0.5)  # ChemDraw's arc or loop at its curvature × these (flatter); a hook's handles × these
 SAMPLES = 48  # Bézier segments for geometric checks
-HOOK_SCAN = (0.0, 10.0, -10.0, 20.0, -20.0)  # a hook onto a bond: landing directions, degrees off the bond's normal, in rank order
-HOOK_REACH = 0.35  # a hook's handles are at least this × bond_length, so a short hook still stands off its bond
-CROSS_REACH = 0.9  # a cramped hook's handles (through the bond and back): at least this × bond_length
+PLAN_SAMPLES = 24  # the same for a candidate's shape (Planner.shape)
+SHAPE_BATCH = 64  # candidates whose shapes Planner.shape computes at once
 RING_SLIDE = 0.25  # a ring hook's ends move this × bond_length along their bonds, away from the shared atom (user choice 2026-10-27)
-OVER_TURN = 45.0  # over_ring: the hook leaves its bond's normal turned this far toward the ring bond it crosses (unmeasured)
 RING_SIZE = 8  # ring_center looks for rings of at most this many atoms
-CROSS_TILT = 30.0  # degrees its head turns from the target bond's normal toward the shared atom (user choice 2026-10-26, option D)
-EXCURSION_REACH = 0.65  # an excursion's apex stands at least this × bond_length off its chord (user decision 2026-10-29; unmeasured)
-EXCURSION_GROW = (0.0, 0.15, 0.3)  # added to EXCURSION_REACH, in rank order
-EXCURSION_SCAN = (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 75.0, -75.0)  # exit directions, degrees off the natural exit
-EXCURSION_OPEN = 60.0  # degrees an excursion's exit and reversed landing open at least, so it is a loop, not a needle (user decision 2026-10-29; unmeasured)
-EXCURSION_LAND = (0.0, 10.0, -10.0, 20.0, -20.0, 30.0, -30.0, 40.0, -40.0)  # landing directions, degrees off the bond's normal
-EXCURSION_LP_SCAN = (0.0,)  # a lone pair's excursion leaves along the pair's direction
-SLID_REACH = 0.45  # a slid arc's handles: at least this × bond_length (user choice 2026-10-29; unmeasured)
-SLID_RANK = 100  # excursions rank after every slid arc
-EXCURSION_RANK = 10  # added to an excursion's flip count: it ranks after every default candidate, flipped or not
-TANGENT_HANDLES = (1 / 3, 0.45, 0.25, 0.6)  # a tangent arrow's handles, × chord, in rank order: 1/3 unless it can't clear (user decisions 2026-11-05, 2026-11-06; unmeasured)
-# then unequal (tail, head) pairs: a long reach out of the tail, a short turn into the head, from the user's
-# ChemDraw arrow, issues 2026-12-10 (1.01 / 0.25; fischer_over step 3); unmeasured
-TANGENT_HANDLES += ((1.0, 0.25), (0.8, 0.25), (0.8, 0.35), (1.0, 0.35))
-TANGENT_TURNS = (0.0, 10.0, -10.0, 20.0, -20.0, 30.0, -30.0)  # degrees off a square exit, in rank order: within TANGENT_OFF, when square has no clean curve (user review 2026-11-06; unmeasured)
-TANGENT_MIN_CHORD = 1.2  # × bond_length: shorter arrows keep their arc or loop (measured on the example specs' exits, not on ChemDraw)
 TANGENT_OFF = 30.0  # degrees: an arc whose exit is off square by no more than this stays (user decision 2026-11-05; unmeasured)
 TANGENT_MIN_RADIUS = 0.17  # × bond_length: a tangent arrow bending tighter is a kink (user decisions 2026-11-05, 2026-12-10: the user's ChemDraw arrow, issues/fisher_s3.cdxml, bends at 0.18; unmeasured)
 TANGENT_MAX_LENGTH = 1.6  # a tangent stroke's length ÷ chord: longer is a detour (fischer_over's 1.79; arcs are 1.27; unmeasured)
 TANGENT_MIN_TURN = 35.0  # degrees of total turning: less doesn't read as a curved arrow (unmeasured)
 TANGENT_MIN_BEND = 0.05  # a tangent fishhook's end bend (c1 off the end tangent) ÷ chord: less leaves its barb's side to noise (unmeasured)
-TANGENT_SCAN = 36  # approach directions tried for an atom target
 AROUND_REACH = 2.0  # × bond_length: around_far_end looks this far past a reaction arrow's end (unmeasured)
 MIN_STROKE = 2.0  # a stroke showing less than this × head_length beyond its head costs like a miss (user decision 2026-10-29; unmeasured)
+
+# The curve (every arrow but a hook): controls(tail, t0, end, t1, h0, h1). Candidates: landings (LAND_SCAN
+# directions round an atom target; a bond's normal tilted LAND_TILT) × exits (ChemDraw's, EXIT_FROM_CHORD,
+# EXIT_FROM_SQUARE) × handles (ChemDraw's, HANDLES). Each costs (Candidate): weights unmeasured, tuned on the gallery.
+LAND_SCAN = 36  # approach directions round an atom target
+LAND_TILT = (0.0, 10.0, -10.0, 20.0, -20.0)  # a bond target: degrees off its normal
+FARTHER = (0.0, 1.5, 3.0)  # an unlabeled atom target: tip distances beyond head_gap, so a loop's head can stand off its bonds
+W_FARTHER = 0.1  # per pt beyond head_gap
+EXIT_FROM_CHORD = (45.0, 30.0, 20.0)  # flatter exits than ChemDraw's arc, degrees off the chord toward the bow
+EXIT_FROM_SQUARE = (0.0, 15.0, -15.0, 30.0, -30.0)  # degrees off a square exit (the pair's direction, a bond's normal)
+HANDLES = ((1 / 3, 1 / 3), (0.45, 0.45), (0.25, 0.25), (0.6, 0.6), (1.0, 0.25), (0.8, 0.35))  # (tail, head) × chord: then
+# a long reach out of the tail and a short turn into the head (the user's ChemDraw arrow, issues 2026-12-10: 1.01 / 0.25)
+W_CLEAR = 10.0  # a touch, or a broken constraint (aim, stroke shown, kink, detour, ...); a margin shortfall NEAR_COST of it
+W_SIDE = 1.0  # a flipped bow, or a C bulging away from its bow
+W_TAIL_SIDE = 2.4  # a π bond's arrow off its second line, a bond's second arrow on its first one's side: under a margin
+# shortfall (user review 2026-12-10)
+W_CANON_DEG = 1 / 20  # ChemDraw's arc (loop): per degree its landing misses ChemDraw's for the chord
+W_SOFT = 1.0  # ChemDraw's arc (loop) at its curvature × SOFTER: per unit flatter
+CANON_STEP = 1.0  # any other curve (user decision 2026-11-05: replace only bad exits)
+W_TURN = 0.01  # any other curve: per degree its exit is off square
+W_HANDLE = 0.1  # any other curve: per step down HANDLES (1/3 first: user decisions 2026-11-05, 2026-11-06)
+EXIT_FREE = 30.0  # degrees off square that cost nothing (an arc within TANGENT_OFF stayed: user decision 2026-11-05)
+W_EXIT = 0.1  # per (degree beyond EXIT_FREE)²: 34° costs 1.6; a loop from a bond pays none (ChemDraw's)
+EXIT_CAP = 3.0  # at most: a bad exit is better than a touch (the old planner kept one when nothing clean left square)
+W_LAND = 1.0  # per (degrees off a bond target's normal / 30)²
+W_ENERGY = 0.03  # any other curve: per unit of bending energy (curve_shape: ChemDraw's arc 4.5, a flat arc 1.4, an S about 10)
+LOOP_MIN_RADIUS = 0.035  # × chord: a loop bending tighter is a kink (ChemDraw's loop bends at 0.078 chord; unmeasured)
+LOOP_TURN = 170.0  # degrees of net turning: ChemDraw's loop turns 168°; more curls into a hairpin (user review 2026-12-11)
+W_OVERTURN = 0.1  # per degree beyond LOOP_TURN
+W_LENGTH = 1.25  # per bond length an arc's stroke runs beyond its chord: a shallow S over a deep arc (user review 2026-12-11)
+LENGTH_CAP = 2.0  # at most: under a margin shortfall (NEAR_COST), so a longer clean route still wins
+HOOK_TILT = (0.0, 10.0, -10.0, 20.0, -20.0, 30.0, -30.0)  # a hook onto a bond: landings, degrees off its normal (a pass-through's
+# head turns 30° toward the shared atom: user choice 2026-10-26, option D)
+HOOK_EXITS = (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0)  # a hook: exits, degrees off square (phenoxy's over the ring bond: 45°)
+HOOK_REACHES = (0.35, 0.0, 0.65, 0.9)  # a hook's circular-arc handles: at least these × bond_length (a short hook still stands
+# off its bond; 0.9 through the bond and back: user choices 2026-10-26, 2026-10-29), in rank order
+W_SLIDE = 0.3  # a hook's end slid RING_SLIDE along its bond, or a ring hook's not slid (user choice 2026-10-27)
+W_CRAMPED = 3.0  # a hook from a bond landing in the gap between bonds its tail sits in, inside the angle between the two bonds
+# (outside a ring; a chair's ring bond between them leaves two gaps: user decision 2026-10-29): the head
+# squeezes in beside the tail, so it goes through the bond and back (user choice 2026-10-26)
+W_CROSS = 1.0  # per line of its target bond a hook's stroke passes through
+W_CROSS_OWN = 3.0  # a π line's arrow back across its own bond: it must leave pointing away, so it doubles back (rare: more than
+# W_TAIL_SIDE, user review 2026-12-11); more than a flip too (a bond's own-atom loop turns inside instead)
+W_CROSS_OTHER = 2.0  # per line of another bond a hook sweeps over (a chair's ring bond, phenoxy's: user decisions 2026-10-29,
+# 2026-12-10): more than going through the target and back (an E2's C–H -> C–C must not cross the CH₃'s other bonds)
+W_AROUND = 2.0  # a stroke round a reaction arrow's far end (around_far_end): below a margin shortfall (user decision 2026-12-10)
 
 
 def fishhook_side(c1: Point, c2: Point, p3: Point) -> float:
@@ -224,10 +214,10 @@ class MechArrow:
     target_atom: tuple | None = None  # (species, atom index) the head lands on, for atom targets
     target_dots: list = field(default_factory=list)  # that atom's dot centers
     bow: str = ""  # the side chosen, "left" | "right" of tail -> head (as overrides.arrows write it)
-    crosses: tuple = ()  # ((a, b), ...): bonds a cramped hook passes through (not a clash): a pass-through's target bond first
-    tangent: bool = False  # set by its end directions (Planner.tangent_pass), not an arc, loop or hook
+    crosses: tuple = ()  # ((a, b), ...): bonds its stroke may pass through (not a clash): a hook's target and ring bonds, a π line's own bond
+    tangent: bool = False  # not ChemDraw's arc or loop (Candidate.canonical)
     square: Point | None = None  # a lone-pair tail: the pair's direction, a square exit (geometry_checks.check_mechanism)
-    shaped: bool = False  # an override sets its shape or curvature (overrides.arrows)
+    shaped: bool = False  # an override sets its approach or bulge (overrides.arrows)
     exit_dir: Point | None = None  # a square exit: the tail pair's or electron's direction, or the source bond's normal on the tail's side
 
     @property
@@ -241,7 +231,12 @@ class MechArrow:
         return self.head[-1]
 
     def polyline(self, n: int = SAMPLES) -> list[Point]:
-        return [cubic_point(self.p0, self.c1, self.c2, self.p3, k / n) for k in range(n + 1)]
+        key = (n, self.p0, self.c1, self.c2, self.p3)
+        cached = self.__dict__.get("_poly")
+        if cached is None or cached[0] != key:
+            cached = (key, [cubic_point(self.p0, self.c1, self.c2, self.p3, k / n) for k in range(n + 1)])
+            self.__dict__["_poly"] = cached
+        return cached[1]
 
     def translate(self, dx: float, dy: float) -> None:
         """Move the arrow's group and its records together."""
@@ -257,6 +252,71 @@ class MechArrow:
             self.target = ("box", shift_box(self.target[1], (dx, dy)))
         elif self.target:
             self.target = (self.target[0], *(mv(p) for p in self.target[1:]))
+
+
+@dataclass
+class Candidate:
+    """One curve for an arrow (not a hook): it leaves `tail` along t0 and reaches the stroke end `end` along t1, its
+    handles h0, h1 (pt). Its static cost, in planner units (a touch costs W_CLEAR):
+    - canon: how far its exit, landing and handles are from ChemDraw's arc or loop for its chord;
+    - exit_off, land_off: its exit off square, a bond target's landing off the bond's normal;
+    - energy: its bending energy (W_ENERGY);
+    - hard: W_CLEAR per broken constraint (aims, stroke_shown, head_spill, kink, detour, too little turning, a loop
+      crossing itself, an unstable fishhook barb, a meeting fishhook bowing away from the plus sign's side); W_SIDE
+      for a C bulging away from its bow (a flip);
+    - near: the cost of its clearance from the species and plus signs (W_CLEAR × cost(clearance)).
+    The side cost (W_SIDE) and the clearance from the step's earlier arrows are the planner's, per branch."""
+    tail: Point
+    t0: Point
+    end: Point
+    t1: Point
+    h0: float
+    h1: float
+    bow: Point
+    ds: object
+    canonical: bool
+    loop: bool
+    canon: float
+    exit_off: float
+    land_off: float
+    energy: float | None = None
+    hard: float | None = None
+    near: float | None = None
+    target: tuple = ()
+    dots: list = field(default_factory=list)
+    sq: Point | None = None  # its square exit (MechArrow.exit_dir)
+    crosses: tuple = ()  # the bonds its stroke may pass through (MechArrow.crosses)
+    side: float = 0.0  # a bond source: the tail's side, ±1 against Planner.bond_normal
+    hook: bool = False  # an arrow onto a bond next to its source (Planner.hook)
+    blocked: bool = False  # its clearance from the species has a problem (near not yet known)
+    arrow: MechArrow | None = None
+
+    @property
+    def bound(self) -> float:
+        """The cost known before the curve is drawn: a lower bound on its total."""
+        return self.canon + self.exit_off + self.land_off
+
+
+def _dirn(u: Point, n: Point, deg: float) -> Point:
+    """The unit direction `deg` from u toward n (u, n orthonormal)."""
+    t = math.radians(deg)
+    return add(mul(u, math.cos(t)), mul(n, math.sin(t)))
+
+
+def canonical(loop: bool, ca, soft: float = 1.0) -> tuple[float, float, float, float]:
+    """ChemDraw's arc (loop) for a chord in the curve model: (exit degrees off the chord toward the bow, landing
+    degrees off the chord away from it, tail handle ÷ chord, head handle ÷ chord), from ARC_HANDLES (LOOP_HANDLES)
+    at the preset's curvature (loop_curvature) × soft."""
+    (x0, y0), (x1, y1) = LOOP_HANDLES if loop else ARC_HANDLES
+    h = soft * (ca.loop_curvature if loop else ca.curvature)
+    return (math.degrees(math.atan2(y0 * h, x0)), math.degrees(math.atan2(y1 * h, 1 - x1)),
+            math.hypot(x0, y0 * h), math.hypot(1 - x1, y1 * h))
+
+
+def controls(tail: Point, t0: Point, end: Point, t1: Point, h0: float, h1: float) -> tuple[Point, Point]:
+    """The one curve model: controls that leave `tail` along unit t0 and reach `end` along unit t1, the handles h0, h1
+    long (pt). A C or an S, whichever those directions make."""
+    return add(tail, mul(t0, h0)), sub(end, mul(t1, h1))
 
 
 def _seg_box(a, b) -> tuple:
@@ -312,8 +372,29 @@ def _crossed(arrow: "MechArrow", c: Point, d: Point) -> bool:
     return False
 
 
+class _Found(Exception):
+    """clearance(first=True): a problem was found."""
+
+
+class _First(list):
+    def append(self, x) -> None:
+        super().append(x)
+        raise _Found
+
+
 def clearance(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow"], pluses: list[tuple],
-              preset: Preset, may_cross: frozenset = frozenset()) -> list[str]:
+              preset: Preset, may_cross: frozenset = frozenset(), first: bool = False) -> list[str]:
+    """_clearance; with `first`, only the first problem it finds (the planner: whether there is any)."""
+    out = _First() if first else []
+    try:
+        _clearance(arrow, parts, others, pluses, preset, may_cross, out)
+    except _Found:
+        return list(out)
+    return list({str(p): p for p in out}.values())
+
+
+def _clearance(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArrow"], pluses: list[tuple],
+               preset: Preset, may_cross: frozenset, out: list) -> None:
     """What the arrow runs into or passes too close to, as readable strings: the one clearance rule
     of the planner and geometry_checks.check_mechanism.
 
@@ -329,7 +410,7 @@ def clearance(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArr
       Dots keep no end exemption: only the pair or electron the arrow leaves keeps no margin (a stroke
       skimming another pair, its target's too, reads as touching it: user decision 2026-12-10).
     - The crossing exemption: the stroke (not the head) may cross the bonds of MechArrow.crosses.
-    - A plus sign the arrow ends at (fishhooks meeting there) keeps no margin; `may_cross` names
+    - A plus sign the arrow ends at (fishhooks meeting there) is exempt near the ends only; `may_cross` names
       the parts (reaction arrows) the arrow may cross, though not pass within margin_width of.
     Pairs whose boxes are farther apart than the threshold are skipped: their distance can't be below it."""
     sw, margin = preset.curved_arrow.stroke_width, preset.lengths.margin_width
@@ -344,9 +425,16 @@ def clearance(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArr
     own = lp.dot_radius + preset.curved_arrow.tail_gap + lp.dot_spacing if arrow.tail_source != "bond" else -1.0
     whole = _hull(allsegs)
 
+    hulls: dict[int, tuple] = {}
+
+    def hull(among) -> tuple:
+        if id(among) not in hulls:
+            hulls[id(among)] = (among, _hull(among))  # keep `among` alive, so its id stays its own
+        return hulls[id(among)][1]
+
     def gap(among, c, d, limit) -> float:  # the least distance from segment cd to `among`, when under limit
         box, out = _seg_box(c, d), math.inf
-        if not among or axis_gap_bound(_hull(among), box) >= limit:
+        if not among or axis_gap_bound(hull(among), box) >= limit:
             return out
         for a, b, sb in among:
             if axis_gap_bound(sb, box) < limit:
@@ -354,11 +442,10 @@ def clearance(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArr
         return out
 
     def box_gap(among, box, limit) -> float:
-        if not among or axis_gap_bound(_hull(among), box) >= limit:
+        if not among or axis_gap_bound(hull(among), box) >= limit:
             return math.inf
         return min((segment_box_dist(a, b, box) for a, b, sb in among if axis_gap_bound(sb, box) < limit), default=math.inf)
 
-    out = []
     leave = set(arrow.spec.source.atoms) - set(arrow.spec.target.atoms)
     for sp, pt in parts.items():
         if pt.reaction_arrow:  # one it may cross (may_cross) still may not skim it
@@ -425,9 +512,8 @@ def clearance(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArr
             if d < lim + DOT_CLEAR * margin:
                 out.append(_near(f"passes {d - lim:.2f} pt from the {kind} {on} (at least {DOT_CLEAR * margin:.2f})", d - lim, DOT_CLEAR * margin))
     for box in pluses:
-        if point_box_dist(arrow.tip, box) < preset.curved_arrow.head_gap + margin:
-            continue  # the plus sign it ends at
-        if box_gap(allsegs, box, sw / 2) < sw / 2:
+        ends_at = point_box_dist(arrow.tip, box) < preset.curved_arrow.head_gap + margin  # the end exemption only
+        if box_gap(fars if ends_at else allsegs, box, sw / 2) < sw / 2:
             out.append("crosses a plus sign")
         elif (d := box_gap(fars, box, sw / 2 + margin) - sw / 2) < margin:
             out.append(_near(f"passes {d:.2f} pt from a plus sign (at least margin_width {margin})", d, margin))
@@ -444,7 +530,6 @@ def clearance(arrow: "MechArrow", parts: dict[str, Parts], others: list["MechArr
                 default=math.inf) - sw
         if g < margin:
             out.append(_near(f"passes {g:.2f} pt from {o.group.id} (at least margin_width {margin})", g, margin))
-    return list({str(p): p for p in out}.values())
 
 
 def _hull(segs: list) -> tuple:
@@ -469,6 +554,7 @@ class Planner:
         self.meet_sides: dict[frozenset, float] = {}  # fishhooks meeting at a plus sign: the side they share
         self.used_sets: set[int] = set()
         self.done: list[MechArrow] = []
+        self.cache: dict[tuple, list[Candidate]] = {}  # Planner.candidates, per arrow, bows, tail sets and side
 
     def ref(self, m: int, text: str) -> AtomRef:
         if m not in self.atoms:
@@ -527,9 +613,8 @@ class Planner:
     def hook(self, arr: CurvedArrow, o: ArrowOverride) -> bool:
         """Whether the arrow is a hook: onto a bond next to its source (a bond sharing one
         atom with it; for lp(n) and electron(n), a bond on n: it leaves along the dots' direction,
-        user review 2026-12-02). Others are arcs or loops, by chord length; so is
-        a hook with a `curvature` override."""
-        if o.curvature is not None or self.target(arr)[0] != "bond":
+        user review 2026-12-02). Others are one curve (Planner.candidates)."""
+        if self.target(arr)[0] != "bond":
             return False
         shared = set(arr.source.atoms) & set(arr.target.atoms)
         return (arr.source.kind == "bond" and len(shared) == 1) or (arr.source.kind in ("lp", "electron") and bool(shared))
@@ -571,58 +656,6 @@ class Planner:
         ps = [self.atoms[m].p for m in ring]
         return (sum(x for x, _ in ps) / len(ps), sum(y for _, y in ps) / len(ps))
 
-    def ringpoint_in_polygon(self, arr: CurvedArrow, tail: Point) -> bool:
-        """Whether `tail` lies on the ring-center side of a ring hook's source bond."""
-        c = self.ring_center(arr)
-        if c is None:
-            return False
-        a, b = (self.atoms[m].p for m in arr.source.atoms)
-        n, mid = perp(unit(sub(b, a))), mul(add(a, b), 0.5)
-        return dot(n, sub(tail, mid)) * dot(n, sub(c, mid)) > 0
-
-    def cramped(self, arr: CurvedArrow, tail: Point) -> bool:
-        """Whether a hook from a bond starts inside the angle between its bond and the target
-        bond (C-H -> C-C, forming a π bond): no room to land on the near side, so it passes
-        through the target bond and curls back onto it (user choice 2026-10-26). Not inside a
-        ring: there the near side is the ring's interior (ring_center)."""
-        if arr.source.kind != "bond" or self.ringpoint_in_polygon(arr, tail):
-            return False
-        c, ua, ub = self.vertex(arr)
-        return _between(ua, ub, sub(tail, c))
-
-    def over_ring(self, arr: CurvedArrow, tail: Point) -> list[tuple[Point, Point]]:
-        """For a hook from a bond whose tail sits inside the angle between its bond and one other
-        bond on the shared atom (inside a ring: phenoxy's C3=C4 π bond), with the target bond past
-        that one (C4-O): that bond, which the hook crosses to land on the target's side facing it
-        (user decision 2026-12-10); else []."""
-        if arr.source.kind != "bond" or arr.target.kind == "atom" or self.cramped(arr, tail) \
-                or not self.in_ring(*arr.source.atoms) or self.in_ring(*arr.target.atoms):
-            return []
-        sw = self.swept(arr, tail)
-        if len(sw) != 1:
-            return []
-        c, ua, _ = self.vertex(arr)
-        return sw if _between(ua, unit(sub(sw[0][1], sw[0][0])), sub(tail, c)) else []
-
-    def in_ring(self, a: int, b: int) -> bool:
-        """Whether bond a-b lies in a ring of at most RING_SIZE atoms (a path from a to b without it)."""
-        if frozenset((a, b)) not in self.bonds:
-            return False
-        seen, frontier = {a}, [a]
-        for _ in range(RING_SIZE - 1):
-            nxt = []
-            for x in frontier:
-                for e in self.bonds:
-                    if x in e and e != frozenset((a, b)):
-                        (y,) = e - {x}
-                        if y == b:
-                            return True
-                        if y not in seen:
-                            seen.add(y)
-                            nxt.append(y)
-            frontier = nxt
-        return False
-
     def vertex(self, arr: CurvedArrow) -> tuple[Point, Point, Point]:
         """A hook's shared atom and the unit directions from it to the source and target bonds."""
         (s,) = set(arr.source.atoms) & set(arr.target.atoms)
@@ -659,6 +692,19 @@ class Planner:
                 out.append((c, end))
         return out
 
+    def ring_swept(self, arr: CurvedArrow, tail: Point) -> list[tuple[Point, Point]]:
+        """The ring bonds among swept(arr, tail): a hook may cross those (a chair's C3–C4 in an E2, user decision
+        2026-10-29; phenoxy's C4–C5, 2026-12-10), not a substituent's bond (an E2's CH₃ C–H bonds)."""
+        (sh,) = set(arr.source.atoms) & set(arr.target.atoms)
+        ref = self.atoms[sh]
+        pt = self.parts.get(ref.species)
+        if pt is None or pt.mol is None:
+            return []
+        ox, oy = pt.offset
+        rings = [unit(sub((pt.mol.atoms[m].x + ox, pt.mol.atoms[m].y + oy), ref.p))
+                 for m, b in pt.mol.neighbors(ref.idx) if b.ring]
+        return [x for x in self.swept(arr, tail) if any(angle_deg(unit(sub(x[1], ref.p)), w) < 5.0 for w in rings)]
+
     def default_bow(self, arr: CurvedArrow, o: ArrowOverride, s0: Point, p: Point) -> Point:
         u = unit(sub(p, s0))
         right = perp(u)  # y-down: perp() is the right-hand side of the travel direction
@@ -674,26 +720,16 @@ class Planner:
         return right if d > 0 else mul(right, -1)
 
     def plan(self, step: int, index: int, arr: CurvedArrow, o: ArrowOverride, name: str,
-             flip: bool = False) -> tuple[MechArrow, tuple] | None:
-        """The arrow and its score (clashes, flip, rank). `flip` takes the other default bow; None
-        when the bow left for it is ruled out (a bond's second arrow, a plus sign's meeting side)."""
+             flip: bool = False) -> tuple[MechArrow, float] | None:
+        """The arrow and its cost (planner units: W_CLEAR a touch). `flip` takes the other default bow; None when the
+        bow left for it is ruled out (a plus sign's meeting side, or no exit toward a `bow` override's side)."""
         src = arr.source
         s0, p_anchor = self.anchors(arr)
         u0 = unit(sub(p_anchor, s0))
-        if o.bow:
-            right = perp(u0)
-            bows = [right if o.bow == "right" else mul(right, -1)]
-        else:
-            b0 = self.default_bow(arr, o, s0, p_anchor)
-            bows = [mul(b0, -1)] if flip else [b0]
+        b0 = self.default_bow(arr, o, s0, p_anchor)
+        right = perp(u0)
+        options = [(mul(b0, -1) if flip else b0, int(flip))]  # a `bow` override: it leaves toward that side (candidates)
         key = frozenset(src.atoms) if src.kind == "bond" else None
-        same = False  # a second arrow from this bond on the first one's side (its tail slides along the bond)
-        if key is not None and key in self.bond_sides:
-            same = (1.0 if dot(self.bond_normal(src), bows[0]) >= 0 else -1.0) == self.bond_sides[key]
-        # a side's cost, like two flips: a π bond's arrows start beside its second line, both of
-        # them if two; another bond's second arrow takes the side its first one left free
-        pi = self.pi_side(src, s0)
-        side = 0 if o.bow else 2 * (dot(pi, bows[0]) < 0) if pi is not None else 2 * same
         sets: list = [None]
         if src.kind in ("lp", "electron"):
             ref = self.ref(src.atoms[0], src.text)
@@ -714,186 +750,308 @@ class Planner:
         # fishhooks meeting past a plus sign share a side, so both heads end at one spot; elsewhere
         # they meet at the forming bond's midpoint from either side (user decisions 2026-12-10)
         meet = self.meeting(arr)
-        if meet is not None and meet[0] in self.meet_sides and not o.bow and self.strict:
-            bows = [b for b in bows if (1.0 if dot(meet[1], b) >= 0 else -1.0) == self.meet_sides[meet[0]]]
-        if not bows:
+        if meet is not None and meet[0] in self.meet_sides and self.strict:
+            options = [(b, f) for b, f in options if (1.0 if dot(meet[1], b) >= 0 else -1.0) == self.meet_sides[meet[0]]]
+        if not options:
             return None
-        best, r = None, self.preset.lone_pair.dot_radius
-        hook = self.hook(arr, o)
-        picks = len(HOOK_SCAN) if hook else ROOTS
 
         def ranked(bow: Point) -> list:  # the tail sets, the one facing the bow and the target first
             return sorted(sets, key=lambda d: 0.0 if d is None else -(dot(d.direction, bow) + 0.5 * dot(d.direction, u0)))
 
-        def consider(cand: MechArrow, rest: tuple) -> None:
-            nonlocal best
-            off = 0.0 if aims(cand, r) else 0.5 + miss(cand) / 360.0  # under a clash; the closer miss first
-            if stroke_shown(cand) < MIN_STROKE * self.preset.curved_arrow.head_length \
-                    and not (hook and self.ringpoint_in_polygon(arr, add(s0, bow))):  # ring hooks: RING_SLIDE shows theirs
-                off += 1.0  # the head hides the stroke: like a touch
-            if head_spill(cand) > self.preset.curved_arrow.stroke_width:
-                off += 1.0  # the stroke leaves its head again
-            if best is not None and (off, *rest) >= best[0]:
-                return  # can't win even without clashes
-            score = (cost(clearance(cand, self.parts, self.done, self.pluses, self.preset)) + off, *rest)
-            if best is None or score < best[0]:
-                best = (score, cand, bow, ds)
-
-        for rank_b, bow in enumerate(bows):
-            sides = (0,)  # a bond target: its tail's side, else the far one; a cramped hook first crosses it
-            if self.target(arr)[0] == "bond":
-                sides = (0, 1)
-                if hook and src.kind == "bond" and self.cramped(arr, add(s0, self.bond_normal(src, bow))):
-                    # on a chair a ring bond lies in the angle: cross it and land on the near side first
-                    sides = (1, 0, 2) if self.swept(arr) else (0, 1, 2)
-                elif hook and src.kind == "bond" and self.over_ring(arr, add(s0, self.bond_normal(src, bow))):
-                    sides = (3, 0, 1)  # from inside a ring: over the ring bond first
-            for rank_s, ds in enumerate(ranked(bow)):
-                for rank_f, soft in enumerate(SOFTER if o.curvature is None else (1.0,)):
-                    for rank_x, extra in enumerate(FARTHER):
-                        ends: dict = {}  # solve_end's roots, shared by the picks
-                        for pick, far in itertools.product(range(picks), sides):
-                            cand = self.build(step, index, arr, o, name, bow, ds, s0, p_anchor, pick, soft, extra, far,
-                                              same, ends)
-                            if cand is None:
-                                if far == sides[-1]:
-                                    break
-                                continue
-                            consider(cand, (flip + side,
-                                            rank_b + rank_s + rank_f + rank_x + pick + sides.index(far)))
-                        if best[0][0] == 0 and rank_x == 0:
-                            break  # the head clears everything at head_gap
-        if hook and best[0][0] > 0:  # short or clashing: slid arcs, then excursions into open space
-            for rank_b, bow in enumerate(bows):
-                if self.ringpoint_in_polygon(arr, add(s0, bow)):
-                    continue  # ring hooks keep their arc
-                for rank_s, ds in enumerate(ranked(bow)):
-                    for pick, far in itertools.product(range(len(HOOK_SCAN)), (0, 1)):
-                        cand = self.build(step, index, arr, o, name, bow, ds, s0, p_anchor, pick, 1.0, 0.0, far, same,
-                                          slid=True)
-                        consider(cand, (flip + side + EXCURSION_RANK, rank_b + rank_s + pick + far))
-                    if best[0][0] == 0:
-                        break
-            for rank_b, bow in enumerate(bows if best[0][0] > 0 else ()):
-                if self.ringpoint_in_polygon(arr, add(s0, bow)):
+        best, total, L = None, math.inf, self.preset.lengths.bond_length
+        for bow, f in options:
+            base = W_SIDE * f
+            cands = self.candidates(step, index, arr, o, name, bow, ranked, s0, p_anchor, meet)
+            for i, c in enumerate(cands):
+                if base + c.bound >= total:
+                    break  # sorted by bound: nothing later can win
+                self.shape(cands, i, o)
+                if base + c.bound + c.energy + c.hard >= total:
                     continue
-                for rank_s, ds in enumerate(ranked(bow)):
-                    for rank_g, grow in enumerate(EXCURSION_GROW):
-                        for rank_d, turn in enumerate(EXCURSION_SCAN if ds is None else EXCURSION_LP_SCAN):
-                            for pick, far in itertools.product(range(len(EXCURSION_LAND)), (0, 1)):
-                                cand = self.build(step, index, arr, o, name, bow, ds, s0, p_anchor, pick, 1.0, 0.0,
-                                                  far, same, exc=(turn, EXCURSION_REACH + grow))
-                                if cand is None:
-                                    continue
-                                consider(cand, (flip + side + EXCURSION_RANK,
-                                                SLID_RANK + rank_b + rank_s + rank_g + rank_d + pick + far))
-                        if best[0][0] == 0:
-                            break
-        if not hook and best[0][0] > 0 and o.curvature is None:  # no clean arc: a flatter one through the gap
-            for rank_b, bow in enumerate(bows):  # nearly straight: the tail set facing the target first
-                for rank_s, ds in enumerate(sorted(sets, key=lambda d: 0.0 if d is None else -dot(d.direction, u0))):
-                    for rank_f, soft in enumerate(FLATTER):
-                        for rank_x, extra in enumerate(FARTHER):
-                            ends = {}
-                            for pick in range(ROOTS):
-                                cand = self.build(step, index, arr, o, name, bow, ds, s0, p_anchor, pick, soft, extra, 0,
-                                                  same, ends)
-                                if cand is None:
-                                    break
-                                consider(cand, (flip + side + EXCURSION_RANK, rank_b + rank_s + rank_f + rank_x + pick))
-        forced = o.shape == "tangent"
-        if forced or (o.shape is None and o.curvature is None and not hook):
-            best = self.tangent_pass(arr, o, name, step, index, bows, ranked, s0, p_anchor, same, meet, best,
-                                     (flip + side, 0)) or best
-        score, arrow, bow, ds = best
-        # a tangent arrow's bow is the side it leaves toward: an S ends on the other side
-        side = sub(arrow.c1, arrow.p0) if arrow.tangent else bow
-        arrow.bow = "right" if dot(side, perp(u0)) >= 0 else "left"
+                self.settle(c, step, index, arr, o, name, meet)
+                t = base + c.bound + c.energy + c.hard
+                if t >= total:
+                    continue
+                least = W_CLEAR * NEAR_COST[0]  # the least a clearance problem costs
+                if c.near is None and t + least >= total:  # any problem rules it out: is there one?
+                    if c.blocked or clearance(c.arrow, self.parts, [], self.pluses, self.preset, first=True):
+                        c.blocked = True
+                        continue
+                    c.near = W_AROUND if around_far_end(c.arrow, self.parts, L) else 0.0
+                if c.near is None:
+                    near = clearance(c.arrow, self.parts, [], self.pluses, self.preset)
+                    c.near = W_CLEAR * cost(near) + (W_AROUND if not near and around_far_end(c.arrow, self.parts, L) else 0.0)
+                t += c.near
+                if t >= total:
+                    continue
+                t += W_CLEAR * cost(clearance(c.arrow, {}, self.done, [], self.preset, first=t + least >= total))
+                if t < total:
+                    best, total = c, t
+        if best is None:
+            return None  # no curve leaves this bow's side toward a `bow` override's side
+        arrow = best.arrow
+        # its bow is the side it leaves toward: an S ends on the other side
+        arrow.bow = "right" if dot(sub(arrow.c1, arrow.p0), right) >= 0 else "left"
         if key is not None:
-            self.bond_sides.setdefault(key, 1.0 if dot(self.bond_normal(src), bow) >= 0 else -1.0)
+            self.bond_sides.setdefault(key, best.side)
         if meet is not None:
-            self.meet_sides.setdefault(meet[0], 1.0 if dot(meet[1], bow) >= 0 else -1.0)
-        if ds is not None:
-            self.used_sets.add(id(ds))
+            self.meet_sides.setdefault(meet[0], 1.0 if dot(meet[1], best.bow) >= 0 else -1.0)
+        if best.ds is not None:
+            self.used_sets.add(id(best.ds))
         self.done.append(arrow)
-        return arrow, score
+        return arrow, total
 
-    def exit_direction(self, src, ds, bow: Point) -> Point:
-        """Where a square exit points: the tail pair's direction, or a bond's normal on the bow side."""
-        return self.bond_normal(src, bow) if ds is None else ds.direction
+    def tails(self, arr: CurvedArrow, ds, bow: Point, s0: Point, p_anchor: Point, hook: bool) -> list[tuple]:
+        """Where the arrow may start: (tail, square exit, placement cost, bonds its stroke may cross, side). A pair's or
+        electron's: tail_gap beyond the dots, leaving along their direction. A bond's (bond_tail): on the bow side,
+        leaving along the bond's normal there, side ±1 against bond_normal; a π bond's arrow also from beside its
+        second line when the bow is on the other side, then across its own bond (user review 2026-12-11: both of
+        m4_carbene's arrows from the ring's π line). Costs: W_TAIL_SIDE for a π bond's arrow off its second line, or a
+        bond's second arrow on its first one's side; a hook's tail also slides RING_SLIDE away from the shared atom,
+        W_SLIDE unless it starts inside a ring (where sliding is the rule, user choice 2026-10-27)."""
+        src, P = arr.source, self.preset
+        if src.kind != "bond":
+            return [(add(ds.center, mul(ds.direction, P.lone_pair.dot_radius + P.curved_arrow.tail_gap)), ds.direction,
+                     0.0, (), 0.0)]
+        nb = self.bond_normal(src)
+        b_s = 1.0 if dot(nb, bow) >= 0 else -1.0
+        pi = self.pi_side(src, s0)
+        pi_s = None if pi is None else 1.0 if dot(nb, pi) >= 0 else -1.0
+        first = self.bond_sides.get(frozenset(src.atoms))
+        ring = self.ring_center(arr) if hook else None
+        a, b = (self.atoms[m].p for m in src.atoms)
+        slides = [0.0]
+        if hook:
+            (sh,) = set(src.atoms) & set(arr.target.atoms)
+            away = unit(sub(self.atoms[next(m for m in src.atoms if m != sh)].p, self.atoms[sh].p))
+            slides.append(RING_SLIDE * P.lengths.bond_length)
+        out = []
+        for s in [b_s] + ([pi_s] if pi_s is not None and pi_s != b_s else []):
+            side = mul(nb, s)
+            same = first == s
+            c0 = W_TAIL_SIDE * ((s != pi_s) if pi_s is not None else same)
+            inward = ring is not None and dot(side, sub(ring, s0)) > 0
+            for k in slides:
+                tail = self.bond_tail(src, add(s0, mul(away, k)) if k else s0, side, p_anchor, same)
+                out.append((tail, side, c0 + (W_SLIDE if bool(k) != inward else 0.0) + (W_CROSS_OWN if s != b_s else 0.0),
+                            ((a, b),) if s != b_s else (), s))
+        return out
 
-    def tangent_pass(self, arr, o, name, step, index, bows, ranked, s0, p_anchor, same, meet, best, rest):
-        """A tangent arrow (module docstring) in place of the arc `best`: the smoothest (curve_shape's
-        bending energy) that is clean, or has fewer clashes than the arc. None when the arc stays: its
-        exit is square enough and it is clean, it is short, or no candidate beats it. `shape: tangent`
-        (o) skips those tests and takes the fewest clashes, near bonds and plus signs last. With a `bow`
-        it leaves toward that side. A bad shape is ruled out either way."""
-        P, r = self.preset, self.preset.lone_pair.dot_radius
-        arc_score, arc, arc_bow, arc_ds = best
-        L, ca = P.lengths.bond_length, P.curved_arrow
-        forced = o.shape == "tangent"
-        if not forced:
-            if length(sub(arc.p3, arc.p0)) < TANGENT_MIN_CHORD * L:
-                return None
-            off = angle_deg(unit(sub(arc.c1, arc.p0)), self.exit_direction(arr.source, arc_ds, arc_bow))
-            if off <= TANGENT_OFF and arc_score[0] == 0:
-                return None
-            if arc_score[0] == 0 and arc_score[1] >= EXCURSION_RANK and off <= TANGENT_OFF:
-                return None  # a clean FLATTER arc leaving square: the route was chosen through a gap (user reviews 2026-11-05, 2026-12-10)
-        if self.target(arr)[0] == "bond":
-            landings = [(None, pick, far) for pick in range(len(HOOK_SCAN)) for far in (0, 1)]
-        else:
-            landings = [((math.cos(a), math.sin(a)), 0, 0)
-                        for a in (2 * math.pi * k / TANGENT_SCAN for k in range(TANGENT_SCAN))]
+    def candidates(self, step, index, arr, o, name, bow, ranked, s0, p_anchor, meet) -> list[Candidate]:
+        """Every candidate curve for the arrow (module docstring), cheapest bound first; cached across the joint
+        search's branches (the same bow, tail sets and the side its bond's earlier arrow took)."""
+        hook = self.hook(arr, o)
+        sets = tuple(id(d) for d in ranked(bow))
+        key = (step, index, bow, sets, self.bond_sides.get(frozenset(arr.source.atoms)) if arr.source.kind == "bond" else None)
+        if key in self.cache:
+            return self.cache[key]
+        P = self.preset
+        ca, r, L = P.curved_arrow, P.lone_pair.dot_radius, P.lengths.bond_length
+        src = arr.source
+        tkind, tdata = self.target(arr)
         right = perp(unit(sub(p_anchor, s0)))
         wanted = None if not o.bow else right if o.bow == "right" else mul(right, -1)
-        limit, found = (math.inf if forced else arc_score[0]), None
-        if arc_score[0] > 0:  # standing in for an arc that clashes: after a flipped arc through a gap (FLATTER), whose route was chosen
-            rest = (rest[0] + 2 * EXCURSION_RANK, rest[1])
-
-        def candidates(turn: float, handle: float | tuple[float, float]) -> list:
-            out = []
-            for bow in bows:
-                meet_side = None if meet is None else meet[1] if dot(meet[1], bow) >= 0 else mul(meet[1], -1)
-                for ds in ranked(bow):
-                    for land, pick, far in landings:
-                        if meet_side is not None and land is not None and dot(land, meet_side) >= 0:
-                            continue  # fishhooks meet past the plus sign on the bow side: come in from there
-                        c = self.build(step, index, arr, o, name, bow, ds, s0, p_anchor, pick, 1.0, 0.0, far, same,
-                                       tangent=(land, handle, turn))
-                        if c is None or not aims(c, r) or stroke_shown(c) < MIN_STROKE * ca.head_length:
-                            continue
-                        if head_spill(c) > ca.stroke_width:
-                            continue
-                        tight, total, energy, loops = curve_shape(c.p0, c.c1, c.c2, c.p3)
-                        if tight < TANGENT_MIN_RADIUS * L or total < TANGENT_MIN_TURN or loops:
-                            continue
-                        if not forced and stroke_length(c) > TANGENT_MAX_LENGTH * length(sub(c.p3, c.p0)):
-                            continue
-                        if wanted is not None and dot(sub(c.c1, c.p0), wanted) < 0:
-                            continue
-                        if arr.type == "fishhook" and not tangent_barb_stable(c):
-                            continue
-                        if meet_side is not None and not c.s_shape and dot(sub(c.c1, c.p0), meet_side) < 0:
-                            continue  # a meeting C bows to the side they share; an S lands from it (above)
-                        near = bool(clearance(c, self.parts, [], self.pluses, P))
-                        if near and not forced:
-                            continue
-                        out.append((near, energy, len(out), c, bow, ds))
-            return sorted(out, key=lambda x: x[:3])
-
-        around = None  # a clean arrow around a reaction arrow's far end: only when nothing clean passes on the near side
-        for turn, handle in itertools.product(TANGENT_TURNS, TANGENT_HANDLES):
-            for near, _, _, c, bow, ds in candidates(turn, handle):
-                n = cost(clearance(c, self.parts, self.done, self.pluses, P))
-                if n == 0 and not near and around_far_end(c, self.parts, L):
-                    around = around or ((0.0, *rest), c, bow, ds)
+        come = {"top": (0.0, 1.0), "bottom": (0.0, -1.0), "left": (1.0, 0.0), "right": (-1.0, 0.0)}.get(o.approach)
+        bulge = o.bulge or 1.0
+        out: list[Candidate] = []
+        meet_side = None if meet is None else meet[1] if dot(meet[1], bow) >= 0 else mul(meet[1], -1)
+        farther = (0.0,)
+        # where the head lands: (travel direction at the tip, tip, its cost: off a bond's normal, slid, farther out)
+        if tkind == "bond":
+            a, b = tdata
+            m = self.bond_mid(*arr.target.atoms)
+            nb = perp(unit(sub(b.p, a.p)))
+            slides, ring = [(0.0, 0.0)], None
+            if hook:  # a hook's tip also slides RING_SLIDE out along the bond, away from the shared atom
+                (sh,) = set(src.atoms) & set(arr.target.atoms)
+                fb = b if a.idx == self.atoms[sh].idx else a
+                slides.append(mul(unit(sub(fb.p, self.atoms[sh].p)), RING_SLIDE * L))
+                ring = self.ring_center(arr)
+            landings = []
+            for sgn, v in itertools.product((1.0, -1.0), slides):
+                n = mul(nb, sgn)
+                if come is not None and dot(n, come) > 0:  # the tip sits on the side the head comes in from
                     continue
-                if n < limit or (n == 0 and found is None):
-                    limit, found = n, ((float(n), *rest), c, bow, ds)
-                if n == 0 and not near:
-                    return found
-        return around or found
+                inward = ring is not None and dot(n, sub(ring, m)) > 0
+                tip = add(add(m, v), mul(n, ca.head_gap))
+                slid = W_SLIDE if (v != (0.0, 0.0)) != inward else 0.0
+                landings += [(rotate(mul(n, -1), tilt), tip, W_LAND * (tilt / 30) ** 2 + slid)
+                             for tilt in (HOOK_TILT if hook else LAND_TILT)]
+            target = ("bond", a.p, b.p)
+            dots: list = []
+            hook_cross = ((a.p, b.p),) if hook else ()  # a hook may pass through its target bond and curl back
+        else:
+            hook_cross = ()
+            if tdata.idx == -1 and tdata.box:  # a plus sign where fishhooks meet: just past it, on the bow side
+                d = meet_side
+                c = box_center(tdata.box)
+                target = ("point", add(c, mul(d, ray_box_exit(c, d, tdata.box) + ca.head_gap)))
+            else:
+                target = ("box", tdata.box) if tdata.box else ("point", tdata.p)
+            dots = [q for d in tdata.dots for q in d.dots]
+            box = target[1] if target[0] == "box" else None
+            c = box_center(box) if box else target[1]
+
+            def tip_at(th: float, extra: float = 0.0) -> tuple[Point, Point]:
+                t1 = (math.cos(th), math.sin(th))
+                return t1, add(c, mul(t1, -clear_along(c, mul(t1, -1), box, dots, r, ca.head_gap + extra)))
+
+            def allowed(t1: Point) -> bool:
+                if come is not None and angle_deg(t1, come) > 45.0 + 1e-6:
+                    return False
+                return meet_side is None or dot(t1, meet_side) < 0  # fishhooks meet past the plus sign on the bow side
+            farther = FARTHER if box is None else (0.0,)  # a label's head stops at its ink box
+            landings = [(*tip_at(2 * math.pi * k / LAND_SCAN, x), W_FARTHER * x) for x in farther for k in range(LAND_SCAN)]
+            landings = [x for x in landings if allowed(x[0])]
+        for ds in ranked(bow):
+            for tail, sq, place, own_cross, side in self.tails(arr, ds, bow, s0, p_anchor, hook):
+                crosses = own_cross + hook_cross
+                if hook and src.kind == "bond":  # and the shared atom's ring bonds it sweeps over (a chair's, phenoxy's)
+                    crosses += tuple(self.ring_swept(arr, tail))
+                loop = length(sub(p_anchor, tail)) < L
+                pinch = None  # a hook from a bond, its tail inside the angle between its bond and the target bond (outside a
+                # ring): a tip in the same gap between the shared atom's bonds lands beside its tail
+                if hook and src.kind == "bond" and self.ring_center(arr) is None:
+                    vc, ua, ub = self.vertex(arr)
+                    if _between(ua, ub, sub(tail, vc)):
+                        pinch = (vc, ua, ub, [unit(sub(e, vc)) for _, e in self.swept(arr)])
+                shapes = [canonical(loop, ca, soft) for soft in SOFTER]  # ChemDraw's, then flatter (W_SOFT)
+                exact = []  # an atom target: the landings where one of them lands exactly
+                for (a0, a1, _, _), extra in itertools.product(shapes, farther) if tkind != "bond" else ():
+                    def miss_at(th: float, a1=a1, extra=extra) -> float:  # the signed angle from the landing to ChemDraw's for its chord
+                        t1, tip = tip_at(th, extra)
+                        u = unit(sub(sub(tip, mul(t1, ca.head_inset)), tail))
+                        cl = _dirn(u, perp(u) if dot(perp(u), bow) >= 0 else mul(perp(u), -1), -a1)
+                        return math.atan2(t1[0] * cl[1] - t1[1] * cl[0], dot(t1, cl))
+                    ths = [2 * math.pi * k / (2 * LAND_SCAN) for k in range(2 * LAND_SCAN + 1)]
+                    fs = [miss_at(th) for th in ths]
+                    for k in range(2 * LAND_SCAN):
+                        if fs[k] * fs[k + 1] > 0 or abs(fs[k] - fs[k + 1]) > math.pi / 2:  # no root, or a wrap
+                            continue
+                        lo, hi, f_lo = ths[k], ths[k + 1], fs[k]
+                        for _ in range(30):
+                            mid = (lo + hi) / 2
+                            f_mid = miss_at(mid)
+                            lo, hi, f_lo = (lo, mid, f_lo) if f_lo * f_mid <= 0 else (mid, hi, f_mid)
+                        t1, tip = tip_at((lo + hi) / 2, extra)
+                        if allowed(t1):
+                            exact.append((t1, tip, W_FARTHER * extra))
+                k0, k1 = shapes[0][2:]
+                for t1, tip, land_off in exact + landings:
+                    if pinch is not None and _between(pinch[1], pinch[2], sub(tip, pinch[0])) and \
+                            not any(_between(unit(sub(tail, pinch[0])), unit(sub(tip, pinch[0])), w) for w in pinch[3]):
+                        land_off += W_CRAMPED  # its head beside its tail (C–H -> C–C): through the bond and back instead
+                    end = sub(tip, mul(t1, ca.head_inset))
+                    chord = length(sub(end, tail))
+                    if chord < ca.head_length:
+                        continue
+                    u = unit(sub(end, tail))
+                    n = perp(u) if dot(perp(u), bow) >= 0 else mul(perp(u), -1)
+
+                    def leaves(t0: Point) -> tuple[float, float] | None:  # (degrees off square, its cost); None: ruled out
+                        off = angle_deg(t0, sq)
+                        if src.kind == "bond" and off >= 90.0:
+                            return None  # a bond's arrow starts out pointing away from it (user review 2026-12-11)
+                        if src.kind != "bond" and off > TANGENT_OFF + 0.01:
+                            return None  # a lone pair's or radical's arrow leaves within TANGENT_OFF of square
+                        if wanted is not None and dot(t0, wanted) < 0:
+                            return None  # a `bow` override: it leaves toward that side
+                        return off, 0.0 if loop and not hook else min(W_EXIT * max(0.0, off - EXIT_FREE) ** 2, EXIT_CAP)  # a bond's own-atom loop: ChemDraw's slant
+
+                    def add_cand(t0, h0, h1, chemdraw, canon, x_off):
+                        out.append(Candidate(tail, t0, end, t1, h0 * bulge, h1 * bulge, bow, ds, chemdraw, loop, canon,
+                                             x_off, land_off + place, target=target, dots=dots, sq=sq, crosses=crosses,
+                                             side=side, hook=hook))
+                    for soft, (a0, a1, x0, x1) in zip(SOFTER, shapes):  # ChemDraw's arc (loop), and flatter
+                        t0 = _dirn(u, n, a0)
+                        if (lv := leaves(t0)) is not None:
+                            add_cand(t0, x0 * chord, x1 * chord, True,
+                                     W_CANON_DEG * angle_deg(t1, _dirn(u, n, -a1)) + W_SOFT * (1 - soft), lv[1])
+                    exits = [_dirn(u, n, shapes[0][0])] + [_dirn(u, n, x) for x in EXIT_FROM_CHORD] \
+                        + [rotate(sq, x) for x in (HOOK_EXITS if hook else EXIT_FROM_SQUARE)]
+                    seen: list = []
+                    for t0 in exits:  # any other curve
+                        if any(angle_deg(t0, x) < 3.0 for x in seen) or (lv := leaves(t0)) is None:
+                            continue
+                        seen.append(t0)
+                        for hk, (x0, x1) in enumerate(() if hook else HANDLES + ((k0, k1),)):  # a hook: circular arcs below
+                            if hk == len(HANDLES) and t0 is exits[0]:
+                                continue  # ChemDraw's (above)
+                            add_cand(t0, x0 * chord, x1 * chord, False, CANON_STEP + W_TURN * lv[0] + W_HANDLE * hk, lv[1])
+                        if hook:  # a hook: a circular arc's handles for its turn, at least HOOK_REACHES bond lengths
+                            th = math.radians(angle_deg(t0, t1))
+                            arc = chord * (1 / 3 if th < 1e-6 else 2 / 3 * math.tan(th / 4) / math.sin(th / 2))
+                            for hk, reach in enumerate(HOOK_REACHES):
+                                k = max(arc, reach * L)
+                                add_cand(t0, k, k, False, W_TURN * lv[0] + W_HANDLE * hk, lv[1])
+        out.sort(key=lambda c: c.bound)
+        self.cache[key] = out
+        return out
+
+    def shape(self, cands: list[Candidate], i: int, o: ArrowOverride) -> None:
+        """cands[i]'s energy and broken shape constraints (once): a kink, too little turning, a detour, a loop
+        crossing itself, a C bulging away from its bow. Computed for SHAPE_BATCH candidates at a time (_shapes)."""
+        if cands[i].energy is not None:
+            return
+        batch = [c for c in cands[i:i + SHAPE_BATCH] if c.energy is None]
+        ctl = [controls(c.tail, c.t0, c.end, c.t1, c.h0, c.h1) for c in batch]
+        stats = _shapes([c.tail for c in batch], [x[0] for x in ctl], [x[1] for x in ctl], [c.end for c in batch],
+                        PLAN_SAMPLES)
+        for c, (c1, c2), st in zip(batch, ctl, stats):
+            self._shape_cost(c, c1, c2, st, o)
+
+    def _shape_cost(self, c: Candidate, c1: Point, c2: Point, st: tuple, o: ArrowOverride) -> None:
+        L = self.preset.lengths.bond_length
+        tight, total, energy, loops, long, curl = st
+        c.energy = 0.0 if c.canonical else W_ENERGY * energy
+        chord = length(sub(c.end, c.tail))
+        broken = loops
+        if o.bulge is None and chord >= L:  # a loop is a curve on a chord under a bond (ChemDraw's bend tighter)
+            broken += (tight < TANGENT_MIN_RADIUS * L) + (total < TANGENT_MIN_TURN) + (long > TANGENT_MAX_LENGTH * chord)
+        elif o.bulge is None:  # a loop: no sharper than half ChemDraw's, and no curl past its turning
+            broken += tight < LOOP_MIN_RADIUS * chord
+        c.hard = W_CLEAR * broken + (0.0 if c.hook else W_OVERTURN * max(0.0, curl - LOOP_TURN))  # a hook may pass through and back
+        if chord >= L:
+            c.hard += min(W_LENGTH * (long - chord) / L, LENGTH_CAP)
+        n = perp(unit(sub(c.end, c.tail)))
+        s0, s1 = dot(sub(c1, c.tail), n), dot(sub(c2, c.tail), n)
+        if s0 * s1 >= 0 and (s0 + s1) * dot(c.bow, n) < 0:
+            c.hard += W_SIDE  # a C bulging away from its bow: a flip the side cost didn't count
+
+    def settle(self, c: Candidate, step: int, index: int, arr: CurvedArrow, o: ArrowOverride, name: str, meet) -> None:
+        """Draw candidate c and add its broken drawing constraints (once): a head that doesn't aim, a stroke its head
+        hides or leaves again, an unstable fishhook barb, a meeting fishhook bowing away from the plus sign's side; and
+        W_CROSS per bond line its stroke passes through (MechArrow.crosses)."""
+        if c.arrow is not None:
+            return
+        P = self.preset
+        ca, r = P.curved_arrow, P.lone_pair.dot_radius
+        tkind, tdata = self.target(arr)
+        c1, c2 = controls(c.tail, c.t0, c.end, c.t1, c.h0, c.h1)
+        g = curved_arrow(c.tail, c1, c2, c.end, arr.type, P, name, arr.color)
+        hit = (tdata.species, tdata.idx) if tkind == "atom" and tdata.idx >= 0 else None
+        a = MechArrow(step, index, arr, c.tail, c1, c2, c.end, g, g.children[0].head_leaves()[0].points, arr.source.kind,
+                      c.target, hit, c.dots)
+        a.tangent = not c.canonical
+        a.square = c.ds.direction if arr.source.kind == "lp" and c.ds is not None else None
+        a.exit_dir = c.sq
+        a.crosses = c.crosses
+        c.arrow = a
+        broken = (not aims(a, r)) + (stroke_shown(a) < MIN_STROKE * ca.head_length) + (head_spill(a) > ca.stroke_width)
+        if c.crosses:  # per bond line it passes through: W_CROSS its target's, W_CROSS_OTHER another's (its own: tails)
+            stroke = segments(a.polyline(PLAN_SAMPLES))
+            sp = self.atoms[next(iter(arr.source.atoms))].species
+            src = [self.atoms[m].p for m in arr.source.atoms] if arr.source.kind == "bond" else []
+            dst = [self.atoms[m].p for m in arr.target.atoms]
+            for p, q, _, _ in self.parts.get(sp, Parts()).bonds:
+                if _crossed(a, p, q) and any(segments_cross(x, y, p, q) for x, y in stroke):
+                    kind = next((k for k, e in (("own", src), ("target", dst)) if len(e) == 2 and _on_bond(p, q, *e)), "")
+                    c.hard += W_CROSS if kind == "target" else 0.0 if kind == "own" else W_CROSS_OTHER
+        if arr.type == "fishhook" and not tangent_barb_stable(a):
+            broken += 1
+        if meet is not None and not a.s_shape and dot(sub(c1, c.tail), meet[1] if dot(meet[1], c.bow) >= 0 else mul(meet[1], -1)) < 0:
+            broken += 1  # a meeting C bows to the side they share; an S lands from it
+        c.hard += W_CLEAR * broken
 
     def meeting(self, arr: CurvedArrow) -> tuple[frozenset, Point] | None:
         """For an arrow aimed at a plus sign between two unbonded atoms (fishhooks meeting
@@ -951,154 +1109,11 @@ class Planner:
             tail = add(tail, mul(u, gap if dot(u, sub(p_anchor, s0)) >= 0 else -gap))
         return tail
 
-    def build(self, step, index, arr, o, name, bow, ds, s0, p_anchor, pick=0, soft=1.0,
-              extra=0.0, far=0, same=False, ends: dict | None = None, slid: bool = False,
-              exc: tuple | None = None, tangent: tuple | None = None) -> MechArrow | None:
-        """The arrow for one bow, tail set and solve_end root (`pick`; a hook: its ranked
-        landing direction), its curvature times `soft` and its tip `extra` beyond head_gap;
-        None past the last root. A bond target's tip goes on the tail's side of the bond, or
-        with `far` the other side (a ring bond next to the tail's bond, where the tail's side
-        is inside the ring). A cramped hook (C-H -> C-C) takes far 0 as passing through the
-        bond and curling back onto it from the far side, then 1 and 2 as the tail's side and the
-        other. `ends` (a dict) keeps solve_end's roots for the arrow's later picks. `slid` (a
-        hook): its tip slides RING_SLIDE along the target bond away from the shared atom and its
-        handles are at least SLID_REACH. `exc` (a hook's excursion: exit turn in degrees, reach
-        in bond lengths) leaves along the natural exit turned that far and stands that far off
-        its chord (excursion_controls); its landing is EXCURSION_LAND[pick]. `tangent` (travel direction at the tip, None for a
-        bond target's HOOK_SCAN[pick]; handles × chord; degrees off a square exit) leaves and lands exactly so."""
-        P = self.preset
-        ca, r = P.curved_arrow, P.lone_pair.dot_radius
-        src = arr.source
-        ring = self.hook(arr, o) and self.ringpoint_in_polygon(arr, add(s0, bow))
-        slide = (0.0, 0.0)  # a ring hook: the tip's anchor moves this along its bond
-        if ring:  # both ends slide away from the shared atom
-            (shared,) = set(src.atoms) & set(arr.target.atoms)
-            c = self.atoms[shared].p
-            k = RING_SLIDE * P.lengths.bond_length
-            fa, fb = (self.atoms[next(m for m in e.atoms if m != shared)].p for e in (src, arr.target))
-            s0, slide = add(s0, mul(unit(sub(fa, c)), k)), mul(unit(sub(fb, c)), k)
-        if src.kind == "bond":
-            tail = self.bond_tail(src, s0, bow, p_anchor, same)
-        else:
-            tail = add(ds.center, mul(ds.direction, r + ca.tail_gap))
-        tkind, tdata = self.target(arr)
-        cross = near = False  # a cramped hook through the bond and back, or onto its near side
-        over: list = []  # over_ring: the ring bond it crosses
-        if tkind == "bond":
-            a, b = tdata
-            m = add(self.bond_mid(*arr.target.atoms), slide)
-            nb = perp(unit(sub(b.p, a.p)))
-            if self.hook(arr, o) and not slid and exc is None and tangent is None and self.cramped(arr, tail):  # 0: through and back, 1: the tail's side, 2: the far side
-                cross, near, far = far == 0, far == 1, far == 2
-            if far == 3:  # over_ring: across the ring bond, onto the target's side facing it
-                over = self.over_ring(arr, tail) if self.hook(arr, o) and not slid and exc is None else []
-                if not over:
-                    return None
-                w = unit(sub(over[0][1], over[0][0]))
-                nb = nb if dot(nb, w) >= 0 else mul(nb, -1)
-            else:
-                nb = nb if (dot(nb, sub(tail, m)) >= 0) != (bool(far) or cross) else mul(nb, -1)
-            if near or slid:  # out along the target bond, away from the shared atom (a chair: where the angle to the ring bond opens)
-                (shared,) = set(src.atoms) & set(arr.target.atoms)
-                fb = next(x for x in (a, b) if x.idx != self.atoms[shared].idx)
-                m = add(m, mul(unit(sub(fb.p, self.atoms[shared].p)), RING_SLIDE * P.lengths.bond_length))
-            fixed_tip, target = add(m, mul(nb, ca.head_gap)), ("bond", a.p, b.p)
-        elif tdata.idx == -1 and tdata.box:  # a plus sign where fishhooks meet: just past it, on the bow side
-            fixed_tip, (_, nm) = None, self.meeting(arr)
-            d = nm if dot(nm, bow) >= 0 else mul(nm, -1)
-            c = box_center(tdata.box)
-            target = ("point", add(c, mul(d, ray_box_exit(c, d, tdata.box) + ca.head_gap)))
-        else:
-            fixed_tip = None
-            target = ("box", tdata.box) if tdata.box else ("point", tdata.p)
-        dots = [q for d in (tdata.dots if tkind == "atom" else []) for q in d.dots]
-        loop = length(sub(p_anchor, tail)) < P.lengths.bond_length
-        if loop and soft < SOFTER[-1]:  # FLATTER is for arcs
-            return None
-        handles = LOOP_HANDLES if loop else ARC_HANDLES
-        h = o.curvature or soft * (ca.loop_curvature if loop else ca.curvature)
 
-        def tip_for(t: Point) -> Point:
-            if fixed_tip is not None:
-                return fixed_tip
-            box = target[1] if target[0] == "box" else None
-            c = box_center(box) if box else target[1]
-            return add(c, mul(t, -clear_along(c, mul(t, -1), box, dots, r, ca.head_gap + extra)))
-
-        c1 = c2 = None
-        if tangent is not None:
-            t1 = tangent[0] or rotate(unit(sub(m, fixed_tip)), HOOK_SCAN[pick])
-            end = sub(fixed_tip or tip_for(t1), mul(t1, ca.head_inset))
-            c1, c2 = tangent_controls(tail, rotate(self.exit_direction(src, ds, bow), tangent[2]), end, t1, tangent[1])
-        elif self.hook(arr, o):  # leave the source square (bond normal on the bow side, or the pair's direction), land square on the bond
-            if pick >= len(HOOK_SCAN):
-                return None
-            if src.kind == "bond":
-                lo, hi = sorted(src.atoms)
-                nb = perp(unit(sub(self.atoms[hi].p, self.atoms[lo].p)))
-                t0 = nb if dot(nb, bow) >= 0 else mul(nb, -1)
-            else:
-                t0 = ds.direction
-            if over:  # leave turned OVER_TURN toward the ring bond it crosses
-                w = unit(sub(over[0][1], over[0][0]))
-                t0 = max((rotate(t0, OVER_TURN), rotate(t0, -OVER_TURN)), key=lambda v: dot(v, w))
-            d = unit(sub(m, fixed_tip))  # back at the bond
-            if cross:  # from the far side, turned toward the shared atom, so the loop opens away from it
-                (shared,) = set(src.atoms) & set(arr.target.atoms)
-                toward = unit(sub(self.atoms[shared].p, m))
-                d = max((rotate(d, CROSS_TILT), rotate(d, -CROSS_TILT)), key=lambda v: dot(v, toward))
-            d = rotate(d, EXCURSION_LAND[pick] if exc is not None else HOOK_SCAN[pick])
-            end = sub(fixed_tip, mul(d, ca.head_inset))
-            if exc is not None:
-                if angle_deg(rotate(t0, exc[0]), mul(d, -1)) < EXCURSION_OPEN:
-                    return None
-                c1, c2 = excursion_controls(tail, rotate(t0, exc[0]), end, d, exc[1] * P.lengths.bond_length)
-            else:
-                reach = CROSS_REACH if cross else 0.0 if ring else SLID_REACH if slid else HOOK_REACH
-                c1, c2 = hook_controls(tail, t0, end, d, soft, reach * P.lengths.bond_length)
-
-        def controls(end: Point) -> tuple[Point, Point]:
-            ch = sub(end, tail)
-            L, u = length(ch), unit(ch)
-            n = perp(u) if dot(perp(u), bow) >= 0 else mul(perp(u), -1)
-            return (add(tail, add(mul(u, L * handles[0][0]), mul(n, L * h * handles[0][1]))),
-                    add(tail, add(mul(u, L * handles[1][0]), mul(n, L * h * handles[1][1]))))
-
-        if c1 is None and fixed_tip is not None:
-            end = fixed_tip
-            for _ in range(ITERATIONS):
-                c1, c2 = controls(end)
-                t = unit(sub(end, c2))
-                new_end = sub(fixed_tip, mul(t, ca.head_inset))
-                done = length(sub(new_end, end)) < 1e-4
-                end = new_end
-                if done:
-                    break
-        elif c1 is None:
-            ends = {} if ends is None else ends
-            if "roots" not in ends:
-                ends["roots"] = solve_end(tail, controls, tip_for, target, ca, dots, r)
-            if pick >= len(ends["roots"]):
-                return None
-            end = ends["roots"][pick]
-        if c1 is None:
-            if pick and fixed_tip is not None:
-                return None
-            c1, c2 = controls(end)
-        g = curved_arrow(tail, c1, c2, end, arr.type, P, name, arr.color)
-        hit = (tdata.species, tdata.idx) if tkind == "atom" and tdata.idx >= 0 else None
-        out = MechArrow(step, index, arr, tail, c1, c2, end, g, g.children[0].head_leaves()[0].points, src.kind, target,
-                        hit, dots)
-        if tkind == "bond" and cross:
-            out.crosses = ((tdata[0].p, tdata[1].p), *self.swept(arr))
-        elif tkind == "bond" and near:  # a chair: across the ring bond onto the near side
-            out.crosses = tuple(self.swept(arr))
-        elif over:
-            out.crosses = tuple(over)
-        out.tangent = tangent is not None
-        out.square = ds.direction if src.kind == "lp" and ds is not None else None
-        out.exit_dir = self.exit_direction(src, ds, bow)
-        return out
+def _on_bond(p: Point, q: Point, a: Point, b: Point) -> bool:
+    """Whether segment pq is a line of bond a-b: parallel to it, within 0.3 of its length of its axis."""
+    u, L = unit(sub(b, a)), length(sub(b, a))
+    return length(sub(q, p)) > 1e-9 and abs(dot(unit(sub(q, p)), u)) > 0.999 and abs(dot(sub(p, a), perp(u))) < 0.3 * L
 
 
 def _swept_through(ua: Point, ub: Point, t: Point, w: Point) -> bool:
@@ -1115,28 +1130,6 @@ def _between(ua: Point, ub: Point, w: Point) -> bool:
     def cross(x, y):
         return x[0] * y[1] - x[1] * y[0]
     return cross(ua, w) * cross(ua, ub) > 0 and cross(ub, w) * cross(ub, ua) > 0
-
-
-def hook_controls(tail: Point, t0: Point, end: Point, t1: Point, soft: float = 1.0,
-                  reach: float = 0.0) -> tuple[Point, Point]:
-    """Controls of a hook: it leaves `tail` along unit t0 and reaches `end` along unit t1,
-    both handles the circular arc's for the turn θ between them (4/3 tan(θ/4) R, with R from
-    the chord: chord · 2/3 tan(θ/4) / sin(θ/2), chord / 3 when straight), at least `reach`,
-    times `soft`."""
-    th = math.radians(angle_deg(t0, t1))
-    L = length(sub(end, tail))
-    k = soft * max(reach, L * (1 / 3 if th < 1e-6 else 2 / 3 * math.tan(th / 4) / math.sin(th / 2)))
-    return add(tail, mul(t0, k)), sub(end, mul(t1, k))
-
-
-def tangent_controls(tail: Point, t0: Point, end: Point, t1: Point,
-                     handle: float | tuple[float, float]) -> tuple[Point, Point]:
-    """Controls that leave `tail` along unit t0 and reach `end` along unit t1, the handles
-    `handle` × chord: one number for both, or a (tail, head) pair. A C or an S, whichever
-    those directions make."""
-    h0, h1 = handle if isinstance(handle, tuple) else (handle, handle)
-    chord = length(sub(end, tail))
-    return add(tail, mul(t0, h0 * chord)), sub(end, mul(t1, h1 * chord))
 
 
 def around_far_end(arrow: MechArrow, parts: dict[str, Parts], L: float) -> bool:
@@ -1176,9 +1169,46 @@ def tangent_barb_stable(arrow: MechArrow) -> bool:
     return abs(dot(perp(t), sub(arrow.c1, arrow.c2))) >= TANGENT_MIN_BEND * length(sub(arrow.p3, arrow.p0))
 
 
+def _shapes(p0s: list, c1s: list, c2s: list, p3s: list, n: int) -> list[tuple[float, float, float, bool, float, float]]:
+    """_shape for many curves at once (numpy): the planner's candidates; also each one's net turning (degrees)."""
+    import numpy as np  # loaded when first needed, as in preview
+    P0, C1, C2, P3 = (np.asarray(x, float)[:, None, :] for x in (p0s, c1s, c2s, p3s))
+    t = np.linspace(0.0, 1.0, n + 1)[None, :, None]
+    u = 1 - t
+    d1 = 3 * u * u * (C1 - P0) + 6 * u * t * (C2 - C1) + 3 * t * t * (P3 - C2)
+    d2 = 6 * u * (C2 - 2 * C1 + P0) + 6 * t * (P3 - 2 * C2 + C1)
+    pts = u ** 3 * P0 + 3 * u * u * t * C1 + 3 * u * t * t * C2 + t ** 3 * P3
+    v = np.hypot(d1[..., 0], d1[..., 1])
+    ok = v > 1e-9
+    cross = np.abs(d1[..., 0] * d2[..., 1] - d1[..., 1] * d2[..., 0])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        kappa = np.where(ok, cross / np.where(ok, v, 1.0) ** 3, np.inf)
+        energy = np.where(ok, kappa * kappa * v, np.inf).sum(axis=1) / n
+        w = d1 / np.where(ok, v, 1.0)[..., None]
+    cosines = np.clip((w[:, 1:] * w[:, :-1]).sum(axis=2), -1.0, 1.0)
+    signs = np.sign(w[:, :-1, 0] * w[:, 1:, 1] - w[:, :-1, 1] * w[:, 1:, 0])
+    steps = np.degrees(np.arccos(cosines) * (ok[:, 1:] & ok[:, :-1]))
+    turn = steps.sum(axis=1)
+    curl = np.abs((steps * signs).sum(axis=1))  # net turning: an S's two bends cancel
+    tight = kappa.max(axis=1)
+    long = np.hypot(*np.moveaxis(np.diff(pts, axis=1), 2, 0)).sum(axis=1)
+    chord = np.hypot(*np.moveaxis(P3[:, 0] - P0[:, 0], 1, 0))
+    out = []
+    for k in range(len(p0s)):
+        loops = bool(turn[k] > 180.0) and _self_crossing(segments([tuple(q) for q in pts[k]]))
+        out.append((float(1 / tight[k]) if tight[k] else math.inf, float(turn[k]), float(energy[k] * chord[k]), loops,
+                    float(long[k]), float(curl[k])))
+    return out
+
+
 def curve_shape(p0: Point, c1: Point, c2: Point, p3: Point, n: int = SAMPLES) -> tuple[float, float, float, bool]:
     """(tightest radius, total turning in degrees, bending energy ∫κ²ds × chord, whether the curve
     crosses itself), sampled."""
+    return _shape(p0, c1, c2, p3, n)[:4]
+
+
+def _shape(p0: Point, c1: Point, c2: Point, p3: Point, n: int) -> tuple[float, float, float, bool, float]:
+    """curve_shape, and the curve's length."""
     tight = turn = energy = 0.0
     pts = [cubic_point(p0, c1, c2, p3, k / n) for k in range(n + 1)]
     prev = None
@@ -1195,7 +1225,8 @@ def curve_shape(p0: Point, c1: Point, c2: Point, p3: Point, n: int = SAMPLES) ->
             turn += angle_deg(prev, d1)
         prev = d1 if v > 1e-9 else prev
     loops = turn > 180.0 and _self_crossing(segments(pts))  # turning less than a half circle, it can't
-    return (1 / tight if tight else math.inf), turn, energy * length(sub(p3, p0)), loops
+    long = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+    return (1 / tight if tight else math.inf), turn, energy * length(sub(p3, p0)), loops, long
 
 
 def _self_crossing(segs: list[tuple]) -> bool:
@@ -1213,24 +1244,6 @@ def _self_crossing(segs: list[tuple]) -> bool:
 def apex(p0: Point, c1: Point, c2: Point, p3: Point, n: int = 24) -> float:
     """The curve's farthest distance from its chord p0 -> p3 (sampled)."""
     return max(seg_point_dist(cubic_point(p0, c1, c2, p3, k / n), p0, p3) for k in range(n + 1))
-
-
-@lru_cache(maxsize=4096)  # pure; the arrow search asks the same hooks again
-def excursion_controls(tail: Point, d: Point, end: Point, t1: Point, reach: float) -> tuple[Point, Point]:
-    """Controls of an excursion: a hook that leaves `tail` along unit d and reaches `end` along
-    unit t1 with equal handles (a circular arc's ratio), scaled by bisection so the curve's
-    farthest point from the chord stands `reach` off it, whatever the chord's length."""
-    def at(k: float) -> tuple[Point, Point]:
-        return add(tail, mul(d, k)), sub(end, mul(t1, k))
-    lo, hi = 0.0, max(reach, length(sub(end, tail)))
-    for _ in range(8):
-        if apex(tail, *at(hi), end) >= reach:
-            break
-        hi *= 2
-    for _ in range(24):
-        mid = (lo + hi) / 2
-        lo, hi = (lo, mid) if apex(tail, *at(mid), end) >= reach else (mid, hi)
-    return at(hi)
 
 
 def stroke_shown(arrow: MechArrow) -> float:
@@ -1308,110 +1321,28 @@ def _aims(tip: Point, t: Point, box: tuple, dots: list[Point], r: float) -> bool
     return all(seg_point_dist(q, tip, entry) >= r for q in dots)
 
 
-def solve_end(tail: Point, controls, tip_for, target: tuple, ca, dots: list[Point] = (),
-              r: float = 0.0) -> list[Point]:
-    """Stroke ends for an atom target: the approach directions v (target -> tip) for which the
-    end tangent points back along -v, scanned around the target and bisected. Several can
-    exist (a loop over either side). Ordered for the planner to try: chords of at least two
-    head lengths, shortest first, then the shorter ones down to one head length (a loop
-    closing on itself beside the tail), longest first. Then, for a labeled target, the scanned ends whose heads still aim
-    into its ink box past its dots (aims), the closest to the center first; with none of
-    these, the closest miss."""
-    c = target[1] if target[0] == "point" else ((target[1][0] + target[1][2]) / 2, (target[1][1] + target[1][3]) / 2)
-
-    def at(th: float) -> tuple[float, float, Point, Point, Point]:
-        v = (math.cos(th), math.sin(th))
-        tip = tip_for(mul(v, -1))
-        end = add(tip, mul(v, ca.head_inset))
-        t = unit(sub(end, controls(end)[1]))
-        return v[1] * t[0] - v[0] * t[1], -dot(t, v), end, tip, t  # cross(t, -v), dot(t, -v)
-
-    n = SCAN
-    ths = [2 * math.pi * k / n for k in range(n + 1)]
-    vals = [at(th) for th in ths]
-    roots = []
-    for k in range(n):
-        (fa, ga, *_), (fb, gb, *_) = vals[k], vals[k + 1]
-        if fa * fb > 0 or min(ga, gb) <= 0:
-            continue
-        lo, hi, f_lo = ths[k], ths[k + 1], fa
-        for _ in range(40):
-            mid = (lo + hi) / 2
-            f_mid = at(mid)[0]
-            if f_lo * f_mid <= 0:
-                hi = mid
-            else:
-                lo, f_lo = mid, f_mid
-        f, g, end, _, _ = at((lo + hi) / 2)
-        if abs(f) < 1e-3 and g > 0:  # not a jump (a dot pushing the tip out) posing as a root
-            roots.append(end)
-    chord = {id(e): length(sub(e, tail)) for e in roots}
-    ok = sorted((e for e in roots if chord[id(e)] >= 2 * ca.head_length), key=lambda e: chord[id(e)])
-    short = sorted((e for e in roots if ca.head_length <= chord[id(e)] < 2 * ca.head_length), key=lambda e: -chord[id(e)])
-
-    def settle(tip: Point, end: Point) -> tuple[Point, Point] | None:
-        """Off a root the head's own direction moves its tip: keep the tip and find the end
-        (tip - w head_inset) whose tangent is w, the one nearest the scanned end's direction."""
-        def h(ph: float) -> tuple[float, Point, Point]:
-            w = (math.cos(ph), math.sin(ph))
-            e = sub(tip, mul(w, ca.head_inset))
-            t = unit(sub(e, controls(e)[1]))
-            return (w[0] * t[1] - w[1] * t[0]) if dot(w, t) > 0 else math.nan, e, w
-        w0 = unit(sub(tip, end))
-        ph0 = math.atan2(w0[1], w0[0])
-        phs = [ph0 + 2 * math.pi * k / 72 for k in range(73)]
-        hs = [h(ph)[0] for ph in phs]
-        found = []
-        for k in range(72):
-            if not (hs[k] * hs[k + 1] <= 0):  # also skips nan (tangent pointing back)
-                continue
-            lo, hi, h_lo = phs[k], phs[k + 1], hs[k]
-            for _ in range(40):
-                mid = (lo + hi) / 2
-                h_mid = h(mid)[0]
-                if h_lo * h_mid <= 0:
-                    hi = mid
-                else:
-                    lo, h_lo = mid, h_mid
-            f, e, w = h((lo + hi) / 2)
-            if abs(f) < 1e-6:
-                found.append((min(lo - ph0, 2 * math.pi - (lo - ph0)), e, w))
-        return min(found)[1:] if found else None
-
-    near = []
-    if target[0] == "box":
-        good = [k for k, (f, g, end, tip, t) in enumerate(vals[:n])
-                if g > 0 and length(sub(end, tail)) >= ca.head_length and _aims(tip, t, target[1], dots, r)]
-        runs = [k for k in good if (k - 1) % n not in good]  # one end per run of aiming directions
-        for k0 in runs:
-            run, k = [], k0
-            while k in good and len(run) < n:
-                run.append(k)
-                k = (k + 1) % n
-            near.append(min((vals[j] for j in run), key=lambda f: math.atan2(abs(f[0]), f[1])))
-        near.sort(key=lambda f: math.atan2(abs(f[0]), f[1]))
-        near = [x[0] for f, x in ((f, settle(f[3], f[2])) for f in near) if x and _aims(f[3], x[1], target[1], dots, r)]
-
-    if ok or short or near:
-        return ok + short + near
-    f = min(vals, key=lambda f: (f[1] <= 0, abs(f[0])))
-    x = settle(f[3], f[2])
-    return [x[0] if x else f[2]]
-
-
 def plan_step(step: int, arrows: list[CurvedArrow], overrides: list[ArrowOverride], preset: Preset,
               atoms: dict[int, AtomRef], bonds: set[frozenset], centroids: dict[str, Point],
               parts: dict[str, Parts] | None = None, pluses: list[tuple] | None = None,
               offset: int = 0) -> list[MechArrow]:
     """Each arrow is planned in turn against the ones before it; every combination of default
-    or flipped bows is tried (arrows with a `bow` override take theirs), and the plan with the
-    fewest clashes, then the fewest flips, then the lowest ranks, wins. So an early arrow gives way when its choice
-    would force a later one into a bond (fishhooks meeting at a plus sign on one side, a bond's
-    second arrow). If overrides leave no plan that keeps those side rules, they are dropped. `offset` numbers
-    the arrows from there (a resonance step's later lists)."""
+    or flipped bows is tried (an arrow with a `bow` override leaves toward that side in both), and the cheapest
+    plan wins (Planner.plan). So an early arrow gives way when its choice would force a later one into a bond
+    (fishhooks meeting at a plus sign on one side, a bond's second arrow). If overrides leave no plan that keeps
+    the plus sign's shared side, that rule is dropped. `offset` numbers the arrows from there (a resonance step's
+    later lists). A step planned before on the same drawing, perhaps moved, comes from _STEP_CACHE."""
+    origin = atoms[min(atoms)].p if atoms else (0.0, 0.0)
+    key = _step_key(step, arrows, overrides, preset, atoms, bonds, centroids, parts or {}, pluses or [], offset, origin)
+    if key in _STEP_CACHE:  # the same step on the same drawing, perhaps moved (a bracket's layout passes)
+        then, planned = _STEP_CACHE[key]
+        out = copy.deepcopy(planned)
+        for a, spec in zip(out, arrows):
+            a.spec = spec
+            a.translate(origin[0] - then[0], origin[1] - then[1])
+        return out
     best = None
 
-    def search(pl: Planner, k: int, out: list, total: tuple) -> None:
+    def search(pl: Planner, k: int, out: list, total: float) -> None:
         """Depth first over the flips in itertools.product order, so arrows share their planned
         prefix and the first plan among ties still wins. Scores never go negative, so a prefix
         already no better than the best can't lead to a better plan."""
@@ -1422,21 +1353,44 @@ def plan_step(step: int, arrows: list[CurvedArrow], overrides: list[ArrowOverrid
             best = (total, out)
             return
         for flip in (False, True):
-            if flip and overrides[k].bow:
-                continue
             saved = (dict(pl.bond_sides), set(pl.used_sets), dict(pl.meet_sides), len(pl.done))
             r = pl.plan(step, offset + k, arrows[k], overrides[k], f"curved-arrow-step-{step}-{offset + k}", flip)
             if r is not None:
-                search(pl, k + 1, out + [r[0]], tuple(x + y for x, y in zip(total, r[1])))
+                search(pl, k + 1, out + [r[0]], total + r[1])
             pl.bond_sides, pl.used_sets, pl.meet_sides = saved[:3]
             del pl.done[saved[3]:]
 
     for strict in (True, False):  # bow overrides may leave no plan that keeps a plus sign's shared side
         if best is None:
-            search(Planner(preset, atoms, bonds, centroids, parts, pluses, strict), 0, [], (0, 0, 0))
+            search(Planner(preset, atoms, bonds, centroids, parts, pluses, strict), 0, [], 0.0)
     for a, o in zip(best[1], overrides):
-        a.shaped = o.shape is not None or o.curvature is not None
-        if o.shape == "tangent" and not a.tangent:
-            raise ValueError(f"step {step} arrows[{a.index}]: shape tangent: no such curve from {a.spec.from_} to "
-                             f"{a.spec.to} (kinked, too short or nearly straight); try tail_side or shape: arc")
+        a.shaped = o.approach is not None or o.bulge is not None
+    if len(_STEP_CACHE) > 64:
+        _STEP_CACHE.clear()
+    _STEP_CACHE[key] = (origin, copy.deepcopy(best[1]))
     return best[1]
+
+
+_STEP_CACHE: dict = {}  # plan_step's plans, by _step_key
+
+
+def _step_key(step, arrows, overrides, preset, atoms, bonds, centroids, parts, pluses, offset, o: Point) -> tuple:
+    """Everything plan_step reads, its coordinates relative to `o`, so a translated drawing hits the cache."""
+    def pt(p):
+        return (round(p[0] - o[0], 6), round(p[1] - o[1], 6))
+
+    def bx(b):
+        return None if b is None else (*pt(b[:2]), *pt(b[2:]))
+
+    def dots(ds):
+        return tuple((d.atom, d.kind, pt(d.center), d.direction, d.side, tuple(pt(q) for q in d.dots)) for d in ds)
+    return (step, offset, preset.name, repr(arrows), repr(overrides), frozenset(bonds),
+            tuple((m, a.species, a.idx, pt(a.p), bx(a.box), dots(a.dots)) for m, a in sorted(atoms.items())),
+            tuple((n, pt(c)) for n, c in sorted(centroids.items())),
+            tuple((n, q.reaction_arrow, q.mol.name if q.mol is not None else None,
+                   tuple((pt(a), pt(b), hw, src) for a, b, hw, src in q.bonds),
+                   tuple((bx(b), t, src) for b, t, src in q.labels),
+                   tuple((pt(a), pt(b), hw, src) for a, b, hw, src in q.charges),
+                   tuple((pt(c.center), c.r, c.source, k) for c, k in q.dots))
+                  for n, q in sorted(parts.items())),
+            tuple(bx(b) for b in pluses))

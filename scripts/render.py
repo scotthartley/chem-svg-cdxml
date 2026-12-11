@@ -215,8 +215,10 @@ def render(spec_path: Path, out_dir: Path | None = None, *, px_per_pt: float = 4
     b = ink_box(root)
     print(f"{stem}: {b[2] - b[0]:.1f} x {b[3] - b[1]:.1f} pt (ink)", file=sys.stderr)
     for a in lay.curved if lay else []:
-        print(f"  curved arrow step {a.step} index {a.index} ({a.spec.from_} -> {a.spec.to}): bow {a.bow}"
-              + (", shape tangent (S)" if a.tangent and a.s_shape else ", shape tangent" if a.tangent else ""),
+        dx, dy = a.p3[0] - a.c2[0], a.p3[1] - a.c2[1]  # its travel at the head: it comes in from the other side
+        came = ("left" if dx > 0 else "right") if abs(dx) > abs(dy) else ("top" if dy > 0 else "bottom")
+        print(f"  curved arrow step {a.step} index {a.index} ({a.spec.from_} -> {a.spec.to}): bow {a.bow}, "
+              f"approach {came}" + (" (S)" if a.s_shape else "") + " (overrides: bow, approach, bulge 0.1-2)",
               file=sys.stderr)
     for p in fig.species.values():
         if getattr(p.mol, "chair_summary", None):

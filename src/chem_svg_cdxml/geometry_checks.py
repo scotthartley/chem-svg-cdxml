@@ -24,7 +24,7 @@ segments), and these must hold:
 - its stroke keeps margin_width from every dot but those of its own tail (mechanism.clashes; user
   decision 2026-12-10);
 - an arrow from a lone pair leaves within TANGENT_OFF of the pair's direction, unless an
-  override sets its shape or curvature (user decision 2026-12-10);
+  override sets its approach or bulge (user decision 2026-12-10);
 - lone-pair and radical dots do not overlap bonds, labels, charges or other dots, and no bond
   runs between the two dots of a pair.
 
