@@ -289,6 +289,10 @@ Limitation: validation proves internal consistency, not mechanistic correctness.
 
 Export from ChemDraw (ACS Document 1996 unless noted) as both **SVG and PDF** into `reference_renders/chemdraw/`:
 
+(The three-preset exports below are the original M1–M4 set. Since the style probe (style-spec.md §16), new
+references are drawn at ×1.0 only, and every other style, the ×0.8 and ×0.6 presets included, is measured
+from a re-save of the probe.)
+
 1. `m1_set`: benzene, aspirin, (R)-alanine with a wedge and a hash, nitronium, acetic acid (C=O and OH labels), a terminal alkyne. Export in all three presets.
 2. `scheme_basic`: two structures, a reaction arrow with conditions above and below, a plus sign, bold compound numbers.
 3. `mech_basic_x1.0` / `_x0.8` / `_x0.6`: hydroxide + bromomethane SN2 with curved arrows and lone pairs on O; a fishhook pair. Export in all three presets.

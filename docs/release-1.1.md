@@ -9,6 +9,14 @@ Each feature follows the 1.0 path: reference → `measure_refs.py` method → st
 preset keys → schema section → feature-matrix row → gallery case (approved) → CDXML gate passed
 (ChemDraw re-save) → SKILL.md Features row → CHANGELOG line.
 
+References are drawn at ACS ×1.0 only. The skill is style-agnostic: every other preset (acs1996_x0.8,
+acs1996_x0.6, presentation_x1.0 and users' own) gets a feature's values from the style probe
+(style-spec.md §16), as 1.0's late features did (release-1.0.md, "Other styles"). A feature with
+values ChemDraw sets per style adds a specimen to `presets/probe/style_probe.yaml` once our CDXML
+writer emits it; the user re-saves the probe in each style, which measures those presets and doubles
+as a CDXML check. A feature that only scales with the bond length or line width needs a derivation
+rule in `derive.py` instead (§16 "Sources").
+
 ## Features (user, 2026-12-09; F5–F8 added 2026-12-11)
 
 | # | Feature | Reference needed | Notes |
@@ -17,7 +25,7 @@ preset keys → schema section → feature-matrix row → gallery case (approved
 | F2 | **Interacting catalytic cycles** (Sonogashira Pd + Cu, dual photoredox: photocatalyst + Ni or organocatalyst) | Probably none (arcs measured, §15.1); positions hand-placed | Two circles side by side or stacked, linked by a shared species or an exchange arrow (transmetalation, SET). `tests/specs/sonogashira_cycle` is the single-cycle version |
 | F3 | **Bridged bicyclic templates** | ChemDraw drawings of norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine, in perspective | release-1.0.md "After 1.0": CoordGen scrambles most cages; validate now points to a molfile. Templates as for chairs (`templates/`, front bonds), matched by substructure |
 | F4 | **Polymers with several polymeric segments** (crosslinked chains, graft and nested brackets, a polymer repeat unit inside a larger one) | polymer_x1.0 covers one bracket; nested and crosslinked brackets need a new reference | Bracket bookkeeping for brackets inside brackets and for a bond shared by two chains |
-| F5 | **Atropisomers** (biaryl axial chirality: BINOL, BINAP, ortho-substituted biaryls) | ChemDraw drawings of (R)- and (S)-BINOL, BINAP, 2,2′-dimethylbiphenyl with its wedge, at ×0.6 / ×0.8 / ×1.0: the angle between the rings, which bond next to the axis takes the wedge or hash, how the 2,2′ groups are kept apart | User 2026-12-11. Wedge and hash geometry is measured (stereo_x*, hash_end_x*); new are the input and the layout. SMILES has no axial chirality, and RDKit 2026.09 found none in a 3D embed of BINOL with default settings, so the spec needs a key (sketch: `axial: [{axis: "1-2", wedge: "2-3", config: Ra}]`) or a molfile with the wedge drawn. The stereo must survive `flip_h` / `flip_about` / alignment. Ra/Sa or P/M labels belong with C10 (backlog) |
+| F5 | **Atropisomers** (biaryl axial chirality: BINOL, BINAP, ortho-substituted biaryls) | ChemDraw drawings of (R)- and (S)-BINOL, BINAP, 2,2′-dimethylbiphenyl with its wedge: the angle between the rings, which bond next to the axis takes the wedge or hash, how the 2,2′ groups are kept apart | User 2026-12-11. Wedge and hash geometry is measured (stereo_x*, hash_end_x*); new are the input and the layout. SMILES has no axial chirality, and RDKit 2026.09 found none in a 3D embed of BINOL with default settings, so the spec needs a key (sketch: `axial: [{axis: "1-2", wedge: "2-3", config: Ra}]`) or a molfile with the wedge drawn. The stereo must survive `flip_h` / `flip_about` / alignment. Ra/Sa or P/M labels belong with C10 (backlog) |
 | F6 | **Coordination geometry** (was C1) | Probably ChemDraw drawings of T-shaped, square-planar, tetrahedral, trigonal-bipyramidal and octahedral complexes (wedges for the out-of-plane ligands) | Inbox 2026-12-07: three-coordinate Pd is drawn trigonal (120°), where the session wanted a T (90°, by hand-written molfile). The donor-label valence error and the stub bonds on three-coordinate Pd were fixed 2026-12-09. Geometry templates go with F1 and F2 |
 | F7 | **Probe version in generated presets** (was C5) | None | The open half of release-1.0.md "After 1.0", users' own styles: record the probe's version in each preset `new_preset.py` writes, and warn when a preset predates a specimen, naming the keys carried over from acs1996 rather than measured (including a specimen whose key already exists: a change of rule, not a new key). README: how to re-save the probe |
 | F8 | **Fused and spiro chairs, and boats** (was C6) | A chair_x* follow-up: trans- and cis-decalin, a steroid A/B ring pair, a spiro chair, a boat cyclohexane | Lifts a standing refusal. Templates and front bonds as for chair_x* (style-spec.md §14.1) |
@@ -52,7 +60,7 @@ cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (references/less
 
 ## References to draw
 
-One ChemDraw session for all of them, saved to `reference_renders/chemdraw/` at ×0.6 / ×0.8 / ×1.0:
+One ChemDraw session for all of them, in ACS Document 1996 (×1.0) only, saved to `reference_renders/chemdraw/` as `<name>_x1.0`:
 
 - F1: η²-alkene Pd, η³-allyl Pd, ferrocene, a CpM half-sandwich, (η⁶-benzene)Cr(CO)₃.
 - F3: norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine.
@@ -61,4 +69,5 @@ One ChemDraw session for all of them, saved to `reference_renders/chemdraw/` at 
 - F6: the five coordination geometries (F6 row).
 - F8: trans- and cis-decalin, a steroid A/B pair, a spiro chair, a boat.
 
-F2 and F7 need none and can start first.
+F2 and F7 need none and can start first. The probe re-saves come later, one per style, once the new
+specimens are in the probe.

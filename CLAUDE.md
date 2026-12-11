@@ -31,6 +31,10 @@ holds work not scheduled for a release.
   `scripts/measure_refs.py` (its methods live in `scripts/chemdraw_refs/`), or be marked `README, unmeasured` (the design brief's values) / `unmeasured`. Never fill a value
   from memory. If the references can't answer it, add it to the Open list and ask for a new
   reference.
+  New references are drawn at ACS ×1.0 only. The skill is style-agnostic: the other presets
+  (acs1996_x0.8, acs1996_x0.6, presentation_x1.0, users' own) take a new feature's values from the
+  style probe (style-spec.md §16: a probe specimen, or a derivation rule), never from their own
+  references. The full ×0.8 / ×0.6 reference sets date from before 1.0's probe.
   Hand-placed placement keys (each preset's `placement:` list: scheme gaps, conditions offsets,
   number gap, charge positions) are round user-chosen defaults on a 0.5 pt grid; the measured
   value stays in the comment as provenance.
