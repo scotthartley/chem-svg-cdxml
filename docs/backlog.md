@@ -19,7 +19,7 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
 ### Standing refusals that could be lifted
 
 - **C7. Internal CH₂ / CH labels and condensed text labels** (CH₃Cl). Style-spec Open 8: needs a reference.
-- **C8. Aromatic circles.** Small; needs a reference for the circle's inset.
+- **C8. Aromatic circles.** Moved to 1.1 with F1 (user, 2026-12-11).
 
 ### New depictions
 

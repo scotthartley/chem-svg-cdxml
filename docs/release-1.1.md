@@ -21,7 +21,7 @@ rule in `derive.py` instead (§16 "Sources").
 
 | # | Feature | Reference needed | Notes |
 |---|---|---|---|
-| F1 | **Hapticity (η², η³, η⁵, η⁶ complexes)** | η²-alkene, η³-allyl, η⁵-Cp (ferrocene, CpM half-sandwich), η⁶-arene (Cr(CO)₃) drawn in ChemDraw: its multicenter attachment node and the bond to it | Inbox 2026-12-07 (Tsuji–Trost: no η³-allyl or η²-alkene Pd). Spec sketch: `haptic: [{metal: 7, atoms: [1, 2, 3]}]`. Needs a layout rule for the metal relative to the π face, and bookkeeping (valence of the bound carbons). Use case below ("F1 notes") |
+| F1 | **Hapticity (η², η³, η⁵, η⁶ complexes), with aromatic circles** (circles were C8) | η²-alkene, η³-allyl, η⁵-Cp (ferrocene, CpM half-sandwich), η⁶-arene (Cr(CO)₃) drawn in ChemDraw: its multicenter attachment node and the bond to it. Aromatic circles in benzene, Cp and a fused ring (naphthalene): the circle's inset and stroke, and how the CDXML holds it | Inbox 2026-12-07 (Tsuji–Trost: no η³-allyl or η²-alkene Pd). Spec sketch: `haptic: [{metal: 7, atoms: [1, 2, 3]}]`. Needs a layout rule for the metal relative to the π face, and bookkeeping (valence of the bound carbons). Use case below ("F1 notes"). Circles come in with F1 because η⁵-Cp and η⁶-arene are usually drawn with them (ferrocene); a spec key for any aromatic ring (sketch: `aromatic_circles: true`), not only haptic ones. Lifts a standing refusal (SKILL.md) |
 | F2 | **Interacting catalytic cycles** (Sonogashira Pd + Cu, dual photoredox: photocatalyst + Ni or organocatalyst) | Probably none (arcs measured, §15.1); positions hand-placed | Two circles side by side or stacked, linked by a shared species or an exchange arrow (transmetalation, SET). `tests/specs/sonogashira_cycle` is the single-cycle version |
 | F3 | **Bridged bicyclic templates** | ChemDraw drawings of norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine, in perspective | release-1.0.md "After 1.0": CoordGen scrambles most cages; validate now points to a molfile. Templates as for chairs (`templates/`, front bonds), matched by substructure |
 | F4 | **Polymers with several polymeric segments** (crosslinked chains, graft and nested brackets, a polymer repeat unit inside a larger one) | polymer_x1.0 covers one bracket; nested and crosslinked brackets need a new reference | Bracket bookkeeping for brackets inside brackets and for a bond shared by two chains |
@@ -60,14 +60,19 @@ cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (references/less
 
 ## References to draw
 
-One ChemDraw session for all of them, in ACS Document 1996 (×1.0) only, saved to `reference_renders/chemdraw/` as `<name>_x1.0`:
+One ChemDraw session for all of them, in ACS Document 1996 (×1.0) only, saved to
+`reference_renders/chemdraw/` as `<name>.cdxml` and `<name>.svg` (a `.pdf` is optional: the loader
+reads only its page size). One file per item, the structures well apart; a crowded set may split in
+two (`haptic_x1.0`, `haptic_2_x1.0`):
 
-- F1: η²-alkene Pd, η³-allyl Pd, ferrocene, a CpM half-sandwich, (η⁶-benzene)Cr(CO)₃.
-- F3: norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine.
-- F4: nested brackets, a graft copolymer, a crosslink between two chains.
-- F5: (R)- and (S)-BINOL, BINAP, 2,2′-dimethylbiphenyl.
-- F6: the five coordination geometries (F6 row).
-- F8: trans- and cis-decalin, a steroid A/B pair, a spiro chair, a boat.
+- F1, `haptic_x1.0`: η²-alkene Pd, η³-allyl Pd, ferrocene, a CpM half-sandwich, (η⁶-benzene)Cr(CO)₃.
+- F1, `aromatic_x1.0`: aromatic circles in benzene, Cp⁻ and naphthalene (one circle per ring), and
+  ferrocene and the Cr(CO)₃ complex drawn with circles.
+- F3, `bicyclic_x1.0`: norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine.
+- F4, `polymer_2_x1.0`: nested brackets, a graft copolymer, a crosslink between two chains.
+- F5, `atrop_x1.0`: (R)- and (S)-BINOL, BINAP, 2,2′-dimethylbiphenyl.
+- F6, `coord_geom_x1.0`: the five coordination geometries (F6 row).
+- F8, `chair_2_x1.0`: trans- and cis-decalin, a steroid A/B pair, a spiro chair, a boat.
 
 F2 and F7 need none and can start first. The probe re-saves come later, one per style, once the new
 specimens are in the probe.
