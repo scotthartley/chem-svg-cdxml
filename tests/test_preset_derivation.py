@@ -385,9 +385,9 @@ def test_generated_preset_renders_and_exports(generated, tmp_path, spec):
 
 def test_larger_style_curved_arrows_end_inside_their_heads(tmp_path):
     """presentation_x1.0's E2 chair: a short arrow whose end bent more than its 17 pt head showed its stroke leaving the
-    head's side and hooking back (mechanism.head_spill). Every arrow now ends inside its head."""
+    head's side and hooking back (arrow_fit.head_spill). Every arrow now ends inside its head."""
     import re
-    from chem_svg_cdxml import figure, mechanism
+    from chem_svg_cdxml import arrow_fit, figure
     from chem_svg_cdxml.preset import load_preset
     src = Path(__file__).resolve().parents[1] / "examples" / "m3" / "m3_e2_chair_x1.0.yaml"
     spec = tmp_path / "e2.yaml"
@@ -395,7 +395,7 @@ def test_larger_style_curved_arrows_end_inside_their_heads(tmp_path):
     curved = figure.build_figure(spec).scheme.curved
     assert len(curved) == 3
     stroke = load_preset("presentation_x1.0").curved_arrow.stroke_width
-    assert [round(mechanism.head_spill(a), 2) for a in curved if mechanism.head_spill(a) > stroke] == []
+    assert [round(arrow_fit.head_spill(a), 2) for a in curved if arrow_fit.head_spill(a) > stroke] == []
 
 
 def test_build_out_dir_writes_a_project_style(tmp_path, capsys):

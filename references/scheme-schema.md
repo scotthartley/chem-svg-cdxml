@@ -109,7 +109,7 @@ chemistry, and overlaps.
 
 A step's `arrows:` list its curved arrows, drawn on the step's reactants; the minimal SN2 spec
 and a worked example are in `references/workflow.md`, a full mechanism in `examples/m4/m4_nitration_x1.0.yaml`.
-`overrides.arrows` (below) adjusts one arrow: `{step: 1, index: 0, bow: left, curvature: 0.6, tail_side: top}`.
+`overrides.arrows` (below) adjusts one arrow: `{step: 1, index: 0, bow: left, bulge: 0.6, tail_side: top}`.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -119,7 +119,7 @@ and a worked example are in `references/workflow.md`, a full mechanism in `examp
 | `steps[].arrows[].color` | colour | The arrow's ink: a palette name, a CSS colour name or `'#RRGGBB'` (Highlighting); default black. |
 | `species.<name>.show_lone_pairs` | list of map numbers | Also draw these atoms' lone pairs (all of them). |
 | `species.<name>.triplet` | list of atom ids (map number, else 1-based index) | Carbenes / nitrenes kept as triplets: two unpaired electrons (two dots, `electron(n)`). Each must be written with two unpaired electrons (`[C]`, `[CH2]`, `[N]`). Unlisted ones are singlets. |
-| `overrides.arrows[]` | `{step, index, …}` | Adjust arrow `index` (0-based) of step `step` (1-based): `bow: left\|right` (the side of the tail → head direction it bulges to), `curvature` (control offset ÷ chord; default 0.5, short loops 1.3), `tail_side: top\|right\|bottom\|left` (which lone pair or radical the tail leaves; a radical is drawn on that side if it is free), `shape: arc\|tangent` (force an arc, or a curve set by its end directions; `curvature` applies to arcs only). No coordinates. |
+| `overrides.arrows[]` | `{step, index, …}` | Adjust arrow `index` (0-based) of step `step` (1-based): `bow: left\|right` (the side of the tail → head direction it leaves toward; an S ends on the other side), `tail_side: top\|right\|bottom\|left` (which lone pair or radical the tail leaves; a radical is drawn on that side if it is free), `approach: top\|right\|bottom\|left` (the side of the target the head comes in from; for a bond target, the side of the bond), `bulge` (0.1–2: the handle lengths × this; 1 is automatic, smaller is flatter). `curvature` and `shape` are retired: validate.py names their replacements. An override setting `approach` or `bulge` is the user's shape: the square-exit check leaves it alone. No coordinates. |
 
 Map numbers are atom identities. They must be unique among a step's reactants (and among its
 products) and keep the same atom across steps. H atoms that move must be atoms in the SMILES
@@ -154,8 +154,8 @@ products is: write the reactants and arrows, put rough products, and paste the s
 `render.py --maps` writes `<stem>_maps.png`: the drawing with each mapped atom's number beside
 it in red, to check which atom is which before choosing arrows, `orientation` and overrides. It
 never changes the SVG. `render.py` also prints the `bow` each curved arrow got, so an override
-starts from the default (`bow: left` when it already bows left changes nothing). It adds `shape tangent`, or `shape tangent (S)`, to an
-arrow set by its end directions; its `bow` is the side it leaves toward, since an S ends on the other side.
+starts from the default (`bow: left` when it already bows left changes nothing). It adds the side the head came in from
+(`approach`), and `(S)` for an S; its `bow` is the side it leaves toward, since an S ends on the other side.
 
 ### Drawing (automatic, style-spec.md §4)
 

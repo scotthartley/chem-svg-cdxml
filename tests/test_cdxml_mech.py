@@ -165,7 +165,7 @@ def test_fishhook_side_matches_reference():
     """mechanism.fishhook_side gives +1 (cdxml_writer: HalfRight) on every reference fishhook,
     and the writer's ArrowheadHead equals ChemDraw's on every curve."""
     from compare import curve_points
-    from chem_svg_cdxml.mechanism import fishhook_side
+    from chem_svg_cdxml.arrow_fit import fishhook_side
     for ref in MECH_REFS:
         hooks = [c for c in mr.load(ref).curves if c["type"] == "32"]
         assert len(hooks) == 2 and all(c["head"] == "HalfRight" for c in hooks)

@@ -1481,3 +1481,31 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   tail sits between C–H and a ring bond); and dropping lines parallel to the source or target bond
   (to skip a ring C=C's inner line) also dropped a chair ring bond parallel to the target. Only phenol
   changes now.
+
+## 2026-12-11 (curved-arrow planner rebuilt: one curve model, one clearance rule, one cost)
+
+- **Why:** `mechanism.py` had grown to seven shape families (arc, loop, five hooks, slid arcs,
+  excursions, flatter arcs, tangent curves), four clearance standards and a score built from magic
+  offsets, each added for one example. Every new case broke an old one.
+- **Model:** every arrow is `controls(tail, t0, end, t1, h0, h1)`; `Planner.candidates` generates
+  landings × exits × handles, hooks included, and a named `Candidate` cost picks one (ChemDraw's arc
+  first; a step more for any other curve; exit, energy, length, overturn, side, crossings). One
+  `clearance()` serves the planner and `check_mechanism`. Overrides `shape` / `curvature` became
+  `approach` / `bulge`. The pure geometry is `arrow_fit.py`; the planner stays in `mechanism.py`.
+- **Each user decision became a cost, not a case:** the E2 pass-through is what's left when a head
+  landing beside its own tail costs `W_CRAMPED`; the chair arc and phenoxy's route are the ring-bond
+  crossing (`W_CROSS_OTHER`, only the shared atom's ring bonds); ring hooks inside the ring are the
+  free slide (`W_SLIDE`). Hooks had to pay for off-square exits too: free, the E2 hook left along
+  its own bond.
+- **Review rounds (2026-12-11):** loops curled past ChemDraw's 168° (`LOOP_TURN`, `W_OVERTURN`); deep
+  arcs where a shallow S would do (`W_LENGTH`); the carbene's two arrows should both start from the
+  ring's inner π line. Starting there forced the long nitration and cyclopropanation arrows back
+  through their own bond; the user's rule: an arrow may cross its own bond, but it must start out
+  pointing away from it, so it is rare (a hard rule on the exit plus `W_CROSS_OWN` above `W_TAIL_SIDE`).
+- **Known shortfalls kept:** snar ×0.8 2.2 passes 1.14 pt from a charge (the other side collides with
+  hook 2.3); carbene 3.1 passes 1.7 pt from an H label (as before). `tests/test_arrow_properties.py`
+  lists them; a fix fails it until the line goes.
+- **Numbers vs the old planner (`scripts/arrow_report.py`):** kinks 7 → 0, detours 4 → 0, arrows
+  with validator problems 3 → 2; pytest 41 → 52 s, the new property test most of the difference.
+- **Speed:** the joint search re-checks clearance for every branch; `clearance(first=True)`, cached
+  polylines, a `blocked` flag and a translation-invariant `plan_step` cache kept it in budget.

@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING
 from .geometry import angle_deg, boxes_overlap, point_box_dist, seg_point_dist, segment_box_dist, segment_distance, sub
 from .label_checks import check_labels, check_line_end_dots
 from .layout import SchemeLayout
-from .mechanism import TANGENT_OFF, clearance
+from .arrow_fit import TANGENT_OFF, clearance
 from .parts import arrow_parts, species_parts
 from .scene import Polyline
 

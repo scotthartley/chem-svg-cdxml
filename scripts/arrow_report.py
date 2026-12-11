@@ -41,7 +41,7 @@ from validate import checked_layout  # noqa: E402
 
 from chem_svg_cdxml.geometry import (angle_deg, box_center, dot, length, perp, seg_point_dist,  # noqa: E402
                                      segment_box_dist, segment_distance, sub, unit)
-from chem_svg_cdxml.mechanism import DOT_CLEAR, curve_shape, miss, stroke_length  # noqa: E402
+from chem_svg_cdxml.arrow_fit import DOT_CLEAR, curve_shape, miss, stroke_length  # noqa: E402
 from chem_svg_cdxml.parts import arrow_parts, segments, species_parts  # noqa: E402
 
 CLASSES = ("bond", "rxn", "label", "dot", "arrow", "plus")

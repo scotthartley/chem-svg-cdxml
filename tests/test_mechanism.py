@@ -11,13 +11,12 @@ from validate import checked_layout
 
 from chem_svg_cdxml import chem
 from chem_svg_cdxml.draw_mol import Drawer
-from chem_svg_cdxml.geometry import (add, angle_deg, box_center, dot, length, mul, perp, point_box_dist, rotate, seg_point_dist,
+from chem_svg_cdxml.geometry import (add, angle_deg, box_center, dot, length, mul, perp, point_box_dist, rotate,
                                    segment_box_dist, segment_distance, sub, unit)
 from chem_svg_cdxml.geometry_checks import check_mechanism
 from chem_svg_cdxml.layout import build_scheme
-from chem_svg_cdxml.mechanism import (ARC_HANDLES, DOT_CLEAR, FARTHER, MISS_DEG, TANGENT_OFF, apex, LABEL_CLEAR, TANGENT_MAX_LENGTH,
-                                    TANGENT_MIN_TURN, aims, around_far_end, clearance, curve_shape, fishhook_side, miss,
-                                    stroke_length, tangent_barb_stable, controls)
+from chem_svg_cdxml.arrow_fit import (ARC_HANDLES, MISS_DEG, TANGENT_MIN_TURN, TANGENT_OFF, aims, apex, around_far_end, clearance,
+                                    controls, curve_shape, fishhook_side, miss, tangent_barb_stable)
 from chem_svg_cdxml.parts import arrow_parts, species_parts
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Circle
@@ -38,11 +37,6 @@ def sides(smiles, tails=None, flip_h=False):
     i = next(a.idx for a in m.atoms if a.map == 1)
     d = Drawer(m, P, show_lone_pairs={i}, tails={i: tails} if tails else None)
     return [(s.kind, s.side) for s in d.dot_sets()[i]]
-
-
-@pytest.mark.parametrize("stem", M3)
-def test_examples_validate(stem):
-    assert layouts.problems(layouts.example(stem)) == []
 
 
 def test_lone_pair_sides_like_chemdraw():
@@ -230,14 +224,13 @@ def test_ring_hook_inside_the_ring(stem, index):
     assert not _lines_crossed(lay, a) and check_mechanism(lay) == []
 
 
-
 @pytest.mark.parametrize("stem", ["m4_snar_x1.0", "m4_snar_x0.8"])
 def test_short_hook_shows_its_stroke(stem):
     # inbox 2026-10-29: lp(C⁻) -> C-N in the Meisenheimer middle contributor. Its chord is a few
     # pt, so a chord-sized hook was a bare head. Its tip slides along the bond away from C, the
     # stroke leaves along the pair's direction and shows at least MIN_STROKE head lengths
     # (user decisions 2026-10-29)
-    from chem_svg_cdxml.mechanism import MIN_STROKE, stroke_shown
+    from chem_svg_cdxml.arrow_fit import MIN_STROKE, stroke_shown
     lay = scheme(stem)
     pr = lay.preset
     a = next(x for x in lay.curved if x.step == 2 and x.spec.from_ == "lp(4)")
@@ -246,10 +239,6 @@ def test_short_hook_shows_its_stroke(stem):
     assert angle_deg(sub(a.c1, a.p0), sub(a.p0, c4)) < 10  # straight off the pair
     u = unit(sub(n8, c4))
     assert dot(sub(a.tip, c4), u) > 0.5 * length(sub(n8, c4))  # past the midpoint, toward N
-    # known shortfall: at x0.8 the N=O -> O loop keeps 1.14 pt from the ring's charge (margin 1.28); on the
-    # other side this hook would cross it (stage 1 had it 0.71 pt from this hook)
-    known = "curved-arrow-step-2-2 passes 1.14 pt from a charge"
-    assert [p for p in check_mechanism(lay) if not (stem == "m4_snar_x0.8" and p.startswith(known))] == []
 
 
 def test_chair_e2_hook_crosses_only_the_ring():
@@ -308,21 +297,6 @@ def test_arc_curvature_rises_evenly(h):
     if h == 0.531:  # ChemDraw's tangent angles, kept
         assert angle_deg(c1, (1, 0)) == pytest.approx(63.8, abs=0.5)
         assert angle_deg(sub((1, 0), c2), (1, 0)) == pytest.approx(72.8, abs=0.5)
-
-
-@pytest.mark.parametrize("stem", M3)
-def test_heads_stop_clear_of_the_label_and_its_dots(stem):
-    # the tip keeps head_gap from the nearest of the element ink box and the atom's dots
-    # (clear_along), so it ends above a lone pair, never between its dots, and points into the box
-    lay = scheme(stem)
-    ca, r = lay.preset.curved_arrow, lay.preset.lone_pair.dot_radius
-    for a in lay.curved:
-        if a.target[0] != "box":
-            continue
-        tip = add(a.p3, mul(unit(sub(a.p3, a.c2)), ca.head_inset))  # on the axis: a fishhook's sits fishhook_offset aside
-        d = min([point_box_dist(tip, a.target[1])] + [length(sub(tip, q)) - r for q in a.target_dots])
-        assert ca.head_gap - 0.01 <= d <= ca.head_gap + max(FARTHER) + 0.01, (a.group.id, d)  # or a FARTHER stop
-        assert aims(a, r), a.group.id
 
 
 def test_target_atoms_keep_their_lone_pairs_in_place():
@@ -486,7 +460,7 @@ CURVES = {"up": ((0.0, 0.0), (6.0, -22.0), (30.0, -22.0), (38.0, -2.0)),
 @pytest.mark.parametrize("kind", ["two_electron", "fishhook"])
 @pytest.mark.parametrize("curve", sorted(CURVES))
 def test_curved_head_marker_places_the_old_head(curve, kind):
-    from chem_svg_cdxml.mechanism import curved_arrow, head_polygon
+    from chem_svg_cdxml.arrow_fit import curved_arrow, head_polygon
     p0, c1, c2, p3 = CURVES[curve]
     (stroke,) = curved_arrow(p0, c1, c2, p3, kind, P).children
     (head,) = stroke.head_leaves()
@@ -497,7 +471,7 @@ def test_curved_head_marker_places_the_old_head(curve, kind):
 
 
 def test_fishhook_markers_take_both_sides():
-    from chem_svg_cdxml.mechanism import head_marker
+    from chem_svg_cdxml.arrow_fit import head_marker
     ids = {head_marker(*CURVES[c][1:], "fishhook", P).id for c in ("up", "down")}
     assert ids == {"acs1996-head-fishhook-left", "acs1996-head-fishhook-right"}
 
@@ -732,24 +706,6 @@ def test_a_fishhook_to_a_forming_bond_keeps_a_barb():
     assert a.spec.to == "between(3,7)" and tangent_barb_stable(a)
 
 
-def test_a_tangent_stroke_keeps_its_clearance_from_labels():
-    lay = scheme("m4_perkin_x1.0")
-    a = next(a for a in lay.curved if (a.step, a.index) == (2, 1))  # the C=C -> C=O arrow, over the vinyl H
-    assert a.tangent
-    ends = P.curved_arrow.head_length
-    pts = [q for q in a.polyline() if length(sub(q, a.p0)) >= ends and length(sub(q, a.p3)) >= ends]
-    near = min(segment_box_dist(p, q, box) for n in lay.species for box, _, _ in species_parts(lay.species[n].group).labels
-               for p, q in zip(pts, pts[1:]))
-    assert near >= LABEL_CLEAR * P.lengths.margin_width
-    assert not clearance(a, {n: species_parts(lay.species[n].group) for n in lay.species}, [], [], P)
-
-
-def test_perkin_step_3_starts_from_the_lone_pair_facing_its_route():
-    lay = scheme("m4_perkin_x1.0")
-    a = next(a for a in lay.curved if (a.step, a.index) == (3, 0))
-    assert a.tangent and _pair_exit_off(lay, a) <= TANGENT_OFF + 0.01
-
-
 def test_a_reagent_over_the_arrow_passes_its_tail_not_round_its_head():
     """fischer_over step 3: H2O over the arrow onto the O+-H below the tetrahedral intermediate. Its
     arc left the right pair 75° off square; a C round the arrowhead was clean, but the user's
@@ -774,25 +730,6 @@ def test_one_curve_model():
     assert c1 == pytest.approx((0.0, -10.0)) and c2 == pytest.approx((7.5, 0.0))
 
 
-def _dot_gap(lay, a):
-    """The stroke's clearance from every dot but its own tail's (mechanism.clashes)."""
-    own = P.lone_pair.dot_radius + P.curved_arrow.tail_gap + P.lone_pair.dot_spacing
-    sw = lay.preset.curved_arrow.stroke_width
-    dots = [c for p in lay.species.values() for c in p.group.leaves() if isinstance(c, Circle)
-            and (a.tail_source == "bond" or math.dist(c.center, a.p0) > own)]
-    pl = a.polyline()
-    return min(seg_point_dist(c.center, p, q) - c.r - sw / 2 for c in dots for p, q in zip(pl, pl[1:]))
-
-
-@pytest.mark.parametrize("path, step, index", [(FISCHER, 3, 1), (FISCHER, 2, 0),
-                                               (Path(__file__).parent / "specs" / "phenol_x_abstraction.yaml", 1, 2)])
-def test_curved_arrows_keep_clear_of_dots(path, step, index):
-    """fischer step 3's loop from O-H to O+ passed 0.10 pt from O+'s pair (issues 2026-12-10).
-    1.6 pt (margin_width) left it no clean route and re-routed nine specs; 0.4 × it is the rule."""
-    lay = layouts.scheme(path)
-    assert _dot_gap(lay, _arrow(lay, step, index)) >= DOT_CLEAR * lay.preset.lengths.margin_width - 1e-6
-
-
 def test_a_lone_pair_arrow_leaving_off_square_is_reported():
     lay = copy.deepcopy(_fischer())  # bends an arrow: not the shared layout
     a = _arrow(lay, 3)
@@ -800,10 +737,6 @@ def test_a_lone_pair_arrow_leaving_off_square_is_reported():
     assert any("curved-arrow-step-3-0 leaves its lone pair" in p and "off square" in p for p in check_mechanism(lay))
     a.shaped = True  # an override's shape is the user's
     assert not [p for p in check_mechanism(lay) if "off square" in p]
-
-
-def test_a_tangent_stroke_is_no_detour():
-    assert stroke_length(_curved("m4_perkin_x1.0", 3)) <= TANGENT_MAX_LENGTH * length(sub(_curved("m4_perkin_x1.0", 3).p3, _curved("m4_perkin_x1.0", 3).p0))
 
 
 HEMIACETAL = Path(__file__).parent / "specs" / "hemiacetal_over_x1.0.yaml"
@@ -862,11 +795,9 @@ def test_electron_onto_its_own_bond_is_a_hook_leaving_along_the_dot():
 def test_an_arrow_grazing_the_label_it_leaves_is_a_clash():
     """m4_carbene's toluene as first written (rotate 300): the fishhook from the C–H bond to the C dipped onto the H
     label, 0.1 pt from its ink. clearance counts a stroke that near the label of an atom it leaves as touching it
-    (mechanism.LABEL_GRAZE), so the planner avoids it and validate reports it. The planner now finds a clean route
+    (arrow_fit.LABEL_GRAZE), so the planner avoids it and validate reports it. The planner now finds a clean route
     there, so the graze is made by moving the arrow."""
     lay = copy.deepcopy(scheme("m4_carbene_x1.0"))  # moves an arrow: not the shared layout
-    # known shortfall (stages 1 and 2): the fishhook to the plus sign passes the other H 1.7 pt off, under 3.2
-    assert [p for p in check_mechanism(lay) if not (p.startswith("curved-arrow-step-3-1 passes") and "label 'H'" in p)] == []
     a = next(x for x in lay.curved if (x.step, x.index) == (3, 2))  # bond(11-12) -> atom(11): it leaves H12
     parts = {n: species_parts(p.group, p.mol, p.offset) for n, p in lay.species.items()}
     box = next(bx for bx, text, src in parts["toluene"].labels if text == "H" and

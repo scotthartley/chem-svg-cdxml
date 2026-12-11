@@ -29,6 +29,16 @@ has no dated section here (`scripts/check_changelog.py`).
   forming bond (below O in phenoxy), so the two come in from opposite sides.
 - `tail_side` on a radical's arrow now moves the radical to that side (if free); before, it only picked
   among the drawn radicals.
+- Curved arrows are planned anew: every arrow, hooks included, is one curve chosen among candidates by one
+  cost, and one clearance rule judges the planner's choice and validate.py's report alike. Many arrows
+  change shape: fewer kinks and detours, shallow S curves where a deep arc used to swing wide, loops that
+  turn no tighter than ChemDraw's, and both arrows of a ring π bond starting from its inner line.
+- An arrow from a bond always starts out pointing away from it; it crosses its own double bond only by
+  doubling back, which the planner avoids where it can.
+- **Breaking:** the arrow overrides `shape` and `curvature` are replaced by `approach: top|right|bottom|left`
+  (the side of the target the head comes in from) and `bulge: 0.1-2` (the handle lengths × this; smaller is
+  flatter). A spec that still uses the old keys fails validation with a message naming the new ones. A
+  `bow` override that matches the default now draws exactly the default arrow.
 
 ## 1.0.4 (2026-12-09)
 

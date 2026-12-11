@@ -157,7 +157,7 @@ These are the rules ChemDraw normally applies. Several are **[VERIFY]**: measure
 - Lone pairs: two dots placed in the largest angular gap around the atom, clear of the label. Radical: one dot.
 - Two-electron curved arrows: cubic Bézier, full arrowhead. One-electron: fishhook (half arrowhead).
 - The tail starts at the electrons (lone-pair dots or bond midpoint). The head ends at an atom (new lone pair or charge) or at the midpoint between two atoms (new bond), stopping short of labels.
-- Arrows bow away from the molecule's centroid unless the spec overrides; arcs share one curvature across a mechanism, and an arc with a poor exit gives way to a curve set by its end directions (a C or an S; `references/style-spec.md` §4.2).
+- Arrows bow away from the molecule's centroid unless the spec overrides. Every arrow is one cubic set by its ends and end directions (a C or an S); the planner prefers ChemDraw's arc and gives way to another curve only for a poor exit or a clash, by one cost (`references/style-spec.md` §4.2).
 
 ---
 
@@ -242,10 +242,10 @@ steps:
 numbers: {nitrobenzene: 1}
 overrides:                   # escape hatch for aesthetics, applied after auto-layout
   arrows:
-    - {step: 4, index: 0, bow: left, curvature: 0.6}
+    - {step: 4, index: 0, bow: left, bulge: 0.6}
 ```
 
-Arrow endpoint vocabulary: `lp(n)`, `atom(n)`, `bond(n-m)`, `between(n,m)`, and `electron(n)` for radicals. Arrow types: `two_electron`, `fishhook`. The `overrides` block is how visual iteration happens: Claude adjusts semantic parameters (bow side, curvature, label side, rotation), never raw coordinates.
+Arrow endpoint vocabulary: `lp(n)`, `atom(n)`, `bond(n-m)`, `between(n,m)`, and `electron(n)` for radicals. Arrow types: `two_electron`, `fishhook`. The `overrides` block is how visual iteration happens: Claude adjusts semantic parameters (bow side, approach side, bulge, label side, rotation), never raw coordinates.
 
 ---
 

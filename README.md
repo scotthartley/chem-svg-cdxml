@@ -279,7 +279,7 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 - `cycle`: at least 2 steps.
 - Not yet supported: explicit CH₂/CH labels on internal carbons, condensed labels that aren't
   abbreviations (CH₃Cl as text), and aromatic circles.
-- Curved-arrow placement is automatic with a few semantic overrides (bow side, curvature, shape);
+- Curved-arrow placement is automatic with a few semantic overrides (bow side, approach side, bulge);
   crowded mechanisms can need a nudge in a vector editor.
 
 ## Documentation
