@@ -1534,6 +1534,27 @@ They are still drawn as before, so this is accepted, as with the other captions.
 Held by `tests/test_cycle.py` (equal arcs within 0.05 pt, θ0 = 90°, no species within `clear` of
 an arrow, the radius growing with count, size and labels, tail text not moving the radius).
 
+### 15.4 Interacting cycles (ours, unmeasured; `cycles.py`, `cycle.mesh_gap`; release-1.1.md F2)
+
+No reference: ChemDraw has no interacting-cycle object, and the arcs are §15.1's. Rules from the
+user's reviews of the Sonogashira and photoredox renders (2026-12-14, five rounds).
+
+| Rule | Key (x1.0) |
+|---|---|
+| Each cycle is laid out alone as §15.2 (its radius, angles and tails), then turned and moved; a mesh never changes a cycle's shape except by the arrow growth below | — |
+| A mesh makes one step of each of two cycles one event. The first cycle turns so that its meshed arc's middle faces the `arrange` side (row: 3 o'clock; column: 6 o'clock); each later cycle turns so that its meshed arc's middle faces back at its partner, its center on the ray from the partner's center through the partner's arc's middle. The meshes form a tree, placed from the first cycle | — |
+| The meshed arcs touch: the circles are `mesh_gap` apart on that ray (user decision 2026-12-14: each cycle's species reads as a reagent of the other) | `cycle.mesh_gap` 0.0 |
+| Meshed cycles turn either way: opposite (gears) or the same (antiparallel arcs side by side); no mesh label (the steps' labels say SET or transmetalation) | — |
+| Two meshed cycles crowd when their ink (species, numbers, '+' signs, tails) comes within `clear` of each other, or one's ink within `clear` of the other's arrows. Then every arrow of both grows (each step's `need`, so the radius and the free arcs too): the least growth that clears, doubling from 4 pt up to 128 pt and bisecting back to 4 pt. Still crowded: a `validate.py` problem | `cycle.clear` 9.0 |
+| A species made in one cycle and used in another is drawn twice, as a leaving and an entering tail (two names, one SMILES; MacMillan's drawing). No connector arrows between cycles (user decision 2026-12-14; backlog C16) | — |
+| A charge on a whole text label: richtext `^` (digits and a sign after it as a superscript run, `Ru(bpy)3^2+`) | — |
+
+CDXML: one `<scheme>` per cycle (§15.3), each with its arcs, tails and texts; the species and
+compound numbers once. The `^` superscript is a `<s face="64">` run, as §13.1's charges.
+
+Held by `tests/test_cycles.py` (touching circles, the meshed arcs' middles on the line of centers,
+both turning senses, `arrange`, ids) and `tests/broken/cycles_*.yaml` (the refusals).
+
 ## 16. New style presets (`scripts/new_preset.py`)
 
 A style beyond the ACS presets comes from one ChemDraw file, the **style probe** (`presets/probe/style_probe.yaml`), not a

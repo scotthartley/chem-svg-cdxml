@@ -25,7 +25,8 @@ Cases:
   m4_cyclopropanation_x1.0: α-elimination and a singlet carbene's lp(n) tail).
 - m6_*.png: examples/m6/m6_*_cycle_x1.0.yaml catalytic cycles (style-spec.md §15: arc arrows, arc
   equilibria, tails entering and leaving, square-planar Pd; m6_fueled_cycle: two steps;
-  m6_anhydride_cycle: start at 9 o'clock, two species with "+" at one position).
+  m6_anhydride_cycle: start at 9 o'clock, two species with "+" at one position;
+  m6_*_cycles_x1.0: interacting cycles, meshed, style-spec.md §15.4).
 
 - m1_kekule_x1.0, m2_rows_x1.0, m3_silver_sn1_x1.0, m3_bf3_x1.0, m4_carbene_x1.0,
   m4_resonance_display_x1.0, m6_dmap_cycle_x1.0, m6_atrp_cycle_x1.0, m6_sensitizer_cycle_x1.0: species
@@ -123,7 +124,9 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          # haptic complexes and aromatic circles (style-spec.md §21; docs/release-1.1.md F1)
          "examples/m1/m1_haptic_x1.0.yaml", "examples/m1/m1_aromatic_x1.0.yaml", "examples/m6/m6_tsuji_trost_cycle_x1.0.yaml",
          # coordination geometry (style-spec.md §22; docs/release-1.1.md F6)
-         "examples/m1/m1_coordination_x1.0.yaml"]
+         "examples/m1/m1_coordination_x1.0.yaml",
+         # interacting catalytic cycles (style-spec.md §15.4; docs/release-1.1.md F2)
+         "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml"]
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
@@ -150,7 +153,8 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m2/m2_bracket_x1.0.yaml",
                "examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml",
                "examples/m1/m1_haptic_x1.0.yaml", "examples/m1/m1_aromatic_x1.0.yaml", "examples/m6/m6_tsuji_trost_cycle_x1.0.yaml",
-               "examples/m1/m1_coordination_x1.0.yaml"]
+               "examples/m1/m1_coordination_x1.0.yaml",
+               "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}

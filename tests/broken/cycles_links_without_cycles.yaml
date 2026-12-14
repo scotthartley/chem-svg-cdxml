@@ -1,0 +1,13 @@
+# expect: links and arrange are for interacting cycles
+preset: acs1996
+species:
+  a1: {smiles: "[Pd]"}
+  a2: {smiles: "Br[Pd]"}
+  b1: {smiles: "[Cu]"}
+  b2: {smiles: "Br[Cu]"}
+cycle:
+  steps:
+    - {from: a1, to: a2}
+    - {from: a2, to: a1}
+links:
+  - {mesh: [a1, a2]}

@@ -1,0 +1,16 @@
+# expect: every cycle meshes with another
+preset: acs1996
+species:
+  a1: {smiles: "[Pd]"}
+  a2: {smiles: "Br[Pd]"}
+  b1: {smiles: "[Cu]"}
+  b2: {smiles: "Br[Cu]"}
+cycles:
+  - name: pd
+    steps:
+      - {from: a1, to: a2}
+      - {from: a2, to: a1}
+  - name: cu
+    steps:
+      - {from: b1, to: b2}
+      - {from: b2, to: b1}

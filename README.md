@@ -289,6 +289,8 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 - `wedge_on`: not with `lewis`.
 - `show_h`: not with `lewis`, `polymer` or `molfile`.
 - `cycle`: at least 2 steps.
+- `cycles`: interacting cycles, at least 2, without `start_at`; each species on one circle; the meshes join
+  every cycle in a chain or tree, one mesh per step.
 - Not yet supported: explicit CH₂/CH labels on internal carbons and condensed labels that aren't
   abbreviations (CH₃Cl as text).
 - Curved-arrow placement is automatic with a few semantic overrides (bow side, approach side, bulge);

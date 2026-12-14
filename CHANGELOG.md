@@ -6,6 +6,11 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Interacting catalytic cycles: `cycles:` (named cycles) with `links: [{mesh: [a, b]}]` draws two or more
+  cycles whose meshed steps are one event (Sonogashira's transmetalation, a photoredox SET), the meshed arcs
+  touching; the cycles may turn opposite ways or the same way, `arrange: row | column`. A species made in one
+  cycle and used in another is drawn as a tail of each. New examples m6_sonogashira_cycles, m6_photoredox_cycles.
+- Rich text: `^` sets a charge on a whole label as a superscript (`Ru(bpy)3^2+`).
 - Catalytic cycles: arrow ends and tails are spaced from the drawn structure (its convex outline), not its
   bounding box, so a structure met at an empty corner of its box no longer sits far from its arrow; the circle's
   size is unchanged. A cycle whose tails can't fit lengthens its arrows.

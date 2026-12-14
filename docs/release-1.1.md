@@ -83,6 +83,13 @@ their tail, at the radius the boxes give (ink-sized radii shrank cycles until ta
 enclosing hull, not an ellipse, as the user suggested); a cycle whose tails can't fit lengthens its
 arrows. Both examples and the 8 changed single-cycle gallery renders approved.
 
+Documented and held (2026-12-14): both examples are gallery cases (PNG and CDXML snapshot, the renders
+approved above); style-spec.md §15.4; scheme-schema.md "Interacting cycles"; the feature matrix (the
+Cycle column covers `cycles:`; its exclusions); a SKILL.md row; `tests/test_cycles.py`,
+`tests/broken/cycles_*.yaml` (every refusal) and the `^` tests in `tests/test_richtext.py`. Left: CDXML
+gate phase 16 (`cdxml_gate.py --phase 16`: the touching arcs, a `<scheme>` per cycle, `^` as face 64),
+waiting for the user's ChemDraw re-saves.
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

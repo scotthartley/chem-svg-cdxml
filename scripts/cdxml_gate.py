@@ -199,6 +199,13 @@ Co complexes bracketed with their charge. By hand in ChemDraw, besides the re-sa
 wedges and hashes keep their ends (narrow at the metal), does Analysis give each formula (Ru(bpy)3:
 C30H24N6Ru2+), and does Clean Structure or a re-save move any ligand off its slot? --diff reports phase 2's
 items and each metal bond's Display and narrow end (coord_diff).
+Phase 16 (--phase 16; files in build/cdxml_gate/phase16/): render.py's CDXML output for interacting
+cycles (m6_sonogashira_cycles_x1.0, m6_photoredox_cycles_x1.0; style-spec.md §15.4): each cycle's arcs and
+tails as phase 6's, the meshed arcs touching (two arcs on circles that meet at one point), a <scheme> per
+cycle, and Ru(bpy)3^2+'s charge a superscript run (<s face="64">, as §13.1's charges). By hand in ChemDraw,
+besides the re-saves (CDXML and SVG): do the two touching arcs stay where they are, does ChemDraw rebuild a
+<scheme> per cycle or one for both, and does "2+" stay a superscript after the subscript "3" (and *Ru's
+asterisk plain)? --diff reports phase 2's items and every sub- and superscript run (script_diff).
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -263,7 +270,8 @@ PHASE13_SPECS = ["examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversio
 PHASE14_SPECS = ["examples/m1/m1_haptic_x1.0.yaml", "examples/m1/m1_aromatic_x1.0.yaml",
                  "examples/m6/m6_tsuji_trost_cycle_x1.0.yaml"]
 PHASE15_SPECS = ["examples/m1/m1_coordination_x1.0.yaml"]
-PHASES = {"15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE16_SPECS = ["examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml"]
+PHASES = {"16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1238,6 +1246,32 @@ def color_diff(ours, theirs) -> list[str]:
     return out or ["  (no change)"]
 
 
+def script_diff(ours_root, theirs_root) -> list[str]:
+    """Every sub- (face bit 32) and superscript (64) run: (text before, run, face) in
+    ours and ChemDraw's, in document order; a run whose face or neighbour changed is reported."""
+    def runs(root) -> list[tuple[str, str, int]]:
+        out = []
+        for t in root.iter("t"):
+            ss = t.findall("s")
+            for k, el in enumerate(ss):
+                face = int(el.get("face", "0"))
+                if face & 96 in (32, 64):  # 96 is the formula face (a label), not a script run
+                    out.append((ss[k - 1].text or "" if k else "", el.text or "", face))
+        return out
+    a, b = runs(ours_root), runs(theirs_root)
+    lines = [f"  {len(a)} runs ours, {len(b)} ChemDraw's"]
+    for x, y in zip(a, b):
+        if x != y:
+            lines.append(f"  {x[0]!r}+{x[1]!r} face {x[2]} -> {y[0]!r}+{y[1]!r} face {y[2]}")
+    for x in a[len(b):]:
+        lines.append(f"  {x[0]!r}+{x[1]!r} face {x[2]}: gone")
+    for y in b[len(a):]:
+        lines.append(f"  new: {y[0]!r}+{y[1]!r} face {y[2]}")
+    if len(lines) == 1:
+        lines.append("  all kept")
+    return lines
+
+
 def diff(phase: str = "1") -> int:
     found = False
     out = out_dir(phase)
@@ -1284,6 +1318,10 @@ def diff(phase: str = "1") -> int:
             if phase == "11":
                 print(f"{path.stem}: transition-state bonds, texts and brackets (ours -> ChemDraw's re-save)")
                 for line in ts_diff(ours, theirs):
+                    print(line)
+            if phase == "16":
+                print(f"{path.stem}: sub- and superscript runs (ours -> ChemDraw's re-save)")
+                for line in script_diff(ours, theirs):
                     print(line)
             if phase == "15":
                 print(f"{path.stem}: metal bonds (ours -> ChemDraw's re-save)")
@@ -1337,7 +1375,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "

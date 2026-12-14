@@ -121,3 +121,35 @@ def test_layout_line_rejects_characters_the_fonts_cannot_set(text, code):
     with pytest.raises(ValueError, match=re.escape(code)) as err:
         richtext.layout_line(text, 0.0, 0.0, 10.0, P, "cycle-in:0")
     assert str(err.value).startswith(f"cycle-in:0: {text}: ")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Ru(bpy)3^2+", [("Ru(bpy)", "regular", "base"), ("3", "regular", "sub"), ("2+", "regular", "sup")]),
+    ("Fe^3+", [("Fe", "regular", "base"), ("3+", "regular", "sup")]),
+    ("Cu^+", [("Cu", "regular", "base"), ("+", "regular", "sup")]),
+    ("*Ru(bpy)3^2+", None),  # an unclosed italic, not a ^ error: checked below
+])
+def test_caret_superscript(text, expected):
+    """`^` sets the digits and sign after it as a superscript: a charge on a whole label (F2)."""
+    if expected is None:
+        with pytest.raises(ValueError, match="unclosed"):
+            richtext.parse(text)
+        return
+    assert runs(text) == expected
+
+
+@pytest.mark.parametrize("text, match", [("Fe^", "takes digits and a sign"), ("Fe^x", "takes digits and a sign"),
+                                         ("Fe^2-", "true minus"), ("Fe^2–", "true minus")])
+def test_caret_superscript_errors(text, match):
+    with pytest.raises(ValueError, match=match):
+        richtext.parse(text)
+
+
+def test_caret_superscript_in_cdxml():
+    """The photoredox example's Ru(bpy)3^2+: a superscript run, face 64 in the CDXML (§13.1)."""
+    from pathlib import Path
+
+    from chem_svg_cdxml import build_figure, to_svg
+    fig = build_figure(Path(__file__).parents[1] / "examples" / "m6" / "m6_photoredox_cycles_x1.0.yaml")
+    _, off = to_svg(fig.root)
+    assert re.search(r'<s [^>]*face="64"[^>]*>2\+</s>', fig.cdxml(off))

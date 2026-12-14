@@ -79,6 +79,7 @@ Which features combine (and which raise an error), with a working example spec f
 | Coordination geometry (square planar, tetrahedral, octahedral; cis / trans, Δ / Λ) | `coordination: [{metal: 1, shape: octahedral, ligands: [2, 3, 4, 5, 6, 7]}]` (slot order) | Single species (`coordination`) |
 | Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | Single species (`transition_state`) |
 | Catalytic cycle | `cycle:` in place of `steps:` | Catalytic cycles |
+| Interacting cycles (Sonogashira Pd + Cu, photoredox) | `cycles: [{name, steps}, ...]` + `links: [{mesh: [a, b]}]` | Interacting cycles |
 | Coloured atoms, bonds, curved arrows | `highlight: {atoms: [1], bonds: ["1-2"], color: blue}`; arrow `color:` | Single species (`highlight`) |
 | Curved arrows | `arrows:` on a step | Mechanisms (and below) |
 | Resonance, more rows | `resonance:`, `new_row: true` | Resonance, sequences, rows |

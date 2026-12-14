@@ -34,6 +34,11 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
 | `arrow_type: retro` / `no_reaction` / `no_reaction_hash` | n/a | ✓ m2_retro | ✗ (no curved arrows on ⇒ or a failed step) | ✗ (↔ only) | ✗ (no arc form) |
 
+Interacting cycles (`cycles:`) are the Cycle column: each cycle is laid out as a single one, so a
+feature works there as it does in a `cycle:` (covered: m6_sonogashira_cycles: `labels`, `@SP`
+square-planar Pd, tail species with text; m6_photoredox_cycles: `abbreviate`, text `labels` with a
+`^` charge, a species on tails of both cycles).
+
 `highlight` works on every species kind, so it has no exclusions: an abbreviation (by its own atom's
 map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `polymer`
 (tests/test_highlight).
@@ -63,6 +68,8 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
 - `aromatic_circles`: SMILES only; not with `lewis`, `chair`, `polymer` or `transition_state`.
 - `coordination`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic` or `align_to`; every metal bond listed in slot order; chelates on cis slots only, at most two donors per ligand, no bridging ligands.
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
+- `cycles`: at least 2 cycles, each a `cycle:` without `start_at`; every species on one circle only; the
+  `links` meshes join every cycle in a chain or tree, one mesh per step.
 
 ## Adding a feature
 

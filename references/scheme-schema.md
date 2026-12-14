@@ -320,6 +320,54 @@ problem. The `.cdxml` has every arrow and tail as a ChemDraw arc arrow and one `
 Groups: `species-<name>`, `numbers`, `cycle-arc-<n>`, `cycle-in-<n>-<i>`, `cycle-out-<n>-<i>`,
 `cycle-label-<n>`, `cycle-center`.
 
+### Interacting cycles (`cycles:` and `links:`)
+
+Two or more cycles that share an event: Sonogashira's Pd and Cu cycles at transmetalation, a
+photocatalyst and an organocatalyst at a single-electron transfer. Examples:
+`examples/m6/m6_sonogashira_cycles_x1.0.yaml`, `examples/m6/m6_photoredox_cycles_x1.0.yaml`.
+
+```yaml
+cycles:
+  - name: pd                       # letters, digits and _ (it is part of the SVG ids)
+    direction: clockwise
+    center: "Pd cycle"
+    steps:
+      - {from: pd0, to: oxadd, label: oxidative addition, in: {species: arbr}}
+      - {from: oxadd, to: transm, label: transmetalation}
+      - ...
+  - name: cu
+    direction: counterclockwise
+    steps:
+      - {from: cubr, to: cuac, in: {species: alkyne, text: Et3N}, out: "Et3N·HBr"}
+      - {from: cuac, to: cubr}
+links:
+  - {mesh: [oxadd, cuac]}          # the step from oxadd and the step from cuac are one event
+arrange: row                       # the first meshed pair side by side (row, default) or stacked (column)
+```
+
+| Key | Type | Meaning |
+|---|---|---|
+| `cycles` | list of ≥ 2 | In place of `steps` or `cycle`. Each item takes `cycle:`'s keys plus `name`, except `start_at` (the meshes set where each cycle turns). |
+| `links` | list of `{mesh: [a, b]}` | `a` and `b` are species on two different cycles; the steps leaving them are one event (transmetalation, SET). The two arcs face each other and touch (`cycle.mesh_gap`, 0). Each step meshes once; the meshes join every cycle in a chain or tree (no ring of meshes, no cycle left apart). No mesh label: the steps' own labels say what the event is. |
+| `arrange` | `row` \| `column` | The first cycle turns so that its meshed arc faces right (row) or down (column); each later cycle faces back at its partner. |
+
+- Meshed cycles may turn opposite ways (gears: Sonogashira) or the same way (antiparallel arcs:
+  photoredox, where the two SET steps sit side by side). Choose each cycle's `direction` as the
+  chemistry is usually drawn.
+- Each species is drawn once, on one circle. A species made in one cycle and used in another
+  (the malonyl radical) is drawn twice, as a leaving tail of the one and an entering tail of the
+  other: give it two names with one SMILES (`malonyl`, `malonyl2`). There are no arrows between
+  the cycles other than the touching arcs.
+- `numbers` and `labels` are shared by all the cycles.
+- When the two cycles' species or tails crowd each other near the touching arcs, the arrows of
+  both grow (the circles do not move apart); still crowded is a `validate.py` problem.
+- A charge on a whole text label goes after it with `^`: `Ru(bpy)3^2+`, `*Ru(bpy)3^2+` written
+  `"\\*Ru(bpy)3^2+"` (the `*` escaped, or it starts italics).
+
+Groups: `cycle-<name>` per cycle, holding its `species-<name>` and its own groups prefixed `cycle-<name>-` (`cycle-pd-arc-<n>`,
+`cycle-pd-in-<n>-<i>`, `cycle-pd-label-<n>`, `cycle-pd-center`), and `numbers`. The `.cdxml` has
+each cycle's arcs and its own `<scheme>` (style-spec.md §15.4).
+
 ## Single species
 
 ```yaml
