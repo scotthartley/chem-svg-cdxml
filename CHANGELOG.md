@@ -19,6 +19,8 @@ has no dated section here (`scripts/check_changelog.py`).
   take two cis slots. New example m1_coordination.
 - A hashed bond that starts at a label (a metal) starts its hash lines at the label, as ChemDraw does: short
   hashed bonds such as Pd(PPh₃)₄'s get their first, short line back, and piano-stool legs one more line.
+- CDXML: a CO ligand on the left of its metal (drawn "OC") now opens in ChemDraw as "OC"; before, ChemDraw
+  showed "CO", with the bond reaching the O.
 - A bond from a metal label no longer ends in the gap between its letters (Pd's right-hand leg under the P).
 - An O, N or other heteroatom with one H written as an atom (`[CH3:5][OH+:3][H:4]`, `[H:5][OH:4]`) now
   draws all its H's as bonds, as a carbon already did: before, the rest stayed in the label ("OH"), and the

@@ -562,8 +562,10 @@ class _Writer:
             text, markup = a.abbrev, info.text
             if lab.h_side == "left" and abbrev.reads_as_formula(a.abbrev):
                 # ChemDraw reads IPr as I + Pr and reverses it: store the text its reversal
-                # turns into ours (PrI shows IPr; phase 4c label variants, row B)
-                text = markup = abbrev.chemdraw_stored(a.abbrev)
+                # turns into the drawn one (PrI shows IPr; phase 4c label variants, row B). A text
+                # label that reverses when drawn starts from the drawn form: OC stored as CO, as
+                # coord_geom_x1.0 stores its left-hand CO (phase 15 re-save: stored OC showed CO)
+                text = markup = abbrev.chemdraw_stored(abbrev.plain(info.markup("left")))
             return self.label(n, lab, text, off, markup=markup)
         if lab.h_side == "left" and abbrev.chemdraw_tokens(a.abbrev) is None:
             # right-justified, a label ChemDraw can't read (Bpin, P(o-tol)3, p-Tol, a spec's

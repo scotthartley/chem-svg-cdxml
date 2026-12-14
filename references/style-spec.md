@@ -1993,3 +1993,18 @@ the bond length, the same in every preset (`exempt`).
 - Not turned by default (the slots are the drawing); `orientation.rotate` turns it. A flip mirrors it and
   swaps every wedge and hash (with the mirror through the page, a C2 turn: the same molecule; Δ stays Δ).
 - A charged complex is best bracketed (`bracket: true`, §20): six bonds 60° apart leave the sign no gap.
+
+### 22.1 CDXML (gate phase 15: `cdxml_gate.py --phase 15`)
+
+Ligand bonds are ordinary `<b>`s; wedges and hashes `WedgeBegin` / `WedgedHashBegin` with B the metal.
+Gate (re-saves 2026-12-14 in `reference_renders/resaves/phase15/`, ChemDraw 26.1.0.6801): **the drawing passed**.
+- The metal bonds are unchanged (13 wedges and 13 hashes, B the metal; 32 plain), and nodes and labels move at most 0.33 pt.
+- ChemDraw warns of an invalid valence on every neutral donor bound to a metal (NH₃, bpy's N, PPh₃,
+  P(t-Bu)₃), as it does on the same atoms in coord_geom_x1.0 itself. Harmless.
+- The bracketed Co⁺ and Ru²⁺ lose their node `Charge` (no sign symbol, §20.1); the "+" and "2+" stay free
+  texts at the bracket, as in coord_geom_x1.0, which has no metal `Charge`.
+- **Fixed after the gate:** a left-hand CO (drawn "OC", right-justified) was stored as "OC", and ChemDraw,
+  reversing a right-justified CO on open, showed "CO" with the bond at the O. It is now stored as "CO", as
+  coord_geom_x1.0 stores it (`cdxml_writer.nickname_node`: the stored form is computed from the drawn text).
+  The phase 14 haptic case, (arene)Cr(CO)₃, had the same fault. **Confirmed** by round-2 re-saves of phases 14 and
+  15 (round 1 in `phase15_1/`): ChemDraw shows "OC", and labels now move at most 0.01 pt (0.33 in round 1).

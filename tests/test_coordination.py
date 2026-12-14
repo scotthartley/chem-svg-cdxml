@@ -238,3 +238,13 @@ def test_not_a_resonance_contributor():
     sp = {"smiles": "[Cl:2][Au:1][Cl:3]", "coordination": [{"metal": 1, "shape": "linear", "ligands": [2, 3]}]}
     with pytest.raises(ValueError, match="resonance contributor"):
         Spec.model_validate({"preset": "acs1996", "species": {"a": sp, "b": sp}, "steps": [{"resonance": ["a", "b"]}]})
+
+
+def test_left_co_stored_as_chemdraw_stores_it():
+    """A left-hand CO (drawn OC, right-justified) is stored as "CO", as coord_geom_x1.0 stores it: ChemDraw reverses
+    a right-justified CO on open, so a stored "OC" showed "CO" (phase 15 re-save). IPr, drawn unreversed, still
+    stores PrI (phase 4c)."""
+    from lxml import etree
+    root = etree.fromstring(spec_cdxml(EXAMPLE, warn=lambda m: None).encode())
+    right = ["".join(s.text or "" for s in t.iter("s")) for t in root.iter("t") if t.get("LabelJustification") == "Right"]
+    assert right.count("CO") == 4 and "OC" not in right

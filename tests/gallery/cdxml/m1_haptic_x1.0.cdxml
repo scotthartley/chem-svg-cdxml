@@ -135,7 +135,7 @@
       </n>
       <n id="78" p="223.41 39.87" Z="76" NodeType="Unspecified" NeedsClean="yes">
         <t p="227.02 43.55" BoundingBox="212.41 36.19 226.60 43.76" LabelJustification="Right" Justification="Right" LabelAlignment="Right">
-          <s font="21" size="10" color="0" face="96">OC</s>
+          <s font="21" size="10" color="0" face="96">CO</s>
         </t>
       </n>
       <n id="79" p="256.39 35.53" Z="77" NodeType="Unspecified" NeedsClean="yes">
