@@ -178,6 +178,7 @@ from .spec import ResonanceStep, Spec
 
 if TYPE_CHECKING:
     from .cycle import CycleLayout
+    from .cycles import CyclesLayout
     from .layout import SchemeLayout
 
 HEADER_DIR = PRESET_DIR / "cdxml"
@@ -231,9 +232,10 @@ class CdxCurve:
     c1: Point
     c2: Point
     p3: Point
-    kind: str = "two_electron"  # two_electron | fishhook
+    kind: str = "two_electron"  # two_electron | fishhook | reaction (a cycles connector: the reaction head; p3 its tip)
     color: str | None = None  # "#RRGGBB" (CurvedArrow.color); None: black
     ink: tuple | None = None  # its drawn ink box (MechArrow.group); None: drawn here (a record read from a reference)
+    variant: str | None = None  # a reaction curve's head (standard | large; None: the preset's)
 
 
 @dataclass
@@ -1255,6 +1257,10 @@ class _Writer:
         elif c.kind == "fishhook":
             side = fishhook_side(c1, c2, p3)
             attrs.update({"CurveType": "32", "ArrowheadHead": "HalfRight" if side > 0 else "HalfLeft"})
+        elif c.kind == "reaction":  # a connector between cycles: the reaction head's sizes (arrow_heads)
+            size, center, width = self.preset.cdxml.arrow_heads[c.variant or self.preset.arrow.default_head]
+            attrs.update({"CurveType": "8", "ArrowheadHead": "Full", "HeadSize": str(size),
+                          "HeadCenterSize": str(center), "HeadWidth": str(width)})
         else:
             raise ValueError(f"unknown curved arrow kind {c.kind!r}")
         attrs.update({"ArrowheadType": "Solid", "CurvePoints": pts(*(v for q in cps for v in q))})
@@ -1451,10 +1457,37 @@ def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) 
     that to_svg wrote with `svg_offset`: arcs for its arrows (equilibrium ones too: ChemDraw's arc
     equilibrium arrow, arcs_eq_x*) and tails, captions for its labels, center text, tail texts and
     numbers, and one <scheme> with a <step> per arrow."""
-    names = list(cyc.species)
     out = species_records(list(cyc.species.values()), svg_offset)
+    _cycle_into(out, list(cyc.species), cyc, spec)
+    out.texts += [CdxText([ln]) for ln in cyc.numbers.values()]
+    return out
+
+
+def cycles_records(lay: CyclesLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
+    """The CdxScheme of interacting cycles (cycles.build_cycles): each cycle as cycle_records
+    (its own <scheme>), then the mesh labels, and each connector as an arc arrow with its text
+    (a connector's species is among the species)."""
+    species = lay.species
+    names = list(species)
+    out = species_records(list(species.values()), svg_offset)
+    for cyc in lay.cycles.values():
+        _cycle_into(out, names, cyc, spec)
+    out.texts += [CdxText([m.label]) for m in lay.meshes if m.label is not None]
+    for con in lay.connectors:
+        out.curves.append(CdxCurve(*con.curve, kind="reaction", ink=con.path.ink_bbox(), variant=spec.arrow_head))
+        if con.plus is not None:
+            out.texts.append(_plus_text(con.plus))
+        if con.line is not None:
+            out.texts.append(CdxText([con.line]))
+    out.texts += [CdxText([ln]) for ln in lay.numbers.values()]
+    return out
+
+
+def _cycle_into(out: CdxScheme, names: list[str], cyc: CycleLayout, spec: Spec) -> None:
+    """Add one laid-out cycle's records to `out`, whose species are `names` in order: its '+'
+    signs, an arc per arrow and tail, its labels and tail texts, its center text, and a <scheme>."""
     out.texts += [_plus_text(run) for run in cyc.pluses]
-    steps = spec.cycle.ordered_steps()
+    steps = (cyc.cycle or spec.cycle).ordered_steps()
     out.schemes.append([])
     for st, arc in zip(steps, cyc.arcs):
         k0 = len(out.arcs)
@@ -1480,8 +1513,6 @@ def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) 
         out.schemes[-1].append(CdxStep(src, dst, None, above, arcs=main))
     if cyc.center_text is not None:
         out.texts.append(CdxText([cyc.center_text]))
-    out.texts += [CdxText([ln]) for ln in cyc.numbers.values()]
-    return out
 
 
 def _eta_behind(g) -> bool:

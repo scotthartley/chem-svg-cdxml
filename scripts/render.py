@@ -143,9 +143,9 @@ def cycle_crop_boxes(cyc: CycleLayout, offset: tuple[float, float]) -> dict[str,
         ends = [("head", a.a1)] + ([("tail", a.a0)] if a.kind != "forward" else [])
         for end, ang in ends:
             x, y = arc_point(cyc.center, cyc.radius, ang)
-            out[f"cycle-arc-{a.n}-{end}"] = shift_box(pad_box((x, y, x, y), 6), offset)
+            out[f"{cyc.ids}-arc-{a.n}-{end}"] = shift_box(pad_box((x, y, x, y), 6), offset)
     for t in cyc.tails:
-        out[f"cycle-{t.side}-{t.n}-{t.index}"] = shift_box(pad_box(t.path.bbox(), 2), offset)
+        out[f"{cyc.ids}-{t.side}-{t.n}-{t.index}"] = shift_box(pad_box(t.path.bbox(), 2), offset)
     return out
 
 
@@ -228,6 +228,17 @@ def render(spec_path: Path, out_dir: Path | None = None, *, px_per_pt: float = 4
         for t in cyc.tails:
             if t.clash:
                 print(f"  warning: cycle step {t.n} {t.side} tail {t.index}: {t.clash}", file=sys.stderr)
+    if fig.cycles:
+        for name, c in fig.cycles.cycles.items():
+            print(f"  cycle {name}: radius {c.radius:.2f} pt, free arc {c.free:.2f} pt", file=sys.stderr)
+            for t in c.tails:
+                if t.clash:
+                    print(f"  warning: cycle {name} step {t.n} {t.side} tail {t.index}: {t.clash}", file=sys.stderr)
+        for m in fig.cycles.meshes:
+            print(f"  mesh {m.index} ({m.parent} -> {m.child}): gap {m.gap:.1f} pt", file=sys.stderr)
+        for c in fig.cycles.connectors:
+            print(f"  connector {c.index} ({c.link.from_} -> {c.link.to}): {math.dist(c.curve[0], c.curve[3]):.1f} pt "
+                  "end to end" + (f"; warning: {c.clash}" if c.clash else ""), file=sys.stderr)
     paths = [svg_path, png_path]
     if cdxml is not None:
         cdxml_path = out_dir / f"{stem}.cdxml"
@@ -241,6 +252,8 @@ def render(spec_path: Path, out_dir: Path | None = None, *, px_per_pt: float = 4
             boxes.update(scheme_crop_boxes(lay, offset))
         if cyc:
             boxes.update(cycle_crop_boxes(cyc, offset))
+        for c in fig.cycles.cycles.values() if fig.cycles else []:
+            boxes.update(cycle_crop_boxes(c, offset))
         paths += crops(svg, boxes, out_dir, prefix=f"{stem}_crop_")
     if with_maps:
         maps_png = out_dir / f"{stem}_maps.png"

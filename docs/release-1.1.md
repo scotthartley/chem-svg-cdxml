@@ -49,6 +49,24 @@ in slot order (`coordination: [{metal, shape, ligands}]`; no key keeps 1.0's lay
 flat shapes, 1.25 for wedged ones; all chelates, rigid (bpy) and flexible (dppe); linear added, square
 pyramidal and seesaw refused (backlog). Done 2026-12-14: preset keys `coordination.flat_length` / `stereo_length`, the spec key, `coordination.py` (slots, chelates, the square-planar chelate rule: the user chose the reference's look), `examples/m1/m1_coordination_x1.0.yaml` (coord_geom_x1.0's complexes), `tests/test_coordination.py`. Gallery case m1_coordination_x1.0 approved 2026-12-14, with a fix from the review: a hash narrow at a label starts at the clip (style-spec.md §1.2; m1_haptic_x1.0's legs too). Contexts: plain step, curved-arrow step and cycle (tests/specs/coordination_*), refused as a resonance contributor. Schema section, feature-matrix row, SKILL.md row, CHANGELOG done. Gate phase 15 (re-saves 2026-12-14): the drawing passed (style-spec.md §22.1); a left-hand CO stored as "OC" showed "CO" in ChemDraw, fixed (stored as "CO", also phase 14's Cr(CO)3). Round-2 re-saves (phases 14 and 15) confirm it. **F6 done 2026-12-14.**
 
+### F2 status
+
+Started 2026-12-14. User decisions 2026-12-14: `cycles:` (a list of named cycles, each with
+`cycle:`'s keys) and `links:`, of two kinds. A **mesh** makes one step of each of two cycles one
+event (transmetalation, SET): the circles sit so those two arcs face each other across a gap, like
+gears, so the two cycles turn opposite ways. A **connector** is one arrow from a step of one cycle
+to a step of another, carrying text or a species (R• from the photocycle to the organocatalyst's
+enamine). Two or more cycles: the meshes form a tree. The first cycle turns so that its meshed arc
+faces the `arrange` side (`row`, the default: to the right; `column`: below). Each later cycle turns
+so that its meshed arc faces back at its partner, on the ray through the partner's arc. A meshed
+cycle's `start_at` is refused. Gallery cases: Sonogashira Pd + Cu (from
+`tests/specs/sonogashira_cycle`) and photoredox + organocatalyst (MacMillan 2008 α-alkylation). Second round
+(user, 2026-12-14, on the photoredox render): meshed cycles may turn either way (opposite: gears,
+Sonogashira; the same: antiparallel arcs, photoredox, where the radical's two steps then sit side
+by side); a connector is a cubic Bézier (leaving the source arc outward, arriving at the target arc
+from outside), the reaction head on its chord, written as a CDXML `<curve>` with the head's sizes
+(a gate item), since one circular arc through both joins cut through circles.
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

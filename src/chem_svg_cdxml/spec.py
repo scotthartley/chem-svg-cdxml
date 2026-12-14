@@ -1140,6 +1140,55 @@ class Cycle(BaseModel):
         return self
 
 
+class NamedCycle(Cycle):
+    """One of several interacting cycles (`cycles:`): a cycle with a name, for `links`."""
+    name: str
+
+    @field_validator("name")
+    @classmethod
+    def _id(cls, v):
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", v):
+            raise ValueError(f"cycle name {v!r}: letters, digits and _, starting with a letter (it is part of SVG ids)")
+        return v
+
+
+class CycleLink(BaseModel):
+    """A link between two of `cycles:` (references/scheme-schema.md, "Interacting cycles"). Each
+    end names a species on a circle, standing for the step that leaves it.
+    - `mesh: [a, b]`: the two steps are one event (transmetalation, SET); their arcs face each
+      other across a gap (cycles turning opposite ways run alongside like gears, the same way
+      antiparallel). `label` sits in the gap.
+    - `from` / `to` (a connector): one arrow from the step leaving `from` to the step leaving
+      `to`, carrying `text`, a `species`, or both."""
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    mesh: list[str] | None = Field(None, min_length=2, max_length=2)
+    label: str | None = None
+    from_: str | None = Field(None, alias="from")
+    to: str | None = None
+    text: str | None = None
+    species: str | None = None
+
+    @model_validator(mode="after")
+    def _kind(self):
+        conn = self.from_ is not None or self.to is not None
+        if self.mesh is not None:
+            if conn or self.text is not None or self.species is not None:
+                raise ValueError("a link is a mesh ({mesh: [a, b], label}) or a connector ({from, to, text, species}), not both")
+            if self.mesh[0] == self.mesh[1]:
+                raise ValueError(f"mesh: {self.mesh[0]!r} twice; a mesh names a step of each of two cycles")
+        elif self.from_ is None or self.to is None:
+            raise ValueError("a link is {mesh: [a, b]} (one event in two cycles) or {from, to, text or species} (a connector)")
+        elif self.label is not None:
+            raise ValueError("a connector carries text or a species, not a label (label is for a mesh)")
+        elif self.text is None and self.species is None:
+            raise ValueError("a connector carries text, a species, or both")
+        return self
+
+    @property
+    def ends(self) -> list[str]:
+        return list(self.mesh) if self.mesh is not None else [self.from_, self.to]
+
+
 class Layout(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     width: float | None = Field(None, gt=0)  # pt; rows wrap to stay within it (default: preset scheme.wrap_width)
@@ -1233,6 +1282,9 @@ class Spec(BaseModel):
     species: dict[str, Species] = Field(min_length=1)
     steps: list[AnyStep] | None = None
     cycle: Cycle | None = None  # a catalytic cycle, in place of steps
+    cycles: list[NamedCycle] | None = Field(None, min_length=2)  # interacting cycles, in place of steps / cycle
+    links: list[CycleLink] = Field(default_factory=list)  # between `cycles`
+    arrange: Literal["row", "column"] = "row"  # `cycles`: the first meshed pair side by side or stacked
     layout: Layout = Field(default_factory=Layout)
     numbers: dict[str, int | str] | None = None
     align: Literal["auto"] | bool = "auto"
@@ -1258,7 +1310,7 @@ class Spec(BaseModel):
 
     @model_validator(mode="after")
     def _species_gap_m1(self):
-        if self.layout.species_gap is not None and (self.steps is not None or self.cycle is not None):
+        if self.layout.species_gap is not None and (self.steps is not None or self.all_cycles):
             raise ValueError("layout.species_gap spaces species drawn side by side: not with steps or cycle")
         return self
 
@@ -1368,9 +1420,13 @@ class Spec(BaseModel):
             raise ValueError(f"numbers: {blank[0]}'s number is empty; leave {blank[0]} out of numbers")
         lewis = [n for n, sp in self.species.items() if sp.lewis_mode]
         ts_names = [n for n, sp in self.species.items() if sp.transition_state is not None]
-        if self.cycle is not None and ts_names:
+        if self.all_cycles and ts_names:
             raise ValueError(f"transition_state species can't be in a catalytic cycle (its species are intermediates): "
                              f"{', '.join(ts_names)}; draw the transition state in a scheme step")
+        if self.cycles is not None:
+            return self._check_cycles(names, lewis)
+        if self.links or "arrange" in self.model_fields_set:
+            raise ValueError("links and arrange are for interacting cycles (`cycles:`)")
         if self.cycle is not None:
             return self._check_cycle(names, lewis)
         if self.steps and lewis:
@@ -1506,8 +1562,87 @@ class Spec(BaseModel):
                                  "(steps are 1-based, arrow indices 0-based; a resonance step counts its lists in order)")
         return self
 
-    def _check_cycle(self, names: set[str], lewis: list[str]):
-        c = self.cycle
+    @property
+    def all_cycles(self) -> list[Cycle]:
+        """The spec's cycles: `cycle`, or each of `cycles` (empty for a scheme or species)."""
+        return [self.cycle] if self.cycle is not None else list(self.cycles or [])
+
+    def cycle_of(self, name: str) -> Cycle | None:
+        """The cycle that has species `name` on its circle."""
+        return next((c for c in self.all_cycles if name in c.members), None)
+
+    def _check_cycles(self, names: set[str], lewis: list[str]):
+        if self.steps or self.cycle is not None:
+            raise ValueError("give one of steps (a scheme), cycle or cycles")
+        cyc = self.cycles
+        seen: set[str] = set()
+        for c in cyc:
+            if c.name in seen:
+                raise ValueError(f"cycles: two cycles are named {c.name!r}")
+            seen.add(c.name)
+            if "start_at" in c.model_fields_set:
+                raise ValueError(f"cycles: {c.name}: start_at is set by the meshes (each meshed arc faces its "
+                                 "partner); leave it out and use `arrange: row | column`")
+        members = [n for c in cyc for n in c.members]
+        dup = sorted({n for n in members if members.count(n) > 1})
+        if dup:
+            raise ValueError(f"cycles: {', '.join(dup)} on two circles; each species is drawn once "
+                             "(the cycles share it through a mesh or connector)")
+        for c in cyc:
+            self._check_cycle(names - set(members) | set(c.members), lewis, c, f"cycle {c.name}", unused=False)
+        tails = [n for c in cyc for n in c.tail_species]
+        carried = [ln.species for ln in self.links if ln.species]
+        for ln in self.links:
+            where = []
+            for n in ln.ends:
+                c = self.cycle_of(n)
+                if c is None:
+                    raise ValueError(f"links: {n!r} is not a species on a cycle (a link names the species "
+                                     "whose step it joins)")
+                where.append(c)
+            if where[0] is where[1]:
+                raise ValueError(f"links: {ln.ends[0]!r} and {ln.ends[1]!r} are on the same cycle "
+                                 f"({where[0].name}); a link joins two cycles")
+            if ln.species is not None:
+                if ln.species not in names:
+                    raise ValueError(f"links: species {ln.species!r} is not in species")
+                if ln.species in members or ln.species in tails:
+                    raise ValueError(f"links: {ln.species!r} is drawn elsewhere already; a connector's species "
+                                     "is drawn on it (give it its own name)")
+        dup = sorted({n for n in tails + carried if (tails + carried).count(n) > 1})
+        if dup:
+            raise ValueError(f"cycles: {', '.join(dup)} carried twice (tails and connectors); each is drawn once")
+        meshes = [ln for ln in self.links if ln.mesh is not None]
+        steps = [n for ln in meshes for n in ln.mesh]
+        for n in steps:
+            if steps.count(n) > 1:
+                raise ValueError(f"links: the step from {n!r} is in two meshes; a step meshes once")
+        # the meshes must join every cycle in a tree (each later cycle placed by one partner)
+        parent = {c.name: c.name for c in cyc}
+
+        def root(x: str) -> str:
+            while parent[x] != x:
+                x = parent[x]
+            return x
+        for ln in meshes:
+            a, b = (root(self.cycle_of(n).name) for n in ln.mesh)
+            if a == b:
+                raise ValueError(f"links: mesh {ln.mesh} closes a ring of meshes; the meshes join the cycles "
+                                 "in a chain or tree (a pair of cycles meshes once)")
+            parent[a] = b
+        apart = sorted({root(c.name) for c in cyc})
+        if len(apart) > 1:
+            groups = [sorted(c.name for c in cyc if root(c.name) == r) for r in apart]
+            raise ValueError(f"cycles: the meshes leave {' and '.join('/'.join(g) for g in groups)} apart; "
+                             "every cycle meshes with another (a connector alone doesn't place a cycle)")
+        unused = sorted(names - set(members) - set(tails) - set(carried))
+        if unused:
+            raise ValueError(f"species not used in the cycles: {', '.join(unused)}")
+        return self
+
+    def _check_cycle(self, names: set[str], lewis: list[str], c: Cycle | None = None, what: str = "cycle",
+                     unused: bool = True):
+        c = c or self.cycle
         if self.steps:
             raise ValueError("give either steps (a scheme) or cycle, not both")
         if lewis:
@@ -1517,20 +1652,20 @@ class Spec(BaseModel):
         for k, st in enumerate(c.steps, 1):
             for n in st.sources + st.targets:
                 if n not in names:
-                    raise ValueError(f"cycle step {k}: unknown species {n!r}")
+                    raise ValueError(f"{what} step {k}: unknown species {n!r}")
             for t in st.in_ + st.out:
                 if t.species is not None and t.species not in names:
-                    raise ValueError(f"cycle step {k}: tail species {t.species!r} is not in species")
+                    raise ValueError(f"{what} step {k}: tail species {t.species!r} is not in species")
                 if t.species in c.members:
-                    raise ValueError(f"cycle step {k}: {t.species!r} is on the circle; a tail's species is drawn "
+                    raise ValueError(f"{what} step {k}: {t.species!r} is on the circle; a tail's species is drawn "
                                      "outside it (give it its own name, or write it as text)")
         tails = c.tail_species
         dup = sorted({n for n in tails if tails.count(n) > 1})
         if dup:
-            raise ValueError(f"cycle: tail species {', '.join(dup)} used twice; each is drawn once")
-        unused = sorted(names - set(c.members) - set(tails))
-        if unused:
-            raise ValueError(f"species not used in the cycle: {', '.join(unused)}")
+            raise ValueError(f"{what}: tail species {', '.join(dup)} used twice; each is drawn once")
+        left = sorted(names - set(c.members) - set(tails))
+        if unused and left:
+            raise ValueError(f"species not used in the cycle: {', '.join(left)}")
         return self
 
     def arrow_override(self, step: int, index: int) -> ArrowOverride:
@@ -1542,8 +1677,9 @@ class Spec(BaseModel):
     def order(self) -> list[str]:
         """Species in drawing order, left to right and row by row (a cycle: round the circle from
         its start, then the tails' species)."""
-        if self.cycle is not None:
-            return self.cycle.members + self.cycle.tail_species
+        if self.all_cycles:
+            return ([n for c in self.all_cycles for n in c.members + c.tail_species]
+                    + [ln.species for ln in self.links if ln.species])
         if not self.steps:
             return list(self.species)
         out: list[str] = []

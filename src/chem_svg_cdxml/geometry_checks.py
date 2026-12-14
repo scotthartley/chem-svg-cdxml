@@ -46,6 +46,7 @@ from .scene import Polyline
 
 if TYPE_CHECKING:
     from .cycle import CycleLayout
+    from .cycles import CyclesLayout
 
 
 def elements(lay: SchemeLayout) -> list[tuple[str, tuple]]:
@@ -167,6 +168,17 @@ def check_cycle(lay: CycleLayout) -> list[str]:
     return out + [f"cycle step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
                   f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}"
                   for t in lay.tails if t.clash]
+
+
+def check_cycles(lay: CyclesLayout) -> list[str]:
+    """check_cycle for interacting cycles: the species' labels, each cycle's crowded tails (named
+    by cycle) and every connector still crowded after its tries."""
+    out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol, pl.drawer)]
+    for name, cyc in lay.cycles.items():
+        out += [f"cycle {name} step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
+                f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}" for t in cyc.tails if t.clash]
+    return out + [f"links: connector {c.index} ({c.link.from_} -> {c.link.to}): {c.clash}; join it to other "
+                  "steps, or shorten its text" for c in lay.connectors if c.clash]
 
 
 def _advice(clash: str) -> str:

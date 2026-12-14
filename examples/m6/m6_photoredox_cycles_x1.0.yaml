@@ -1,0 +1,41 @@
+# Photoredox organocatalysis as two interacting cycles (F2, release-1.1.md): the enantioselective
+# α-alkylation of octanal (Nicewicz and MacMillan, Science 2008, 322, 77). The enamine cycle
+# and the Ru(bpy)3 photocycle, both clockwise, mesh at the SET that oxidizes the α-amino radical
+# to the iminium (antiparallel arcs); the malonyl radical made when Ru(bpy)3+ reduces diethyl
+# bromomalonate travels on a connector to the enamine.
+preset: acs1996
+abbreviations:
+  C6H13: {smiles: "*CCCCCC"}
+  rubpy: {text: "Ru(bpy)3"}
+  rubpyx: {text: "\\*Ru(bpy)3"}
+species:
+  cat:      {smiles: "O=C1N(C)[C@@H](C(C)(C)C)N[C@H]1Cc1ccccc1", abbreviate: [t-Bu]}
+  enamine:  {smiles: "O=C1N(C)[C@@H](C(C)(C)C)N(/C=C/CCCCCC)[C@H]1Cc1ccccc1", abbreviate: [t-Bu, C6H13]}
+  aminorad: {smiles: "O=C1N(C)[C@@H](C(C)(C)C)N([CH][C@@H](CCCCCC)C(C(=O)OCC)C(=O)OCC)[C@H]1Cc1ccccc1", abbreviate: [t-Bu, C6H13, CO2Et]}
+  iminium:  {smiles: "O=C1N(C)[C@@H](C(C)(C)C)[N+](=C[C@@H](CCCCCC)C(C(=O)OCC)C(=O)OCC)[C@H]1Cc1ccccc1", abbreviate: [t-Bu, C6H13, CO2Et]}
+  octanal:  {smiles: "O=CCCCCCCC", abbreviate: [C6H13]}
+  product:  {smiles: "O=C[C@@H](CCCCCC)C(C(=O)OCC)C(=O)OCC", abbreviate: [C6H13, CO2Et]}
+  malonyl:  {smiles: "[CH](C(=O)OCC)C(=O)OCC", abbreviate: [CO2Et]}
+  ru2:      {smiles: "[Ru+2:1]"}
+  ru2x:     {smiles: "[Ru+2:2]"}
+  ru1:      {smiles: "[Ru+:3]"}
+labels: {1: rubpy, 2: rubpyx, 3: rubpy}
+cycles:
+  - name: organo
+    direction: clockwise
+    center: organocatalysis
+    steps:
+      - {from: cat, to: enamine, in: {species: octanal}, out: H2O}
+      - {from: enamine, to: aminorad}
+      - {from: aminorad, to: iminium}
+      - {from: iminium, to: cat, in: H2O, out: {species: product}}
+  - name: photo
+    direction: clockwise
+    center: photoredox
+    steps:
+      - {from: ru2, to: ru2x, label: "hν"}
+      - {from: ru2x, to: ru1}
+      - {from: ru1, to: ru2, in: "BrCH(CO2Et)2", out: "Br−"}
+links:
+  - {mesh: [aminorad, ru2x], label: SET}
+  - {from: ru1, to: enamine, species: malonyl}

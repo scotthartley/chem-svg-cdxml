@@ -275,6 +275,7 @@ class Cycle(_Section):
     label_gap: float
     label_clear: float
     label_pair_clear: float
+    mesh_gap: float  # between two meshed circles (`cycles:` links), at their facing arcs
 
 
 class Chair(_Section):

@@ -1,0 +1,36 @@
+# Sonogashira coupling as two interacting cycles (F2, release-1.1.md): the Pd cycle (clockwise)
+# and the Cu cycle (counterclockwise) mesh at transmetalation, where the copper acetylide hands
+# its alkynyl to Pd and CuBr returns to the Cu cycle. tests/specs/sonogashira_cycle is the
+# single-cycle version (the acetylide entering on a tail).
+preset: acs1996
+abbreviations:
+  PPh3lig: {text: "PPh3"}
+species:
+  pd0:     {smiles: "[*:1]->[Pd]<-[*:2]"}
+  oxadd:   {smiles: "[*:1]->[Pd@SP2](<-[*:2])(Br)c1ccc(C)cc1"}
+  transm:  {smiles: "[*:1]->[Pd@SP2](<-[*:2])(C#C[Si](C)(C)C)c1ccc(C)cc1"}
+  cis:     {smiles: "[*:1]->[Pd@SP1](<-[*:2])(C#C[Si](C)(C)C)c1ccc(C)cc1", align: false}
+  arbr:    {smiles: "Cc1ccc(Br)cc1"}
+  product: {smiles: "Cc1ccc(cc1)C#C[Si](C)(C)C"}
+  cubr:    {smiles: "[Cu]Br"}
+  cuac:    {smiles: "C[Si](C)(C)C#C[Cu]", align: false}
+  alkyne:  {smiles: "C[Si](C)(C)C#C"}
+labels: {1: PPh3lig, 2: PPh3lig}
+numbers: {pd0: I, oxadd: II, transm: III, cis: IV}
+cycles:
+  - name: pd
+    direction: clockwise
+    center: "Pd cycle"
+    steps:
+      - {from: pd0, to: oxadd, label: oxidative addition, in: {species: arbr}}
+      - {from: oxadd, to: transm, label: transmetalation}
+      - {from: transm, to: cis, label: "trans/cis isomerization"}
+      - {from: cis, to: pd0, label: reductive elimination, out: {species: product}}
+  - name: cu
+    direction: counterclockwise
+    center: "Cu cycle"
+    steps:
+      - {from: cubr, to: cuac, in: {species: alkyne, text: Et3N}, out: "Et3N·HBr"}
+      - {from: cuac, to: cubr}
+links:
+  - {mesh: [oxadd, cuac]}

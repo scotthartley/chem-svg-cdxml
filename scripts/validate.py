@@ -37,9 +37,10 @@ from pydantic import ValidationError
 
 from chem_svg_cdxml import formula as formulas
 from chem_svg_cdxml.cycle import build_cycle
+from chem_svg_cdxml.cycles import build_cycles
 from chem_svg_cdxml.geometry_checks import check_cycle
 from chem_svg_cdxml.electrons import StepCheck, check_spec
-from chem_svg_cdxml.geometry_checks import check_cycle, check_mechanism, check_scheme
+from chem_svg_cdxml.geometry_checks import check_cycle, check_cycles, check_mechanism, check_scheme
 from chem_svg_cdxml.label_checks import check_labels, check_lewis, check_line_end_dots
 from chem_svg_cdxml.layout import SchemeLayout, build_scheme
 from chem_svg_cdxml.placed import m1_drawers
@@ -77,6 +78,12 @@ def _checked_layout(spec: Spec, path: Path) -> tuple[list[str], list[StepCheck],
         except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
             return [f"chemistry/layout: {e}"], [], None
         return [f"geometry: {p}" for p in check_cycle(lay)], [], None
+    if spec.cycles is not None:
+        try:
+            lays = build_cycles(spec, path.parent, path.stem)
+        except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
+            return [f"chemistry/layout: {e}"], [], None
+        return [f"geometry: {p}" for p in check_cycles(lays)], [], None
     try:
         if not spec.steps:
             return [f"geometry: {p}" for d in m1_drawers(spec, path.parent)
