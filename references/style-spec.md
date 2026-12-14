@@ -1951,3 +1951,34 @@ bonds count; ours now as it, §21); it sets two bonds of each Cp ring to single 
 reading of Cp; the reference has the same mix, nothing drawn changes); it reads the CO text labels as
 fragments (NodeType Fragment, same drawing). The cycle's scheme steps, captions and numbers change as in
 every cycle (§15.3).
+
+## 22. Coordination geometry (source: coord_geom_x1.0, ChemDraw 26.1.0.6801; `measure_refs.py --coord`)
+
+coord_geom_x1.0 holds a T-shaped PhPd(Br)P(t-Bu)₃, cis- and trans-Pt(NH₃)₂Cl₂, (dppe)PdCl₂, tetrahedral
+Pd(PPh₃)₄ and Ni(CO)₄, trigonal-bipyramidal Fe(CO)₅, octahedral Mo(CO)₆, trans- and cis-Co(NH₃)₄Cl₂, and
+Ru(bpy)₃ flat and as both enantiomers (Δ, Λ). Directions are on a 30° grid (15° for the tetrahedron's front
+pair) to 0.05°: ChemDraw's bond tools, placed by the user. Every wedge and hash is narrow at the metal (B the
+metal); their shape is §2's (stereo_x\*). One reference set at x1.0: every key is a direction or a ratio to
+the bond length, the same in every preset (`exempt`).
+
+| Measured | Value | Class | Preset key (`coordination.`) |
+|---|---|---|---|
+| T-shaped | 180°, 0° (the trans pair), 90° | placement | `SLOTS` |
+| Square planar | 0°, 90°, 180°, 270° (cis- and trans-Pt alike) | placement | `SLOTS` |
+| Tetrahedral | 90°, 210°, 285° (wedge), 345° (hash): Pd(PPh₃)₄ and Ni(CO)₄ alike | placement | `SLOTS` |
+| Trigonal bipyramidal | 90°, 270° (axial); 180°, 330° (wedge), 30° (hash) | placement | `SLOTS` |
+| Octahedral | 90°, 270° (axial); 210°, 330° (wedges), 30°, 150° (hashes): Mo(CO)₆, both Co(NH₃)₄Cl₂ and both stereo Ru(bpy)₃ alike | placement | `SLOTS` |
+| Ligand bond, flat shapes (T, square planar) | 1.000 x the bond length (three) | placement | `flat_length` 1.0 |
+| Ligand bond, wedged shapes | 1.250 x the bond length (four): F1's `haptic.leg_length` | placement | `stereo_length` 1.25 |
+| Rigid chelate (bpy) | each bpy over two adjacent slots 60° apart, Ru–N 2.0 x the bond length: Ru and the two N an equilateral triangle, the N–C–C–N edges a hexagon's. Flat Ru(bpy)₃: the same six directions, no marks. Δ and Λ differ only in which slots each bpy joins (30°+90°, 150°+210°, 270°+330° vs 330°+30°, 90°+150°, 210°+270°) | exact (rings), placement (slots) | — |
+| Flexible chelate (dppe) | hand-placed: P–C–C–P three edges of a regular hexagon (bond length 1.0), Pd on its mirror line 0.862 x the bond length below the P's, Pd–P 1.32, bite 98.4°; the two Cl at 240° and 300° (60° apart), 1.0 | placement | — |
+
+**Our rules** (user decisions 2026-12-14; implementation open):
+- Spec: `coordination: [{metal, shape, ligands}]` per species, explicit only (no key: 1.0's layout).
+  `shape` is `linear`, `T`, `square_planar`, `tetrahedral`, `trigonal_bipyramidal` or `octahedral`; `ligands`
+  the donor atoms' maps in the shape's slot order (cis / trans, Δ / Λ are the user's choice). Linear is
+  180°, 0° (no reference needed: a straight line). Square pyramidal, seesaw and others are refused (backlog,
+  each needs a reference).
+- Lengths: flat shapes (linear, T, square planar) 1.0, wedged shapes 1.25 (the reference's split).
+- Chelates, all kinds: a rigid one (bpy, phen) over two adjacent slots as Ru(bpy)₃; a flexible one (dppe,
+  en) after (dppe)PdCl₂, its numbers round defaults (hand-placed).

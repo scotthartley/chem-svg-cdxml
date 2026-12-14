@@ -30,6 +30,7 @@ Usage:
     uv run python scripts/measure_refs.py --retro         # retrosynthetic and no-reaction arrows (§3.8)
     uv run python scripts/measure_refs.py --ts            # transition states: dashes, H-bond, δ, ‡, brackets (§19)
     uv run python scripts/measure_refs.py --haptic        # haptic complexes and aromatic circles (§21)
+    uv run python scripts/measure_refs.py --coord         # coordination geometry (§22)
 """
 
 from __future__ import annotations
@@ -57,6 +58,7 @@ from chemdraw_refs.arcs import ARC_EQ_REFS, ARC_REFS, arc_eq_summary, arc_summar
 from chemdraw_refs.polymer import POLYMER_REFS, polymer_summary
 from chemdraw_refs.retro import RETRO_REFS, retro_summary
 from chemdraw_refs.ts import TS_REFS, ts_summary
+from chemdraw_refs.coord import COORD_REFS, coord_summary
 from chemdraw_refs.haptic import aromatic_summary, haptic_summary
 
 # Re-export every module's names, helpers included: compare.py, cdxml_gate.py, cdxml_to_molfile.py
@@ -100,9 +102,13 @@ def main(argv=None) -> int:
     ap.add_argument("--retro", action="store_true", help="retrosynthetic and no-reaction arrows: shafts, chevron, marks (§3.8)")
     ap.add_argument("--ts", action="store_true", help="transition states: dashed bonds, hydrogen bond, δ, ‡, brackets (§19)")
     ap.add_argument("--haptic", action="store_true", help="haptic complexes and aromatic circles (§21)")
+    ap.add_argument("--coord", action="store_true", help="coordination geometry: directions, lengths, marks (§22)")
     args = ap.parse_args(argv)
     if args.retro:
         print(json.dumps({n: retro_summary(n) for n in args.names or RETRO_REFS}, indent=1, ensure_ascii=False))
+        return 0
+    if args.coord:
+        print(json.dumps({n: coord_summary(n) for n in args.names or COORD_REFS}, indent=1, ensure_ascii=False))
         return 0
     if args.haptic:
         out = {"aromatic_x1.0": aromatic_summary(), "haptic_x1.0": haptic_summary()}

@@ -41,6 +41,14 @@ of a ring above its metal; the η² gap is the canonical one for η³ too; squar
 piano-stool legs at 300°, not 315°; legs 1.25 bond lengths on haptic metals only (a general option is backlog
 C14); a bond into the gap of a metal symbol stops outside it.
 
+### F6 status
+
+Started 2026-12-14: `measure_refs.py --coord` (`scripts/chemdraw_refs/coord.py`), style-spec.md §22 (the
+measured slots and lengths; our rules as decided). User decisions 2026-12-14: an explicit key with the ligands
+in slot order (`coordination: [{metal, shape, ligands}]`; no key keeps 1.0's layout); ligand bonds 1.0 for
+flat shapes, 1.25 for wedged ones; all chelates, rigid (bpy) and flexible (dppe); linear added, square
+pyramidal and seesaw refused (backlog). Next: preset keys, schema, layout, validation, gallery, gate phase 15.
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

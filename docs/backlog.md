@@ -35,7 +35,10 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
   The user's view: this has little to do with metal complexes. It could be a general option, per
   species or automatic, that lengthens a bond whose visible stretch between labels is short (validate.py
   already flags stubs). Open: per bond or the whole species; how it affects the CDXML's BondLength;
-  whether `haptic.leg_length` then folds into it.
+  whether `haptic.leg_length` then folds into it. F6's `coordination.stereo_length` (1.25) is a third case.
+- **C15. More coordination shapes** (user, 2026-12-14): square pyramidal, seesaw, and higher
+  coordination numbers. F6 (release-1.1.md) covers linear, T, square planar, tetrahedral, trigonal
+  bipyramidal and octahedral and refuses the rest; each needs a ChemDraw reference first.
 
 ### Infrastructure
 
