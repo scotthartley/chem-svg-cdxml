@@ -1,0 +1,4 @@
+# expect: a five-membered ring fused to a chair (hydrindane) is not supported
+preset: acs1996
+species:
+  hydrindane: {smiles: "C1CC[C@H]2CCC[C@@H]2C1", chair: true}

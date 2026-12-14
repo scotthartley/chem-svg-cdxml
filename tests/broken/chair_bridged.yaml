@@ -1,0 +1,4 @@
+# expect: are bridged, or three or more are fused
+preset: acs1996
+species:
+  bicyclooctane: {smiles: "C1CC2CCC1CC2", chair: true}

@@ -1362,6 +1362,8 @@ class ChairSpec:
     axial: list[int] = field(default_factory=list)
     equatorial: list[int] = field(default_factory=list)
     start: int | None = None
+    rings: list[list[int]] | None = None
+    boat: bool = False
 
 
 def from_molfile(path_or_text: str | Path, name: str, bond_length: float, kekule: list[str] | None = None,
@@ -2198,8 +2200,8 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
     if chair is not None:
         from . import chair as chair_mod
         m, z, pl = chair_mod.layout(mol, chair.templates, bond_length, chair.ring, chair.flip,
-                                    chair.axial, chair.equatorial, chair.start)
-        return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z, chair_ring=pl.ring,
+                                    chair.axial, chair.equatorial, chair.start, chair.rings, chair.boat)
+        return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z, chair_ring=pl.atoms,
                         chair_summary=chair_mod.summary(mol, pl))
     best = None
     for ref in refs or []:

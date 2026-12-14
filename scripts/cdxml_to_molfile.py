@@ -55,7 +55,7 @@ M4_REFERENCES = ["resonance_x1.0", "resonance_x0.8", "resonance_x0.6",
                  "scheme_wrap_x1.0", "scheme_wrap_x0.8", "scheme_wrap_x0.6"]
 ABBREV_REFERENCES = ["abbrev_x1.0", "abbrev_x0.8", "abbrev_x0.6", "abbrev_2_x1.0", "abbrev_2_x0.8", "abbrev_2_x0.6",
                      "ligands_x1.0", "ligands_x0.8", "ligands_x0.6"]
-CHAIR_REFERENCES = mr.CHAIR_REFS
+CHAIR_REFERENCES = mr.CHAIR_REFS + mr.CHAIR_2_REFS
 
 
 

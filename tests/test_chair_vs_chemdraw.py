@@ -16,7 +16,7 @@ pytestmark = pytest.mark.skipif(not (mr.REF_DIR / "chair_x1.0.cdxml").exists(),
                                 reason="ChemDraw references (reference_renders/) are local only")
 
 TOL = 0.1
-REFS = mr.CHAIR_REFS
+REFS = mr.CHAIR_REFS + mr.CHAIR_2_REFS  # chair_2_x1.0: the decalins, the spiro chair and the boat's crossing (§14.3)
 
 
 @pytest.mark.parametrize("ref", REFS)
@@ -32,7 +32,7 @@ def test_exact_geometry_within_tolerance(ref):
 def test_crossing_cuts_within_tolerance(ref):
     r, _, _ = measured(ref)
     cd, ours = mr.crossing_summary(ref)["crossings"], mr.crossing_summary(ref, r.ours)["crossings"]
-    assert len(cd) == len(ours) == 10
+    assert len(cd) == len(ours) == (1 if ref.startswith("chair_2") else 10)
     fails = []
     for c, o in zip(cd, ours):
         assert (c["front"], c["rear"]) == (o["front"], o["rear"])

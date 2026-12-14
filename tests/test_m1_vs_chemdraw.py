@@ -125,6 +125,10 @@ def pairs(ref):
             add("wedge end u", s["bond"], s["u_range"][1], o["u_range"][1])
             add("wedge outline (Hausdorff)", s["bond"], 0.0, _hausdorff(asg_c[s["bond"]], asg_o[s["bond"]]))
     key = lambda c: c["center"]  # noqa: E731
+    if not any(a.charge for a in r.ref.atoms.values()):
+        # no charge in the CDXML: a short bar is a bond piece (chair_2_x1.0's boat: ChemDraw draws the
+        # stub between the cut and its atom as its own polygon, which reads as a minus sign)
+        mc["charges"], mo["charges"] = [], []
     for x, y in zip(sorted(mc["charges"], key=key), sorted(mo["charges"], key=key)):
         # deliberate departure (user, 2026-10-24): ChemDraw's bars shrink faster than k; ours
         # stay proportional to the label size, i.e. the x1.0 ChemDraw length x k

@@ -1,0 +1,4 @@
+# expect: a boat takes no flip, axial, equatorial or rings
+preset: acs1996
+species:
+  boat: {smiles: "CC1CCCCC1", chair: {boat: true, flip: true}}

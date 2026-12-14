@@ -1,0 +1,13 @@
+# Fused and spiro chairs and the boat (style-spec.md §14.3), rendered at preset acs1996. The first four
+# repeat chair_2_x1.0; cis / trans come from the SMILES stereo at the fusion, axial / equatorial
+# substituents as on a single chair (§14.1).
+preset: acs1996
+species:
+  trans_decalin: {smiles: "C1CC[C@H]2CCCC[C@@H]2C1", chair: true}
+  cis_decalin: {smiles: "C1CC[C@H]2CCCC[C@H]2C1", chair: true}
+  spiro_4_5_decane: {smiles: "C1CCC2(CC1)CCCC2", chair: true}
+  cyclohexane_boat: {smiles: "C1CCCCC1", chair: {boat: true}}
+  a_b_steroid: {smiles: "C[C@]12CC[C@H](O)C[C@@H]1CCCC2", chair: true}  # 5α: trans, 3β-OH equatorial, 10-CH3 axial
+  spiro_ketal: {smiles: "CC(C)(C)C1CCC2(CC1)OCCO2", chair: true}
+  spiro_5_5_undecane: {smiles: "C1CCC2(CC1)CCCCC2", chair: true}
+  boat_dimethyl: {smiles: "C[C@H]1CC[C@H](C)CC1", chair: {boat: true}}  # trans-1,4: flagpole and bowsprit

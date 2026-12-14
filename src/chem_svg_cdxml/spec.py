@@ -283,11 +283,20 @@ class ChairOptions(BaseModel):
     axial: list[int] = Field(default_factory=list)  # substituent atoms that must be axial (picks the flip)
     equatorial: list[int] = Field(default_factory=list)
     start: int | None = None  # ring atom drawn on the right tip of the chair
+    rings: list[list[int]] | None = None  # a fused or spiro pair drawn together (style-spec.md §14.3)
+    boat: bool = False  # the ring as a boat (§14.3)
 
     @model_validator(mode="after")
     def _consistent(self):
         if self.ring is not None and len(set(self.ring)) != 6:
             raise ValueError(f"chair: ring must list six atom-map numbers (got {self.ring})")
+        if self.rings is not None:
+            if self.ring is not None:
+                raise ValueError("chair: give ring or rings, not both")
+            if len(self.rings) != 2 or any(len(set(r)) not in (5, 6) for r in self.rings):
+                raise ValueError(f"chair: rings must list two rings of five or six atom-map numbers (got {self.rings})")
+        if self.boat and (self.flip or self.axial or self.equatorial or self.rings):
+            raise ValueError("chair: a boat takes no flip, axial, equatorial or rings")
         if self.flip and (self.axial or self.equatorial):
             raise ValueError("chair: give flip or axial / equatorial, not both (axial / equatorial pick the flip)")
         return self

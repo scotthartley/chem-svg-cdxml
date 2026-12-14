@@ -1,0 +1,4 @@
+# expect: are bridged, or three or more are fused
+preset: acs1996
+species:
+  perhydrophenanthrene: {smiles: "C1CCC2C(C1)CCC1CCCCC21", chair: true}

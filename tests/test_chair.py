@@ -132,7 +132,8 @@ def test_depth_follows_the_ring_atom():
 def test_wrong_rings_are_refused():
     fused = "[CH2:1]1[CH2:2][CH2:3][CH:4]2CCCC[CH:5]2[CH2:6]1"
     for smi, ring, msg in (("C1=CCCCC1", None, "drawn flat"), ("c1ccccc1", None, "drawn flat"),
-                           (fused, None, "more than one six-membered ring"), (fused, [1, 2, 3, 4, 5, 6], "fused"),
+                           ("C1CCC(CC1)C1CCCCC1", None, "more than one six-membered ring"),
+                           (fused, [1, 2, 3, 4, 5, 6], "fused or spiro pair"),
                            ("C1CCCC1", None, "no six-membered ring")):
         with pytest.raises(ValueError, match=msg):
             chem.prepare(chem.parse_smiles(smi), "t", BL, chair=chem.ChairSpec(PRESET.chair, ring=ring))

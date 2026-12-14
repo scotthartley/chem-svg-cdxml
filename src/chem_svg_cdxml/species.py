@@ -490,7 +490,8 @@ def chair_spec(sp: Species, preset) -> chem.ChairSpec | None:
     c = sp.chair
     if c is None:
         return None
-    return chem.ChairSpec(preset.chair, c.ring, True if c.flip else None, c.axial, c.equatorial, c.start)
+    return chem.ChairSpec(preset.chair, c.ring, True if c.flip else None, c.axial, c.equatorial, c.start,
+                          c.rings, c.boat)
 
 
 def with_front(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:

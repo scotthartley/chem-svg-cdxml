@@ -74,7 +74,7 @@ REFERENCES = ["m1_set_x1.0", "m1_set_x0.8", "m1_set_x0.6", "double_bonds_x1.0", 
               "resonance_x1.0", "resonance_x0.8", "resonance_x0.6",
               "abbrev_x1.0", "abbrev_x0.8", "abbrev_x0.6",
               "equilibrium_x1.0", "equilibrium_x0.8", "equilibrium_x0.6", "arrows_large_x1.0",
-              "chair_x1.0", "chair_x0.8", "chair_x0.6", "arrows_retro_x1.0"]
+              "chair_x1.0", "chair_x0.8", "chair_x0.6", "arrows_retro_x1.0", "chair_2_x1.0"]
 SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "examples/m1/m1_smiles_x0.6.yaml",
          "examples/m1/m1_lewis_x1.0.yaml", "examples/m1/m1_lewis_x0.8.yaml", "examples/m1/m1_lewis_x0.6.yaml",
          "examples/m1/m1_lewis_lines_x1.0.yaml", "examples/m1/m1_lewis_lines_x0.8.yaml", "examples/m1/m1_lewis_lines_x0.6.yaml",
@@ -126,11 +126,13 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          # coordination geometry (style-spec.md §22; docs/release-1.1.md F6)
          "examples/m1/m1_coordination_x1.0.yaml",
          # interacting catalytic cycles (style-spec.md §15.4; docs/release-1.1.md F2)
-         "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml"]
+         "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml",
+         # fused and spiro chairs, the boat (style-spec.md §14.3; docs/release-1.1.md F8)
+         "examples/m1/m1_chair_2_x1.0.yaml"]
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
-PENDING: set[str] = set()
+PENDING: set[str] = {"chair_2_x1.0", "m1_chair_2_x1.0"}
 
 
 CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.yaml", "examples/m2/m2_scheme_basic_x1.0.yaml",
@@ -154,7 +156,8 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml",
                "examples/m1/m1_haptic_x1.0.yaml", "examples/m1/m1_aromatic_x1.0.yaml", "examples/m6/m6_tsuji_trost_cycle_x1.0.yaml",
                "examples/m1/m1_coordination_x1.0.yaml",
-               "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml"]
+               "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml",
+               "examples/m1/m1_chair_2_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}
