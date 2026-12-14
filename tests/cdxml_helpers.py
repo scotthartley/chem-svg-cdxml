@@ -37,7 +37,12 @@ DTD_GAPS = {"No declaration for attribute ShowPrimeLabels of element CDXML",
 # allow; ours keeps a transition state in one fragment (style-spec.md §19.2).
 REFERENCE_DTD_GAPS = {"ts_x1.0": {"Element group content does not follow the DTD, expecting (t | fragment | group | "
                                   "graphic | altgroup | curve | step | scheme | spectrum | objecttag | annotation | "
-                                  "plasmidmap | rlogic | arrow | bioshape)*, got (fragment fragment b)"}}
+                                  "plasmidmap | rlogic | arrow | bioshape)*, got (fragment fragment b)"},
+                      # nested brackets: ChemDraw writes the inner bracketedgroup before the outer one's
+                      # attachments (F4 must pick an order for the writer)
+                      "polymer_2_x1.0": {"Element bracketedgroup content does not follow the DTD, expecting "
+                                         "(bracketattachment+ , bracketedgroup*), got (bracketedgroup "
+                                         "bracketattachment bracketattachment)"}}
 TOL = 0.1
 CHARGE_TOL = 1.0  # hand-placed sign centers (preset charge.labeled_offset_*: round defaults)
 PAIR_TOL = 0.01

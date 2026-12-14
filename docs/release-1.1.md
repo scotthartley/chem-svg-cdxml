@@ -32,7 +32,7 @@ rule in `derive.py` instead (§16 "Sources").
 
 ### F1 status
 
-**Done 2026-12-14**, pending commit: references haptic_x1.0 and aromatic_x1.0 (`measure_refs.py --haptic`),
+**Done 2026-12-14** (commit 4ae14b5): references haptic_x1.0 and aromatic_x1.0 (`measure_refs.py --haptic`),
 style-spec.md §21, preset keys `haptic.*` (dimensionless: the same in every preset, copied by `derive.py`, no
 probe specimen), schema section, feature-matrix rows, gallery cases m1_haptic, m1_aromatic and
 m6_tsuji_trost_cycle (the use case below; approved 2026-12-14, re-approved with Fe and Pd centred after gate round 2), CDXML gate phase 14 (two rounds of re-saves,
@@ -69,21 +69,22 @@ cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (references/less
   (planner and validator), hooks included; π-bond and fishhook starts; `arrow_report.py` and
   `arrow_fit.py`; property tests.
 
-## References to draw
+## References
 
-One ChemDraw session for all of them, in ACS Document 1996 (×1.0) only, saved to
-`reference_renders/chemdraw/` as `<name>.cdxml` and `<name>.svg` (a `.pdf` is optional: the loader
-reads only its page size). One file per item, the structures well apart; a crowded set may split in
-two (`haptic_x1.0`, `haptic_2_x1.0`):
+All drawn 2026-12-11 in one ChemDraw session, ACS Document 1996 (×1.0), in
+`reference_renders/chemdraw/` as `<name>.cdxml` and `<name>.svg`:
 
-- F1, `haptic_x1.0`: η²-alkene Pd, η³-allyl Pd, ferrocene, a CpM half-sandwich, (η⁶-benzene)Cr(CO)₃.
+- F1, `haptic_x1.0`: η²-alkene Pd, η³-allyl Pd, ferrocene, a CpM half-sandwich, (η⁶-benzene)Cr(CO)₃ (measured, §21).
 - F1, `aromatic_x1.0`: aromatic circles in benzene, Cp⁻ and naphthalene (one circle per ring), and
-  ferrocene and the Cr(CO)₃ complex drawn with circles.
+  ferrocene and the Cr(CO)₃ complex drawn with circles (measured, §21).
 - F3, `bicyclic_x1.0`: norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine.
-- F4, `polymer_2_x1.0`: nested brackets, a graft copolymer, a crosslink between two chains.
+- F4, `polymer_2_x1.0`: nested brackets, a graft copolymer, a crosslink between two chains (saved as
+  `polymer_2`, renamed 2026-12-14). ChemDraw writes a nested `bracketedgroup` before the outer one's
+  attachments, against the 2003 DTD (`REFERENCE_DTD_GAPS`): the writer's order is an F4 decision.
 - F5, `atrop_x1.0`: (R)- and (S)-BINOL, BINAP, 2,2′-dimethylbiphenyl.
 - F6, `coord_geom_x1.0`: the five coordination geometries (F6 row).
 - F8, `chair_2_x1.0`: trans- and cis-decalin, a steroid A/B pair, a spiro chair, a boat.
 
-F2 and F7 need none and can start first. The probe re-saves come later, one per style, once the new
-specimens are in the probe.
+Order after F1 (2026-12-14): F6, then F2 (uses F6's geometry), F8 and F3 (templates and front
+bonds), F5 and F4, F7 last (it records the specimens the others add to the probe). The probe
+re-saves come once the new specimens are in the probe, one per style.
