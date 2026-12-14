@@ -39,6 +39,12 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
 - **C15. More coordination shapes** (user, 2026-12-14): square pyramidal, seesaw, and higher
   coordination numbers. F6 (release-1.1.md) covers linear, T, square planar, tetrahedral, trigonal
   bipyramidal and octahedral and refuses the rest; each needs a ChemDraw reference first.
+- **C16. Connector arrows between interacting cycles** (user, 2026-12-14). F2 (release-1.1.md) links
+  cycles by meshes only; a species made in one cycle and used in another is drawn twice, as a tail
+  of each. A connector (one arrow from a step of one cycle to a step of another, carrying text or a
+  species) was built and dropped: a cubic Bézier with the reaction head on its chord, written as a
+  CDXML `<curve>` with the head's sizes (git history: commit 2b106f2, cycles.py `_connector`). Needs
+  a real use case and a gallery case; the `<curve>` with a reaction head has not been through the gate.
 
 ### Infrastructure
 

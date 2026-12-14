@@ -236,9 +236,6 @@ def render(spec_path: Path, out_dir: Path | None = None, *, px_per_pt: float = 4
                     print(f"  warning: cycle {name} step {t.n} {t.side} tail {t.index}: {t.clash}", file=sys.stderr)
         for m in fig.cycles.meshes:
             print(f"  mesh {m.index} ({m.parent} -> {m.child}): gap {m.gap:.1f} pt", file=sys.stderr)
-        for c in fig.cycles.connectors:
-            print(f"  connector {c.index} ({c.link.from_} -> {c.link.to}): {math.dist(c.curve[0], c.curve[3]):.1f} pt "
-                  "end to end" + (f"; warning: {c.clash}" if c.clash else ""), file=sys.stderr)
     paths = [svg_path, png_path]
     if cdxml is not None:
         cdxml_path = out_dir / f"{stem}.cdxml"

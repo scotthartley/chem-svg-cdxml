@@ -175,15 +175,14 @@ _BOOST_NOTE = "grown as far as they go"
 
 def check_cycles(lay: CyclesLayout) -> list[str]:
     """check_cycle for interacting cycles: the species' labels, each cycle's crowded tails (named
-    by cycle) and every connector still crowded after its tries."""
+    by cycle) and meshed cycles still crowding each other with their arrows grown."""
     out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol, pl.drawer)]
     for name, cyc in lay.cycles.items():
         out += [f"cycle {name} step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
                 f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}" for t in cyc.tails if t.clash]
     out += [f"cycles {a} and {b} still crowd each other with arrows {_BOOST_NOTE}; draw fewer or smaller "
             "species next to the meshed steps" for a, b in lay.crowded]
-    return out + [f"links: connector {c.index} ({c.link.from_} -> {c.link.to}): {c.clash}; join it to other "
-                  "steps, or shorten its text" for c in lay.connectors if c.clash]
+    return out
 
 
 def _advice(clash: str) -> str:

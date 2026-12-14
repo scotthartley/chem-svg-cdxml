@@ -232,10 +232,9 @@ class CdxCurve:
     c1: Point
     c2: Point
     p3: Point
-    kind: str = "two_electron"  # two_electron | fishhook | reaction (a cycles connector: the reaction head; p3 its tip)
+    kind: str = "two_electron"  # two_electron | fishhook
     color: str | None = None  # "#RRGGBB" (CurvedArrow.color); None: black
     ink: tuple | None = None  # its drawn ink box (MechArrow.group); None: drawn here (a record read from a reference)
-    variant: str | None = None  # a reaction curve's head (standard | large; None: the preset's)
 
 
 @dataclass
@@ -1259,10 +1258,6 @@ class _Writer:
         elif c.kind == "fishhook":
             side = fishhook_side(c1, c2, p3)
             attrs.update({"CurveType": "32", "ArrowheadHead": "HalfRight" if side > 0 else "HalfLeft"})
-        elif c.kind == "reaction":  # a connector between cycles: the reaction head's sizes (arrow_heads)
-            size, center, width = self.preset.cdxml.arrow_heads[c.variant or self.preset.arrow.default_head]
-            attrs.update({"CurveType": "8", "ArrowheadHead": "Full", "HeadSize": str(size),
-                          "HeadCenterSize": str(center), "HeadWidth": str(width)})
         else:
             raise ValueError(f"unknown curved arrow kind {c.kind!r}")
         attrs.update({"ArrowheadType": "Solid", "CurvePoints": pts(*(v for q in cps for v in q))})
@@ -1467,19 +1462,12 @@ def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) 
 
 def cycles_records(lay: CyclesLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
     """The CdxScheme of interacting cycles (cycles.build_cycles): each cycle as cycle_records
-    (its own <scheme>), then each connector as an arc arrow with its text
-    (a connector's species is among the species)."""
+    (its own <scheme>), then the compound numbers."""
     species = lay.species
     names = list(species)
     out = species_records(list(species.values()), svg_offset)
     for cyc in lay.cycles.values():
         _cycle_into(out, names, cyc, spec)
-    for con in lay.connectors:
-        out.curves.append(CdxCurve(*con.curve, kind="reaction", ink=con.path.ink_bbox(), variant=spec.arrow_head))
-        if con.plus is not None:
-            out.texts.append(_plus_text(con.plus))
-        if con.line is not None:
-            out.texts.append(CdxText([con.line]))
     out.texts += [CdxText([ln]) for ln in lay.numbers.values()]
     return out
 

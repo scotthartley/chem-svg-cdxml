@@ -36,6 +36,6 @@ cycles:
     steps:
       - {from: ru2, to: ru2x, label: "hν"}
       - {from: ru2x, to: ru1}
-      - {from: ru1, to: ru2, in: "BrCH(CO2Et)2", out: [{species: malonyl}, "Br−"]}
+      - {from: ru1, to: ru2, in: "BrCH(CO2Et)2", out: {species: malonyl, text: "Br−"}}
 links:
   - {mesh: [aminorad, ru2x]}

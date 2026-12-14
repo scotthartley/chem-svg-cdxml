@@ -72,6 +72,10 @@ when the species beside the touching arcs crowd, the arrows grow rather than the
 apart. A radical made in one cycle and used in the other is drawn twice, as a leaving tail and an
 entering tail (MacMillan's drawing; two names, one SMILES), not on a connector. A charge on a whole
 text label goes after it: richtext `^` superscripts (`Ru(bpy)3^2+`; CDXML face 64, a gate item).
+Fourth round (user, 2026-12-14): connectors **removed** (no example needs one now that the radical
+is drawn twice; a link is a mesh only, `{mesh: [a, b]}`, the list form left open for a later link
+kind); a tail with a species and text draws both on one arrow (the malonyl radical + Br⁻).
+Sonogashira approved as drawn.
 
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 

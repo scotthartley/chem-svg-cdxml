@@ -219,13 +219,13 @@ def arc_ends(thetas: list[float], al: list, sign: float) -> list[tuple[float, fl
     return out
 
 
-def text_beyond(line: richtext.Line, anchor: Point, direction: Point, gap: float) -> None:
+def _text_beyond(line: richtext.Line, anchor: Point, direction: Point, gap: float) -> None:
     """Move `line` so its ink box sits `gap` beyond `anchor` along the unit `direction`."""
     b = line.ink()
-    move_box_beyond(lambda dx, dy: line.shift(dx, dy), b, anchor, direction, gap)
+    _move_box_beyond(lambda dx, dy: line.shift(dx, dy), b, anchor, direction, gap)
 
 
-def move_box_beyond(shift, box, anchor: Point, direction: Point, gap: float) -> None:
+def _move_box_beyond(shift, box, anchor: Point, direction: Point, gap: float) -> None:
     w, h = box[2] - box[0], box[3] - box[1]
     support = abs(direction[0]) * w / 2 + abs(direction[1]) * h / 2
     cx, cy = add(anchor, mul(direction, gap + support))
@@ -312,7 +312,7 @@ def tail_path(R: float, join: float, radius: float, turn_deg: float, sign: float
     return arc_arrow(o, radius, beta, end, preset, name, variant).children[0], F, away, (o, beta, end)
 
 
-def samples(path: Path, n: int = 8) -> list[Point]:
+def _samples(path: Path, n: int = 8) -> list[Point]:
     out, cur = [], None
     for seg in path.segments:
         if seg[0] == "C":
@@ -397,14 +397,11 @@ def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: 
 
 def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle", cyc: Cycle | None = None,
                 placed: dict[str, Placed] | None = None, ids: str = "cycle", face: tuple[int, float] | None = None,
-                extra_tails: dict[int, tuple[int, int]] | None = None, number_group: bool = True,
-                boost: float = 0.0) -> CycleLayout:
+                number_group: bool = True, boost: float = 0.0) -> CycleLayout:
     """Lay out `cyc` (the spec's cycle by default) centered on (0, 0). `placed`: drawers to use
     (shared by several cycles); `ids`: the group-id prefix; `face` (k, angle): turn the cycle so
     the middle of step k's arc (0-based from the start) sits at `angle` (radians), in place of
-    `start_at`; `extra_tails` {k: (in, out)}: joins on step k that aren't its own tails
-    (connectors), counted in the step's need and given the joins nearest the arc's middle (its
-    own tails move out); `number_group`: add the `numbers` group; `boost`: pt added to every
+    `start_at`; `number_group`: add the `numbers` group; `boost`: pt added to every
     step's need (interacting cycles lengthen the arrows until meshed cycles clear each other)."""
     cyc = cyc or spec.cycle
     preset = load_preset(spec.preset)
@@ -414,7 +411,6 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle", cyc: Cycle | 
     positions = cyc.positions
     steps: list[CycleStep] = cyc.ordered_steps()
     theta0 = math.radians(cyc.start_deg)
-    extra_tails = extra_tails or {}
 
     numbers: dict[str, richtext.Line | None] = {}
     pluses: dict[int, list[TextRun]] = {}
@@ -443,9 +439,8 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle", cyc: Cycle | 
         b = center_line.ink()
         center_line.shift(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2)
 
-    need = max(preset.scheme.arrow_min_length + c.tail_room * max(len(tail_items(st.in_)) + extra_tails.get(k, (0, 0))[0],
-                                                                  len(tail_items(st.out)) + extra_tails.get(k, (0, 0))[1])
-               for k, st in enumerate(steps)) + boost
+    need = max(preset.scheme.arrow_min_length + c.tail_room * max(len(tail_items(st.in_)), len(tail_items(st.out)))
+               for st in steps) + boost
     labels, center_box = [st.label for st in steps], center_line.ink() if center_line else None
     R, (thetas, al, free) = solve(halves, need, preset, sign, labels, center_box, theta0)
     if face is not None:  # turn until step k's arc is centered on the angle (boxes are upright, so iterate)
@@ -497,9 +492,8 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle", cyc: Cycle | 
         for side, tails in (("in", st.in_), ("out", st.out)):
             items = tail_items(tails)
             for i, (text, species) in enumerate(items):
-                ex = extra_tails.get(k - 1, (0, 0))  # connectors take the joins nearest the arc's middle
-                frac = (c.tail_join_in - spacing * (len(items) - 1 - i + ex[0]) if side == "in"
-                        else c.tail_join_out + spacing * (i + ex[1]))
+                frac = (c.tail_join_in - spacing * (len(items) - 1 - i) if side == "in"
+                        else c.tail_join_out + spacing * i)
                 lay = _place_tail(spec, out, placed, k, side, i + 1, text, species, a0, a1, frac, r_join, obstacles)
                 obstacles.append(lay.group.ink_bbox())
                 out.tails.append(lay)
@@ -559,11 +553,11 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
         join = a0 + fr * (a1 - a0)
         path, F, away, arc = tail_path(r_join, join, radius, turn, sign, incoming, preset, name, spec.arrow_head)
         if p is not None:
-            move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
+            _move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
             item, box = p.group, item_box()
         else:
             ln = richtext.layout_line(text, 0.0, 0.0, preset.text.caption_size, preset, f"{out.ids}-{side}:{k}")
-            text_beyond(ln, F, away, c.tail_text_gap)
+            _text_beyond(ln, F, away, c.tail_text_gap)
             item, box = ln.runs, ln.ink()
         clash = _tail_clash(path, box, obstacles, out, c.label_clear) or \
             _join_clash(join, side, siblings, a0, a1, r_join, c.tail_join_clear)
@@ -578,7 +572,7 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
         lay = first
         if p is not None:  # the species was moved by the later tries: put it back at the default
             _, F, away, _ = tail_path(r_join, lay.join, lay.radius, lay.turn, sign, incoming, preset, name, spec.arrow_head)
-            move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
+            _move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
             lay.group.children = [lay.path, p.group, *extra]
     if p is not None:
         out.species[species] = p
@@ -589,7 +583,7 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
 def _tail_clash(path: Path, item_box, obstacles: list, out: CycleLayout, clear: float) -> str | None:
     """What the tail touches: its path within `clear` of an obstacle box (species, labels, the
     center text, earlier tails), or its item within `clear` of one or of the circle's arrows."""
-    pts = samples(path)
+    pts = _samples(path)
     for b in obstacles:
         if box_gap(item_box, b) < clear:
             return "its text or structure is too close to another item"

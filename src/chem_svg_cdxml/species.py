@@ -367,7 +367,7 @@ def reference_for(spec: Spec, name: str) -> str | None:
         return sp.align_to
     if spec.all_cycles:  # each species round the circle after the start: the one(s) before it
         cyc = spec.cycle_of(name)
-        if cyc is None:  # a tail's or connector's species
+        if cyc is None:  # a tail's species
             return None
         pos = cyc.positions
         k = next((i for i, p in enumerate(pos) if name in p), 0)
