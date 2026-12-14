@@ -90,7 +90,17 @@ Cycle column covers `cycles:`; its exclusions); a SKILL.md row; `tests/test_cycl
 phase 16 passed (re-saves 2026-12-14; style-spec.md §15.4): arcs and `^` runs kept. Two left-hand labels
 showed in ChemDraw unlike our drawing (PPh3 → Ph3P, our H13C6 → C6H13); user decision: the examples follow
 ChemDraw by `reversed:` (Open 39 for the alkyl rule). Open 39 resolved 2026-12-14 (alkyl_left_x1.0): CnH2n+1
-stays in order right-justified, so the photoredox example needs no `reversed:`.
+stays in order right-justified, so the photoredox example needs no `reversed:`. **F2 done 2026-12-14.**
+
+### F8 status
+
+Started 2026-12-14: `measure_refs.py --chair-2` (`chair_2_summary` in `scripts/chemdraw_refs/chair.py`),
+style-spec.md §14.3. User decisions 2026-12-14: the decalins stand for the steroid A/B rings (no
+steroid reference); spiro rings of 5 and 6 atoms (the 6-ring a second chair on the spiro atom's axial and
+equatorial bonds, derived); `chair: true` draws every fused or spiro chair ring (cis / trans from the
+SMILES stereo at the fusion), a `rings:` list picks some. The boat: ChemDraw's is drawn by eye; of the
+candidates rendered in `build/scratch/f8/`, the user chose the chair template turned so its middle bonds
+are horizontal, with the bow the stern's mirror image (§14.3).
 
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 

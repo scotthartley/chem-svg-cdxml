@@ -23,6 +23,7 @@ Usage:
     uv run python scripts/measure_refs.py --cdxml-scheme  # CDXML captions, arrows and steps (§13.1)
     uv run python scripts/measure_refs.py --charges-lewis # circled signs, symbols, two-electron radicals (§2.2, §13.4)
     uv run python scripts/measure_refs.py --chair         # chair templates, axial / equatorial bonds (§14.1)
+    uv run python scripts/measure_refs.py --chair-2       # fused and spiro chairs, the boat (chair_2_x*, F8)
     uv run python scripts/measure_refs.py --crossing      # bond crossings: front by Z, rear cuts (§14.2)
     uv run python scripts/measure_refs.py --arc           # arc arrows: circle, sweep, head on the chord (§15.1)
     uv run python scripts/measure_refs.py --nh            # where an NH's H goes: beside, above, below (§2)
@@ -53,7 +54,7 @@ from chemdraw_refs.labels import ABBREV_REFS, NH_REFS, abbrev_summary, nh_summar
 from chemdraw_refs.cdxml import (
     CDXML_SCHEME_REFS, CDXML_SYMBOL_REFS, CHARGES_LEWIS_REFS, cdxml_scheme, cdxml_symbols, charges_lewis,
 )
-from chemdraw_refs.chair import CHAIR_REFS, chair_summary, crossing_summary
+from chemdraw_refs.chair import CHAIR_2_REFS, CHAIR_REFS, chair_2_summary, chair_summary, crossing_summary
 from chemdraw_refs.arcs import ARC_EQ_REFS, ARC_REFS, arc_eq_summary, arc_summary
 from chemdraw_refs.polymer import POLYMER_REFS, polymer_summary
 from chemdraw_refs.retro import RETRO_REFS, retro_summary
@@ -94,6 +95,7 @@ def main(argv=None) -> int:
     ap.add_argument("--charges-lewis", action="store_true",
                     help="circled signs, symbols and two-electron radicals in charges_lewis_x* (§2.2, §13.4)")
     ap.add_argument("--chair", action="store_true", help="chair templates, axial and equatorial bonds (§14.1)")
+    ap.add_argument("--chair-2", action="store_true", help="fused and spiro chairs, the boat (chair_2_x*, F8)")
     ap.add_argument("--crossing", action="store_true", help="bond crossings: front by Z, rear-bond cuts (§14.2)")
     ap.add_argument("--arc", action="store_true", help="arc arrows: circle, sweep, head on the chord (§15.1)")
     ap.add_argument("--arc-eq", action="store_true", help="arc equilibrium arrows: shafts, butts, notches, tips (§15.1)")
@@ -133,6 +135,9 @@ def main(argv=None) -> int:
     if args.arc:
         refs = {k: n for k, n in ARC_REFS.items() if not args.names or n in args.names}
         print(json.dumps({k: arc_summary(n) for k, n in refs.items()}, indent=1, ensure_ascii=False))
+        return 0
+    if args.chair_2:
+        print(json.dumps({n: chair_2_summary(n) for n in args.names or CHAIR_2_REFS}, indent=1, ensure_ascii=False))
         return 0
     if args.chair:
         print(json.dumps({n: chair_summary(n) for n in args.names or CHAIR_REFS}, indent=1, ensure_ascii=False))
