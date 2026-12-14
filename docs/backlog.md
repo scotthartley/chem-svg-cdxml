@@ -29,6 +29,13 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
   an atom (the charge digits' ranked spots). Would also carry atropisomers' Ra/Sa or P/M labels
   (release-1.1.md F5).
 - **C11. Foldamer templates** (design.md §10 "Later").
+- **C14. Longer bonds for crowded structures, of any kind** (user, 2026-12-14). At the ACS settings,
+  bonds between atoms with two-letter labels (Pd, PPh₃, CO, Cr) leave little line between the labels.
+  F1 lengthens only a haptic metal's other bonds (`haptic.leg_length` 1.25, user's choice 2026-12-12).
+  The user's view: this has little to do with metal complexes. It could be a general option, per
+  species or automatic, that lengthens a bond whose visible stretch between labels is short (validate.py
+  already flags stubs). Open: per bond or the whole species; how it affects the CDXML's BondLength;
+  whether `haptic.leg_length` then folds into it.
 
 ### Infrastructure
 

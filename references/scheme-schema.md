@@ -539,6 +539,42 @@ steps:
 - CDXML: ChemDraw's own bond kinds (Display="Dash"; Order="1.5" Display2="Dash"; Display2="DottedHydrogen"),
   δ and ‡ as free text, LipSize-60 brackets in a `<bracketedgroup>` (style-spec.md §19.2).
 
+### Haptic complexes and aromatic circles (`haptic`, `aromatic_circles`)
+
+```yaml
+labels: {41: CO, 42: CO, 43: CO}
+species:
+  propene_pd:                               # η²: a line from the C=C (examples/m1/m1_haptic_x1.0.yaml)
+    smiles: "[CH2:1]=[CH:2]C.[Pd:11]"       # the ligand its own fragment ("."), no bond to the metal
+    haptic: [{metal: 11, atoms: [1, 2]}]
+  allyl_pd:                                 # η³: an arc over the allyl, a line to the metal
+    smiles: "[CH2:1]=[CH:2][CH2:3].[Pd+:11]"
+    haptic: [{metal: 11, atoms: [1, 2, 3]}] # in chain order; the bound atoms' radical / charge not drawn
+  ferrocene:                                # η⁵ / η⁶: rings in perspective with an ellipse
+    smiles: "[CH:1]1C=CC=C1.[Fe:11].[CH:2]1C=CC=C1"
+    haptic: [{metal: 11, ring: 1}, {metal: 11, ring: 2}]   # ring: any one ring atom's map
+  arene_cr:                                 # a half-sandwich: the other ligands as legs under the metal
+    smiles: "c1cc[cH:1]cc1.[*:41][Cr:11]([*:42])[*:43]"
+    haptic: [{metal: 11, ring: 1}]
+  naphthalene: {smiles: "c1ccc2ccccc2c1", aromatic_circles: true}   # a circle in each aromatic ring
+```
+
+- `haptic`: one entry per η group: its `metal` (a map) and either `atoms` (2 or 3 maps, a bonded chain:
+  η² alkene, η³ allyl) or `ring` (one atom of a 5- or 6-membered ring: η⁵, η⁶). One group per ligand
+  fragment, at most two rings per metal (a sandwich); an atom in one group only.
+- Layout (automatic, style-spec.md §21): the first ring (else the first group) straight up from its metal; the
+  η line runs behind a ring above its metal and in front of one below it. A metal with one η group has its other ligands under it: a
+  half-sandwich's three legs as a piano stool (one wedge, one hash), two legs at 225° / 315°; legs 1.25 bond
+  lengths. `orientation.rotate` turns an η² / η³ complex, not one with a ring; `flip_h` / `flip_v` work.
+- The metal's charge is drawn as written (`[Pd+:11]`); the bound atoms' charges and radicals are not drawn
+  (write the ligand as its neutral or ionic form, as you like: the formula check counts it as written).
+- `aromatic_circles: true`: every all-aromatic ring (RDKit's aromaticity of the SMILES) drawn with single
+  bonds and a circle. A haptic ring has its ellipse instead.
+- Not in a step with curved arrows or as a resonance contributor (both); `haptic` not with `molfile`,
+  `polymer`, `lewis`, `chair`, `transition_state` or `align_to` (`aromatic_circles` the same but `align_to`).
+- CDXML: each η bond a MultiAttachment node on the bound atoms; circles and ellipses Oval graphics; the
+  η³ arc an arc arrow with no head (style-spec.md §21.1).
+
 ### Polymers (`polymer`)
 
 ```yaml

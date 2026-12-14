@@ -119,7 +119,9 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          "examples/m1/m1_bracket_charge_x1.0.yaml", "examples/m1/m1_bracket_lewis_x1.0.yaml",
          "examples/m2/m2_bracket_x1.0.yaml",
          # show_h: an atom's H's drawn (feature-matrix.md)
-         "examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml"]
+         "examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml",
+         # haptic complexes and aromatic circles (style-spec.md §21; docs/release-1.1.md F1)
+         "examples/m1/m1_haptic_x1.0.yaml", "examples/m1/m1_aromatic_x1.0.yaml", "examples/m6/m6_tsuji_trost_cycle_x1.0.yaml"]
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
@@ -144,7 +146,8 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.yaml", "examples/m1/m1_hbond_x1.0.yaml",
                "examples/m1/m1_bracket_charge_x1.0.yaml", "examples/m1/m1_bracket_lewis_x1.0.yaml",
                "examples/m2/m2_bracket_x1.0.yaml",
-               "examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml"]
+               "examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml",
+               "examples/m1/m1_haptic_x1.0.yaml", "examples/m1/m1_aromatic_x1.0.yaml", "examples/m6/m6_tsuji_trost_cycle_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}

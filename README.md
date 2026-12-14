@@ -49,6 +49,8 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   by ↔.
 - **Transition states** in [ ]‡ with partial (dashed) and hydrogen (dotted) bonds and δ+ / δ−,
   and **bracketed ions** ([NH₄]⁺, [SO₄]²⁻) with the overall charge at the bracket.
+- **Haptic complexes:** η²-alkene and η³-allyl metals, and η⁵ / η⁶ rings in perspective (ferrocene,
+  half-sandwich piano stools); **aromatic circles** in any aromatic ring on request.
 - **Highlighting:** atoms, bonds and curved arrows in colour (a colour-blind-safe palette by
   default, or any CSS colour or hex value).
 - **Catalytic cycles:** species around a circle joined by arc arrows (reaction or equilibrium),
@@ -271,14 +273,19 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
   `chain_ends`, `salt`, `align_to` or `triplet`.
 - `bracket`: not as a resonance contributor (the resonance brackets already enclose it); not with
   `transition_state`, `polymer` or `salt`.
+- `haptic`: not in a mechanism (curved arrows) or as a resonance contributor. SMILES only; not with
+  `lewis`, `chair`, `polymer`, `transition_state` or `align_to`; each ligand its own SMILES fragment, at
+  most two rings per metal.
+- `aromatic_circles`: not in a mechanism (curved arrows) or as a resonance contributor. SMILES only; not
+  with `lewis`, `chair`, `polymer` or `transition_state`.
 - `kekule`: the pairs must give every aromatic ring its double bonds.
 - `formula`: not on a species with generic atoms (X, R, `*`) or on a random or block copolymer.
 - `flip_about`: not with `lewis`, `chair` or `polymer`.
 - `wedge_on`: not with `lewis`.
 - `show_h`: not with `lewis`, `polymer` or `molfile`.
 - `cycle`: at least 2 steps.
-- Not yet supported: explicit CH₂/CH labels on internal carbons, condensed labels that aren't
-  abbreviations (CH₃Cl as text), and aromatic circles.
+- Not yet supported: explicit CH₂/CH labels on internal carbons and condensed labels that aren't
+  abbreviations (CH₃Cl as text).
 - Curved-arrow placement is automatic with a few semantic overrides (bow side, approach side, bulge);
   crowded mechanisms can need a nudge in a vector editor.
 

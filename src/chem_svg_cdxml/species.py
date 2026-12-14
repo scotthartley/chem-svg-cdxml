@@ -324,14 +324,14 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
                 raise ValueError(f"species {name}: {e}") from None
             out.append(_for_display(spec, name, mol, lewis=True))
             continue
-        if sp.polymer is not None or sp.transition_state is not None or (
+        if sp.polymer is not None or sp.transition_state is not None or sp.haptic or sp.aromatic_circles or (
                 sp.chain_ends and sp.smiles is not None and sp.chair is None):
             mol, _ = parse_species(sp, base_dir, name)  # chain ends marked on the parsed atoms
             try:
                 mol = chem.prepare(mol, name, bl, sp.abbreviate, False, "auto" if o.rotate is None else o.rotate,
                                    o.flip_h, o.flip_v, registry=spec.registry, chicken_foot=sp.chicken_foot,
                                    flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"),
-                                   stubs=stub_counter(spec, name, preset, bl)).molecule()
+                                   stubs=stub_counter(spec, name, preset, bl), haptic_params=preset.haptic).molecule()
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         elif sp.smiles is not None:
@@ -375,7 +375,7 @@ def reference_for(spec: Spec, name: str) -> str | None:
             if name in st.resonance[1:]:
                 return st.resonance[st.resonance.index(name) - 1]
         elif name in st.drawn_products:
-            if sp.transition_state is not None:  # a transition state aligns to nothing (ts.py)
+            if sp.transition_state is not None or sp.haptic:  # a transition state or haptic complex aligns to nothing
                 return None
             # past a transition state: the species before it (reactants -> [TS] -> products)
             return "|".join(dict.fromkeys(_past_ts(spec, st.sources))) or None
@@ -406,6 +406,9 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
         mol, from_file = parse_species(sp, base_dir, name)
         ref = reference_for(spec, name) if not from_file or sp.align_to else None  # molfiles keep their layout
         cands = [built[r] for r in (ref.split("|") if ref else []) if r in built]
+        if ref and cands and all(c.haptic for c in cands):  # nothing aligns to a haptic complex (haptic.py)
+            ref, cands = None, []
+        cands = [c for c in cands if not c.haptic]
         if ref and not cands:
             raise ValueError(f"{name}: align_to {ref!r} must be drawn before it")
         if cands and sp.orientation is not None:
@@ -417,11 +420,12 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
             return chem.prepare(Chem.Mol(mol), name, bl, sp.abbreviate, from_file, o.rotate, flip_h, o.flip_v, cands,
                                 chair=chair_spec(sp, preset), registry=spec.registry,
                                 chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                wedge_on=sp.map_pairs("wedge_on"), stubs=stub_counter(spec, name, preset, bl))
+                                wedge_on=sp.map_pairs("wedge_on"), stubs=stub_counter(spec, name, preset, bl),
+                                haptic_params=preset.haptic)
         try:
             built[name] = build(o.flip_h)
             if (not cands and sp.orientation is None and not from_file and sp.chair is None
-                    and sp.transition_state is None and _faces_away(spec, name, built[name], base_dir)):
+                    and sp.transition_state is None and not sp.haptic and _faces_away(spec, name, built[name], base_dir)):
                 built[name] = build(True)
         except ValueError as e:
             raise ValueError(f"species {name}: {e}") from None

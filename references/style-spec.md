@@ -1011,7 +1011,7 @@ Unmeasured user decisions (2026-10-26), round defaults on the 0.5 pt grid, **app
 | Charges on a Lewis atom: on the lattice (every bond and drawn pair on an axis) the upper right corner first (every lattice bond is 45° from each corner, so only the 45° limit applies); off it (a VSEPR shape, an outer atom's turned pairs) the bisector between two neighboring domains (bonds, drawn pairs, radical): nearest the direction away from the bonds (the outside of the structure), then nearest straight up, then the right one; the sign's ink as far from the element ink box as at the upper right corner (nitrate's O⁻: 165° and 15°, between the pairs away from the N; trigonal N⁺, balanced: 30°). Then the clearance search along that direction; if the sign's ink still lies on a dot (ICl₄⁻ at x1.0: the first bisector is between the top pair and a bond 30° off it), the search runs over every bisector in that order (2026-12-02, unmeasured) | — | `draw_mol.Drawer.charge_center`, `_lewis_charge_dirs` (user review 2026-10-28: the user put every sign at the upper right, "aim for consistency"; user review 2026-12-01: the sign turns with the pairs, nestled between them, on the outside of the structure; unmeasured) |
 | Checks: shared dots ≥ 2 × gap from labels; assigned dots on the owner's half; dot sets ≥ `dot_spacing` apart | — | `label_checks.check_lewis` |
 
-## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18, phase 10: ⇒ and no-reaction arrows §3.8, phase 11: transition states §19.2, phase 12: bracketed ions §20.1; source: every reference's .cdxml)
+## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18, phase 10: ⇒ and no-reaction arrows §3.8, phase 11: transition states §19.2, phase 12: bracketed ions §20.1, phase 14: haptic complexes and aromatic circles §21.1; source: every reference's .cdxml)
 
 `chem_svg_cdxml.cdxml_writer` writes what ChemDraw writes for its own structures, so ChemDraw can
 edit a figure. These are file conventions, not drawn geometry. They are measured from the CDXML
@@ -1884,3 +1884,70 @@ drawing; the re-saved SVGs match ours.
   found for Fe2+ (sulfate's two O, Cp's CH, [NH4]⁺'s N, hydroxide's O, pyridinium's N), and ChemDraw then
   warns of invalid valences. The drawing is unchanged; the CDXML is for appearance, not chemistry (§13.4). Atom charges kept with `atom_charges: true` keep their bound symbols and `Charge`.
 - In m2_bracket_x1.0 the HCl and Et₂O captions became formula fragments, as every chemical caption does (§13.1).
+
+## 21. Haptic complexes and aromatic circles (source: haptic_x1.0, aromatic_x1.0, ChemDraw 26.1.0.6801; `measure_refs.py --haptic`)
+
+haptic_x1.0 holds η²-propene Pd, η³-allyl Pd, ferrocene, a CpML₃ half-sandwich and an (η⁶-benzene)M(CO)₃
+(drawn with Co, element 27, where Cr was meant). The perspective rings, their bold and wedged bonds and the
+η³ arc are ChemDraw's own drawing of what the user placed: their widths are exact; positions (ring centers,
+ellipses, metals, the η lines' ends) were placed by hand and are centered where they should be (the user,
+2026-12-11). aromatic_x1.0 holds benzene, naphthalene and a Cp with ChemDraw's circle (Oval Circle). One
+reference set at x1.0: every haptic key is a ratio to the bond length, inradius or MarginWidth, the same in
+every preset (`exempt`).
+
+| Measured | Value | Class | Preset key (`haptic.`) |
+|---|---|---|---|
+| Aromatic circle | radius 9.01 in rings of inradius 12.47 (benzene, naphthalene: three) = 0.7225; centered on the ring; stroke 0.6. The Cp drawn with the Orbital tool 0.7086 | exact (ratio) | `circle_per_inradius` 0.7225 |
+| Perspective ring | a regular polygon, its y scaled by 0.573 (Cp above Fe, M), 0.582 (Cp below Fe), 0.587 (benzene): mean 0.58. An odd ring points a vertex at its metal; an even ring has vertices left and right | fit | `foreshortening` 0.58 |
+| Front bonds | the front edge Bold (2.0 wide, LineWidth's BoldWidth), the bonds beside it wedges 0.6 → 3.0, wide at the front; every corner mitered (polygon widths match ChemDraw's exactly) | exact | — |
+| Ellipse | Cp 7.65 x 3.04 (three) = 0.772 / 0.307 x the flat ring's inradius 9.91; benzene 9.90 x 4.63 = 0.794 / 0.371 x 12.47. ChemDraw's ellipses sat 0.5–0.7 above the ring center (by hand): ours centered | exact (size), centered by rule | `ellipse_a_5`, `ellipse_b_5`, `ellipse_a_6`, `ellipse_b_6` |
+| η⁵ / η⁶ line | 18.00 = 1.25 x the bond length (four), ring center to metal | placement | `ring_distance` 1.25 |
+| η² metal | 14.38 from the C=C's axis = 1.0 x the bond length, on the perpendicular through the midpoint | placement | `eta2_distance` 1.0 |
+| η² line end | 1.60 from the C=C's axis = 1.0 x MarginWidth; the η³ line starts as far beyond the arc's apex (user, 2026-12-11) | placement | `gap_per_margin` 1.0 |
+| η³ arc | radius 11.78 = 0.818 x the bond length, AngularSize 90, apex 4.25 = 0.295 x the bond length beyond the central atom, toward the metal; the metal a bond length beyond the apex. ChemDraw's ends are round (an arc arrow's stroke); ours square (butt; the user, 2026-12-11) | exact (arc), placement | `arc_radius`, `arc_sweep`, `arc_apex` |
+| Piano-stool legs | 210°, 315° (wedge) and 345° (hash), the ring straight up (both half-sandwiches) | placement | `haptic.PIANO_STOOL` |
+| Strokes | 0.6 everywhere (lines, ellipses, arc) | exact | `lengths.line_width` |
+
+**Our rules** (`haptic.py`, `haptic_draw.py`; unmeasured unless the table says so):
+- Spec: `haptic: [{metal, atoms | ring}]`, the ligand its own SMILES fragment (`.`); `atoms` in chain order
+  (η², η³), `ring` one ring atom's map (η⁵, η⁶: always in perspective). One group per ligand fragment, at most
+  two rings per metal. The bound atoms' charges and radicals are hidden (an η³ allyl is drawn with single
+  bonds); the metal's charge is drawn as written. `aromatic_circles: true` per species draws every
+  all-aromatic ring (RDKit's aromaticity of the SMILES) with single bonds and a circle.
+- Layout: the first ring group (else the first group) straight up from its metal. A metal with one η group
+  has its other bonds (legs) under it: three legs as PIANO_STOOL for a ring, at 210°, 300° (wedge), 345°
+  (hash) when a leg carries a label (the measured 315° crowds L / CO; the user, 2026-12-11); any other count
+  spread evenly over the lower half (225° and 315° for two). Legs are `leg_length` 1.25 x the bond length
+  (the user, 2026-12-12: the reference's crowd their labels; backlog C14 asks for this generally).
+- Occlusion (the user, 2026-12-11): a ring above its metal has the η line behind it, cut by the ellipse's
+  front arc and the front bold and wedge bonds (each grown by the §14.2 clearance; oblique ends). A ring below
+  its metal has the line in front, cutting the ring's back bonds and leaving a gap in the ellipse's back
+  arc. ChemDraw draws neither (its ellipse is whole); ours breaks them (the user's request).
+- A metal's η bonds count as bonds for centering its label (§2, `centered_label`): Fe between two rings and
+  a Pd with an η bond and two legs are centered (gate phase 14).
+- A bond whose §2.1 clip ends inside a metal symbol's convex hull, in the gap between letters (Pd's under
+  the P's bowl at 300–315°), stops where it leaves the hull, if that is 0.5 pt or more farther out
+  (`draw_mol.HULL_GAP_MIN`; the user, 2026-12-12: ChemDraw draws into the gap). Not other labels: ChemDraw's
+  own gaps (clearance_x*) are exact.
+- A metal's charge sign ignores η-bound atoms when it keeps nearest its own atom (§2.2): the η³ Pd⁺'s sign at
+  the upper right (the user, 2026-12-12).
+
+### 21.1 CDXML (gate phase 14: `cdxml_gate.py --phase 14`)
+
+The reference draws each η bond from a dummy carbon in its own fragment. Ours: a `<n NodeType="MultiAttachment"
+Attachments="…">` on the bound atoms' nodes, at the drawn line's start (the ring's centroid, or the gap
+beyond the C=C or the arc), bonded to the metal. Its Z is below the fragment's other bonds, except the line in
+front of a ring below its metal (ChemDraw cuts the lower-Z bond of a crossing). A circle is an `<graphic
+GraphicType="Oval" OvalType="Circle">` in the fragment, an ellipse `OvalType=""` (both as the references); ring
+bonds under either are `Order="1.5"`; the front edge `Display="Bold"`, the bonds beside it `WedgeBegin` (narrow
+at the back). The η³ arc is a headless arc `<arrow>` on the page, as an entering tail (§15.3); its ligand's
+bonds single, as the reference's.
+
+Gate (re-saves 2026-12-14 in `reference_renders/resaves/phase14/`, round 2): ChemDraw keeps every
+MultiAttachment node with its attachments and position, every oval, the η³ arc and the Pd⁺'s charge
+(Analysis C39H35P2Pd+). Round 1 found the η² bond notching the C=C's second line until sent to back: η bonds
+now at the back. Round 2: ChemDraw centered Fe and the η² / η³ Pd's labels (LabelAlignment Center: their η
+bonds count; ours now as it, §21); it sets two bonds of each Cp ring to single (Order 1.5 dropped, its own
+reading of Cp; the reference has the same mix, nothing drawn changes); it reads the CO text labels as
+fragments (NodeType Fragment, same drawing). The cycle's scheme steps, captions and numbers change as in
+every cycle (§15.3).

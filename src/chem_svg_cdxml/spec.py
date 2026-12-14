@@ -118,6 +118,7 @@ from rdkit import Chem
 
 from . import abbrev, chem, colors, polymer, richtext
 from . import formula as formulas
+from . import haptic as haptic_mod
 from . import ts as ts_mod
 from .charges import parse_charge_text
 from .preset import available, is_path
@@ -535,6 +536,34 @@ class TransitionState(BaseModel):
         return [tuple(int(x) for x in str(p).split("-")) for p in getattr(self, key)]
 
 
+class Haptic(BaseModel):
+    """A metal bound to several atoms of one ligand at once (haptic.py, style-spec.md §21): η² (a bonded
+    pair: an alkene), η³ (a chain of three: an allyl) or η⁵ / η⁶ (a whole ring: Cp, an arene). The ligand
+    is its own fragment of the SMILES (`.`), not bonded to the metal."""
+    model_config = ConfigDict(extra="forbid")
+    metal: int  # atom-map number of the metal
+    atoms: list[int] = Field(default_factory=list)  # atom-map numbers of the bound atoms
+    ring: int | None = None  # in place of atoms (η⁵ / η⁶): the atom-map number of one atom of the bound ring
+
+    @model_validator(mode="after")
+    def _one(self):
+        if bool(self.atoms) == (self.ring is not None):
+            raise ValueError("haptic: give atoms (the bound atoms' map numbers) or ring (one ring atom's map number)")
+        return self
+
+    @field_validator("atoms")
+    @classmethod
+    def _eta(cls, v):
+        if not v:
+            return v
+        if len(set(v)) != len(v):
+            raise ValueError(f"haptic.atoms {v}: an atom is listed twice")
+        if len(v) not in (2, 3, 5, 6):
+            raise ValueError(f"haptic.atoms: η{len(v)} is not drawn; give 2 (alkene), 3 (allyl), 5 or 6 atoms "
+                             "(a whole ring: Cp, an arene)")
+        return v
+
+
 class Species(BaseModel):
     model_config = ConfigDict(extra="forbid")
     smiles: str | None = None
@@ -602,6 +631,32 @@ class Species(BaseModel):
         return self
 
     transition_state: TransitionState | None = None  # partial / hydrogen bonds, δ labels, [ ]‡ (ts.py)
+    # η² / η³ / η⁵ / η⁶ ligands on a metal (haptic.py, style-spec.md §21): [{metal: 11, atoms: [1, 2, 3, 4, 5]}]
+    haptic: list[Haptic] = Field(default_factory=list)
+    aromatic_circles: bool = False  # aromatic rings drawn as a circle in single bonds (style-spec.md §21)
+
+    @model_validator(mode="after")
+    def _haptic(self):
+        if not self.haptic and not self.aromatic_circles:
+            return self
+        key = "haptic" if self.haptic else "aromatic_circles"
+        clash = [k for k, on in (("molfile", self.molfile is not None), ("polymer", self.polymer is not None),
+                                 ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                 ("transition_state", self.transition_state is not None)) if on]
+        if clash:
+            raise ValueError(f"{key} can't be combined with {', '.join(clash)}")
+        if self.haptic and self.align_to is not None:
+            raise ValueError("haptic can't be combined with align_to (a haptic complex has its own layout, aligned to nothing)")
+        seen: set[int] = set()
+        for h in self.haptic:
+            twice = seen & set(h.atoms)
+            if twice:
+                raise ValueError(f"haptic: atom {min(twice)} is in two haptic groups")
+            seen |= set(h.atoms)
+        rings = [h.ring for h in self.haptic if h.ring is not None]
+        if len(set(rings)) != len(rings):
+            raise ValueError(f"haptic: ring {rings[0]} is given twice")
+        return self
     # [ structure ] with the overall charge at the top right (style-spec.md §20): true = {} (the net charge)
     bracket: Bracket | None = None
 
@@ -1305,6 +1360,12 @@ class Spec(BaseModel):
                     if sp.transition_state is not None:
                         raise ValueError(f"step {i}: transition_state species {n!r} can't be a resonance contributor "
                                          "(its partial bonds carry no electron bookkeeping)")
+                    if sp.haptic:
+                        raise ValueError(f"step {i}: haptic species {n!r} can't be a resonance contributor "
+                                         "(its metal–ligand bonds carry no electron bookkeeping)")
+                    if sp.aromatic_circles:
+                        raise ValueError(f"step {i}: species {n!r} with aromatic_circles can't be a resonance contributor "
+                                         "(its rings' double bonds are drawn as a circle; leave aromatic_circles out)")
                     if sp.bracket is not None:
                         raise ValueError(f"step {i}: bracket species {n!r} can't be a resonance contributor: the "
                                          "contributors already sit in the resonance brackets (leave bracket out)")
@@ -1340,6 +1401,16 @@ class Spec(BaseModel):
                     raise ValueError(f"step {i}: transition_state species {tsn[0]!r} can't be in a step with curved "
                                      "arrows (electrons can't be counted through its partial bonds); draw the "
                                      "transition state between plain steps: reactants -> [TS] -> products")
+                hap = [n for n in src + st.products + list(st.omit) if n in self.species and self.species[n].haptic]
+                if hap:
+                    raise ValueError(f"step {i}: haptic species {hap[0]!r} can't be in a step with curved arrows "
+                                     "(electrons can't be counted through its η bonds); draw it in a plain step")
+                arom = [n for n in src + st.products + list(st.omit) if n in self.species
+                        and self.species[n].aromatic_circles]
+                if arom:
+                    raise ValueError(f"step {i}: species {arom[0]!r} with aromatic_circles can't be in a step with curved "
+                                     "arrows (the arrows move its rings' double bonds, which a circle hides); leave "
+                                     "aromatic_circles out")
                 poly = [n for n in src + st.products if self.species[n].polymer is not None]
                 if poly:
                     raise ValueError(f"step {i}: polymer species {poly[0]!r} can't be in a step with curved arrows (its "
@@ -1495,6 +1566,10 @@ def parse_species(sp: Species, base_dir: Path, name: str = ""):
         else:
             mol, from_file = chem.parse_molfile(resolve_molfile(sp.molfile, base_dir).read_text(), sp.kekule), True
         mol = chem.show_hs(mol, sp.show_h)
+        if sp.haptic:
+            haptic_mod.mark(mol, sp.haptic)
+        if sp.aromatic_circles:
+            haptic_mod.mark_aromatic(mol)
         mark_triplets(mol, sp.triplet)
         mark_chain_ends(mol, sp.chain_ends)
     except ValueError as e:

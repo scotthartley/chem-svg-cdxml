@@ -33,7 +33,7 @@ UNSCALED_PLACEMENT = ("curved_arrow.curvature", "curved_arrow.loop_curvature", "
                       "cycle.tail_turn", "polymer.slash_angle")
 
 # carried over unchanged, unmeasured: dimensionless, or constant in pt at every ACS scale
-COPIED_PREFIXES = ("ratios.",)
+COPIED_PREFIXES = ("ratios.", "haptic.")
 COPIED = ("lengths.label_outline_offset_x", "lengths.label_outline_offset_y", "charge.digit_scale", "text.line_pitch_extra",
           "cdxml.arrow_box_pad", "cdxml.resonance_box_pad", "chair.axial_up", "chair.equatorial_deg", "chair.heteroatom_vertex",
           "polymer.lip_per_height", "polymer.crossing_stretch", "cdxml.retro_heads.standard", "cdxml.retro_heads.large",

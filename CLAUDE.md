@@ -115,10 +115,10 @@ holds work not scheduled for a release.
 - `uv run python scripts/measure_refs.py --cdxml-symbols` prints the charge-symbol boxes per reference (style-spec.md §13),
   and on mech_basic_x* the LonePair / Electron boxes and each fragment box's reach beyond its dots (§13.2).
 - `uv run python scripts/measure_refs.py --cdxml-scheme` prints the CDXML caption, arrow, bracket and step conventions per scheme reference, resonance_x* included (style-spec.md §13.1, §13.3).
-- `uv run python scripts/cdxml_gate.py [--phase 2|3|4a|4b|4c|5|6|7|8|9|10|11|12|13] [--diff]` writes the CDXML gate files to `build/cdxml_gate/`
+- `uv run python scripts/cdxml_gate.py [--phase 2|3|4a|4b|4c|5|6|7|8|9|10|11|12|13|14] [--diff]` writes the CDXML gate files to `build/cdxml_gate/`
   (`phase2/` for schemes, `phase3/` for mechanisms, `phase4a/` for abbreviations, resonance and wrap, `phase4c/` for general
   abbreviations (generated fragments, ring NTs, text labels), `phase4b/` for
-  charges and Lewis, `phase5/` for chairs and crossings, `phase6/` for catalytic cycles, `phase7/` for polymers, `phase8/` for salts, `phase9/` for highlighting, `phase10/` for ⇒ and no-reaction arrows, `phase11/` for transition states, `phase12/` for bracketed ions, `phase13/` for `show_h`); `--diff` compares ChemDraw's re-saves (`reference_renders/resaves/phase<N>/`, phase 1 for the default) with them, after undoing a translation of the whole layout since the re-save (a canvas change) (style-spec.md §13–§13.4, §15.3, gate).
+  charges and Lewis, `phase5/` for chairs and crossings, `phase6/` for catalytic cycles, `phase7/` for polymers, `phase8/` for salts, `phase9/` for highlighting, `phase10/` for ⇒ and no-reaction arrows, `phase11/` for transition states, `phase12/` for bracketed ions, `phase13/` for `show_h`, `phase14/` for haptic complexes and aromatic circles); `--diff` compares ChemDraw's re-saves (`reference_renders/resaves/phase<N>/`, phase 1 for the default) with them, after undoing a translation of the whole layout since the re-save (a canvas change) (style-spec.md §13–§13.4, §15.3, gate).
   `--lewis-draft` writes `build/cdxml_gate/lewis_draft/charges_lewis_draft_x*.cdxml`, the draft the user edited into
   the charges_lewis_x* reference (never overwrites).
 - `uv run python scripts/measure_refs.py --arc` prints arcs_x*'s arc arrows: circle, sweep, notch and head on the chord, ChemDraw's cubics (style-spec.md §15.1).
@@ -130,6 +130,8 @@ holds work not scheduled for a release.
   they are crossed), subscripts, the slash, the ratio, the wavy chain end and the coefficient (style-spec.md §17).
 - `uv run python scripts/measure_refs.py --ts` prints ts_x1.0's transition-state bonds (dash counts and lengths, the
   dash-rule intervals, the partial double's dashed line, the hydrogen bond's stroke), δ and ‡ offsets and brackets (style-spec.md §19).
+- `uv run python scripts/measure_refs.py --haptic` prints haptic_x1.0's perspective rings (foreshortening, ellipses, front-bond
+  widths), η² and η³ geometry (line ends, the arc) and aromatic_x1.0's circles (radius per inradius) (style-spec.md §21).
 - `uv run python scripts/measure_refs.py --charges-lewis` prints charges_lewis_x*'s circled signs, symbol sizes per box,
   two-electron radicals and label texts (style-spec.md §2.2, §13.4).
 - `uv run python scripts/validate.py [--suggest] spec.yaml` checks schema, chemistry, electron bookkeeping, scheme

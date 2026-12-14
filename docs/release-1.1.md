@@ -30,6 +30,17 @@ rule in `derive.py` instead (§16 "Sources").
 | F7 | **Probe version in generated presets** (was C5) | None | The open half of release-1.0.md "After 1.0", users' own styles: record the probe's version in each preset `new_preset.py` writes, and warn when a preset predates a specimen, naming the keys carried over from acs1996 rather than measured (including a specimen whose key already exists: a change of rule, not a new key). README: how to re-save the probe |
 | F8 | **Fused and spiro chairs, and boats** (was C6) | A chair_x* follow-up: trans- and cis-decalin, a steroid A/B ring pair, a spiro chair, a boat cyclohexane | Lifts a standing refusal. Templates and front bonds as for chair_x* (style-spec.md §14.1) |
 
+### F1 status
+
+**Done 2026-12-14**, pending commit: references haptic_x1.0 and aromatic_x1.0 (`measure_refs.py --haptic`),
+style-spec.md §21, preset keys `haptic.*` (dimensionless: the same in every preset, copied by `derive.py`, no
+probe specimen), schema section, feature-matrix rows, gallery cases m1_haptic, m1_aromatic and
+m6_tsuji_trost_cycle (the use case below; approved 2026-12-14, re-approved with Fe and Pd centred after gate round 2), CDXML gate phase 14 (two rounds of re-saves,
+2026-12-12 and 2026-12-14), SKILL.md row, CHANGELOG. User decisions on the way: the ellipse cuts the η line
+of a ring above its metal; the η² gap is the canonical one for η³ too; square ends on the η³ arc; labeled
+piano-stool legs at 300°, not 315°; legs 1.25 bond lengths on haptic metals only (a general option is backlog
+C14); a bond into the gap of a metal symbol stops outside it.
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

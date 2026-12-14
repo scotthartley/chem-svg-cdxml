@@ -320,6 +320,21 @@ ts:
   hbond_width: 2.6  # probe: style_probe_presentation_x1.0 (2026-12-03), the hydrogen bond's stroke (n=4); 1.2 x LineWidth within the SVG's 0.05
   hbond_dash: 2.85  # probe: style_probe_presentation_x1.0 (2026-12-03), stroke-dasharray (n=4); 0.5 x HashSpacing = 2.835 within the SVG's 0.05
 
+haptic:                             # haptic complexes, aromatic circles (measure_refs.py --haptic; style-spec.md §21); dimensionless, the same in every preset
+  circle_per_inradius: 0.7225       # aromatic_x1.0: benzene and naphthalene's three circles 9.01 in rings of inradius 12.47 (Oval Circle); Cp's Orbital 0.7086
+  foreshortening: 0.58              # haptic_x1.0: the perspective rings' y scale 0.573 (Cp above Fe and M), 0.582 (Cp below Fe), 0.587 (benzene); mean 0.581
+  ellipse_a_5: 0.772                # haptic_x1.0: Cp's ellipse 7.65 x 3.04 (three, by hand), per the flat ring's inradius 9.91
+  ellipse_b_5: 0.307
+  ellipse_a_6: 0.794                # haptic_x1.0: benzene's ellipse 9.90 x 4.63, per inradius 12.47
+  ellipse_b_6: 0.371
+  ring_distance: 1.25               # haptic_x1.0: the η⁵ / η⁶ lines 18.00 = 1.25 x bond length (four), centered on the ring (user, 2026-12-11)
+  eta2_distance: 1.0                # haptic_x1.0: Pd 14.38 from the C=C's axis
+  arc_radius: 0.818                 # haptic_x1.0: the η³ arc's radius 11.78
+  arc_sweep: 90.0                   # haptic_x1.0: AngularSize 90
+  arc_apex: 0.295                   # haptic_x1.0: the arc's apex 4.25 beyond the central atom
+  gap_per_margin: 1.0               # haptic_x1.0: the η² line's end 1.60 from the C=C's axis = 1.0 x MarginWidth; the η³ line as it (user, 2026-12-11)
+  leg_length: 1.25                  # user choice, 2026-12-12 (unmeasured): haptic_x1.0's legs, a bond length, crowd the labels at their ends
+
 salt:
   gap: 5.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 

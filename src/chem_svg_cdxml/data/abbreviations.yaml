@@ -103,4 +103,5 @@ text:
   dppf: {}
   XPhos: {}
   IPr: {}
+  CO: {reversed: "OC"}  # a carbonyl ligand (on a stand-in: [*:k] with labels {k: CO}); OC when right-justified
   Ar: {}

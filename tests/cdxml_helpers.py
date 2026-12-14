@@ -113,6 +113,17 @@ def _check_structure(text: str) -> None:
     assert tags == sorted(tags)
 
 
+def without_multiattachments(root):
+    """The CDXML with each η bond's MultiAttachment node and its bond taken out (style-spec.md §21): RDKit
+    reads the node as a carbon bonded to the metal; the ligand reads back as its own fragment."""
+    for n in list(root.iter("n")):
+        if n.get("NodeType") == "MultiAttachment":
+            for b in [b for b in n.getparent().iter("b") if n.get("id") in (b.get("B"), b.get("E"))]:
+                b.getparent().remove(b)
+            n.getparent().remove(n)
+    return root
+
+
 def _canonical(smiles: str) -> str:
     m = Chem.MolFromSmiles(smiles)
     for a in m.GetAtoms():

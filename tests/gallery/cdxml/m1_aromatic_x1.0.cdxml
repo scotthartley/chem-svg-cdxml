@@ -1,0 +1,90 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
+<CDXML CreationProgram="chem-svg-cdxml 1.0.4" Name="m1_aromatic_x1.0.cdxml" BoundingBox="2.00 2.00 189.50 40.32" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+  <colortable>
+    <color r="1" g="1" b="1"/>
+    <color r="0" g="0" b="0"/>
+    <color r="1" g="0" b="0"/>
+    <color r="1" g="1" b="0"/>
+    <color r="0" g="1" b="0"/>
+    <color r="0" g="1" b="1"/>
+    <color r="0" g="0" b="1"/>
+    <color r="1" g="0" b="1"/>
+  </colortable>
+  <fonttable>
+    <font id="21" charset="x-mac-roman" name="Helvetica"/>
+    <font id="307" charset="x-mac-roman" name="Helvetica Oblique"/>
+    <font id="310" charset="x-mac-roman" name="Helvetica Bold"/>
+  </fonttable>
+  <page id="1" BoundingBox="0 0 540 720" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="1">
+    <fragment id="2" BoundingBox="2.00 10.83 39.86 40.32" Z="16">
+      <n id="3" p="2.15 39.98" Z="1"/>
+      <n id="4" p="14.62 32.78" Z="2"/>
+      <n id="5" p="14.62 18.38" Z="3"/>
+      <n id="6" p="27.09 11.18" Z="4"/>
+      <n id="7" p="39.56 18.38" Z="5"/>
+      <n id="8" p="39.56 32.78" Z="6"/>
+      <n id="9" p="27.09 39.98" Z="7"/>
+      <b id="10" Z="8" B="3" E="4"/>
+      <b id="11" Z="9" B="4" E="5" Order="1.5"/>
+      <b id="12" Z="10" B="5" E="6" Order="1.5"/>
+      <b id="13" Z="11" B="6" E="7" Order="1.5"/>
+      <b id="14" Z="12" B="7" E="8" Order="1.5"/>
+      <b id="15" Z="13" B="8" E="9" Order="1.5"/>
+      <b id="16" Z="14" B="9" E="4" Order="1.5"/>
+      <graphic id="17" BoundingBox="36.10 25.58 27.09 25.58" Z="15" GraphicType="Oval" OvalType="Circle" Center3D="27.09 25.58 0" MajorAxisEnd3D="36.10 25.58 0" MinorAxisEnd3D="27.09 34.59 0"/>
+    </fragment>
+    <fragment id="18" BoundingBox="65.56 10.83 116.04 40.32" Z="40">
+      <n id="19" p="65.86 18.38" Z="17"/>
+      <n id="20" p="65.86 32.78" Z="18"/>
+      <n id="21" p="78.33 39.98" Z="19"/>
+      <n id="22" p="90.80 32.78" Z="20"/>
+      <n id="23" p="103.27 39.98" Z="21"/>
+      <n id="24" p="115.74 32.78" Z="22"/>
+      <n id="25" p="115.74 18.38" Z="23"/>
+      <n id="26" p="103.27 11.18" Z="24"/>
+      <n id="27" p="90.80 18.38" Z="25"/>
+      <n id="28" p="78.33 11.18" Z="26"/>
+      <b id="29" Z="27" B="19" E="20" Order="1.5"/>
+      <b id="30" Z="28" B="20" E="21" Order="1.5"/>
+      <b id="31" Z="29" B="21" E="22" Order="1.5"/>
+      <b id="32" Z="30" B="22" E="23" Order="1.5"/>
+      <b id="33" Z="31" B="23" E="24" Order="1.5"/>
+      <b id="34" Z="32" B="24" E="25" Order="1.5"/>
+      <b id="35" Z="33" B="25" E="26" Order="1.5"/>
+      <b id="36" Z="34" B="26" E="27" Order="1.5"/>
+      <b id="37" Z="35" B="27" E="28" Order="1.5"/>
+      <b id="38" Z="36" B="28" E="19" Order="1.5"/>
+      <b id="39" Z="37" B="27" E="22" Order="1.5"/>
+      <graphic id="40" BoundingBox="87.34 25.58 78.33 25.58" Z="38" GraphicType="Oval" OvalType="Circle" Center3D="78.33 25.58 0" MajorAxisEnd3D="87.34 25.58 0" MinorAxisEnd3D="78.33 34.59 0"/>
+      <graphic id="41" BoundingBox="112.28 25.58 103.27 25.58" Z="39" GraphicType="Oval" OvalType="Circle" Center3D="103.27 25.58 0" MajorAxisEnd3D="112.28 25.58 0" MinorAxisEnd3D="103.27 34.59 0"/>
+    </fragment>
+    <fragment id="42" BoundingBox="141.73 2.00 189.50 40.32" Z="62">
+      <n id="43" p="142.03 32.78" Z="41"/>
+      <n id="44" p="142.03 18.38" Z="42"/>
+      <n id="45" p="154.50 11.18" Z="43"/>
+      <n id="46" p="166.97 18.38" Z="44"/>
+      <n id="47" p="180.67 13.93" Z="45" Element="7" NumHydrogens="1" NeedsClean="yes">
+        <t p="177.06 9.15" BoundingBox="177.82 2.00 183.54 17.52" LabelJustification="Left" LabelAlignment="Above" LineStarts="2 4">
+          <s font="21" size="10" color="0" face="96">NH</s>
+        </t>
+      </n>
+      <n id="48" p="189.13 25.58" Z="46"/>
+      <n id="49" p="180.67 37.23" Z="47"/>
+      <n id="50" p="166.97 32.78" Z="48"/>
+      <n id="51" p="154.50 39.98" Z="49"/>
+      <b id="52" Z="50" B="43" E="44" Order="1.5"/>
+      <b id="53" Z="51" B="44" E="45" Order="1.5"/>
+      <b id="54" Z="52" B="45" E="46" Order="1.5"/>
+      <b id="55" Z="53" B="46" E="47" Order="1.5"/>
+      <b id="56" Z="54" B="47" E="48" Order="1.5"/>
+      <b id="57" Z="55" B="48" E="49" Order="1.5"/>
+      <b id="58" Z="56" B="49" E="50" Order="1.5"/>
+      <b id="59" Z="57" B="50" E="51" Order="1.5"/>
+      <b id="60" Z="58" B="51" E="43" Order="1.5"/>
+      <b id="61" Z="59" B="50" E="46" Order="1.5"/>
+      <graphic id="62" BoundingBox="184.04 25.58 176.88 25.58" Z="60" GraphicType="Oval" OvalType="Circle" Center3D="176.88 25.58 0" MajorAxisEnd3D="184.04 25.58 0" MinorAxisEnd3D="176.88 32.74 0"/>
+      <graphic id="63" BoundingBox="163.51 25.58 154.50 25.58" Z="61" GraphicType="Oval" OvalType="Circle" Center3D="154.50 25.58 0" MajorAxisEnd3D="163.51 25.58 0" MinorAxisEnd3D="154.50 34.59 0"/>
+    </fragment>
+  </page>
+</CDXML>

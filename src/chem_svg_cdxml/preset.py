@@ -212,6 +212,24 @@ class Ts(_Section):
     hbond_dash: float  # ... its stroke-dasharray (dash = gap)
 
 
+class Haptic(_Section):
+    """Haptic complexes and aromatic circles (style-spec.md §21; haptic_x1.0, aromatic_x1.0). Dimensionless:
+    the same in every preset."""
+    circle_per_inradius: float  # an aromatic circle's radius / its ring's inradius
+    foreshortening: float  # a perspective ring's depth (page y) / its flat size
+    ellipse_a_5: float  # a perspective five-membered ring's ellipse: semi-axes / the flat ring's inradius
+    ellipse_b_5: float
+    ellipse_a_6: float  # ... six-membered
+    ellipse_b_6: float
+    ring_distance: float  # η⁵ / η⁶: ring center -> metal / bond length
+    eta2_distance: float  # η²: the C=C's axis -> metal / bond length
+    arc_radius: float  # η³: the arc's radius / bond length
+    arc_sweep: float  # ... its sweep, degrees
+    arc_apex: float  # ... its apex beyond the central atom / bond length; the metal a bond length beyond the apex
+    gap_per_margin: float  # an η² / η³ line's start beyond the C=C's line or the arc / margin_width
+    leg_length: float  # a haptic metal's other bonds (legs) / bond length
+
+
 class Salt(_Section):
     """A species' salt after the structure (spec salt: HCl; style-spec.md §3.7). Unmeasured: no ChemDraw reference."""
     gap: float  # structure ink -> the "·" ink
@@ -307,6 +325,7 @@ class Preset(_Section):
     resonance: Resonance
     polymer: Polymer
     ts: Ts
+    haptic: Haptic
     salt: Salt
     scheme: Scheme
     cycle: Cycle

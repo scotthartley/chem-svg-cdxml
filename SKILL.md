@@ -75,6 +75,7 @@ Which features combine (and which raise an error), with a working example spec f
 | Polymer, copolymer | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio}` | Polymers |
 | Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |
 | Bracketed ion [NH4]⁺, [SO4]²⁻ (net charge at ']') | `bracket: true` \| `{charge: "3+", atom_charges: true}` | Single species (`bracket`) |
+| η², η³, η⁵, η⁶ complexes (ferrocene, allyl Pd); aromatic circles | `haptic: [{metal: 11, atoms: [1, 2]}]` \| `[{metal: 11, ring: 1}]`; `aromatic_circles: true` | Single species (`haptic`) |
 | Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | Single species (`transition_state`) |
 | Catalytic cycle | `cycle:` in place of `steps:` | Catalytic cycles |
 | Coloured atoms, bonds, curved arrows | `highlight: {atoms: [1], bonds: ["1-2"], color: blue}`; arrow `color:` | Single species (`highlight`) |
@@ -130,7 +131,7 @@ steps:
 ## Known limits (raise errors rather than guess)
 
 - Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance; `retro` / `no_reaction` not with curved arrows or in a cycle).
-- Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text); aromatic circles.
+- Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text).
 - Lewis structures: rings, more than 7 electron domains. Chairs: fused or spiro rings, sp² ring atoms, boats.
 - Bridged ring systems from SMILES (camphor, morphine) come out scrambled; `validate.py` says so. Draw them
   as a molfile with the bridge in perspective and name it in `front:` (`grep -n 'Bridged ring' references/scheme-schema.md`).

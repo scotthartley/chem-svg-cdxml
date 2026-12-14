@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, replace
 
 from . import abbrev, richtext
 from .charges import ChargePlacement
-from .chem import Atom, Bond, Molecule
+from .chem import METAL_SYMBOLS, Atom, Bond, Molecule
 from .decorations import DECORATIONS, Decoration, wavy_ends
 from .dots import SIDES, DotPlacement, DotSet
 from .fontmetrics import FontFace, load_face
@@ -221,13 +221,19 @@ def centered_label(mol: Molecule, i: int) -> bool:
     center on the atom within 0.004 pt), a horizontal P–Pd–P (the user, 2026-10-30), at any
     orientation (the user, 2026-11-25). Measured on the centered_label_probe re-save (2026-12-01:
     20 Ru and Si stars, all as this rule). Otherwise the first letter is centered (§2): a terminal
-    Cl below its bond, Ru with bonds at 90° and 210°, or 100° and 260°."""
+    Cl below its bond, Ru with bonds at 90° and 210°, or 100° and 260°. A metal's η bonds count."""
     a = mol.atoms[i]
     if not bare_symbol(a):
         return False
-    if len(mol.neighbors(i)) >= 3:
+    # a metal's η bonds count as bonds, toward their ligand's atoms (haptic_x1.0: Fe and Co centered;
+    # gate phase 14, 2026-12-14: ChemDraw centered Fe and the η² / η³ Pd with two legs)
+    eta = [g.atoms for g in mol.haptic if g.metal == i]
+    if len(mol.neighbors(i)) + len(eta) >= 3:
         return True
     dirs = [unit(sub(mol.atoms[j].p, a.p)) for j, _ in mol.neighbors(i)]
+    for atoms in eta:  # toward the bound atoms' centroid
+        c = (sum(mol.atoms[k].x for k in atoms) / len(atoms), sum(mol.atoms[k].y for k in atoms) / len(atoms))
+        dirs.append(unit(sub(c, a.p)))
     opposite = math.cos(math.radians(CENTER_PAIR_DEG))
     return any(dot(u, v) <= opposite for u, v in itertools.combinations(dirs, 2))
 
@@ -408,11 +414,27 @@ def clip_distance_band(contours: list[list[Point]], direction: Point, band: floa
     return band_extent(shifted, direction, band) + per_margin * margin
 
 
+HULL_GAP_MIN = 0.5  # pt: clip_distance's hull rule moves a bond end only this much or more (a choice)
+
+
 def clip_distance(label: Label, direction: Point, preset: Preset) -> float:
-    """Where a bond leaving `label` along `direction` must stop, from the atom center."""
+    """Where a bond leaving `label` along `direction` must stop, from the atom center. A bond whose band
+    clip ends inside the element symbol's convex hull, in the gap between two letters (Pd's under P's bowl,
+    left of the d, at 315°) of a metal's label, stops where its axis leaves the hull instead, plus the same clearance: ChemDraw
+    draws it into the gap (haptic_x1.0's legs); ours doesn't (the user, 2026-12-12)."""
     L, r = preset.lengths, preset.ratios
-    return clip_distance_band(label.outline, direction, r.label_band_per_size * preset.text.label_size, L.margin_width,
-                              r.label_clearance_per_margin, (L.label_outline_offset_x, L.label_outline_offset_y))
+    off = (L.label_outline_offset_x, L.label_outline_offset_y)
+    d = clip_distance_band(label.outline, direction, r.label_band_per_size * preset.text.label_size, L.margin_width,
+                           r.label_clearance_per_margin, off)
+    if len(label.element) < 2 or not label.outline or label.element not in METAL_SYMBOLS:
+        return d  # ChemDraw's own gaps elsewhere are exact geometry (clearance_x*: Cl, Br)
+    from .geometry import convex_hull, point_in_polygon
+    hull = convex_hull([(x + off[0], y + off[1]) for c in label.outline for x, y in c])
+    clear = r.label_clearance_per_margin * L.margin_width
+    if len(hull) < 3 or not point_in_polygon(mul(direction, d - clear), hull):
+        return d
+    exit_ = band_extent([hull], direction, 1e-9) + clear  # the hull's furthest point on the axis
+    return exit_ if exit_ - d > HULL_GAP_MIN else d  # a real gap, not a glyph's rounding (Pd's straight down)
 
 
 # --------------------------------------------------------------------------- bond geometry (§1)
@@ -597,6 +619,7 @@ class Drawer(ChargePlacement, DotPlacement):
         self.tails = tails or {}
         self._dots: dict[int, list[DotSet]] | None = None
         self._bond_dots: list[DotSet] | None = None
+        self._persp: dict[int, list[Point]] | None = None  # perspective ring bonds' outlines (haptic_draw)
 
     def label_hits(self, i: int, label: Label) -> bool:
         """Does atom i's label overlap another atom's label, or a bond not on atom i (its
@@ -721,6 +744,11 @@ class Drawer(ChargePlacement, DotPlacement):
         offset toward the substituents."""
         if b.ring:
             return "ring", self.ring_side(b, fr)
+        if self.mol.haptic:
+            from .haptic_draw import eta2_side
+            side = eta2_side(self, b, fr)
+            if side is not None:  # an η² C=C: the second line away from the metal (haptic_x1.0)
+                return "offset", side
         open_a, open_b = self.is_open(b, b.a, fr), self.is_open(b, b.b, fr)
         if open_a and open_b:
             return "centered", 0
@@ -751,6 +779,12 @@ class Drawer(ChargePlacement, DotPlacement):
         u0, u1 = da, fr.L - db
         g = BondGeometry(b.idx, fr)
         s = L.bond_spacing
+        if b.persp:  # a perspective ring's bond (haptic_x1.0): a mitered strip, bold and wedged at the front
+            if self._persp is None:
+                from .haptic_draw import ring_polygons
+                self._persp = ring_polygons(self)
+            g.polygon = self._persp[b.idx]
+            return g
         if b.stereo == "wedge":
             g.polygon = self.wedge_polygon(b, fr, u0, u1)
             return g
@@ -1221,6 +1255,10 @@ class Drawer(ChargePlacement, DotPlacement):
         lw = self.preset.lengths.line_width
         geoms = {} if self.mol.lewis and not self.mol.lewis_lines else {b.idx: self.bond_geometry(b) for b in self.mol.bonds}
         self.apply_crossings(geoms)
+        haptic_ink = []
+        if self.mol.haptic or self.mol.circles:  # η lines, arcs, ellipses, aromatic circles (style-spec.md §21)
+            from .haptic_draw import parts
+            haptic_ink = parts(self, geoms)
         bonds = Group(f"species-{name}-bonds")
         ink = [b.color for b in self.mol.bonds]  # spec highlight (None: black)
         atom_ink = [a.color for a in self.mol.atoms]
@@ -1274,6 +1312,7 @@ class Drawer(ChargePlacement, DotPlacement):
                      ("shared", "bonding-pairs", lambda ds: f"bond:{self.mol.bonds[ds.bond].id}", lambda ds: ink[ds.bond]),
                      ("assigned", "bond-electrons", lambda ds: f"atom:{self.mol.atoms[ds.atom].id}",
                       lambda ds: atom_ink[ds.atom]))]
+        bonds.children += haptic_ink
         if any(a.end == "wavy" for a in self.mol.atoms):  # wavy chain ends (polymer_x1.0, style-spec.md §17)
             bonds.children += wavy_ends(self.mol, self.preset)
         groups = [g for g in (bonds, labels, charges, *dots) if g.children]

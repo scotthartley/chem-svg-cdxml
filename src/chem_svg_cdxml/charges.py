@@ -472,8 +472,11 @@ class ChargePlacement:
         """The atom whose position is nearest p. ChemDraw binds a sign to it on open and resets
         that atom's charge (cdxml_gate.py --phase 4b gate, 2026-10-28: nitromethane's corner ⊕
         sat 9.66 pt from the =O, 10.04 from the N, and became the O's); a reader pairs them the
-        same way, so a sign keeps its own atom nearest."""
-        return min(range(len(self.mol.atoms)), key=lambda j: math.dist(p, self.mol.atoms[j].p))
+        same way, so a sign keeps its own atom nearest. An η-bound atom (style-spec.md §21) doesn't count: its
+        charge is hidden, and the η³ allyl's terminus would push the metal's sign off its upper right
+        (user review 2026-12-12, the Tsuji–Trost Pd⁺; whether ChemDraw rebinds it: gate phase 14)."""
+        atoms = [a for a in self.mol.atoms if not a.haptic] or self.mol.atoms
+        return min(atoms, key=lambda a: math.dist(p, a.p)).idx
 
     def _charge_clear(self, i: int, sign: ChargeSign, candidates) -> Point:
         """Clearance search for atom i's charge (unmeasured rule, style-spec.md §2.2): the dots

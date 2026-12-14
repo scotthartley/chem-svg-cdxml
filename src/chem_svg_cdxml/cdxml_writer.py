@@ -512,6 +512,8 @@ class _Writer:
         frag = etree.SubElement(page, "fragment", {"id": self.ids.new()})
         node_ids, label_boxes, outer_nodes = self.atoms(frag, mol, d, off)
         bond_ids = self.bonds(frag, mol, d, node_ids, outer_nodes)
+        if mol.haptic or mol.circles:
+            self.haptic(frag, mol, d, off, node_ids)
         dot_boxes = self.decorations(frag, mol, d, off, node_ids)
         self.frag_ids = (node_ids, bond_ids)
         # ChemDraw's fragment box: the drawn ink (strokes, second lines, signs), the stored label
@@ -634,7 +636,12 @@ class _Writer:
     def bonds(self, frag, mol: Molecule, d: Drawer, node_ids: dict, outer_nodes: list) -> dict:
         """The fragment's <b>s, their Z in drawing order (z_order); bond idx -> bond id. Then each
         outer node's BondOrdering (ring NTs, abbrev_2_x*: its outer bonds, in ECP order)."""
-        zs = [self.ids.next_z() for _ in mol.bonds]
+        # η bonds at the back: a line behind its ring (a ring above its metal) is cut by the ring's front
+        # bonds, and an η² / η³ bond otherwise carves a notch out of the C=C's second line (the user's
+        # ChemDraw check, 2026-12-12: fixed there by Send to Back)
+        behind = sum(1 for g in mol.haptic if _eta_behind(g))
+        zs = [self.ids.next_z() for _ in range(behind + len(mol.bonds))]
+        self.haptic_behind_z, zs = zs[:behind], zs[behind:]
         rank = z_order(mol, d)
         bond_ids = {}
         for b in mol.bonds:
@@ -645,8 +652,14 @@ class _Writer:
             attrs.update({"B": node_ids[b.a], "E": node_ids[b.b]})
             if b.ts == "partial" and b.order == 2:  # ts_x1.0: a partial double is Order 1.5, its second line Dash
                 attrs.update({"Order": "1.5", "Display2": "Dash"})
+            elif b.delocalized:  # in a ring with a circle or ellipse (aromatic_x1.0, haptic_x1.0's arene)
+                attrs["Order"] = "1.5"
             elif b.order != 1:
                 attrs["Order"] = str(b.order)
+            if b.persp == "bold":  # a perspective ring's front edge (haptic_x1.0)
+                attrs["Display"] = "Bold"
+            elif b.persp == "wedge":  # ... and the bonds to it, narrow at B
+                attrs["Display"] = "WedgeBegin"
             if b.ts == "partial" and b.order == 1:
                 attrs["Display"] = "Dash"
             elif b.ts == "hbond":  # ChemDraw's hydrogen bond (ts_x1.0)
@@ -659,6 +672,32 @@ class _Writer:
         for n, i in outer_nodes:
             n.set("BondOrdering", " ".join(bond_ids[b.idx] for _, b in outer_bonds(mol, i)))
         return bond_ids
+
+    def haptic(self, frag, mol: Molecule, d: Drawer, off: Point, node_ids: dict) -> None:
+        """A haptic complex's η bonds and a ring's circle or ellipse (style-spec.md §21.1). Each η bond: a
+        NodeType="MultiAttachment" node on the bound atoms (Attachments), where the drawn line starts (the
+        ring's center, or margin_width off the C=C or the arc), and a bond from it to the metal; Z behind
+        the ring's front bonds when the ring is above its metal, else in front. Each circle and ellipse: an
+        Oval <graphic> in the fragment, as aromatic_x1.0 and haptic_x1.0 hold them (an ellipse's gaps are
+        ours alone: ChemDraw draws it whole). The η³ arc is on the page (to_cdxml)."""
+        from .haptic_draw import line_start, ring_ellipse
+        behind = list(getattr(self, "haptic_behind_z", []))
+        for g in mol.haptic:
+            p = add(line_start(d, g), off)
+            nid = self.ids.new()
+            etree.SubElement(frag, "n", {"id": nid, "p": pts(*p), "Z": self.ids.next_z(), "NodeType": "MultiAttachment",
+                                         "Attachments": " ".join(node_ids[i] for i in g.atoms)})
+            z = behind.pop(0) if _eta_behind(g) else self.ids.next_z()
+            etree.SubElement(frag, "b", {"id": self.ids.new(), "Z": z, "B": nid, "E": node_ids[g.metal]})
+        ovals = [ring_ellipse(d, g) for g in mol.haptic if g.kind == "ring"] + \
+            [(c, r, r) for c, r in (ring_circle(d, ring) for ring in mol.circles)]
+        for c, a, b in ovals:
+            c = add(c, off)
+            attrs = {"id": self.ids.new(), "BoundingBox": pts(c[0] + a, c[1], *c), "Z": self.ids.next_z(),
+                     "GraphicType": "Oval"}
+            attrs["OvalType"] = "Circle" if abs(a - b) < 1e-9 else ""  # haptic_x1.0's ellipses: OvalType=""
+            attrs.update({"Center3D": _p3(c), "MajorAxisEnd3D": _p3((c[0] + a, c[1])), "MinorAxisEnd3D": _p3((c[0], c[1] + b))})
+            etree.SubElement(frag, "graphic", attrs)
 
     def decorations(self, frag, mol: Molecule, d: Drawer, off: Point, node_ids: dict) -> list[tuple]:
         """What the fragment holds besides its atoms and bonds: charge symbols, dots and a random
@@ -1260,7 +1299,7 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
     root = w.root
     page = root.find("page")
     page.set("id", w.ids.new())
-    frag_ids, boxes = [], []
+    frag_ids, boxes, arrows, eta3_arcs = [], [], [], []
     polymer_graphics, bracketed, salts = [], [], []
     for mol, d, off in scheme.species:
         drawing = d.drawing(mol.name)
@@ -1283,6 +1322,7 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
                 bracketed += groups
             else:
                 raise CdxmlUnsupported(f"{mol.name}: a {dec.cdxml_kind} decoration is not written to CDXML")
+        eta3_arcs += haptic_arcs(mol, d, off)  # headless arc arrows on the page (haptic_x1.0), with the arcs
     page.extend(w.digit_texts)
     for line, off in salts:  # after every fragment: the references keep <t>s after the fragments
         boxes += [b for _, b in w.captions(page, CdxText([line], size=w.preset.text.label_size), off)]
@@ -1293,7 +1333,7 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
         written = w.captions(page, t, scheme.offset)
         text_ids.append([tid for tid, _ in written])
         boxes += [b for _, b in written]
-    graphic_ids, arrows = [], []
+    graphic_ids = []
     for a in scheme.arrows:
         gid, _, b, el = w.arrow(page, a, scheme.offset)
         graphic_ids.append(gid)
@@ -1303,6 +1343,10 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
     for a in scheme.arcs:
         gid, b, el = w.arc(page, a, scheme.offset)
         arc_ids.append(gid)
+        arrows.append(el)
+        boxes.append(b)
+    for arc in eta3_arcs:
+        _, b, el = w.arc(page, arc, (0.0, 0.0))
         arrows.append(el)
         boxes.append(b)
     page.extend(polymer_graphics)
@@ -1436,6 +1480,27 @@ def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) 
         out.texts.append(CdxText([cyc.center_text]))
     out.texts += [CdxText([ln]) for ln in cyc.numbers.values()]
     return out
+
+
+def _eta_behind(g) -> bool:
+    """Is the η bond's Z below the fragment's bonds: all but a ring's below its metal (the line in front)."""
+    return not (g.kind == "ring" and g.side == "below")
+
+
+def haptic_arcs(mol, d, off: Point) -> list[CdxArc]:
+    """A molecule's η³ arcs as headless arc arrows (haptic_x1.0's <arrow> with no head), `off` added."""
+    from .haptic_draw import eta3_arc
+    out = []
+    for g in mol.haptic:
+        if g.kind == "eta3":
+            O, R, a0, a1, ink = eta3_arc(d, g)
+            out.append(CdxArc(add(O, off), R, a0, a1, kind="none", ink=shift_box(ink, off)))
+    return out
+
+
+def ring_circle(d, ring: list[int]):
+    from .haptic_draw import circle_geometry
+    return circle_geometry(d, ring)
 
 
 def z_order(mol, d) -> dict[int, int]:

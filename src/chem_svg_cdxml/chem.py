@@ -59,6 +59,8 @@ POLY_END = "_polyEnd"  # atom (polymer.py): a '*' drawn as a chain end, "danglin
 TS_PROP = "_tsBond"  # bond (ts.py): a transition-state bond, "partial" | "hbond"
 TRIPLET_PROP = "_triplet"  # atom: listed in its species' triplet (species parsing; nonbonding reads it)
 LEWIS_SHAPE_PROP = "lewis_shape"  # atom: a Lewis atom with 2 or more bonds (vsepr): its shape (lewis_layout)
+# haptic.py: HAPTIC_GROUP / HAPTIC_ORDER (atom: a bound ligand atom's group and place), HAPTIC_METAL (atom: its
+# groups), AROMATIC (bond: aromatic in the SMILES, for aromatic_circles); haptic.finish reads them
 
 SANITIZE_OPS = Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_SETAROMATICITY
 # a dative bond (P->[Pd]) is drawn as a single bond; bond_order_sum gives its pair to the donor
@@ -89,7 +91,16 @@ D_BLOCK = set(range(21, 31)) | set(range(39, 49)) | {57} | set(range(72, 81))  #
 _METALS = (D_BLOCK | set(range(57, 72)) | set(range(89, 104))  # + lanthanides, actinides
            | {3, 11, 19, 37, 55, 87} | {4, 12, 20, 38, 56, 88}  # alkali, alkaline-earth
            | {13, 31, 49, 81, 50, 82, 83})  # Al, Ga, In, Tl, Sn, Pb, Bi
-_METAL_SYMBOLS = {Chem.GetPeriodicTable().GetElementSymbol(z) for z in _METALS}  # show_carbons: matched by symbol
+_METAL_SYMBOLS = {Chem.GetPeriodicTable().GetElementSymbol(z) for z in _METALS}
+
+
+METAL_SYMBOLS = frozenset(_METAL_SYMBOLS)
+
+
+def is_metal(atomic_num: int) -> bool:
+    """A d-block, lanthanide or actinide metal, or a main-group metal (_METALS)."""
+    return atomic_num in _METALS
+  # show_carbons: matched by symbol
 _SP_ORDER = {1: (0, 1, 2, 3), 2: (0, 2, 1, 3), 3: (0, 1, 3, 2)}  # @SP1-3: bond order round the square
 _ARM_STEP = {4: 90.0, 2: 180.0}  # _square_planar: degrees between a d-block metal's arms, by its degree (user decision 2026-10-30 for 2)
 CROSS_CROWDED_PER_BOND = 0.6  # _square_planar: atoms of two ligands nearer than this x bond length crowd (a choice, as chair.CROWDED_PER_BOND)
@@ -121,6 +132,7 @@ class Atom:
     salt: str | None = None  # spec salt {atom: k, text}: richtext drawn in the label after a "·" (NH2·HCl, HCl·H2N); display only
     color: str | None = None  # spec highlight: "#RRGGBB" ink of the label, its H's, charge and dots (None: black); display only
     partial_charge: str | None = None  # transition state δ+ / δ− ("+" | "-", ts.py); display only
+    haptic: bool = False  # bound to a metal by a haptic group (haptic.py): its charge and radicals not drawn
 
     @property
     def p(self) -> Point:
@@ -137,6 +149,8 @@ class Bond:
     ring: bool = False
     color: str | None = None  # spec highlight: "#RRGGBB" ink of all its lines (None: black); display only
     ts: str | None = None  # transition state bond (ts.py): "partial" (dashed; order 2: solid + dashed) | "hbond" (dotted)
+    persp: str | None = None  # a perspective ring's bond (haptic.py): "plain" | "bold" | "wedge" (a narrow, b wide)
+    delocalized: bool = False  # drawn single in a ring with a circle or ellipse (haptic.py); CDXML Order 1.5
 
     @property
     def id(self) -> str:
@@ -165,6 +179,8 @@ class Molecule:
     bracket: bool = False  # drawn in square brackets with its overall charge top right (spec bracket, style-spec.md §20)
     bracket_charge: str | None = None  # that charge as text ("+", "2−", "3+"); None: neutral, brackets only
     hide_atom_charges: bool = False  # atom charges not drawn inside the bracket (spec bracket.atom_charges false)
+    haptic: list = field(default_factory=list)  # haptic.HapticGroup per η group (style-spec.md §21)
+    circles: list[list[int]] = field(default_factory=list)  # rings drawn with an aromatic circle (haptic.finish)
 
     def neighbors(self, i: int) -> list[tuple[int, Bond]]:
         return [(b.other(i), b) for b in self.bonds if i in (b.a, b.b)]
@@ -917,7 +933,11 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
             a, e = narrow, (e if narrow == a else a)
         bonds.append(Bond(b.GetIdx(), a, e, order, kind, b.IsInRing(), ts=b.GetProp(TS_PROP) if b.HasProp(TS_PROP) else None))
     rings = [list(r) for r in Chem.GetSymmSSSR(mol)]
-    return Molecule(name, atoms, bonds, rings)
+    m = Molecule(name, atoms, bonds, rings)
+    if any(a.HasProp("_hapticMetal") for a in mol.GetAtoms()) or any(b.HasProp("_aromCircle") for b in mol.GetBonds()):  # haptic.py
+        from . import haptic
+        haptic.finish(mol, m)
+    return m
 
 
 def _label_lone_pairs(info: abbrev.LabelInfo | None, charge: int) -> int:
@@ -1659,6 +1679,7 @@ class Prepared:
     chair_summary: str | None = None  # chairs: chair.summary (axial / equatorial substituents)
     wedge_on: list[tuple[int, int]] = field(default_factory=list)  # (center, neighbor) atom maps (_wedge_on)
     ts: bool = False  # a transition state (ts.py): nothing aligns to it
+    haptic: bool = False  # a haptic complex (haptic.py): its own layout, aligned to nothing; nothing aligns to it
 
     def molecule(self) -> Molecule:
         m = to_molecule(self.mol, self.name, self.bond_length, self.scale, self.depth,
@@ -2108,13 +2129,14 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
             registry: abbrev.Registry | None = None, chicken_foot: bool = True, flips=(),
-            wedge_on=(), stubs=None) -> Prepared:
+            wedge_on=(), stubs=None, haptic_params=None) -> Prepared:
     """_layout, then the species' local edits on the final layout: `flips` ((m, n) atom maps,
     flip_about in order; a product aligned to this species takes the flipped coordinates) and
     `wedge_on` ((center, neighbor) atom maps, kept for to_molecule). `stubs`: see
-    _rotation_without_stubs (an auto rotation, own or orient_to's, avoids stub bonds)."""
+    _rotation_without_stubs (an auto rotation, own or orient_to's, avoids stub bonds). `haptic_params`: the
+    preset's haptic section, for a haptic complex (haptic.layout)."""
     p = _layout(mol, name, bond_length, abbreviate, from_file, rotate_deg, flip_h, flip_v, refs, chair,
-                registry, chicken_foot, stubs)
+                registry, chicken_foot, stubs, haptic_params)
     apply_flips(p.mol, flips)
     p.wedge_on = list(wedge_on)
     if p.wedge_on:  # its errors now, where the caller names the species
@@ -2125,7 +2147,8 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
 def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] | None = None,
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
-            registry: abbrev.Registry | None = None, chicken_foot: bool = True, stubs=None) -> Prepared:
+            registry: abbrev.Registry | None = None, chicken_foot: bool = True, stubs=None,
+            haptic_params=None) -> Prepared:
     """Condense abbreviations, then lay out against the best of `refs`: the one whose stable
     core (stable_core) is largest, then with the most matched atoms. Pin mode: with a core of at
     least 3 atoms, those atoms keep the reference's coordinates (align_coords), first the core of the
@@ -2154,6 +2177,12 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         from . import polymer  # a chain end: drawn as a growing chain, aligned to nothing
         if polymer.chain_layout(mol):
             return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
+    if any(a.HasProp("_hapticMetal") for a in mol.GetAtoms()):  # a haptic complex (haptic.py): its own layout
+        from . import haptic
+        if haptic_params is None:
+            raise ValueError("a haptic complex needs the preset's haptic values (chem.prepare haptic_params)")
+        z = haptic.layout(mol, rotate_deg, flip_h, flip_v, haptic_params, chicken_foot)
+        return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, depth=z, haptic=True)
     if any(b.HasProp(TS_PROP) for b in mol.GetBonds()):  # a transition state: its own layout, aligned to nothing
         layout_2d(mol, chicken_foot)  # ts.finish straightens it in pt (species.with_geometry)
         orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)
@@ -2166,7 +2195,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
                         chair_summary=chair_mod.summary(mol, pl))
     best = None
     for ref in refs or []:
-        if ref.chair_ring is not None or ref.ts:
+        if ref.chair_ring is not None or ref.ts or ref.haptic:
             continue
         pairs = correspondence(ref.mol, mol)
         if not pairs:

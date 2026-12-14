@@ -13,7 +13,7 @@
 import math
 
 import pytest
-from cdxml_helpers import _spec_smiles
+from cdxml_helpers import _spec_smiles, without_multiattachments
 from compare import preset_for
 from lxml import etree
 from rdkit import Chem
@@ -75,10 +75,17 @@ def _elliptical(a) -> bool:
 
 
 def _arcs(root):
-    """[(<graphic>, <arrow>)] of the arc arrows."""
+    """[(<graphic>, <arrow>)] of the cycle's arc arrows: not an η³ arc, which lies inside its fragment's box
+    (style-spec.md §21)."""
     page = root.find("page")
     arrows = {a.get("id"): a for a in page.findall("arrow")}
-    return [(g, arrows[g.get("SupersededBy")]) for g in page.findall("graphic") if g.get("GraphicType") == "Arc"]
+    frags = [[float(v) for v in f.get("BoundingBox").split()] for f in page.findall("fragment")]
+
+    def in_fragment(a):
+        x0, y0, x1, y1 = (float(v) for v in a.get("BoundingBox").split())
+        return any(f[0] <= x0 and f[1] <= y0 and x1 <= f[2] and y1 <= f[3] for f in frags)
+    return [(g, arrows[g.get("SupersededBy")]) for g in page.findall("graphic")
+            if g.get("GraphicType") == "Arc" and not in_fragment(arrows[g.get("SupersededBy")])]
 
 
 # --------------------------------------------------------------------------- calibration
@@ -258,6 +265,28 @@ def _as_rdkit_reads(m: Chem.Mol, abbreviate, preset: str) -> Chem.Mol:
     return out
 
 
+def _as_drawn_eta3(m: Chem.Mol, sp) -> Chem.Mol:
+    """An η³ ligand as the CDXML holds it, like haptic_x1.0's allyl: single bonds, no radical or charge on its
+    atoms (style-spec.md §21; the arc is a graphic, not chemistry), so it reads back with hydrogens filled in."""
+    groups = [g.atoms for g in sp.haptic if len(g.atoms) == 3]
+    if not groups:
+        return m
+    rw = Chem.RWMol(m)
+    by_map = {a.GetAtomMapNum(): a.GetIdx() for a in rw.GetAtoms() if a.GetAtomMapNum()}
+    for atoms in groups:
+        idx = [by_map[k] for k in atoms]
+        for i, j in zip(idx, idx[1:]):
+            rw.GetBondBetweenAtoms(i, j).SetBondType(Chem.BondType.SINGLE)
+        for i in idx:
+            a = rw.GetAtomWithIdx(i)
+            a.SetNumRadicalElectrons(0)
+            a.SetFormalCharge(0)
+            a.SetNoImplicit(False)
+            a.SetNumExplicitHs(0)
+    Chem.SanitizeMol(rw)
+    return rw.GetMol()
+
+
 @pytest.mark.parametrize("spec", CYCLES)
 def test_cycle_round_trip(spec):
     """Every species reads back with RDKit as its spec's (_comparable; skeletons for every
@@ -268,7 +297,7 @@ def test_cycle_round_trip(spec):
     def as_read(name, sp):
         if sp.smiles is None or sp.chair is not None:
             return Chem.MolFromSmiles(written[name])
-        m = _as_rdkit_reads(Chem.MolFromSmiles(sp.smiles), sp.abbreviate, s.preset)
+        m = _as_rdkit_reads(_as_drawn_eta3(Chem.MolFromSmiles(sp.smiles), sp), sp.abbreviate, s.preset)
         for a in m.GetAtoms():
             if a.GetAtomicNum() == 0 and a.GetAtomMapNum() in s.labels:  # a text label (L): read as C
                 a.SetAtomicNum(6)
@@ -277,5 +306,5 @@ def test_cycle_round_trip(spec):
         return m
     mols = [as_read(n, sp) for n, sp in s.species.items()]
     plain = any(b.GetBondType() == Chem.BondType.DATIVE for m in mols for b in m.GetBonds())
-    got = Chem.MolsFromCDXML(etree.tostring(_export(spec)).decode())
+    got = Chem.MolsFromCDXML(etree.tostring(without_multiattachments(_export(spec))).decode())
     assert sorted(_comparable(m, plain) for m in got) == sorted(_comparable(m, plain) for m in mols)

@@ -178,6 +178,20 @@ shown H stay an atom with its mark on the C-H bond (not folded into the carbon a
 Analysis give the formulas validate.py prints (C11H20O2, C8H16, C3H6O, C4H10O; C4H9Br, C4H10O), and does
 Structure > Show Stereochemistry give (S)-2-bromobutane and (R)-2-butanol? --diff reports phase 2's
 items, the curves and dots (mech_diff) and the colours (color_diff).
+
+Phase 14 (--phase 14; files in build/cdxml_gate/phase14/): render.py's CDXML output for haptic complexes
+and aromatic circles (m1_haptic_x1.0, m1_aromatic_x1.0, m6_tsuji_trost_cycle_x1.0; style-spec.md §21). Each
+η bond is a NodeType="MultiAttachment" node (Attachments: the bound atoms' nodes) at the drawn line's start,
+bonded to the metal (haptic_x1.0 itself uses a dummy carbon in its own fragment); a perspective ring's front
+edge Display="Bold", its neighbours WedgeBegin; ring bonds under a circle or ellipse Order="1.5"; each circle
+an Oval <graphic> OvalType="Circle", each ellipse OvalType=""; an η³ arc a headless arc <arrow>. An η line
+behind its ring (Cp above Fe) has a lower Z than the ring's front bonds. By hand in ChemDraw, besides the
+re-saves (CDXML and SVG): does each MultiAttachment survive (Analysis: ferrocene C10H10Fe, the cycle's
+formulas as validate.py prints them), does it move the line's start (to the ring's centroid, the C=C's
+midpoint), does the Cp line show behind the ring's front edge, and do the ovals and the arc stay where they
+are? η² and η³ bonds are at the back of their fragment (round 2, 2026-12-12: the η² bond notched the C=C's
+second line until sent to back). Does the η³ Pd⁺'s sign, at the upper right and nearer the allyl's terminus
+than the Pd, stay the Pd's (Analysis: C39H35P2Pd+)? --diff reports phase 2's items and the Oval / MultiAttachment objects (haptic_diff).
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -239,7 +253,9 @@ PHASE11_SPECS = ["examples/m2/m2_ts_sn2_x1.0.yaml", "examples/m2/m2_ts_e2_x1.0.y
 PHASE12_SPECS = ["examples/m1/m1_bracket_charge_x1.0.yaml", "examples/m1/m1_bracket_lewis_x1.0.yaml",
                  "examples/m2/m2_bracket_x1.0.yaml"]
 PHASE13_SPECS = ["examples/m1/m1_show_h_x1.0.yaml", "examples/m3/m3_sn2_inversion_x1.0.yaml"]
-PHASES = {"13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE14_SPECS = ["examples/m1/m1_haptic_x1.0.yaml", "examples/m1/m1_aromatic_x1.0.yaml",
+                 "examples/m6/m6_tsuji_trost_cycle_x1.0.yaml"]
+PHASES = {"14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1069,6 +1085,43 @@ def crossing_diff(ours_root, theirs_root) -> list[str]:
     return lines
 
 
+def haptic_diff(ours, theirs) -> list[str]:
+    """Oval <graphic>s, MultiAttachment nodes (position, Attachments by index) with their bonds' Z rank
+    among the fragment's bonds, Bold / Wedge ring bonds, Order 1.5 bonds and headless arc <arrow>s: what
+    ChemDraw's re-save changed (style-spec.md §21)."""
+    out = []
+    keys = ("GraphicType", "OvalType", "Center3D", "MajorAxisEnd3D", "MinorAxisEnd3D")
+
+    def ovals(root):
+        return [tuple(g.get(k) for k in keys) for g in root.iter("graphic") if g.get("GraphicType") == "Oval"]
+
+    def multi(root):
+        res = []
+        for f in root.iter("fragment"):
+            order = {n.get("id"): k for k, n in enumerate(f.findall("n"))}
+            zs = sorted(int(b.get("Z")) for b in f.findall("b") if b.get("Z"))  # a nickname's inner bonds have none
+            for n in f.findall("n"):
+                if n.get("NodeType") == "MultiAttachment":
+                    b = next((b for b in f.findall("b") if n.get("id") in (b.get("B"), b.get("E"))), None)
+                    rank = zs.index(int(b.get("Z"))) if b is not None and b.get("Z") else None
+                    res.append((n.get("p"), [order.get(i) for i in n.get("Attachments", "").split()], rank))
+        return res
+
+    def bonds(root):
+        return collections.Counter((b.get("Order"), b.get("Display")) for b in root.iter("b")
+                                   if b.get("Order") == "1.5" or b.get("Display") in ("Bold", "WedgeBegin", "WedgeEnd"))
+
+    def arcs(root):
+        return [(a.get("Center3D"), a.get("AngularSize"), a.get("Tail3D"), a.get("Head3D")) for a in root.iter("arrow")
+                if a.get("ArrowheadHead") is None and a.get("ArrowheadTail") is None and a.get("AngularSize")]
+    for name, f in (("ovals", ovals), ("MultiAttachment nodes (p, attachments, bond Z rank)", multi),
+                    ("ring bonds (Order, Display)", bonds), ("headless arcs", arcs)):
+        a, b = f(ours), f(theirs)
+        if a != b:
+            out.append(f"  {name}: {a} -> {b}")
+    return out
+
+
 def ts_diff(ours, theirs) -> list[str]:
     """Partial and hydrogen bonds (Display, Display2, Order; in order), the free δ and ‡ texts, the bracket
     objects (polymer_diff): what ChemDraw's re-save changed (style-spec.md §19.2)."""
@@ -1202,6 +1255,10 @@ def diff(phase: str = "1") -> int:
                 print(f"{path.stem}: transition-state bonds, texts and brackets (ours -> ChemDraw's re-save)")
                 for line in ts_diff(ours, theirs):
                     print(line)
+            if phase == "14":
+                print(f"{path.stem}: ovals, η bonds and arcs (ours -> ChemDraw's re-save)")
+                for line in haptic_diff(ours, theirs):
+                    print(line)
             if phase == "13":
                 print(f"{path.stem}: curves and dots, colours (ours -> ChemDraw's re-save)")
                 for line in mech_diff(ours, theirs) + color_diff(ours, theirs):
@@ -1246,7 +1303,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "

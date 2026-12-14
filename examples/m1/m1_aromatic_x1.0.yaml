@@ -1,0 +1,7 @@
+# Aromatic circles (style-spec.md §21): aromatic_circles: true draws each all-aromatic ring with a
+# circle inside it (0.7225 x the ring's inradius, aromatic_x1.0) instead of alternating double bonds.
+preset: acs1996
+species:
+  toluene: {smiles: "Cc1ccccc1", aromatic_circles: true}
+  naphthalene: {smiles: "c1ccc2ccccc2c1", aromatic_circles: true}
+  indole: {smiles: "c1ccc2[nH]ccc2c1", aromatic_circles: true}

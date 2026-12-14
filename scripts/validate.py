@@ -217,7 +217,7 @@ def salt_notes(spec: Spec) -> list[str]:
     from rdkit import Chem
     out = []
     for name, sp in (spec.species or {}).items():
-        if not sp.smiles or "." not in sp.smiles:
+        if not sp.smiles or "." not in sp.smiles or sp.haptic:  # a haptic ligand is its own fragment by design
             continue
         mol = Chem.MolFromSmiles(sp.smiles)
         if mol is None:

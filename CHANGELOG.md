@@ -6,6 +6,14 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Haptic complexes: `haptic: [{metal, atoms | ring}]` on a species draws η² alkenes (a line from the C=C),
+  η³ allyls (an arc and a line) and η⁵ / η⁶ rings in perspective with an ellipse (ferrocene, CpML₃,
+  (arene)Cr(CO)₃), the ligand written as its own SMILES fragment. Half-sandwich legs form a piano stool; the
+  η line is cut where it passes behind a ring. CDXML: ChemDraw's multi-attachment η bonds, oval graphics and
+  arcs. New examples m1_haptic, m6_tsuji_trost_cycle.
+- Aromatic circles: `aromatic_circles: true` on a species draws each aromatic ring with a circle instead of
+  alternating double bonds (example m1_aromatic). Not in steps with curved arrows or resonance.
+- A bond from a metal label no longer ends in the gap between its letters (Pd's right-hand leg under the P).
 - An O, N or other heteroatom with one H written as an atom (`[CH3:5][OH+:3][H:4]`, `[H:5][OH:4]`) now
   draws all its H's as bonds, as a carbon already did: before, the rest stayed in the label ("OH"), and the
   drawn H's bond could run into it. Water written with one mapped H draws as H–O–H.
