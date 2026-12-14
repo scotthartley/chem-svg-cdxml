@@ -1,0 +1,17 @@
+# Coordination geometry in a curved-arrow step (aquation of cisplatin, the leaving Cl in the open top slot) (feature-matrix.md: coordination).
+preset: acs1996
+species:
+  pt:
+    smiles: "[NH3:2]->[Pt:1](<-[NH3:3])([Cl:4])[Cl:5]"
+    coordination: [{metal: 1, shape: square_planar, ligands: [4, 5, 2, 3]}]
+  ptaq:
+    smiles: "[NH3:2]->[Pt+:1](<-[NH3:3])([Cl:4])<-[OH2:6]"
+    coordination: [{metal: 1, shape: square_planar, ligands: [4, 6, 2, 3]}]
+  water: {smiles: "[OH2:6]"}
+  chloride: {smiles: "[Cl-:5]"}
+steps:
+  - from: [pt, water]
+    to: [ptaq, chloride]
+    arrows:
+      - {type: two_electron, from: "lp(6)", to: "between(6,1)"}
+      - {type: two_electron, from: "bond(1-5)", to: "atom(5)"}

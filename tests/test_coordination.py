@@ -7,7 +7,9 @@ import pytest
 
 import measure_refs as mr
 from chem_svg_cdxml.coordination import FLAT, SLOTS
+from cdxml_helpers import _check_structure
 from chem_svg_cdxml.draw_mol import Drawer
+from chem_svg_cdxml.figure import render_spec, spec_cdxml
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import Spec, load_spec
 from chem_svg_cdxml.species import molecules
@@ -219,3 +221,20 @@ def test_spec_refuses(kw, msg):
 def test_layout_refuses(smiles, group, msg):
     with pytest.raises(ValueError, match=msg):
         _mols(_species(smiles=smiles, coordination=[group]))
+
+
+# --------------------------------------------------------------------------- contexts (feature-matrix.md)
+
+@pytest.mark.parametrize("kind", ["step", "mech", "cycle"])
+def test_contexts(kind):
+    """A coordination complex in a plain step, a curved-arrow step and a cycle: validates, draws and exports."""
+    path = mr.REPO / f"tests/specs/coordination_{kind}_x1.0.yaml"
+    assert validate(path) == []
+    render_spec(path)
+    _check_structure(spec_cdxml(path, warn=lambda m: None))
+
+
+def test_not_a_resonance_contributor():
+    sp = {"smiles": "[Cl:2][Au:1][Cl:3]", "coordination": [{"metal": 1, "shape": "linear", "ligands": [2, 3]}]}
+    with pytest.raises(ValueError, match="resonance contributor"):
+        Spec.model_validate({"preset": "acs1996", "species": {"a": sp, "b": sp}, "steps": [{"resonance": ["a", "b"]}]})

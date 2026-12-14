@@ -1412,6 +1412,9 @@ class Spec(BaseModel):
                     if sp.haptic:
                         raise ValueError(f"step {i}: haptic species {n!r} can't be a resonance contributor "
                                          "(its metal–ligand bonds carry no electron bookkeeping)")
+                    if sp.coordination:
+                        raise ValueError(f"step {i}: coordination species {n!r} can't be a resonance contributor "
+                                         "(contributors are drawn in each other's frame; a coordination complex has its own layout)")
                     if sp.aromatic_circles:
                         raise ValueError(f"step {i}: species {n!r} with aromatic_circles can't be a resonance contributor "
                                          "(its rings' double bonds are drawn as a circle; leave aromatic_circles out)")

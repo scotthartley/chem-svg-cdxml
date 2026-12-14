@@ -28,6 +28,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `show_h` (an atom's H's drawn) | ✓ m1_show_h (chair, highlight) | ✓ tests/test_layout_edits (scheme) | ✓ m3_sn2_inversion | ✓ tests/test_layout_edits (σ complex) | ✓ tests/test_layout_edits (proline) |
 | `haptic` (η², η³, η⁵, η⁶) | ✓ m1_haptic | ✓ tests/specs/haptic_step | ✗ (no electron bookkeeping through η bonds: draw it in a plain step) | ✗ (not a resonance contributor) | ✓ m6_tsuji_trost_cycle |
 | `aromatic_circles` | ✓ m1_aromatic | ✓ tests/specs/haptic_step | ✗ (curved arrows move the double bonds a circle hides) | ✗ (contributors need their double bonds) | ✓ tests/test_haptic (m6_suzuki_cycle with circles) |
+| `coordination` (linear to octahedral, chelates) | ✓ m1_coordination | ✓ tests/specs/coordination_step | ✓ tests/specs/coordination_mech | ✗ (contributors are drawn in each other's frame; a complex has its own layout) | ✓ tests/specs/coordination_cycle |
 | `flip_about` | ✓ tests/test_layout_edits | ✓ tests/test_layout_edits (aligned product) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) |
 | `wedge_on` | ✓ tests/test_layout_edits (penicillin) | ✓ tests/test_layout_edits (the mechanism's step) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) |
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
@@ -60,6 +61,7 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
 - `haptic`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state` or `align_to`; each ligand its
   own SMILES fragment, one group per ligand, at most two rings per metal; `orientation.rotate` not with a ring.
 - `aromatic_circles`: SMILES only; not with `lewis`, `chair`, `polymer` or `transition_state`.
+- `coordination`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic` or `align_to`; every metal bond listed in slot order; chelates on cis slots only, at most two donors per ligand, no bridging ligands.
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
 
 ## Adding a feature

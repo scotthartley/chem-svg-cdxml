@@ -13,6 +13,12 @@ has no dated section here (`scripts/check_changelog.py`).
   arcs. New examples m1_haptic, m6_tsuji_trost_cycle.
 - Aromatic circles: `aromatic_circles: true` on a species draws each aromatic ring with a circle instead of
   alternating double bonds (example m1_aromatic). Not in steps with curved arrows or resonance.
+- Coordination geometry: `coordination: [{metal, shape, ligands}]` on a species draws a metal's ligands at
+  fixed directions: linear, T-shaped, square planar, tetrahedral, trigonal bipyramidal and octahedral, with
+  wedges and hashes from the metal. The ligand order picks cis / trans and Δ / Λ; chelates such as bpy and dppe
+  take two cis slots. New example m1_coordination.
+- A hashed bond that starts at a label (a metal) starts its hash lines at the label, as ChemDraw does: short
+  hashed bonds such as Pd(PPh₃)₄'s get their first, short line back, and piano-stool legs one more line.
 - A bond from a metal label no longer ends in the gap between its letters (Pd's right-hand leg under the P).
 - An O, N or other heteroatom with one H written as an atom (`[CH3:5][OH+:3][H:4]`, `[H:5][OH:4]`) now
   draws all its H's as bonds, as a carbon already did: before, the rest stayed in the label ("OH"), and the

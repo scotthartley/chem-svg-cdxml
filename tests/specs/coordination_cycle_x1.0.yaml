@@ -1,0 +1,16 @@
+# Coordination geometry in a catalytic cycle (feature-matrix.md: coordination).
+preset: acs1996
+species:
+  a:
+    smiles: "c1ccc(cc1)[P:2](c1ccccc1)(c1ccccc1)->[Pd:1]<-[P:3](c1ccccc1)(c1ccccc1)c1ccccc1"
+    abbreviate: [PPh3]
+    coordination: [{metal: 1, shape: linear, ligands: [2, 3]}]
+  b:
+    smiles: "c1ccc(cc1)[P:2](c1ccccc1)(c1ccccc1)->[Pd:1](<-[P:3](c1ccccc1)(c1ccccc1)c1ccccc1)([c:4]1ccccc1)[Br:5]"
+    abbreviate: [PPh3]
+    coordination: [{metal: 1, shape: square_planar, ligands: [4, 2, 5, 3]}]
+cycle:
+  start: a
+  steps:
+    - {from: a, to: b, in: PhBr}
+    - {from: b, to: a, out: PhBr}

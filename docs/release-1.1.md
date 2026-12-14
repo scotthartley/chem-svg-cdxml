@@ -47,7 +47,7 @@ Started 2026-12-14: `measure_refs.py --coord` (`scripts/chemdraw_refs/coord.py`)
 measured slots and lengths; our rules as decided). User decisions 2026-12-14: an explicit key with the ligands
 in slot order (`coordination: [{metal, shape, ligands}]`; no key keeps 1.0's layout); ligand bonds 1.0 for
 flat shapes, 1.25 for wedged ones; all chelates, rigid (bpy) and flexible (dppe); linear added, square
-pyramidal and seesaw refused (backlog). Done 2026-12-14: preset keys `coordination.flat_length` / `stereo_length`, the spec key, `coordination.py` (slots, chelates, the square-planar chelate rule: the user chose the reference's look), `examples/m1/m1_coordination_x1.0.yaml` (coord_geom_x1.0's complexes), `tests/test_coordination.py`. Gallery case m1_coordination_x1.0 pending approval; gate phase 15 written (awaiting re-saves). Next: schema section, feature-matrix row, SKILL.md row, CHANGELOG.
+pyramidal and seesaw refused (backlog). Done 2026-12-14: preset keys `coordination.flat_length` / `stereo_length`, the spec key, `coordination.py` (slots, chelates, the square-planar chelate rule: the user chose the reference's look), `examples/m1/m1_coordination_x1.0.yaml` (coord_geom_x1.0's complexes), `tests/test_coordination.py`. Gallery case m1_coordination_x1.0 approved 2026-12-14, with a fix from the review: a hash narrow at a label starts at the clip (style-spec.md §1.2; m1_haptic_x1.0's legs too). Contexts: plain step, curved-arrow step and cycle (tests/specs/coordination_*), refused as a resonance contributor. Schema section, feature-matrix row, SKILL.md row, CHANGELOG done. Left: gate phase 15 (awaiting the user's ChemDraw re-saves).
 
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
