@@ -1516,7 +1516,10 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   but ChemDraw reads "PPh3" as a fragment and reverses it when right-justified (Ph3P–Pd). A text entry
   whose text is a formula needs `reversed:` when it can sit left of its atom.
 - **ChemDraw doesn't reverse every formula.** A right-justified C6H13 fragment stays C6H13, while CO2Et
-  becomes EtO2C. Our token reversal gave H13C6 (style-spec.md Open 39).
+  becomes EtO2C. Our token reversal gave H13C6 (style-spec.md Open 39). Resolved by a typed probe
+  (alkyl_left_x1.0): ChemDraw reads CnH2n+1 formulas as nicknames, which it doesn't reverse; CH3 is no
+  nickname and reverses. Ask for a typed probe when a re-save disagrees with a rule: the re-save shows
+  one label, the probe shows the class.
 - **Align the frames before judging an overlay.** ChemDraw's SVG page has its own margin (photoredox:
   2, 1 pt from ours); unaligned, every text looked moved. Rewritten `<t p>` values (Ru(bpy)₃: 0.78) can
   leave the drawn text where it was.

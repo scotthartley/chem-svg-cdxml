@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Alkyl formulas C2H5, C3H7 … (CnH2n+1, n ≥ 2) stay in order when the bond leaves to the right (C6H13–Ph,
+  not H13C6–Ph), as ChemDraw shows them; CH3 and other formulas still reverse (H3C–, EtO2C–).
 - Interacting catalytic cycles: `cycles:` (named cycles) with `links: [{mesh: [a, b]}]` draws two or more
   cycles whose meshed steps are one event (Sonogashira's transmetalation, a photoredox SET), the meshed arcs
   touching; the cycles may turn opposite ways or the same way, `arrange: row | column`. A species made in one

@@ -18,7 +18,8 @@ from .measurements import _r
 
 ABBREV_REFS = ["abbrev_x1.0", "abbrev_x0.8", "abbrev_x0.6", "abbrev_2_x1.0", "abbrev_2_x0.8", "abbrev_2_x0.6",
                "ligands_x1.0", "ligands_x0.8", "ligands_x0.6",
-               "metals_x1.0", "metals_x0.8", "metals_x0.6"]  # metals_x*: PPh3
+               "metals_x1.0", "metals_x0.8", "metals_x0.6",  # metals_x*: PPh3
+               "alkyl_left_x1.0"]  # right-justified formulas typed in ChemDraw (C2H5 ... C8H17, CF3CH2)
 
 
 def abbrev_summary(name: str, ref_dir: Path = REF_DIR, preset_name: str | None = None) -> dict:

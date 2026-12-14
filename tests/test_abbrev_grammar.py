@@ -1,7 +1,7 @@
 """Abbreviation grammar (abbrev.py, style-spec.md §3.5): reversal, anchors and composition.
 
 MEASURED holds ChemDraw's displayed right-justified text for every label in abbrev_x*,
-abbrev_2_x*, ligands_x* and metals_x* (measure_refs.py --abbrev); test_measured_table re-reads it
+abbrev_2_x*, ligands_x*, metals_x* and alkyl_left_x1.0 (measure_refs.py --abbrev); test_measured_table re-reads it
 from the references when they are present. reverse(key) must equal it, except the two user
 decisions of 2026-11-03 (DECIDED)."""
 
@@ -25,6 +25,10 @@ MEASURED = {
     # ligands_x*, metals_x*
     "PMe3": "Me3P", "PCy3": "Cy3P", "P(t-Bu)3": "(t-Bu)3P", "Ln": "Ln", "dppf": "dppf",
     "XPhos": "XPhos", "PPh3": "Ph3P", "IPr": "PrI", "P(o-tol)3": "P(o-tol)3",
+    # alkyl_left_x1.0 (typed formulas; CF3, CO2Et as above): CnH2n+1 are ChemDraw nicknames, kept in order
+    "C2H5": "C2H5", "C3H7": "C3H7", "C4H9": "C4H9", "C6H13": "C6H13", "C8H17": "C8H17",
+    "CF3CH2": "H2CF3C", "CH2CF3": "F3CH2C", "CH2CO2Et": "EtO2CH2C", "CH2OH": "HOH2C", "CH2Ph": "PhH2C",
+    "OCH3": "H3CO", "SiMe3": "Me3Si",
 }
 # user decisions (2026-11-03): one rule, not ChemDraw's reading of labels it can't interpret
 DECIDED = {"IPr": "IPr", "P(o-tol)3": "(o-tol)3P"}
@@ -41,12 +45,22 @@ def test_measured_table():
     if not (mr.REF_DIR / "abbrev_2_x1.0.cdxml").exists():
         pytest.skip("ChemDraw references (reference_renders/) are local only")
     shown = {}
-    for ref in ("abbrev_x1.0", "abbrev_2_x1.0", "ligands_x1.0", "metals_x1.0"):
+    for ref in ("abbrev_x1.0", "abbrev_2_x1.0", "ligands_x1.0", "metals_x1.0", "alkyl_left_x1.0"):
         for f in mr.abbrev_summary(ref)["forms"]:
             if f["justification"] == "Right" and not f.get("alignment"):
                 shown[f["key"]] = f["text"]
     shown["Bpin"] = shown.pop("pinB")
     assert shown == MEASURED
+
+
+def test_alkyl_formulas_kept_in_order():
+    """CnH2n+1 (n >= 2) stays in order right-justified (alkyl_left_x1.0); CH3 reverses to H3C there
+    (typed as a carbon with its H, so not in MEASURED); other CnHm formulas reverse."""
+    assert abbrev.is_alkyl_formula("C12H25") and abbrev.reverse("C12H25") == "C12H25"
+    assert not abbrev.is_alkyl_formula("CH3") and abbrev.reverse("CH3") == "H3C"
+    assert not abbrev.is_alkyl_formula("C6H11") and abbrev.reverse("C6H11") == "H11C6"
+    assert abbrev.markup("C6H13", "left") == abbrev.markup("C6H13", "right")
+    assert abbrev.info("C6H13").anchor("left") == "3"  # the bond on the last glyph, as ChemDraw's
 
 
 def test_markup_keeps_italics_and_subscripts():

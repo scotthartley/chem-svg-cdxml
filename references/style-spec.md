@@ -375,8 +375,10 @@ chemistry.
 Tokens are matched longest first against the group names, then element symbols (case-sensitive),
 then italic-prefixed names (*s*-Bu); digits after a token or `)` are its count. A one-token
 label stays as it is. An entry's `reversed:` overrides it (Bpin → pinB: pin bridges both O, so
-it is no group). `tests/test_abbrev_grammar.py` holds every right-justified text ChemDraw shows
-in the four references:
+it is no group). An alkyl formula CnH2n+1 with n ≥ 2 stays in order (C6H13–; alkyl_left_x1.0,
+2026-12-14: ChemDraw reads C2H5 … C8H17 as nicknames; CH3 still gives H3C; n > 8 unmeasured), its
+last glyph the anchor (bond end and label box within 0.07 of ChemDraw's). `tests/test_abbrev_grammar.py` holds every right-justified text ChemDraw shows
+in the four references and alkyl_left_x1.0:
 
 | Key | ChemDraw | Key | ChemDraw | Key | ChemDraw |
 |---|---|---|---|---|---|
@@ -385,6 +387,7 @@ in the four references:
 | CO₂Me, CO₂Et, CO₂H, CO₂*t*-Bu | MeO₂C, EtO₂C, HO₂C, *t*-BuO₂C | CHO, CF₃, CN | OHC, F₃C, NC | B(OH)₂, Bpin, SnBu₃ | (HO)₂B, pinB, Bu₃Sn |
 | PPh₃, PMe₃, PCy₃, P(*t*-Bu)₃ | Ph₃P, Me₃P, Cy₃P, (*t*-Bu)₃P | Ph, Bn, Et, Ac, Me, Cy, Mes, *p*-Tol | unchanged | TMS, TES, TBS, TIPS, Boc, Ts, Cbz, Fmoc | unchanged |
 | *t*-Bu, *i*-Pr, *n*-Bu, N₃ | unchanged | Lₙ, dppf, XPhos | unchanged | IPr, P(*o*-tol)₃ | PrI, P(*o*-tol)₃: **ours IPr, (*o*-tol)₃P** |
+| C₂H₅, C₃H₇, C₄H₉, C₆H₁₃, C₈H₁₇ | unchanged | CH₃, OCH₃, SiMe₃ | H₃C, H₃CO, Me₃Si | CF₃CH₂, CH₂CF₃, CH₂CO₂Et, CH₂OH, CH₂Ph | H₂CF₃C, F₃CH₂C, EtO₂CH₂C, HOH₂C, PhH₂C |
 
 **User decisions (2026-11-03):** one reversal rule rather than ChemDraw's reading of labels it
 can't interpret: IPr stays IPr (ChemDraw: PrI, iodine + propyl) and P(*o*-tol)₃ reverses to
@@ -889,10 +892,11 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
     ChemDraw doesn't reverse a Right "NH2·HCl" (now stored as drawn, HCl·H2N) but does reverse the
     nickname "NMe2·TFA"; re-save (2026-12-01): both labels display as drawn, the NH2 nodes become
     Unspecified (accepted: display first). A 2HCl inside a label is not yet checked.
-39. **Right-justified alkyl formulas** (§3.5, §15.4; gate phase 16, 2026-12-14): ChemDraw shows a left-hand
-    C6H13 fragment as C6H13, where `abbrev.reverse` gives H13C6 (CO2Et → EtO2C agrees). The photoredox example
-    sets `reversed: C6H13`; the rule is unchanged. A ChemDraw probe of left-hand C2H5, C4H9, C6H13, C8H17,
-    CF3CH2 and CH2CO2Et labels (formulas typed, not nicknames) would say whether to keep CnH2n+1 in order.
+39. ~~**Right-justified alkyl formulas** (§3.5, §15.4; gate phase 16).~~ **Resolved (alkyl_left_x1.0,
+    2026-12-14, §3.5):** typed right-justified, ChemDraw reads C2H5, C3H7, C4H9, C6H13 and C8H17 as
+    nicknames and keeps them in order; CH3 shows H3C and every other formula reverses as our rule does
+    (CF3CH2 → H2CF3C, CH2CO2Et → EtO2CH2C, OCH3 → H3CO). `abbrev.reverse` keeps CnH2n+1 for n ≥ 2 (n > 8
+    unmeasured); the photoredox example's `reversed: C6H13` is gone.
 ## 7. Design-brief (docs/design.md) discrepancies (references win)
 
 1. **Bond drawing.** design.md §3.3 says "stroked line, butt caps". ChemDraw draws filled polygons
@@ -1565,8 +1569,8 @@ discards our `<scheme>`s and builds its own from the drawing (across both cycles
 text label PPh3 as Ph3P (it reads it as a fragment and reverses it) and the formula C6H13 as C6H13 (our
 rule reversed it to H13C6; CO2Et → EtO2C agrees). User decision 2026-12-14: both examples follow
 ChemDraw by a `reversed:` on the entry (`{text: "PPh3", reversed: "Ph3P"}`, `{smiles: "*CCCCCC",
-reversed: "C6H13"}`); the reversal rule is unchanged until a probe shows how ChemDraw treats other
-alkyl formulas (Open).
+reversed: "C6H13"}`). The alkyl probe (alkyl_left_x1.0, Open 39) then made C6H13 the rule (§3.5), and
+the photoredox entry dropped its `reversed:`.
 
 Held by `tests/test_cycles.py` (touching circles, the meshed arcs' middles on the line of centers,
 both turning senses, `arrange`, ids) and `tests/broken/cycles_*.yaml` (the refusals).

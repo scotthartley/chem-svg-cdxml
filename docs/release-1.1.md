@@ -89,7 +89,8 @@ Cycle column covers `cycles:`; its exclusions); a SKILL.md row; `tests/test_cycl
 `tests/broken/cycles_*.yaml` (every refusal) and the `^` tests in `tests/test_richtext.py`. CDXML gate
 phase 16 passed (re-saves 2026-12-14; style-spec.md §15.4): arcs and `^` runs kept. Two left-hand labels
 showed in ChemDraw unlike our drawing (PPh3 → Ph3P, our H13C6 → C6H13); user decision: the examples follow
-ChemDraw by `reversed:` (Open 39 for the alkyl rule).
+ChemDraw by `reversed:` (Open 39 for the alkyl rule). Open 39 resolved 2026-12-14 (alkyl_left_x1.0): CnH2n+1
+stays in order right-justified, so the photoredox example needs no `reversed:`.
 
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
