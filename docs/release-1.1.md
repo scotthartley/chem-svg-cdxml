@@ -47,7 +47,7 @@ Started 2026-12-14: `measure_refs.py --coord` (`scripts/chemdraw_refs/coord.py`)
 measured slots and lengths; our rules as decided). User decisions 2026-12-14: an explicit key with the ligands
 in slot order (`coordination: [{metal, shape, ligands}]`; no key keeps 1.0's layout); ligand bonds 1.0 for
 flat shapes, 1.25 for wedged ones; all chelates, rigid (bpy) and flexible (dppe); linear added, square
-pyramidal and seesaw refused (backlog). Done 2026-12-14: preset keys `coordination.flat_length` / `stereo_length`, the spec key, `coordination.py` (slots, chelates, the square-planar chelate rule: the user chose the reference's look), `examples/m1/m1_coordination_x1.0.yaml` (coord_geom_x1.0's complexes), `tests/test_coordination.py`. Next: schema section, feature-matrix row, gallery case (approval), gate phase 15, SKILL.md row, CHANGELOG.
+pyramidal and seesaw refused (backlog). Done 2026-12-14: preset keys `coordination.flat_length` / `stereo_length`, the spec key, `coordination.py` (slots, chelates, the square-planar chelate rule: the user chose the reference's look), `examples/m1/m1_coordination_x1.0.yaml` (coord_geom_x1.0's complexes), `tests/test_coordination.py`. Gallery case m1_coordination_x1.0 pending approval; gate phase 15 written (awaiting re-saves). Next: schema section, feature-matrix row, SKILL.md row, CHANGELOG.
 
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
