@@ -501,7 +501,7 @@ def _cross_order(mol: Chem.Mol, i: int, pts: list[Point]) -> list[int]:
     return sorted(bonded, key=lambda j: math.atan2(-(pts[j][1] - c[1]), pts[j][0] - c[0]))
 
 
-def _cross_crowding(placed: list[dict[int, Point]], step: float) -> float:
+def cross_crowding(placed: list[dict[int, Point]], step: float) -> float:
     """How far atoms of different ligands come inside CROSS_CROWDED_PER_BOND x `step` of each
     other, summed (screen coordinates, the layout's own units)."""
     lim = CROSS_CROWDED_PER_BOND * step
@@ -514,7 +514,7 @@ def _square_planar(mol: Chem.Mol, laid: Chem.Mol) -> None:
     ligand laid out alone with CoordGen (as a substituent on the lone metal atom) and turned so
     its bond to the metal lies on its arm, the arms 90° apart, the first nearest CoordGen's own
     direction. Each ligand is then kept as laid out or mirrored about its arm, whichever crowds
-    the others least (_cross_crowding; ties keep it). CoordGen draws such a metal unevenly
+    the others least (cross_crowding; ties keep it). CoordGen draws such a metal unevenly
     (Br–Pd 0.88, Pd–P 1.13 bond lengths) and ignores a coordMap round it. `laid` is mol's layout
     copy (dative_as_single), its conformer set. A two-coordinate metal with two separate
     ligands is laid out the same way on two arms 180° apart: a line (Pd(PMe3)2; CoordGen bends
@@ -549,7 +549,7 @@ def _square_planar(mol: Chem.Mol, laid: Chem.Mol) -> None:
             flip = {j: rotate((lambda q: (q[0], -q[1]))(rotate(v, -arm)), arm) for j, v in rel.items()}
             options.append([{j: add(c, v) for j, v in o.items()} for o in (rel, flip)])
         best = min(itertools.product((0, 1), repeat=len(options)),
-                   key=lambda pick: (round(_cross_crowding([o[f] for o, f in zip(options, pick)], step), 6), sum(pick)))
+                   key=lambda pick: (round(cross_crowding([o[f] for o, f in zip(options, pick)], step), 6), sum(pick)))
         for o, f in zip(options, best):
             for j, (x, y) in o[f].items():
                 conf.SetAtomPosition(j, (x, -y, 0.0))
@@ -934,7 +934,8 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         bonds.append(Bond(b.GetIdx(), a, e, order, kind, b.IsInRing(), ts=b.GetProp(TS_PROP) if b.HasProp(TS_PROP) else None))
     rings = [list(r) for r in Chem.GetSymmSSSR(mol)]
     m = Molecule(name, atoms, bonds, rings)
-    if any(a.HasProp("_hapticMetal") for a in mol.GetAtoms()) or any(b.HasProp("_aromCircle") for b in mol.GetBonds()):  # haptic.py
+    if any(a.HasProp("_hapticMetal") or a.HasProp("_coordShape") for a in mol.GetAtoms()) or \
+            any(b.HasProp("_aromCircle") for b in mol.GetBonds()):  # haptic.py (coordination.py's wedges too)
         from . import haptic
         haptic.finish(mol, m)
     return m
@@ -1679,7 +1680,7 @@ class Prepared:
     chair_summary: str | None = None  # chairs: chair.summary (axial / equatorial substituents)
     wedge_on: list[tuple[int, int]] = field(default_factory=list)  # (center, neighbor) atom maps (_wedge_on)
     ts: bool = False  # a transition state (ts.py): nothing aligns to it
-    haptic: bool = False  # a haptic complex (haptic.py): its own layout, aligned to nothing; nothing aligns to it
+    haptic: bool = False  # a haptic (haptic.py) or coordination (coordination.py) complex: its own layout, aligned to nothing; nothing aligns to it
 
     def molecule(self) -> Molecule:
         m = to_molecule(self.mol, self.name, self.bond_length, self.scale, self.depth,
@@ -2129,14 +2130,15 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
             registry: abbrev.Registry | None = None, chicken_foot: bool = True, flips=(),
-            wedge_on=(), stubs=None, haptic_params=None) -> Prepared:
+            wedge_on=(), stubs=None, haptic_params=None, coord_params=None) -> Prepared:
     """_layout, then the species' local edits on the final layout: `flips` ((m, n) atom maps,
     flip_about in order; a product aligned to this species takes the flipped coordinates) and
     `wedge_on` ((center, neighbor) atom maps, kept for to_molecule). `stubs`: see
     _rotation_without_stubs (an auto rotation, own or orient_to's, avoids stub bonds). `haptic_params`: the
-    preset's haptic section, for a haptic complex (haptic.layout)."""
+    preset's haptic section, for a haptic complex (haptic.layout); `coord_params` its coordination section
+    (coordination.layout)."""
     p = _layout(mol, name, bond_length, abbreviate, from_file, rotate_deg, flip_h, flip_v, refs, chair,
-                registry, chicken_foot, stubs, haptic_params)
+                registry, chicken_foot, stubs, haptic_params, coord_params)
     apply_flips(p.mol, flips)
     p.wedge_on = list(wedge_on)
     if p.wedge_on:  # its errors now, where the caller names the species
@@ -2148,7 +2150,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
             registry: abbrev.Registry | None = None, chicken_foot: bool = True, stubs=None,
-            haptic_params=None) -> Prepared:
+            haptic_params=None, coord_params=None) -> Prepared:
     """Condense abbreviations, then lay out against the best of `refs`: the one whose stable
     core (stable_core) is largest, then with the most matched atoms. Pin mode: with a core of at
     least 3 atoms, those atoms keep the reference's coordinates (align_coords), first the core of the
@@ -2183,6 +2185,12 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             raise ValueError("a haptic complex needs the preset's haptic values (chem.prepare haptic_params)")
         z = haptic.layout(mol, rotate_deg, flip_h, flip_v, haptic_params, chicken_foot)
         return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, depth=z, haptic=True)
+    if any(a.HasProp("_coordShape") for a in mol.GetAtoms()):  # coordination.py: its own layout, aligned to nothing
+        from . import coordination
+        if coord_params is None:
+            raise ValueError("a coordination complex needs the preset's coordination values (chem.prepare coord_params)")
+        coordination.layout(mol, rotate_deg, flip_h, flip_v, coord_params, chicken_foot)
+        return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, haptic=True)
     if any(b.HasProp(TS_PROP) for b in mol.GetBonds()):  # a transition state: its own layout, aligned to nothing
         layout_2d(mol, chicken_foot)  # ts.finish straightens it in pt (species.with_geometry)
         orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)

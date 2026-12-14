@@ -118,6 +118,7 @@ from rdkit import Chem
 
 from . import abbrev, chem, colors, polymer, richtext
 from . import formula as formulas
+from . import coordination as coordination_mod
 from . import haptic as haptic_mod
 from . import ts as ts_mod
 from .charges import parse_charge_text
@@ -564,6 +565,26 @@ class Haptic(BaseModel):
         return v
 
 
+class Coordination(BaseModel):
+    """A metal's ligands at fixed directions (coordination.py, style-spec.md §22): `ligands` the donor atoms'
+    map numbers in the shape's slot order (coordination.SLOT_NAMES), so cis / trans and Δ / Λ are the
+    spec's choice. A chelate's two donors take two cis slots."""
+    model_config = ConfigDict(extra="forbid")
+    metal: int  # atom-map number of the metal
+    shape: Literal["linear", "T", "square_planar", "tetrahedral", "trigonal_bipyramidal", "octahedral"]
+    ligands: list[int]  # atom-map numbers of the donor atoms, in slot order
+
+    @model_validator(mode="after")
+    def _count(self):
+        n = len(coordination_mod.SLOTS[self.shape])
+        if len(self.ligands) != n:
+            raise ValueError(f"coordination ({self.shape}, metal {self.metal}): {n} ligands in slot order "
+                             f"({', '.join(coordination_mod.SLOT_NAMES[self.shape])}), got {len(self.ligands)}")
+        if len(set(self.ligands)) != len(self.ligands):
+            raise ValueError(f"coordination (metal {self.metal}): a ligand is listed twice")
+        return self
+
+
 class Species(BaseModel):
     model_config = ConfigDict(extra="forbid")
     smiles: str | None = None
@@ -657,6 +678,34 @@ class Species(BaseModel):
         if len(set(rings)) != len(rings):
             raise ValueError(f"haptic: ring {rings[0]} is given twice")
         return self
+    # a metal's ligands at fixed directions (coordination.py, style-spec.md §22):
+    # [{metal: 5, shape: octahedral, ligands: [1, 2, 3, 4, 6, 7]}], the ligands in the shape's slot order
+    coordination: list[Coordination] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _coordination(self):
+        if not self.coordination:
+            return self
+        clash = [k for k, on in (("molfile", self.molfile is not None), ("polymer", self.polymer is not None),
+                                 ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                 ("transition_state", self.transition_state is not None),
+                                 ("haptic", bool(self.haptic)), ("align_to", self.align_to is not None)) if on]
+        if clash:
+            why = {"molfile": "a molfile keeps its own layout", "align_to": "a coordination complex has its own "
+                   "layout, aligned to nothing", "haptic": "a haptic metal's legs are laid out by haptic"}
+            raise ValueError(f"coordination can't be combined with {clash[0]}"
+                             + (f" ({why[clash[0]]})" if clash[0] in why else ""))
+        metals = [c.metal for c in self.coordination]
+        if len(set(metals)) != len(metals):
+            raise ValueError("coordination: a metal is given twice")
+        seen: set[int] = set()
+        for c in self.coordination:
+            twice = seen & set(c.ligands)
+            if twice:
+                raise ValueError(f"coordination: atom {min(twice)} is a ligand of two metals (a bridging ligand is not drawn yet)")
+            seen |= set(c.ligands)
+        return self
+
     # [ structure ] with the overall charge at the top right (style-spec.md §20): true = {} (the net charge)
     bracket: Bracket | None = None
 
@@ -1570,6 +1619,8 @@ def parse_species(sp: Species, base_dir: Path, name: str = ""):
             haptic_mod.mark(mol, sp.haptic)
         if sp.aromatic_circles:
             haptic_mod.mark_aromatic(mol)
+        if sp.coordination:
+            coordination_mod.mark(mol, sp.coordination)
         mark_triplets(mol, sp.triplet)
         mark_chain_ends(mol, sp.chain_ends)
     except ValueError as e:

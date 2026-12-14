@@ -230,6 +230,13 @@ class Haptic(_Section):
     leg_length: float  # a haptic metal's other bonds (legs) / bond length
 
 
+class Coordination(_Section):
+    """Coordination geometry (style-spec.md §22; coord_geom_x1.0). Dimensionless: the same in every preset.
+    The slot directions are coord.SLOTS."""
+    flat_length: float  # a flat shape's (linear, T, square planar) ligand bonds / bond length
+    stereo_length: float  # a wedged shape's (tetrahedral, trigonal bipyramidal, octahedral) ligand bonds / bond length
+
+
 class Salt(_Section):
     """A species' salt after the structure (spec salt: HCl; style-spec.md §3.7). Unmeasured: no ChemDraw reference."""
     gap: float  # structure ink -> the "·" ink
@@ -326,6 +333,7 @@ class Preset(_Section):
     polymer: Polymer
     ts: Ts
     haptic: Haptic
+    coordination: Coordination
     salt: Salt
     scheme: Scheme
     cycle: Cycle

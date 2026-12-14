@@ -1,0 +1,191 @@
+"""Coordination geometry (coordination.py; style-spec.md §22): the spec, the slots against coord_geom_x1.0,
+the lengths, chelates, turns and flips, and the refusals."""
+
+import math
+
+import pytest
+
+import measure_refs as mr
+from chem_svg_cdxml.coordination import FLAT, SLOTS
+from chem_svg_cdxml.preset import load_preset
+from chem_svg_cdxml.spec import Spec, load_spec
+from chem_svg_cdxml.species import molecules
+from validate import validate
+
+EXAMPLE = mr.REPO / "examples/m1/m1_coordination_x1.0.yaml"
+PRESET = load_preset("acs1996")
+L = PRESET.lengths.bond_length
+CP = PRESET.coordination
+needs_refs = pytest.mark.skipif(not (mr.REF_DIR / "coord_geom_x1.0.cdxml").exists(), reason="reference_renders/ absent")
+
+
+def _mols(spec, base=mr.REPO):
+    return dict(zip(spec.species, molecules(spec, base)))
+
+
+@pytest.fixture(scope="module")
+def example():
+    return _mols(load_spec(EXAMPLE), EXAMPLE.parent)
+
+
+def _species(**kw):
+    return Spec.model_validate({"preset": "acs1996", "species": {"x": kw}})
+
+
+def _arms(m, metal_symbol):
+    """[(direction degrees ccw on screen, length / bond length, mark)] of the metal's bonds, by direction."""
+    metal = next(a for a in m.atoms if a.element == metal_symbol)
+    out = []
+    for b in m.bonds:
+        if metal.idx not in (b.a, b.b):
+            continue
+        o = m.atoms[b.other(metal.idx)]
+        dx, dy = o.x - metal.x, -(o.y - metal.y)
+        mark = b.stereo if b.stereo in ("wedge", "hash") else None
+        if mark:
+            assert b.a == metal.idx  # narrow at the metal
+        out.append((round(math.degrees(math.atan2(dy, dx)) % 360, 2), round(math.hypot(dx, dy) / L, 3), mark))
+    return sorted(out)
+
+
+def test_example_validates():
+    assert validate(EXAMPLE) == []
+
+
+@pytest.mark.parametrize("name, metal, shape", [
+    ("t_pd", "Pd", "T"), ("cis_pt", "Pt", "square_planar"), ("pd_pph3_4", "Pd", "tetrahedral"),
+    ("ni_co_4", "Ni", "tetrahedral"), ("fe_co_5", "Fe", "trigonal_bipyramidal"), ("mo_co_6", "Mo", "octahedral"),
+    ("cis_co", "Co", "octahedral"),
+])
+def test_slots_lengths_marks(example, name, metal, shape):
+    length = CP.flat_length if shape in FLAT else CP.stereo_length
+    want = sorted((round(a % 360, 2), length, mark) for a, mark in SLOTS[shape])
+    got = _arms(example[name], metal)
+    assert [(a, m) for a, _, m in got] == [(a, m) for a, _, m in want]
+    for (a, n, _), (b, k, _) in zip(got, want):
+        assert abs(a - b) < 0.01 and abs(n - k) < 0.001
+
+
+@needs_refs
+def test_slots_are_the_references():
+    """Every shape's slots (direction and mark) and length class are coord_geom_x1.0's (style-spec.md §22)."""
+    from chemdraw_refs.coord import coord_summary
+    ref = coord_summary()
+    by_shape = {"T-shaped": "T", "square planar": "square_planar", "tetrahedral": "tetrahedral",
+                "trigonal bipyramidal": "trigonal_bipyramidal", "octahedral": "octahedral"}
+    seen = set()
+    for m in ref["metals"]:
+        shape = by_shape.get(m["shape"])
+        if shape is None or m["chelates"] and shape != "octahedral":
+            continue
+        seen.add(shape)
+        got = sorted((round(g["angle"]) % 360, g["mark"] or None) for g in m["ligands"])
+        assert got == sorted((round(a) % 360, k) for a, k in SLOTS[shape]), m["metal"]
+        if not m["chelates"]:
+            want = CP.flat_length if shape in FLAT else CP.stereo_length
+            assert all(abs(g["length_per_bond"] - want) < 0.002 for g in m["ligands"])
+    assert seen == set(by_shape.values())
+
+
+def test_cis_trans(example):
+    """Square planar: ligands 1 and 3 trans."""
+    for name, trans_cl in (("cis_pt", False), ("trans_pt", True)):
+        m = example[name]
+        pt = next(a for a in m.atoms if a.element == "Pt")
+        cl = [a for a in m.atoms if a.element == "Cl"]
+        angle = abs(math.degrees(math.atan2(cl[0].y - pt.y, cl[0].x - pt.x)
+                                 - math.atan2(cl[1].y - pt.y, cl[1].x - pt.x))) % 360
+        assert abs(min(angle, 360 - angle) - (180 if trans_cl else 90)) < 0.01
+
+
+@pytest.mark.parametrize("name", ["ru_bpy3_delta", "ru_bpy3_lambda"])
+def test_bpy_chelate(example, name):
+    """Ru(bpy)3 as coord_geom_x1.0: the octahedral slots, Ru–N 2.0 bond lengths, each bpy over 60°."""
+    got = _arms(example[name], "Ru")
+    assert [(round(a), k) for a, _, k in got] == sorted((round(a) % 360, k) for a, k in SLOTS["octahedral"])
+    assert all(abs(n - 2.0) < 0.01 for _, n, _ in got)
+
+
+def test_delta_lambda_differ(example):
+    """The two enantiomers pair different slots (coord_geom_x1.0's 566 and 858)."""
+    def pairs(m):
+        ru = next(a for a in m.atoms if a.element == "Ru")
+        ns = [a for a in m.atoms if a.element == "N"]
+        ang = {a.idx: round(math.degrees(math.atan2(-(a.y - ru.y), a.x - ru.x))) % 360 for a in ns}
+        nb = {}
+        for b in m.bonds:
+            if ru.idx not in (b.a, b.b):
+                nb.setdefault(b.a, set()).add(b.b)
+                nb.setdefault(b.b, set()).add(b.a)
+        out = set()
+        for a in ns:  # N–C–C–N: the N three bonds away, not through Ru
+            for b in ns:
+                if a.idx < b.idx and any(c2 in nb[b.idx] for c1 in nb[a.idx] for c2 in nb[c1]):
+                    out.add(tuple(sorted((ang[a.idx], ang[b.idx]))))
+        return out
+    assert pairs(example["ru_bpy3_delta"]) == {(30, 90), (150, 210), (270, 330)}
+    assert pairs(example["ru_bpy3_lambda"]) == {(30, 330), (90, 150), (210, 270)}
+
+
+def test_dppe_chelate(example):
+    """A square-planar chelate as coord_geom_x1.0's (dppe)PdCl2 (turned -45°): the Cl 60° apart, the P 100°
+    apart opposite them, Pd–P from the backbone (P...P 2.0 bond lengths, a hexagon's three edges)."""
+    got = _arms(example["dppe_pd"], "Pd")
+    assert [a for a, _, _ in got] == [40.0, 140.0, 240.0, 300.0]
+    assert all(abs(n - 1.0) < 0.001 for a, n, _ in got if a in (240.0, 300.0))
+    want = 1.0 / math.sin(math.radians(50.0))
+    assert all(abs(n - want) < 0.01 for a, n, _ in got if a in (40.0, 140.0))
+
+
+def test_rotate_and_flip():
+    base = {"smiles": "[C:12](=O)=[Ni:11](=[C:13]=O)(=[C:14]=O)=[C:15]=O",
+            "coordination": [{"metal": 11, "shape": "tetrahedral", "ligands": [12, 13, 14, 15]}]}
+    turned = _arms(_mols(_species(**base, orientation={"rotate": 30}))["x"], "Ni")
+    assert [(a, k) for a, _, k in turned] == sorted(((a + 30) % 360, k) for a, k in SLOTS["tetrahedral"])
+    flipped = _arms(_mols(_species(**base, orientation={"flip_h": True}))["x"], "Ni")
+    # mirrored, wedge and hash swapped: the same molecule
+    swap = {"wedge": "hash", "hash": "wedge", None: None}
+    assert [(a, k) for a, _, k in flipped] == sorted(((180 - a) % 360, swap[k]) for a, k in SLOTS["tetrahedral"])
+
+
+def test_counterion_kept_apart():
+    m = _mols(_species(smiles="[Cl:2][Pt:1]([Cl:3])(<-[NH3:4])<-[NH3:5].[K+].[Cl-]",
+                       coordination=[{"metal": 1, "shape": "square_planar", "ligands": [2, 4, 3, 5]}]))["x"]
+    pt = [a for a in m.atoms if a.element in ("Pt", "Cl", "N")][:5]
+    k = next(a for a in m.atoms if a.element == "K")
+    assert min(math.dist((k.x, k.y), (a.x, a.y)) for a in pt) > L
+
+
+# --------------------------------------------------------------------------- refusals
+
+
+@pytest.mark.parametrize("kw, msg", [
+    ({"coordination": [{"metal": 1, "shape": "octahedral", "ligands": [2, 3]}]}, "6 ligands"),
+    ({"coordination": [{"metal": 1, "shape": "square_planar", "ligands": [2, 2, 3, 4]}]}, "twice"),
+    ({"coordination": [{"metal": 1, "shape": "square_pyramidal", "ligands": [2, 3, 4, 5, 6]}]}, "shape"),
+    ({"coordination": [{"metal": 1, "shape": "linear", "ligands": [2, 3]}], "align_to": "y"}, "align_to"),
+    ({"coordination": [{"metal": 1, "shape": "linear", "ligands": [2, 3]}],
+      "haptic": [{"metal": 1, "atoms": [2, 3]}]}, "haptic"),
+    ({"coordination": [{"metal": 1, "shape": "linear", "ligands": [2, 3]},
+                       {"metal": 1, "shape": "linear", "ligands": [4, 5]}]}, "metal is given twice"),
+])
+def test_spec_refuses(kw, msg):
+    with pytest.raises(ValueError, match=msg):
+        Spec.model_validate({"preset": "acs1996", "species": {"x": {"smiles": "[Cl:2][Au:1][Cl:3]", **kw}}})
+
+
+@pytest.mark.parametrize("smiles, group, msg", [
+    ("[Cl:2][Au:1][Cl:3]", {"metal": 2, "shape": "linear", "ligands": [1, 3]}, "not a metal"),
+    ("[Cl:2][Au:1][Cl:3].[Cl:4]", {"metal": 1, "shape": "linear", "ligands": [2, 4]}, "not bonded"),
+    ("[Cl:2][Pd:1]([Cl:3])[Cl:4]", {"metal": 1, "shape": "linear", "ligands": [2, 3]}, "also bonded"),
+    ("[Cl:2][Au:1][Cl:3]", {"metal": 1, "shape": "linear", "ligands": [2, 9]}, "no atom"),
+    # en on trans slots
+    ("[NH2:2]1CC[NH2:3]->[Pd:1]([Cl:4])([Cl:5])<-1", {"metal": 1, "shape": "square_planar", "ligands": [2, 4, 3, 5]},
+     "trans"),
+    # terpyridine: three donors on one ligand
+    ("[Ru:1]23(<-[n:2]4ccccc4-c4cccc(-c5cccc[n:4]->35)[n:3]->24)([Cl:5])([Cl:6])[Cl:7]",
+     {"metal": 1, "shape": "octahedral", "ligands": [2, 3, 4, 5, 6, 7]}, "tridentate"),
+])
+def test_layout_refuses(smiles, group, msg):
+    with pytest.raises(ValueError, match=msg):
+        _mols(_species(smiles=smiles, coordination=[group]))

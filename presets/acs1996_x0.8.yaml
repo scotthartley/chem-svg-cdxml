@@ -43,6 +43,8 @@ exempt:
   - haptic.arc_sweep              # dimensionless (haptic_x1.0, aromatic_x1.0): a ratio, the same at every scale
   - haptic.arc_apex               # dimensionless (haptic_x1.0, aromatic_x1.0): a ratio, the same at every scale
   - haptic.leg_length                # dimensionless: a ratio, the same at every scale
+  - coordination.flat_length       # dimensionless (coord_geom_x1.0): a ratio, the same at every scale
+  - coordination.stereo_length     # dimensionless (coord_geom_x1.0): a ratio, the same at every scale
   - haptic.gap_per_margin         # dimensionless (haptic_x1.0, aromatic_x1.0): a ratio, the same at every scale
 # Measured at every scale but not proportional to k. (ChemDraw's charge bars, 3.935 / 2.733 /
 # 1.798, shrink faster than k too; by user decision 2026-10-24 we scale them with k.)
@@ -342,6 +344,10 @@ haptic:                             # haptic complexes, aromatic circles (measur
   arc_apex: 0.295                   # haptic_x1.0: the arc's apex 4.25 beyond the central atom
   gap_per_margin: 1.0               # haptic_x1.0: the η² line's end 1.60 from the C=C's axis = 1.0 x MarginWidth; the η³ line as it (user, 2026-12-11)
   leg_length: 1.25                  # user choice, 2026-12-12 (unmeasured): haptic_x1.0's legs, a bond length, crowd the labels at their ends
+
+coordination:                       # coordination geometry (measure_refs.py --coord; style-spec.md §22); dimensionless, the same in every preset
+  flat_length: 1.0                  # coord_geom_x1.0: T-shaped Pd and both Pt(NH3)2Cl2, every ligand bond 14.40 = 1.000 x bond length
+  stereo_length: 1.25               # coord_geom_x1.0: tetrahedral, trigonal-bipyramidal and octahedral ligand bonds 17.99-18.00 = 1.250 x bond length (n=31)
 
 salt:                               # a species' salt after the structure (spec salt: HCl; style-spec.md §3.7); no ChemDraw reference
   gap: 2.0                           # unmeasured (user decision 2026-12-01): structure ink -> '·' ink

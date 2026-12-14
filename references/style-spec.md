@@ -1973,12 +1973,22 @@ the bond length, the same in every preset (`exempt`).
 | Rigid chelate (bpy) | each bpy over two adjacent slots 60° apart, Ru–N 2.0 x the bond length: Ru and the two N an equilateral triangle, the N–C–C–N edges a hexagon's. Flat Ru(bpy)₃: the same six directions, no marks. Δ and Λ differ only in which slots each bpy joins (30°+90°, 150°+210°, 270°+330° vs 330°+30°, 90°+150°, 210°+270°) | exact (rings), placement (slots) | — |
 | Flexible chelate (dppe) | hand-placed: P–C–C–P three edges of a regular hexagon (bond length 1.0), Pd on its mirror line 0.862 x the bond length below the P's, Pd–P 1.32, bite 98.4°; the two Cl at 240° and 300° (60° apart), 1.0 | placement | — |
 
-**Our rules** (user decisions 2026-12-14; implementation open):
+**Our rules** (user decisions 2026-12-14; `coordination.py`):
 - Spec: `coordination: [{metal, shape, ligands}]` per species, explicit only (no key: 1.0's layout).
   `shape` is `linear`, `T`, `square_planar`, `tetrahedral`, `trigonal_bipyramidal` or `octahedral`; `ligands`
   the donor atoms' maps in the shape's slot order (cis / trans, Δ / Λ are the user's choice). Linear is
   180°, 0° (no reference needed: a straight line). Square pyramidal, seesaw and others are refused (backlog,
   each needs a reference).
 - Lengths: flat shapes (linear, T, square planar) 1.0, wedged shapes 1.25 (the reference's split).
-- Chelates, all kinds: a rigid one (bpy, phen) over two adjacent slots as Ru(bpy)₃; a flexible one (dppe,
-  en) after (dppe)PdCl₂, its numbers round defaults (hand-placed).
+- Layout: each monodentate ligand laid out alone by CoordGen with the metal as its substituent and turned
+  onto its slot, kept or mirrored about it, whichever crowds the others least (1.0's cross rule). A chelate
+  (two donors on one ligand, cis slots) is laid out with its ring closed through max(1, 6 − b) dummies in place
+  of the metal (b: atoms on the donor-to-donor path), so a five-membered chelate's backbone is a hexagon's
+  three edges (bpy, dppe), and carried rigidly onto its slots at r = d / (2 sin(θ/2)): bpy over 60° is Ru–N
+  2.0, as the reference. Tridentate and bridging ligands are refused.
+- A square-planar metal with one chelate and two other ligands is drawn as (dppe)PdCl₂: the others 60° apart
+  (`SQUARE_OTHERS`, measured 60.0), the chelate's donors 100° apart (`SQUARE_BITE`, measured 98.4) on the same
+  line; round defaults (the user, 2026-12-14: an exact square, turned −45°, leaves the Pd–Cl lines 1.2 pt).
+- Not turned by default (the slots are the drawing); `orientation.rotate` turns it. A flip mirrors it and
+  swaps every wedge and hash (with the mirror through the page, a C2 turn: the same molecule; Δ stays Δ).
+- A charged complex is best bracketed (`bracket: true`, §20): six bonds 60° apart leave the sign no gap.

@@ -217,7 +217,7 @@ def _regular(n: int, side: str, f: float, L: float, center: Point) -> tuple[list
     return pts, depth
 
 
-def _rigid(pts: list[Point], a: Point, b: Point, a2: Point, b2: Point, mirror: bool = False) -> list[Point]:
+def rigid(pts: list[Point], a: Point, b: Point, a2: Point, b2: Point, mirror: bool = False) -> list[Point]:
     """pts moved so a -> a2 and the direction a->b -> a2->b2 (mirrored across a->b first, if asked)."""
     u = unit(sub(b, a))
     out = []
@@ -311,7 +311,7 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, preset_haptic,
             near = [pts[i] for i in range(mol.GetNumAtoms()) if i not in lig_set]
             for sgn in (1, -1):
                 for mirror in (False, True):
-                    new = _rigid([pts[i] for i in lig], mid, pts[b], M, add(M, mul(perp(d), sgn)), mirror)
+                    new = rigid([pts[i] for i in lig], mid, pts[b], M, add(M, mul(perp(d), sgn)), mirror)
                     pos = dict(zip(lig, new))
                     away = sum(dot(sub(pos[i], M), d) for i in others)
                     crowd = sum(1 for i in others for q in near if math.dist(pos[i], q) < CROWD * L)
@@ -324,7 +324,7 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, preset_haptic,
             a, c, e = atoms
             Bp = add(P, mul(d, (1.0 + hp.arc_apex) * L))
             mid_ae = mul(add(pts[a], pts[e]), 0.5)
-            new = _rigid([pts[i] for i in lig], pts[c], mid_ae, Bp, P)
+            new = rigid([pts[i] for i in lig], pts[c], mid_ae, Bp, P)
             for i, p in zip(lig, new):
                 out[i] = p
     mol.RemoveAllConformers()
@@ -388,7 +388,7 @@ def _place_branches(mol: Chem.Mol, atoms: list[int], lig: list[int], pts, out, d
             if ring & set(branch[1:]):
                 raise ValueError("a ring fused to an η⁵ / η⁶ ring (indenyl, fluorenyl) is not drawn yet")
             r = unit(sub(out[i], C))
-            new = _rigid([pts[x] for x in branch], pts[i], pts[j], out[i], add(out[i], mul(r, L)))
+            new = rigid([pts[x] for x in branch], pts[i], pts[j], out[i], add(out[i], mul(r, L)))
             for x, p in zip(branch[1:], new[1:]):
                 out[x] = p
                 depth[x] = depth[i]
