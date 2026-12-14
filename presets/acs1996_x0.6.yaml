@@ -379,7 +379,7 @@ cycle:                              # catalytic cycles (style-spec.md §15.2); n
   label_gap: 3.5                      # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): the circle -> a step label's ink (inside), at the arc's middle
   label_clear: 2.5                    # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): step label ink <-> species ink, other labels, the center text (the radius grows to keep it)
   label_pair_clear: 6.0               # unmeasured placement default (user decision 2026-10-30: one caption em): step label ink <-> another step label (the radius grows to keep it)
-  mesh_gap: 11.0                      # unmeasured placement default (F2, 2026-12-14) (x1.0 x 0.6 on the 0.5 grid): between two meshed cycles' circles where their linked arcs face each other (interacting cycles)
+  mesh_gap: 0.0                       # unmeasured placement default (user decision 2026-12-14: the meshed arcs touch, so each cycle's species reads as a reagent of the other): between two meshed cycles' circles where their linked arcs face each other
 
 chair:                              # chair_x0.6 (measure_refs.py --chair); ChemDraw Conformers templates, exact; style-spec.md §14.1
   vertices: [[0, 0], [-4.32, 7.49], [3.99, 5.11], [12.33, 7.49], [16.66, 0], [8.35, 2.38]]  # fragment 1 (chair): vertex offsets from vertex 1, pt, y down; the flipped chair is its exact mirror (ChemDraw's own flipped template, fragment 2, is not: its middle vertices sit 0.19 pt from the mirror; not used, §14.1)

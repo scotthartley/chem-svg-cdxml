@@ -1155,14 +1155,12 @@ class NamedCycle(Cycle):
 class CycleLink(BaseModel):
     """A link between two of `cycles:` (references/scheme-schema.md, "Interacting cycles"). Each
     end names a species on a circle, standing for the step that leaves it.
-    - `mesh: [a, b]`: the two steps are one event (transmetalation, SET); their arcs face each
-      other across a gap (cycles turning opposite ways run alongside like gears, the same way
-      antiparallel). `label` sits in the gap.
+    - `mesh: [a, b]`: the two steps are one event (transmetalation, SET); their arcs touch
+      (cycles turning opposite ways run alongside like gears, the same way antiparallel).
     - `from` / `to` (a connector): one arrow from the step leaving `from` to the step leaving
       `to`, carrying `text`, a `species`, or both."""
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
     mesh: list[str] | None = Field(None, min_length=2, max_length=2)
-    label: str | None = None
     from_: str | None = Field(None, alias="from")
     to: str | None = None
     text: str | None = None
@@ -1173,13 +1171,11 @@ class CycleLink(BaseModel):
         conn = self.from_ is not None or self.to is not None
         if self.mesh is not None:
             if conn or self.text is not None or self.species is not None:
-                raise ValueError("a link is a mesh ({mesh: [a, b], label}) or a connector ({from, to, text, species}), not both")
+                raise ValueError("a link is a mesh ({mesh: [a, b]}) or a connector ({from, to, text, species}), not both")
             if self.mesh[0] == self.mesh[1]:
                 raise ValueError(f"mesh: {self.mesh[0]!r} twice; a mesh names a step of each of two cycles")
         elif self.from_ is None or self.to is None:
             raise ValueError("a link is {mesh: [a, b]} (one event in two cycles) or {from, to, text or species} (a connector)")
-        elif self.label is not None:
-            raise ValueError("a connector carries text or a species, not a label (label is for a mesh)")
         elif self.text is None and self.species is None:
             raise ValueError("a connector carries text, a species, or both")
         return self

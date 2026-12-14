@@ -370,7 +370,7 @@ cycle:
   label_gap: 12.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   label_clear: 8.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   label_pair_clear: 19.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
-  mesh_gap: 35.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  mesh_gap: 0.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 
 chair:
   vertices: [[0.0, 0.0], [-14.18, 24.55], [13.09, 16.75], [40.5, 24.55], [54.69, 0.0], [27.42, 7.8]]  # derived: derived from acs1996 x 1.969 (a template, exact in the bond length), unmeasured

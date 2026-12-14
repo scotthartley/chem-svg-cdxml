@@ -397,13 +397,15 @@ def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: 
 
 def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle", cyc: Cycle | None = None,
                 placed: dict[str, Placed] | None = None, ids: str = "cycle", face: tuple[int, float] | None = None,
-                extra_tails: dict[int, tuple[int, int]] | None = None, number_group: bool = True) -> CycleLayout:
+                extra_tails: dict[int, tuple[int, int]] | None = None, number_group: bool = True,
+                boost: float = 0.0) -> CycleLayout:
     """Lay out `cyc` (the spec's cycle by default) centered on (0, 0). `placed`: drawers to use
     (shared by several cycles); `ids`: the group-id prefix; `face` (k, angle): turn the cycle so
     the middle of step k's arc (0-based from the start) sits at `angle` (radians), in place of
     `start_at`; `extra_tails` {k: (in, out)}: joins on step k that aren't its own tails
     (connectors), counted in the step's need and given the joins nearest the arc's middle (its
-    own tails move out); `number_group`: add the `numbers` group."""
+    own tails move out); `number_group`: add the `numbers` group; `boost`: pt added to every
+    step's need (interacting cycles lengthen the arrows until meshed cycles clear each other)."""
     cyc = cyc or spec.cycle
     preset = load_preset(spec.preset)
     c = preset.cycle
@@ -443,7 +445,7 @@ def build_cycle(spec: Spec, base_dir: FsPath, name: str = "cycle", cyc: Cycle | 
 
     need = max(preset.scheme.arrow_min_length + c.tail_room * max(len(tail_items(st.in_)) + extra_tails.get(k, (0, 0))[0],
                                                                   len(tail_items(st.out)) + extra_tails.get(k, (0, 0))[1])
-               for k, st in enumerate(steps))
+               for k, st in enumerate(steps)) + boost
     labels, center_box = [st.label for st in steps], center_line.ink() if center_line else None
     R, (thetas, al, free) = solve(halves, need, preset, sign, labels, center_box, theta0)
     if face is not None:  # turn until step k's arc is centered on the angle (boxes are upright, so iterate)

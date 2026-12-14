@@ -65,7 +65,13 @@ cycle's `start_at` is refused. Gallery cases: Sonogashira Pd + Cu (from
 Sonogashira; the same: antiparallel arcs, photoredox, where the radical's two steps then sit side
 by side); a connector is a cubic Bézier (leaving the source arc outward, arriving at the target arc
 from outside), the reaction head on its chord, written as a CDXML `<curve>` with the head's sizes
-(a gate item), since one circular arc through both joins cut through circles.
+(a gate item), since one circular arc through both joins cut through circles. Third round (user,
+2026-12-14, on both renders): meshed arcs **touch** (`cycle.mesh_gap` 0, so each cycle's species
+reads as a reagent of the other; no mesh label, the steps' own labels say SET or transmetalation);
+when the species beside the touching arcs crowd, the arrows grow rather than the circles moving
+apart. A radical made in one cycle and used in the other is drawn twice, as a leaving tail and an
+entering tail (MacMillan's drawing; two names, one SMILES), not on a connector. A charge on a whole
+text label goes after it: richtext `^` superscripts (`Ru(bpy)3^2+`; CDXML face 64, a gate item).
 
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 

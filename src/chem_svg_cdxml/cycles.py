@@ -6,10 +6,10 @@ Each cycle is laid out as a single one (cycle.build_cycle), then turned and move
   tree (spec checks). The first cycle turns so that its meshed arc's middle faces the `arrange`
   side (row: 3 o'clock, column: 6 o'clock); each later cycle turns so that its meshed arc faces back
   at its partner, its center on the ray from the partner's center through the partner's arc, the
-  circles `cycle.mesh_gap` apart there (more when the mesh label needs it: its extent along the
-  ray plus `label_gap` each side). A cycle that would come within `clear` of one already placed
-  (boxes, or a box and an arc) moves out along the ray until it doesn't. The mesh label sits
-  centered in the gap.
+  circles `cycle.mesh_gap` apart there (0: the arcs touch; user decision 2026-12-14). While two
+  cycles come within `clear` of each other (boxes, or a box and an arc), every arrow of both grows
+  _BOOST_STEP (their `need`, so the radius too) and the whole layout is redone; still crowded after
+  _BOOST_TRIES: reported (CyclesLayout.crowded; validate.py).
 - Connectors: a cubic arrow (bezier_arrow: the straight reaction head on its chord, as an arc
   arrow's) from the step leaving `from` to the step leaving `to`. It leaves the source arc along
   the outward normal (or up to 80° off it) and arrives at the target arc from outside, its tip on
@@ -21,12 +21,13 @@ Each cycle is laid out as a single one (cycle.build_cycle), then turned and move
   (ConnectorLayout.clash; validate.py).
 
 Groups: cycle-<name> per cycle (its own ids prefixed cycle-<name>-: cycle-<name>-arc-<n>, ...),
-cycles-mesh-<i> (a mesh label), cycles-link-<i> (a connector: its path, then its text runs or its
+cycles-link-<i> (a connector: its path, then its text runs or its
 species group), numbers.
 """
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass, field
 from pathlib import Path as FsPath
@@ -46,6 +47,9 @@ from .spec import CycleLink, NamedCycle, Spec
 # lengths per chord
 _ANGLES = tuple(math.radians(a) for a in (0, 30, 60, -30, 80))
 _HANDLES = (0.3, 0.45, 0.6)
+# meshed cycles that crowd each other: their arrows grow this much (pt) per try, up to this many tries
+_BOOST_STEP = 4.0
+_BOOST_TRIES = 30
 
 
 @dataclass
@@ -55,8 +59,7 @@ class MeshLayout:
     parent: str  # the cycle placed first
     child: str
     axis: Point  # unit, parent center -> child center
-    gap: float  # between the circles at the facing arcs
-    label: richtext.Line | None = None
+    gap: float  # between the circles at the facing arcs (mesh_gap)
 
 
 @dataclass
@@ -81,6 +84,7 @@ class CyclesLayout:
     cycles: dict[str, CycleLayout]
     meshes: list[MeshLayout] = field(default_factory=list)
     connectors: list[ConnectorLayout] = field(default_factory=list)
+    crowded: list[tuple[str, str]] = field(default_factory=list)  # cycles still too close after the tries
 
     @property
     def species(self) -> dict[str, Placed]:
@@ -107,10 +111,12 @@ def _arc_mid(lay: CycleLayout, k: int) -> float:
     return (a.a0 + a.a1) / 2
 
 
-def _boxes(lay: CycleLayout) -> list[tuple]:
-    """Ink boxes of everything a cycle draws but its circle's arrows."""
+def _boxes(lay: CycleLayout, inside: bool = True) -> list[tuple]:
+    """Ink boxes of everything a cycle draws but its circle's arrows (`inside`: with the step
+    labels and center text, which sit inside its circle)."""
     out = [p.group.ink_bbox() for n, p in lay.species.items() if n in lay.theta]
-    out += [ln.ink() for ln in [*lay.labels.values(), *lay.numbers.values(), lay.center_text] if ln]
+    texts = [*lay.labels.values(), lay.center_text] if inside else []
+    out += [ln.ink() for ln in [*texts, *lay.numbers.values()] if ln]
     out += [r.bbox() for r in lay.pluses]
     out += [t.group.ink_bbox() for t in lay.tails]
     return out
@@ -127,7 +133,7 @@ def _arc_points(lay: CycleLayout, step: float = 2.0) -> list[Point]:
 
 def _crowds(a: CycleLayout, b: CycleLayout, clear: float) -> bool:
     """Does cycle a come within `clear` of cycle b (box to box, or a box to the other's arrows)?"""
-    ba, bb = _boxes(a), _boxes(b)
+    ba, bb = _boxes(a, False), _boxes(b, False)  # the labels inside each circle can't meet the other
     if any(box_gap(x, y) < clear for x in ba for y in bb):
         return True
     pa, pb = _arc_points(a), _arc_points(b)
@@ -135,32 +141,20 @@ def _crowds(a: CycleLayout, b: CycleLayout, clear: float) -> bool:
         any(point_box_dist(q, x) < clear for q in pb for x in ba)
 
 
-def build_cycles(spec: Spec, base_dir: FsPath, name: str = "cycles") -> CyclesLayout:
-    preset = load_preset(spec.preset)
+def _place(spec: Spec, base_dir: FsPath, name: str, preset: Preset, placed: dict, by_name: dict, meshes: list,
+           owner: dict, extra: dict, boost: dict, first: NamedCycle, face: tuple) -> tuple[CyclesLayout, list]:
+    """One pass of the mesh tree (module docstring): every cycle built and moved into place, the
+    meshed circles `mesh_gap` apart; (the layout, the meshed pairs that crowd each other)."""
     c = preset.cycle
-    placed = drawers(spec, base_dir, preset)
-    by_name = {cy.name: cy for cy in spec.cycles}
-    meshes = [(i, ln) for i, ln in enumerate(spec.links, 1) if ln.mesh is not None]
-    conns = [(i, ln) for i, ln in enumerate(spec.links, 1) if ln.mesh is None]
-    owner = {n: cy.name for cy in spec.cycles for n in cy.members}
-
-    extra: dict[str, dict[int, list[int]]] = {cy.name: {} for cy in spec.cycles}
-    for _, ln in conns:  # a connector is one more leaving tail on its source step, entering on its target's
-        for n, side in ((ln.from_, 1), (ln.to, 0)):
-            e = extra[owner[n]].setdefault(_step_index(by_name[owner[n]], n), [0, 0])
-            e[side] += 1
 
     def build(cy: NamedCycle, face: tuple[int, float]) -> CycleLayout:
         return build_cycle(spec, base_dir, f"cycle-{cy.name}", cy, placed, f"cycle-{cy.name}", face,
-                           {k: tuple(v) for k, v in extra[cy.name].items()}, number_group=False)
+                           {k: tuple(v) for k, v in extra[cy.name].items()}, number_group=False,
+                           boost=boost[cy.name])
 
-    # the mesh tree, from the first cycle
-    first = spec.cycles[0]
-    root_mesh = next(ln for _, ln in meshes if any(owner[n] == first.name for n in ln.mesh))
-    mine = next(n for n in root_mesh.mesh if owner[n] == first.name)
-    want = 0.0 if spec.arrange == "row" else -math.pi / 2
-    lays: dict[str, CycleLayout] = {first.name: build(first, (_step_index(first, mine), want))}
+    lays: dict[str, CycleLayout] = {first.name: build(first, face)}
     out = CyclesLayout(Group(name), preset, lays)
+    crowded = []
     queue = [first.name]
     while queue:
         pname = queue.pop(0)
@@ -175,33 +169,50 @@ def build_cycles(spec: Spec, base_dir: FsPath, name: str = "cycles") -> CyclesLa
             m = _arc_mid(parent, _step_index(by_name[pname], ends[pname]))
             child = build(by_name[cname], (_step_index(by_name[cname], cstep), m + math.pi))
             u = _unit(m)
-            label = None
-            gap = c.mesh_gap
-            if ln.label:
-                label = richtext.layout_line(ln.label, 0.0, 0.0, preset.text.caption_size, preset, f"cycles-mesh:{i}")
-                b = label.ink()
-                gap = max(gap, abs(u[0]) * (b[2] - b[0]) + abs(u[1]) * (b[3] - b[1]) + 2 * c.label_gap)
-            d = parent.radius + child.radius + gap
-            child.translate(*add(parent.origin, mul(u, d)))
-            for _ in range(400):  # move out along the ray until clear of every cycle placed so far
-                if not any(_crowds(child, o, c.clear) for o in lays.values()):
-                    break
-                child.translate(*mul(u, 1.0))
-                gap += 1.0
+            child.translate(*add(parent.origin, mul(u, parent.radius + child.radius + c.mesh_gap)))
+            crowded += [(cname, o) for o, lay in lays.items() if _crowds(child, lay, c.clear)]
             lays[cname] = child
-            if label is not None:
-                b = label.ink()
-                cx, cy = add(parent.origin, mul(u, parent.radius + gap / 2))
-                label.shift(cx - (b[0] + b[2]) / 2, cy - (b[1] + b[3]) / 2)
-            out.meshes.append(MeshLayout(i, ln, pname, cname, u, gap, label))
+            out.meshes.append(MeshLayout(i, ln, pname, cname, u, c.mesh_gap))
             queue.append(cname)
+    return out, crowded
 
+
+def build_cycles(spec: Spec, base_dir: FsPath, name: str = "cycles") -> CyclesLayout:
+    preset = load_preset(spec.preset)
+    placed = drawers(spec, base_dir, preset)
+    by_name = {cy.name: cy for cy in spec.cycles}
+    meshes = [(i, ln) for i, ln in enumerate(spec.links, 1) if ln.mesh is not None]
+    conns = [(i, ln) for i, ln in enumerate(spec.links, 1) if ln.mesh is None]
+    owner = {n: cy.name for cy in spec.cycles for n in cy.members}
+
+    extra: dict[str, dict[int, list[int]]] = {cy.name: {} for cy in spec.cycles}
+    for _, ln in conns:  # a connector is one more leaving tail on its source step, entering on its target's
+        for n, side in ((ln.from_, 1), (ln.to, 0)):
+            e = extra[owner[n]].setdefault(_step_index(by_name[owner[n]], n), [0, 0])
+            e[side] += 1
+
+    # the mesh tree, from the first cycle
+    first = spec.cycles[0]
+    root_mesh = next(ln for _, ln in meshes if any(owner[n] == first.name for n in ln.mesh))
+    mine = next(n for n in root_mesh.mesh if owner[n] == first.name)
+    want = 0.0 if spec.arrange == "row" else -math.pi / 2
+    boost = {cy.name: 0.0 for cy in spec.cycles}
+    for _ in range(_BOOST_TRIES):
+        work = copy.deepcopy(placed)
+        out, crowded = _place(spec, base_dir, name, preset, work, by_name, meshes, owner, extra, boost, first,
+                              (_step_index(first, mine), want))
+        if not crowded:
+            break
+        for a, b in crowded:  # longer arrows on both: their species move away from the touching arcs
+            boost[a] += _BOOST_STEP
+            boost[b] += _BOOST_STEP
+    else:
+        out.crowded = crowded
+    placed = work
+    lays = out.cycles
     for cy in spec.cycles:
         out.root.children.append(lays[cy.name].root)
-    for m in sorted(out.meshes, key=lambda m: m.index):
-        if m.label is not None:
-            out.root.children.append(Group(f"cycles-mesh-{m.index}", m.label.runs))
-    obstacles = [b for lay in lays.values() for b in _boxes(lay)] + [m.label.ink() for m in out.meshes if m.label]
+    obstacles = [b for lay in lays.values() for b in _boxes(lay)]
     used = {k: {} for k in lays}  # cycle -> step -> [in, out] connector joins placed so far
     for i, ln in conns:
         con = _connector(spec, out, placed, i, ln, owner, by_name, used, obstacles)

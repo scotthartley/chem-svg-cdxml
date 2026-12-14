@@ -404,12 +404,14 @@ def free_label(lab, off: Point, y: float):
 def label_runs(markup: str, base_face: str) -> list[tuple[str, str]]:
     """(face, text) <s> runs of a label (abbrev_2_x1.0, ligands_x1.0): plain text and count digits
     in the label face (96, formula: ChemDraw subscripts the digits itself), italic runs 96 | 2
-    (*t*-Bu: t 98), a letter subscript 32 (+ 2 italic: Lₙ 34)."""
+    (*t*-Bu: t 98), a letter subscript 32 (+ 2 italic: Lₙ 34), a ^ superscript 64 (Ru(bpy)3^2+;
+    unmeasured, gate F2)."""
     out: list[tuple[str, str]] = []
     base = int(base_face or 0)
     for r in richtext.parse(markup):
         italic = FACE_BITS["italic"] if r.style == "italic" else 0
-        face = (SCRIPT_BITS["sub"] if r.script == "sub" and not r.text.isdigit() else base) | italic
+        face = (SCRIPT_BITS["sup"] if r.script == "sup"  # a ^ charge (Ru(bpy)3^2+)
+                else SCRIPT_BITS["sub"] if r.script == "sub" and not r.text.isdigit() else base) | italic
         if out and out[-1][0] == str(face):
             out[-1] = (str(face), out[-1][1] + r.text)
         else:
@@ -1465,14 +1467,13 @@ def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) 
 
 def cycles_records(lay: CyclesLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
     """The CdxScheme of interacting cycles (cycles.build_cycles): each cycle as cycle_records
-    (its own <scheme>), then the mesh labels, and each connector as an arc arrow with its text
+    (its own <scheme>), then each connector as an arc arrow with its text
     (a connector's species is among the species)."""
     species = lay.species
     names = list(species)
     out = species_records(list(species.values()), svg_offset)
     for cyc in lay.cycles.values():
         _cycle_into(out, names, cyc, spec)
-    out.texts += [CdxText([m.label]) for m in lay.meshes if m.label is not None]
     for con in lay.connectors:
         out.curves.append(CdxCurve(*con.curve, kind="reaction", ink=con.path.ink_bbox(), variant=spec.arrow_head))
         if con.plus is not None:

@@ -10,6 +10,8 @@
 - `*…*` is italic (*n*-BuLi);
 - `hν` (Greek nu) standing alone is always italic, as the convention sets it (`\\hν` keeps it upright);
 - `_` makes the next character a subscript (L_*n*: Lₙ with an italic n);
+- `^` makes the digits and the sign after it a superscript (Ru(bpy)3^2+, Fe^3+: a charge on a
+  whole label or formula);
 - `\\` escapes the next character, which is then set plain (SN\\2, a literal \\*).
 Everything else is untouched: °C, −78, (4:1), 1,4-, 12 h.
 
@@ -67,6 +69,20 @@ def parse(s: str, style: str = "regular") -> list[Run]:
         if ch == "_":
             sub_next = True
             i += 1
+            continue
+        if ch == "^":
+            j = i + 1
+            while j < len(s) and s[j].isdigit():
+                j += 1
+            if j < len(s) and s[j] in _SUP_SIGNS + _NOT_MINUS:
+                if s[j] in _NOT_MINUS:
+                    raise ValueError(f"{s!r}: {s[j]!r} in a ^ charge; write a true minus '−' (U+2212)")
+                j += 1
+            if j == i + 1:
+                raise ValueError(f"'^' (superscript) takes digits and a sign after it (^2+, ^−) in {s!r}")
+            chars += [(c, st, "sup") for c in s[i + 1:j]]
+            prev_kind = ""
+            i = j
             continue
         nxt = s[i + 1] if i + 1 < len(s) else ""
         if (not italic and not sub_next and s.startswith("hν", i) and not (i and s[i - 1].isalpha())
