@@ -7,6 +7,7 @@ import pytest
 
 import measure_refs as mr
 from chem_svg_cdxml.coordination import FLAT, SLOTS
+from chem_svg_cdxml.draw_mol import Drawer
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import Spec, load_spec
 from chem_svg_cdxml.species import molecules
@@ -85,6 +86,35 @@ def test_slots_are_the_references():
             want = CP.flat_length if shape in FLAT else CP.stereo_length
             assert all(abs(g["length_per_bond"] - want) < 0.002 for g in m["ligands"])
     assert seen == set(by_shape.values())
+
+
+@needs_refs
+def test_hashes_start_at_the_metal_label(example):
+    """A hash narrow at a metal label starts at the clip (style-spec.md §1.2): per metal, by first hash, the same
+    hash counts as coord_geom_x1.0 and first hash centers within 0.1 pt (Pd(PPh3)4 drew one hash before). A count
+    may differ by one where ChemDraw's D / HashSpacing lies within the label clip's error (§2.1, about 0.15 pt
+    over both ends) of a count step: one Mo-CO hash (1.998, step 2.025; ours 2.054)."""
+    hs = PRESET.lengths.hash_spacing
+    ref = {}
+    for e in mr.measure(mr.load("coord_geom_x1.0"))["stereo"]:
+        if "Hash" in e["display"]:
+            first = e["hashes"][0]["u"]
+            d = (e["L"] - e["wide_end_gap"] - 0.6 - (first - 0.3)) / hs - 0.025
+            step = abs(d - round(d)) < 0.15 / hs
+            ref.setdefault(e["narrow_atom"], []).append((first, e["count"], step))
+    ours = {}
+    for m in example.values():
+        d = Drawer(m, PRESET)
+        for b in m.bonds:
+            if b.stereo == "hash":
+                h = d.bond_geometry(b).hashes
+                ours.setdefault(m.atoms[b.a].element, []).append((h[0][0], len(h)))
+    assert ref.keys() == ours.keys()
+    for metal in ref:
+        assert len(ours[metal]) == len(ref[metal]), metal
+        for (u, n), (r, rn, step) in zip(sorted(ours[metal]), sorted(ref[metal])):
+            assert u == pytest.approx(r, abs=0.1), metal
+            assert abs(n - rn) <= step, (metal, n, rn)
 
 
 def test_cis_trans(example):

@@ -789,7 +789,7 @@ class Drawer(ChargePlacement, DotPlacement):
             g.polygon = self.wedge_polygon(b, fr, u0, u1)
             return g
         if b.stereo == "hash":
-            g.hashes = self.hash_lines(u0, u1 - self.hash_end_gap(b))
+            g.hashes = self.hash_lines(u0 - self.hash_start_gap(b), u1 - self.hash_end_gap(b))
             return g
         if b.ts == "hbond":  # ChemDraw's hydrogen bond: one dotted stroke between the clipped ends (ts_x1.0)
             g.hbond = (u0, u1)
@@ -933,6 +933,13 @@ class Drawer(ChargePlacement, DotPlacement):
                 back = max(back, *(-dot(sub(p, pi), out) for p in wide))
         return back
 
+    def hash_start_gap(self, b: Bond) -> float:
+        """How much nearer its narrow-end atom b.a a hashed bond's first hash starts than the
+        unlabeled rule (u0 + hash_spacing): hash_spacing at a label, so the first hash starts
+        at the label clip (coord_geom_x1.0, haptic_x1.0: 15 hashes narrow at a metal; count,
+        first length and pitch within 0.001 pt); 0 at an unlabeled stereocenter (stereo_x*)."""
+        return self.preset.lengths.hash_spacing if b.a in self.labels else 0.0
+
     def hash_end_gap(self, b: Bond) -> float:
         """How far short of its wide-end atom b.b a hashed bond's drawn end stops: hash_spacing
         at an unlabeled atom with other bonds, as at the narrow end (hash_end_x*: 39 bonds,
@@ -952,7 +959,9 @@ class Drawer(ChargePlacement, DotPlacement):
         0.5-2.2 x bond length). The data bracket the step from 2 to 3 hashes between
         D / hash_spacing = 1.997 and 2.05, so the cut sits mid-bracket rather than at 2.0.
         At an unlabeled atom with other bonds the caller passes u1 = L - hash_spacing
-        (hash_end_gap); the same count rule and outline then hold (hash_end_x*)."""
+        (hash_end_gap); the same count rule and outline then hold (hash_end_x*). At a labeled
+        narrow end it passes u0 = clip - hash_spacing (hash_start_gap), so the first hash
+        starts at the clip; the same rules hold (coord_geom_x1.0, haptic_x1.0)."""
         L = self.preset.lengths
         lw, hs = L.hash_line_width, L.hash_spacing
         first, last = u0 + hs, u1 - lw
@@ -1008,7 +1017,7 @@ class Drawer(ChargePlacement, DotPlacement):
                 da, db = self.end_clip(b, b.a), self.end_clip(b, b.b)
                 u0, u1 = da, fr.L - db
                 if g.hashes:
-                    u0 += L.hash_spacing
+                    u0 += L.hash_spacing - self.hash_start_gap(b)
                     u1 -= self.hash_end_gap(b)
                 h0, h1 = L.line_width / 2, L.wedge_wide_end / 2
                 p, q = fr.at(u0, sd * (h0 + c)), fr.at(u1, sd * (h1 + c))
