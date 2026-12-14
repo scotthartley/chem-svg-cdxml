@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from chem_svg_cdxml.arrows import arc_arrow, arc_equilibrium_arrow
 from chem_svg_cdxml.cycle import TailLayout, _box_at, _join_clash, arc_ends, build_cycle, solve, tail_items
 from chem_svg_cdxml.geometry_checks import check_cycle
+from chem_svg_cdxml.ink import ink_of
 from chem_svg_cdxml.geometry import arc_point, box_gap, length, point_box_dist, sub
 from chem_svg_cdxml.figure import render_spec
 from chem_svg_cdxml.preset import load_preset
@@ -40,12 +41,18 @@ def test_examples_equal_free_arcs_start_on_top_and_clear(path):
     assert lay.free == pytest.approx(lengths[0], abs=0.05)
     assert math.degrees(lay.theta[spec.cycle.members[0]]) == pytest.approx(spec.cycle.start_deg, abs=1e-6)
     c = P.cycle.clear
-    for a in lay.arcs:  # no species within `clear` of any arc (its own ends sit exactly at `clear`)
-        for j in range(101):
-            q = arc_point(lay.center, lay.radius, a.a0 + (a.a1 - a.a0) * j / 100)
-            for n, p in lay.species.items():
-                if n in spec.cycle.members:
-                    assert point_box_dist(q, p.group.ink_bbox()) > c - 0.05, (a.n, n)
+    inks = {n: ink_of([p.group]) for n, p in lay.species.items() if n in spec.cycle.members}
+    for a in lay.arcs:  # no species' ink within `clear` of any arc (its own ends sit at `clear`: §15.2)
+        qs = [arc_point(lay.center, lay.radius, a.a0 + (a.a1 - a.a0) * j / 100) for j in range(101)]
+        for n, ink in inks.items():
+            assert ink.dists(qs).min() > c - 0.1, (a.n, n)  # the solver's 0.05 pt rounds, 0.02 pt scan
+        def at(pos: str, q) -> float:  # a position's ink hull: its species ("a + b"), numbers and '+' signs
+            names = pos.split(" + ")
+            items = [lay.species[n].group for n in names] + [r for n in names if n in lay.numbers for r in lay.numbers[n].runs]
+            near = [r for r in lay.pluses if ink_of(items).hull().dist(((r.bbox()[0] + r.bbox()[2]) / 2, (r.bbox()[1] + r.bbox()[3]) / 2)) < 1]
+            return ink_of(items + near).hull().dist(q)
+        ends = [at(a.source, qs[0]), at(a.target, qs[-1])]
+        assert c - 0.1 < min(ends) < c + 0.5, (a.n, ends)  # an end meets the ink at about `clear`
     assert not [t for t in lay.tails if t.clash]
     assert check_cycle(lay) == []
 
@@ -262,7 +269,8 @@ def test_two_step_cycle(tmp_path):
     spec = load_spec(TWO_STEP)
     assert spec.cycle.members == ["acid", "anhydride"]
     lay = build_cycle(spec, TWO_STEP.parent, TWO_STEP.stem)
-    assert [math.degrees(lay.theta[n]) for n in ("acid", "anhydride")] == pytest.approx([90.0, -90.0], abs=0.5)
+    # opposite, up to the two arcs' different reach into the boxes' empty corners (equal arrows)
+    assert [math.degrees(lay.theta[n]) for n in ("acid", "anhydride")] == pytest.approx([90.0, -90.0], abs=6.0)
     assert len(lay.arcs) == 2 and [(a.source, a.target) for a in lay.arcs] == [("acid", "anhydride"), ("anhydride", "acid")]
     xs = [arc_point(lay.center, lay.radius, (a.a0 + a.a1) / 2)[0] for a in lay.arcs]
     assert xs[0] > 0 > xs[1]  # clockwise: down the right side, back up the left

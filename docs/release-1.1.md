@@ -77,6 +77,12 @@ is drawn twice; a link is a mesh only, `{mesh: [a, b]}`, the list form left open
 kind); a tail with a species and text draws both on one arrow (the malonyl radical + Br⁻).
 Sonogashira approved as drawn.
 
+Fifth round (user, 2026-12-14): gaps measured to the drawn structure, not its box (style-spec.md
+§15.2): arc ends `clear` from each position's convex ink hull and tail items `tail_text_gap` from
+their tail, at the radius the boxes give (ink-sized radii shrank cycles until tails crowded; an
+enclosing hull, not an ellipse, as the user suggested); a cycle whose tails can't fit lengthens its
+arrows. Both examples and the 8 changed single-cycle gallery renders approved.
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

@@ -7,9 +7,10 @@ Each cycle is laid out as a single one (cycle.build_cycle), then turned and move
   side (row: 3 o'clock, column: 6 o'clock); each later cycle turns so that its meshed arc faces back
   at its partner, its center on the ray from the partner's center through the partner's arc, the
   circles `cycle.mesh_gap` apart there (0: the arcs touch; user decision 2026-12-14). While two
-  cycles come within `clear` of each other (boxes, or a box and an arc), every arrow of both grows
-  _BOOST_STEP (their `need`, so the radius too) and the whole layout is redone; still crowded after
-  _BOOST_TRIES: reported (CyclesLayout.crowded; validate.py).
+  cycles come within `clear` of each other (ink to ink, or ink to an arrow), every arrow of both
+  grows (their `need`, so the radius too) and the whole layout is redone: the least growth that
+  clears, by doubling from _BOOST_STEP and halving back; still crowded at _BOOST_MAX: reported
+  (CyclesLayout.crowded; validate.py).
 - A species made in one cycle and used in another is drawn twice, as a leaving tail of the one and
   an entering tail of the other (two species names, one SMILES; user decision 2026-12-14: no
   connector arrows between cycles).
@@ -27,15 +28,17 @@ from pathlib import Path as FsPath
 
 from . import richtext
 from .cycle import CycleLayout, build_cycle, drawers
-from .geometry import Point, add, arc_point, box_gap, mul, point_box_dist
+from .geometry import Point, add, arc_point, box_gap, mul
+from .ink import Ink, ink_of
 from .placed import Placed
 from .preset import Preset, load_preset
 from .scene import Group
 from .spec import CycleLink, NamedCycle, Spec
 
-# meshed cycles that crowd each other: their arrows grow this much (pt) per try, up to this many tries
+# meshed cycles that crowd each other: their arrows grow (pt) by doubling from _BOOST_STEP, up to
+# _BOOST_MAX, then the least growth that clears is found to within _BOOST_STEP
 _BOOST_STEP = 4.0
-_BOOST_TRIES = 30
+_BOOST_MAX = 128.0
 
 
 @dataclass
@@ -99,13 +102,19 @@ def _arc_points(lay: CycleLayout, step: float = 2.0) -> list[Point]:
 
 
 def _crowds(a: CycleLayout, b: CycleLayout, clear: float) -> bool:
-    """Does cycle a come within `clear` of cycle b (box to box, or a box to the other's arrows)?"""
+    """Does cycle a come within `clear` of cycle b (ink to ink, where their boxes are that close;
+    or the ink of one to the other's arrows)?"""
     ba, bb = _boxes(a), _boxes(b)
-    if any(box_gap(x, y) < clear for x in ba for y in bb):
+    if any(box_gap(x, y) < clear for x in ba for y in bb) and _ink(a).gap(_ink(b)) < clear:
         return True
-    pa, pb = _arc_points(a), _arc_points(b)
-    return any(point_box_dist(q, x) < clear for q in pa for x in bb) or \
-        any(point_box_dist(q, x) < clear for q in pb for x in ba)
+    pa, pb = _arc_points(a), _arc_points(b)  # an arrow to the other's ink (it may enter a box's empty corner)
+    return bool((_ink(b).dists(pa) < clear).any() or (_ink(a).dists(pb) < clear).any())
+
+
+def _ink(lay: CycleLayout) -> Ink:
+    """The ink of what _boxes covers."""
+    return ink_of([p.group for n, p in lay.species.items() if n in lay.theta]
+                  + [r for ln in lay.numbers.values() for r in ln.runs] + lay.pluses + [t.group for t in lay.tails])
 
 
 def _place(spec: Spec, base_dir: FsPath, name: str, preset: Preset, placed: dict, by_name: dict, meshes: list,
@@ -155,18 +164,31 @@ def build_cycles(spec: Spec, base_dir: FsPath, name: str = "cycles") -> CyclesLa
     root_mesh = next(ln for _, ln in meshes if any(owner[n] == first.name for n in ln.mesh))
     mine = next(n for n in root_mesh.mesh if owner[n] == first.name)
     want = 0.0 if spec.arrange == "row" else -math.pi / 2
-    boost = {cy.name: 0.0 for cy in spec.cycles}
-    for _ in range(_BOOST_TRIES):
+    grown: set[str] = set()  # the cycles whose arrows grow: both of each crowded pair
+
+    def place(b: float):
         work = copy.deepcopy(placed)
-        out, crowded = _place(spec, base_dir, name, preset, work, by_name, meshes, owner, boost, first,
+        out, crowded = _place(spec, base_dir, name, preset, work, by_name, meshes, owner,
+                              {cy.name: b if cy.name in grown else 0.0 for cy in spec.cycles}, first,
                               (_step_index(first, mine), want))
-        if not crowded:
-            break
-        for a, b in crowded:  # longer arrows on both: their species move away from the touching arcs
-            boost[a] += _BOOST_STEP
-            boost[b] += _BOOST_STEP
-    else:
-        out.crowded = crowded
+        grown.update(n for pair in crowded for n in pair)
+        return out, crowded
+
+    out, crowded = place(0.0)
+    if crowded:  # longer arrows on both: their species move away from the touching arcs
+        lo, hi = 0.0, _BOOST_STEP
+        while True:  # doubling, until clear
+            out, crowded = place(hi)
+            if not crowded or hi >= _BOOST_MAX:
+                break
+            lo, hi = hi, min(2 * hi, _BOOST_MAX)
+        if crowded:
+            out.crowded = crowded
+        else:  # then halving the bracket, down to _BOOST_STEP
+            while hi - lo > _BOOST_STEP:
+                mid = (lo + hi) / 2
+                o, c = place(mid)
+                lo, hi, out = (lo, mid, o) if not c else (mid, hi, out)
     for cy in spec.cycles:
         out.root.children.append(out.cycles[cy.name].root)
     if out.numbers:

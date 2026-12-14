@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Catalytic cycles: arrow ends and tails are spaced from the drawn structure (its convex outline), not its
+  bounding box, so a structure met at an empty corner of its box no longer sits far from its arrow; the circle's
+  size is unchanged. A cycle whose tails can't fit lengthens its arrows.
 - Haptic complexes: `haptic: [{metal, atoms | ring}]` on a species draws η² alkenes (a line from the C=C),
   η³ allyls (an arc and a line) and η⁵ / η⁶ rings in perspective with an ellipse (ferrocene, CpML₃,
   (arene)Cr(CO)₃), the ligand written as its own SMILES fragment. Half-sandwich legs form a piano stool; the
