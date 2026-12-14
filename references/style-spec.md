@@ -889,6 +889,10 @@ Rules (M4; unmeasured, user decisions 2026-10-25, flagged at review):
     ChemDraw doesn't reverse a Right "NH2·HCl" (now stored as drawn, HCl·H2N) but does reverse the
     nickname "NMe2·TFA"; re-save (2026-12-01): both labels display as drawn, the NH2 nodes become
     Unspecified (accepted: display first). A 2HCl inside a label is not yet checked.
+39. **Right-justified alkyl formulas** (§3.5, §15.4; gate phase 16, 2026-12-14): ChemDraw shows a left-hand
+    C6H13 fragment as C6H13, where `abbrev.reverse` gives H13C6 (CO2Et → EtO2C agrees). The photoredox example
+    sets `reversed: C6H13`; the rule is unchanged. A ChemDraw probe of left-hand C2H5, C4H9, C6H13, C8H17,
+    CF3CH2 and CH2CO2Et labels (formulas typed, not nicknames) would say whether to keep CnH2n+1 in order.
 ## 7. Design-brief (docs/design.md) discrepancies (references win)
 
 1. **Bond drawing.** design.md §3.3 says "stroked line, butt caps". ChemDraw draws filled polygons
@@ -1551,6 +1555,18 @@ user's reviews of the Sonogashira and photoredox renders (2026-12-14, five round
 
 CDXML: one `<scheme>` per cycle (§15.3), each with its arcs, tails and texts; the species and
 compound numbers once. The `^` superscript is a `<s face="64">` run, as §13.1's charges.
+
+Gate (re-saves 2026-12-14 in `reference_renders/resaves/phase16/`, ChemDraw 26.1.0.6801): **passed**.
+ChemDraw keeps every arc (Head3D / Tail3D within 0.06, the touching pair included) and every sub- and
+superscript run (`2+` after the subscript 3 in Ru(bpy)₃²⁺, the `*` of *Ru(bpy)₃²⁺ plain). As phase 6, it
+discards our `<scheme>`s and builds its own from the drawing (across both cycles), and makes captions
+(H2O, Et3N) formula fragments. The Ru(bpy)₃ text labels get "can't interpret this label" and a rewritten
+`<t p>` (0.78), the drawn text unmoved. ChemDraw shows two left-hand labels unlike our first drawing: the
+text label PPh3 as Ph3P (it reads it as a fragment and reverses it) and the formula C6H13 as C6H13 (our
+rule reversed it to H13C6; CO2Et → EtO2C agrees). User decision 2026-12-14: both examples follow
+ChemDraw by a `reversed:` on the entry (`{text: "PPh3", reversed: "Ph3P"}`, `{smiles: "*CCCCCC",
+reversed: "C6H13"}`); the reversal rule is unchanged until a probe shows how ChemDraw treats other
+alkyl formulas (Open).
 
 Held by `tests/test_cycles.py` (touching circles, the meshed arcs' middles on the line of centers,
 both turning senses, `arrange`, ids) and `tests/broken/cycles_*.yaml` (the refusals).

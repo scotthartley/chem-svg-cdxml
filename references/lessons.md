@@ -1509,3 +1509,14 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   with validator problems 3 → 2; pytest 41 → 52 s, the new property test most of the difference.
 - **Speed:** the joint search re-checks clearance for every branch; `clearance(first=True)`, cached
   polylines, a `blocked` flag and a translation-invariant `plan_step` cache kept it in budget.
+
+## 2026-12-14 (gate phase 16: interacting cycles)
+
+- **A text label isn't text to ChemDraw.** A `{text: "PPh3"}` label is drawn as written on either side,
+  but ChemDraw reads "PPh3" as a fragment and reverses it when right-justified (Ph3P–Pd). A text entry
+  whose text is a formula needs `reversed:` when it can sit left of its atom.
+- **ChemDraw doesn't reverse every formula.** A right-justified C6H13 fragment stays C6H13, while CO2Et
+  becomes EtO2C. Our token reversal gave H13C6 (style-spec.md Open 39).
+- **Align the frames before judging an overlay.** ChemDraw's SVG page has its own margin (photoredox:
+  2, 1 pt from ours); unaligned, every text looked moved. Rewritten `<t p>` values (Ru(bpy)₃: 0.78) can
+  leave the drawn text where it was.

@@ -4,7 +4,7 @@
 # single-cycle version (the acetylide entering on a tail).
 preset: acs1996
 abbreviations:
-  PPh3lig: {text: "PPh3"}
+  PPh3lig: {text: "PPh3", reversed: "Ph3P"}  # left of Pd: Ph3P, as ChemDraw shows it (gate phase 16)
 species:
   pd0:     {smiles: "[*:1]->[Pd]<-[*:2]"}
   oxadd:   {smiles: "[*:1]->[Pd@SP2](<-[*:2])(Br)c1ccc(C)cc1"}

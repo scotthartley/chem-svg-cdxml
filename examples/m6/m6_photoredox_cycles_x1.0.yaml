@@ -6,7 +6,7 @@
 # (two names, one SMILES). The Ru labels carry the complex's charge (^2+).
 preset: acs1996
 abbreviations:
-  C6H13: {smiles: "*CCCCCC"}
+  C6H13: {smiles: "*CCCCCC", reversed: "C6H13"}  # left-hand hexyl kept C6H13, as ChemDraw shows it (gate phase 16)
   rubpy2: {text: "Ru(bpy)3^2+"}
   rubpyx: {text: "\\*Ru(bpy)3^2+"}
   rubpy1: {text: "Ru(bpy)3^+"}
