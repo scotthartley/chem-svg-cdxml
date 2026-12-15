@@ -530,8 +530,9 @@ def boat_frame(c: Chair) -> Frame:
     and the bow is the stern mirrored about the vertical line through the base's centre. Vertex order
     as a ring: bow, 3, 4, stern, 6, 1 (the bow in place of vertex 2). Substituents: the stern keeps
     the chair's axial (up) and equatorial bonds, base vertices 4 and 6 theirs (axial down); the bow
-    and base vertices 3 and 1 mirror the stern, 4 and 6. Axial bonds stay vertical, as on the chair;
-    equatorial bonds run along the ring bond one removed (the 15° snaps don't survive the turn)."""
+    and base vertices 3 and 1 mirror the stern, 4 and 6. The substituent bonds are the chair's,
+    turned with it (user, 2026-12-15: as on a chair turned into line with the boat), so the
+    flagpoles lean in and keep the chair's angles to the ring bonds."""
     f = chair_frame(c)
     v = f.pts
     th = -math.atan2(v[3][1] - v[2][1], v[3][0] - v[2][0])
@@ -544,14 +545,14 @@ def boat_frame(c: Chair) -> Frame:
         return (-u[0], u[1])
     order = [None, 2, 3, 4, 5, 0]  # boat vertex -> chair vertex (None: the bow)
     mirror_of = {0: 3, 1: 2, 5: 4}  # boat vertices: bow <- stern, front-left <- front-right, back-left <- back-right
-    pts, eqr, up = [], [], []
+    pts, ax, eq, eqr, up = [], [], [], [], []
     for k, j in enumerate(order):
         src = order[mirror_of.get(k, k)]
+        flip = mx if k in mirror_of else (lambda u: u)
         pts.append(bow if j is None else w[j])
-        eqr.append(mx(g.eq_ring[src]) if k in mirror_of else g.eq_ring[src])
+        ax.append(flip(g.axial[src])), eq.append(flip(g.eq[src])), eqr.append(flip(g.eq_ring[src]))
         up.append(g.up[src])
-    ax = [(0.0, -1.0) if u else (0.0, 1.0) for u in up]
-    return Frame(pts, ax, list(eqr), eqr, up)
+    return Frame(pts, ax, eq, eqr, up)
 
 
 def boat_neighbors(ring: list[int], i: int) -> list[int]:

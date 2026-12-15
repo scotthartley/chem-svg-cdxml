@@ -85,7 +85,10 @@ def test_boat_bow_mirrors_the_stern_and_keeps_the_chair_end():
     # the stern's bonds are the chair's own (14.40 pt at the preset)
     assert math.dist(fr, stern) == pytest.approx(14.40, abs=0.02)
     assert math.dist(br, stern) == pytest.approx(14.41, abs=0.02)
-    assert all(abs(a[0]) < 1e-9 for a in f.axial)  # axial bonds stay vertical
+    # substituent bonds: the chair's, turned with it (the stern's axial leans by the turn, the bow's mirrors it)
+    turn = math.degrees(math.atan2(-f.axial[3][0], -f.axial[3][1]))
+    assert abs(turn) == pytest.approx(15.88, abs=0.05)
+    assert f.axial[0] == pytest.approx((-f.axial[3][0], f.axial[3][1]))
 
 
 def test_boat_front_bow_bond_is_in_front():
@@ -101,8 +104,10 @@ def test_boat_front_bow_bond_is_in_front():
 
 @pytest.mark.parametrize("smi, n_axial", [("C[C@H]1CC[C@@H](C)CC1", {0, 2}), ("C[C@H]1CC[C@H](C)CC1", {1})])
 def test_boat_1_4_dimethyl(smi, n_axial):
-    """cis-1,4: both flagpole or both bowsprit; trans-1,4: one of each."""
-    assert len(_axial(smi, boat=True)) in n_axial
+    """cis-1,4: both flagpole or both bowsprit; trans-1,4: one of each (the boat's axial bonds lean
+    with the turned chair, so they are counted from the placement, not by direction)."""
+    _, _, pl = chair.layout(chem.parse_smiles(smi), PRESET.chair, BL, boat=True)
+    assert len(pl.axial) in n_axial
 
 
 def _axial_mmff(smi):
