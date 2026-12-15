@@ -1444,6 +1444,11 @@ so those numbers are approximate and our shapes come from rules on the §14.1 te
 | Boat | hand-drawn: a horizontal base (bonds 14.40), the stern up right (14.40 at 75° and 30°), the bow up left by eye (16.94 and 6.73), the bow's front bond crossing the back base bond (front by Z) | the `chair` template turned −15.88° so its middle bonds are horizontal: its base and right tip are the boat's base and stern; the bow is the stern mirrored about the vertical line through the base's centre (bow bonds 18.52 front, 8.35 back); the front bow bond is in front at the crossing, the back base bond cut (§14.2). Substituents: the turned chair's axial and equatorial bonds (the stern, base vertices 4 and 6 as on the chair; the bow and base vertices 3 and 1 their mirror images), so the flagpoles lean in by the turn | user, 2026-12-14, from candidates (build/scratch/f8): the stern matches the chair's tip, 0.2 pt from the drawing's. Substituents: user, 2026-12-15 (not vertical: as on a chair turned into line with the boat) |
 | Steroid A/B rings | — | 5α as trans-decalin, 5β as cis-decalin | user, 2026-12-14: no separate reference |
 
+**Gate (phase 17, passed 2026-12-15):** `cdxml_gate.py --phase 17` writes chair_2_x1.0's templates and
+m1_chair_2_x1.0. ChemDraw's re-saves pair every node and record the same front bond (CrossingBonds, by Z)
+at every crossing. The boat's back base atom, next to the front bow bond, gets ChemDraw's "This atom is
+very close to another atom or bond." warning; ChemDraw's own boat in chair_2_x1.0 carries the same one.
+
 ## 15. Catalytic cycles (source: arcs_x1.0 / x0.8 / x0.6, arcs_eq_x1.0 / x0.8 / x0.6, ChemDraw 26.1.0.6801)
 
 arcs_x\* (the user, redrawn 2026-10-30): ChemDraw arc arrows (the arc tool) at 60°, 120° and
