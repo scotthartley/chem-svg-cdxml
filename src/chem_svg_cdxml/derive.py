@@ -36,7 +36,7 @@ UNSCALED_PLACEMENT = ("curved_arrow.curvature", "curved_arrow.loop_curvature", "
 COPIED_PREFIXES = ("ratios.", "haptic.", "coordination.", "bicyclic.")
 COPIED = ("lengths.label_outline_offset_x", "lengths.label_outline_offset_y", "charge.digit_scale", "text.line_pitch_extra",
           "cdxml.arrow_box_pad", "cdxml.resonance_box_pad", "chair.axial_up", "chair.equatorial_deg", "chair.heteroatom_vertex",
-          "polymer.lip_per_height", "polymer.crossing_stretch", "cdxml.retro_heads.standard", "cdxml.retro_heads.large",
+          "polymer.lip_per_height", "polymer.crossing_stretch", "polymer.round_radius_per_chord", "cdxml.retro_heads.standard", "cdxml.retro_heads.large",
           "ts.partial_length")
 # acs1996 x k, 3 decimals. ChemDraw draws a bracket's lip at 0.0726 x its bar's height, whatever the style (resonance_x*,
 # gate re-saves): a probe's lip would report the probe's bracket, so the default keeps acs1996's proportion to the bond.

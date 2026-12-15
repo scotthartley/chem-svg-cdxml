@@ -1,0 +1,22 @@
+# Polymers with several segments in a step (feature-matrix.md: polymer, repeats and crosslinks): a diisocyanate and
+# a PEG diol to the polyurethane with its nested PEG repeat; then the graft and crosslinked polymers as products.
+preset: acs1996
+species:
+  hdi: {smiles: "O=C=NCCCCCCN=C=O"}
+  peg: {smiles: "OCCOCCO"}
+  pu:
+    polymer:
+      units:
+        - smiles: "*C(=O)NCCCCCCNC(=O)[O:1][CH2:2][CH2:3]O*"
+          repeats: [{atoms: [1, 2, 3]}]
+  ps: {polymer: {units: ["*CC(*)c1ccccc1"]}}
+  xl:
+    polymer:
+      kind: random
+      units: ["*C(c1ccccc1)C*", "*CC(*)c1cc[c:8]cc1"]
+      crosslink:
+        polymer: {kind: random, units: ["*C(c1ccccc1)C*", "*C[CH:9]*"]}
+        bond: [8, 9]
+steps:
+  - {from: [hdi, peg], to: pu, below: "DBTDL"}
+  - {from: ps, to: xl, above: "divinylbenzene", new_row: true}

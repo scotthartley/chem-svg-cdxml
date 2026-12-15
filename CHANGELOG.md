@@ -6,6 +6,14 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A carbon between two double bonds drawn in line (an isocyanate's N=C=O, CO2, an allene's middle carbon) is
+  drawn with its C label: without one, the two bonds read as one long double bond.
+- Polymers with several polymeric segments: a unit's `repeats: [{atoms: [...]}]` draws a repeat inside it, nested in
+  the unit's brackets (a polyurethane's –(OCH2CH2)m– segment) or, off the backbone, as a graft hanging below it with
+  its brackets across the branch; `crosslink: {polymer, bond}` joins a second chain drawn below the first. Inner
+  repeats take ChemDraw's round brackets (parentheses; `shape: square` for square ones). The CDXML nests the inner
+  bracketed groups, and crosslinked chains with one subscript share a group of four brackets. New example
+  m7_polymers_2.
 - Atropisomers: `axial: [{axis: "1-2", config: Ra}]` (Ra / Sa or P / M) draws a biaryl as ChemDraw does, each half
   marked as a ring seen in perspective (a bold edge with a wedge on each side, the bold double's second line kept),
   the marks put where RDKit reads the requested configuration, so they follow flips, turns and alignment. BINOL-type

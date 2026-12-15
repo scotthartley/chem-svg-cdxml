@@ -130,6 +130,7 @@ hashes do not notch like a wedge; the whole set ends HashSpacing short of the at
 |---|---|---|---|---|---|
 | Label font / size | Helvetica 10 | 8 | 6 | SVG `<text>` font-size × matrix | exact |
 | Explicit carbon labels (CH₃) | laid out and clipped like any label: C centered, H₃ after it; wedge and hash end flat at the label | | | stereo_x1.0 (wedge and hash into CH₃), within 0.03 pt | exact (terminal CH₃ only; CH₂/CH in chains unmeasured) |
+| A carbon between two double bonds in line (N=C=O, O=C=O, C=C=C) | labeled C (no H), laid out and clipped like any label: unlabeled, its bonds read as one long double bond | | | none | unmeasured (user decision 2026-12-15) |
 | Horizontal anchor | first letter of the element symbol centered on the atom (advance center = ink center within 0.005) | | | glyph origin from SVG + fontTools advance | exact |
 | Centered two-letter symbols | a symbol of two or more letters with no H (Pd, Si, Ru) is centered whole on the atom (advance center within 0.004) when it has three or more bonds, in any directions, or two bonds 165–195° apart, at any orientation (the horizontal case: the user, 2026-10-30; other orientations: the user, 2026-11-25; both confirmed by the centered_label_probe re-save, 2026-12-01: 20 Ru / Si stars, 160° apart not centered, 170° / 190° centered, 3 bonds at 90/210/330°, 0/120/240°, 4 at 60/120/210/330° centered). Otherwise the first letter is, Left, even with two bonds both to the right (probe: 0/90°, 95/330°); only a terminal one is right-justified (-Cl, clearance_x\*). Bond lengths unchanged (14.4 / 11.56 / 8.67). Bond ends at a centered Pd: 6.91 / 7.09 left / right, 5.25 / 5.35 up / down (x1.0); Si 5.29–5.58 | 5.54 / 5.62, 4.21 / 4.25 | 4.16 / 4.26, 3.12 / 3.25 | metals_x\* (Pd crosses, SiMe₄, a terminal Cl), abbrev_2_x1.0 (Si at 30/120/180/270°), `reference_renders/resaves/centered_label/centered_label_probe.cdxml` (`tests/test_square_planar.py::test_label_justification_vs_probe_resave`); the 165–195° window's ends between 160° and 170° are the user's; `draw_mol.centered_label`, `draw_mol.h_side` | exact (our clip model: within 0.1 except straight down from Pd, Open 25) |
 | Right-justified labels | when the bonds point right (the same test that puts H on the left), the **last** letter of the element is centered instead: –Cl has C on the atom, Cl– has l on the atom (Br likewise) | | | clearance_x*: Cl/Br at 12 directions | exact |
@@ -1024,7 +1025,7 @@ Unmeasured user decisions (2026-10-26), round defaults on the 0.5 pt grid, **app
 | Charges on a Lewis atom: on the lattice (every bond and drawn pair on an axis) the upper right corner first (every lattice bond is 45° from each corner, so only the 45° limit applies); off it (a VSEPR shape, an outer atom's turned pairs) the bisector between two neighboring domains (bonds, drawn pairs, radical): nearest the direction away from the bonds (the outside of the structure), then nearest straight up, then the right one; the sign's ink as far from the element ink box as at the upper right corner (nitrate's O⁻: 165° and 15°, between the pairs away from the N; trigonal N⁺, balanced: 30°). Then the clearance search along that direction; if the sign's ink still lies on a dot (ICl₄⁻ at x1.0: the first bisector is between the top pair and a bond 30° off it), the search runs over every bisector in that order (2026-12-02, unmeasured) | — | `draw_mol.Drawer.charge_center`, `_lewis_charge_dirs` (user review 2026-10-28: the user put every sign at the upper right, "aim for consistency"; user review 2026-12-01: the sign turns with the pairs, nestled between them, on the outside of the structure; unmeasured) |
 | Checks: shared dots ≥ 2 × gap from labels; assigned dots on the owner's half; dot sets ≥ `dot_spacing` apart | — | `label_checks.check_lewis` |
 
-## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18, phase 10: ⇒ and no-reaction arrows §3.8, phase 11: transition states §19.2, phase 12: bracketed ions §20.1, phase 14: haptic complexes and aromatic circles §21.1; source: every reference's .cdxml)
+## 13. CDXML export (phase 1: M1 species, phase 2: M2 schemes §13.1, phase 3: M3 mechanisms §13.2, phase 4a: abbreviations, resonance, wrap §13.3, phase 4c: general abbreviations §13.3, phase 4b: charges and Lewis §13.4; phase 5: chairs §14.2, phase 6: cycles §15.3, phase 7: polymers §17.1, phase 9: highlighting §18, phase 10: ⇒ and no-reaction arrows §3.8, phase 11: transition states §19.2, phase 12: bracketed ions §20.1, phase 14: haptic complexes and aromatic circles §21.1; phase 20: several polymeric segments §17.3; source: every reference's .cdxml)
 
 `chem_svg_cdxml.cdxml_writer` writes what ChemDraw writes for its own structures, so ChemDraw can
 edit a figure. These are file conventions, not drawn geometry. They are measured from the CDXML
@@ -1771,6 +1772,81 @@ BondCircularOrdering added, `Warning` on the free captions (n, 70:30), the arrow
 a fragment with a wavy end gets a box up to 0.48 larger at the squiggle's end (ChemDraw's own squiggle
 bounds; ours is the drawn ink). It is not displayed and ChemDraw recomputes it, so we leave it as is.
 
+
+### 17.2 Several polymeric segments (source: polymer_2_x1.0, ChemDraw 26.1.0.6801; `measure_refs.py --polymer-2`)
+
+polymer_2_x1.0 (drawn 2026-12-11) holds a polyurethane with a nested –(O–CH₂CH₂)m– segment, a block copolymer
+whose y block carries a polystyrene graft, and two styrene / divinylbenzene random copolymers crosslinked through
+the DVB ring. The user drew the inner repeats with ChemDraw's Round bracket and placed every bracket by eye: the
+arc rule and the CDXML objects are ChemDraw's own and exact, the positions give round defaults.
+
+| Key (`polymer.`) | ×1.0 | ×0.8 / ×0.6 | Measured (polymer_2_x1.0) |
+|---|---|---|---|
+| round_radius_per_chord | 1.0 | same | each Round bracket is one SVG arc of radius = its chord, 1.000 (n=6): a 60° arc, sagitta 0.134 x chord (3.12 on the nested 23.25, 7.29 on the graft's 54.41) bulging away from the content; stroke LineWidth. ChemDraw's SVG tilts the arc's ends by up to 0.95 pt about the bar's midpoint (an export artifact: the BoundingBox bar is exact); ours follows the bar |
+| round_reach | 6.0 | 5.0 / 3.5 | the nested parentheses reach 5.66–6.26 (n=4) past the enclosed ink at each end (the graft's 0.56 / 2.78, by eye, tighter) |
+
+The other bracket values are §17's. By eye: the nested parentheses' bars 7.8–8.5 from the repeat's ink (ours
+`gap_x`, 6.0, the stretched-bond rule), their crossing bonds 2.000 x long at 15° (`crossing_stretch`, as §17's); the
+outer brackets 9.25–12.1 beyond the inner ones along the bars; the graft's near bar 2.44 from its ink, the far
+6.52; the crosslinked chains' brackets 3.1–7.6 from their ink and 48.5 apart (the DVB ring between them); the y
+block's right crossing bond 4.37 x long (drawn by hand past the graft). Subscripts as §17 (0.89–1.39 right of a
+']', 1.7–2.3 below: by eye; ours label_dx / label_drop); the graft's m 2.36 in from its lower bar's right end, 6.89
+below it.
+
+**Layout** (`polymer.py`, spec `repeats` / `crosslink`, scheme-schema.md):
+- A **nested repeat** (on its unit's backbone) keeps the zigzag; its two crossing bonds are stretched to
+  `crossing_stretch` with their rise kept, its bars `gap_x` beyond its ink, reaching `round_reach` (round) or
+  `gap_above` / `gap_below` (square) past the ink and the crossing points; the atom outside each crossing bond keeps
+  `min_gap_x` from the bracket's ink (arc bulge or lips), the far side moving out if needed. The unit's brackets
+  enclose the inner brackets and their subscript (they count as the unit's ink).
+- A **graft** (a repeat off the backbone) hangs from its stem, a backbone atom, as a zigzag across the backbone: its
+  first bond 30° off straight down toward the tail, as the reference's (14.5° once stretched), its atoms' side groups
+  by the backbone's pendant rule turned with it (the graft's phenyl to the right). Its crossing bonds are stretched
+  along the graft (the across component kept); its bars are horizontal, the near one `min_gap_x` (ink to ink) below
+  the rest of its unit at least (the backbone's low vertices, a linker), the far one `gap_x` beyond the graft's ink.
+  Its subscript sits `label_dx` in from the far bar's right end, `label_drop` + 0.65 x `label_size` below it (the
+  reference's 2.36 / 6.89 at 7.5 pt). Pairs share one bracket span as in §17, except that a pair holding a graft
+  reaches down to the graft's free end and stops 0.5 above it (the reference's x and y blocks share their top; y's
+  bracket ends at 213.50, its free end at 213.57). The graft's free end is in its unit's group, not the graft's
+  (the reference's y group holds atom 53; ChemDraw adds it on a re-save where it is left out: gate phase 20, round 1).
+- **Crosslinked chains**: each laid out and finished on its own (the link counted as a pendant when choosing which
+  way the zigzag faces); the first chain's link points down, the second's up; the second chain is placed with its
+  link atom one bond straight below the first's, then lowered while its brackets come within `gap_x` of the first's
+  brackets or link branch (or its link branch within `gap_x` of the first's brackets). The link bond counts as its
+  chain's ink for the brackets beside it, widened so a bracket keeps `gap_x` from it (its lip clear); the branch
+  leading to the link (the reference's DVB ring) is enclosed but stays out of its chain's bracket height.
+  With one bracket pair each, the chains' brackets line up, as the reference's (x 238 / 238 and 327 / 327.75): on
+  each side the inner bracket slides out along its crossing bond to the outer one's x (the reference's brackets
+  cross their 2.0 x bonds 0.57–0.73 along them); where that would bring it within `gap_x` of the ink beyond the
+  bond (a bare end's point, an end group), the atoms beyond move out, the bond lengthened with its rise kept.
+- **Slashes** (both chains random): `slash_angle` clockwise from a rising bond as §17's; on a falling bond its
+  mirror image, as the reference's lower chain (60.5° and −60.5° from horizontal, 75.6° / 104.5° clockwise from
+  their bonds), so a slash is never upright.
+
+**Not measured, chosen:** the 0.5 pt between a graft pair's bracket and its free end, the `gap_x` limit on a bracket sliding along its crossing bond, the graft's direction (down from its stem, toward the tail), the near bracket's
+clearance, the 0.65 x label_size graft subscript drop, the chains' `gap_x` separation, the link drawn straight
+down, round brackets as the inner default.
+
+### 17.3 CDXML (gate phase 20: `cdxml_gate.py --phase 20`)
+
+As polymer_2_x1.0: an inner repeat's brackets are `<graphic GraphicType="Bracket" BracketType="Round"
+LipSize="60">` (square with `shape: square`), the far one first with BracketUsage MultipleGroup and the two
+objecttags (PositioningOffset: the label's origin from the BoundingBox's first point), then the near one. Every
+bracket's BoundingBox is its bar, first point to second with the content on the left (y down): '[' and '('
+bottom to top, ']' and ')' top to bottom, a graft's near bar left to right and its far bar right to left. A nested
+repeat's `<bracketedgroup>` sits inside its unit's, after the unit's `<bracketattachment>`s: the 2003 DTD's order
+(`bracketattachment+, bracketedgroup*`); ChemDraw's own file writes it before them (`REFERENCE_DTD_GAPS`, user
+decision 2026-12-15 to follow the DTD). A graft's group stands on its own, as the reference's (its atoms are also in
+the unit's group). Crosslinked chains with one subscript share a group: both chains' atoms and four attachments
+(each chain's '[' then ']'); chains with different subscripts get a group each. A crosslinked chain's ratio is a
+free caption below its brackets.
+
+Gate (`cdxml_gate.py --phase 20 --diff`): passed 2026-12-15 (ChemDraw 26.1.0.6801 re-saves of m7_polymers_2_x1.0
+and polymer_2_step_x1.0 in `reference_renders/resaves/phase20/`; round 1 in `phase20_1/`). ChemDraw keeps every
+node in place, the Round and Square brackets, their objecttags (numbers re-formatted, as phase 7), the graft's group
+and the crosslinked chains' four-bracket group; it writes the nested group before its parent's attachments (the
+expected order difference). Round 1 left the graft's free end out of its unit's group and ChemDraw added it, as the
+reference has it: fixed (§17.2). By hand: the round brackets, nesting and subscripts as our SVG.
 
 ## 18. Highlighting (source: highlight_x1.0, ChemDraw 26.1.0.6801, coloured with ChemDraw's Color menu)
 

@@ -149,6 +149,22 @@ BINAP, the phosphoric acid, both BINOL-type species of the step), and keeps ever
 the 2,2′-dimethylbiphenyl (none on ChemDraw's own in atrop_x1.0 either) or on the terphenyl's two axes. ChemDraw reads
 the caption Tf2O as a formula fragment (seen before). **F5 done 2026-12-15.**
 
+### F4 status
+
+Started 2026-12-15. Spec (user, 2026-12-15): a unit's `repeats: [{atoms, label, shape}]` by map numbers (nested on
+the backbone, a graft off it with a further `*` as its free end), `crosslink: {polymer, bond}` for a second chain;
+inner brackets round by default (`shape: square` overrides); the CDXML nests an inner `<bracketedgroup>` after its
+parent's attachments, the DTD's order rather than ChemDraw's. Measured (`measure_refs.py --polymer-2`, style-spec.md
+§17.2): ChemDraw's Round bracket is an arc of radius = its chord (new key `polymer.round_radius_per_chord`, copied),
+the nested parentheses reach ~6 pt past their ink (`polymer.round_reach`, a placement default). Done: assembly,
+layout (graft zigzag, chains apart), brackets and subscripts, CDXML (gate phase 20 files written), example
+`examples/m7/m7_polymers_2_x1.0.yaml`, context specs (tests/specs/polymer_2_step, polymer_2_cycle), `tests/test_polymer_2.py`,
+schema section, feature-matrix row, SKILL.md row, CHANGELOG. Gallery case m7_polymers_2_x1.0 approved (after the
+user's review: the crosslinked chains' brackets aligned and the lower slash mirrored, as the reference's; the graft
+pair's bracket ending at its free end). Gate phase 20 passed 2026-12-15 (round 2; round 1 found the graft's free end
+missing from its unit's group). With it, the user asked for a carbon between two in-line double bonds (the
+isocyanates of polymer_2_step) to be labeled C. **F4 done 2026-12-15.**
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

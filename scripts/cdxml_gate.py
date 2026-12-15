@@ -226,6 +226,15 @@ it), the bonds beside it WedgeBegin narrow away from it. By hand in ChemDraw, be
 SVG): does ChemDraw keep the marks, and which axial stereo (AS) does it perceive on each axis atom (Show Stereochemistry):
 M for Ra, P for Sa? The phosphoric acid's (its axis in a 7-ring) is the one RDKit can't check. --diff reports
 phase 2's items and each axis atom's AS with the marked bonds per fragment.
+Phase 20 (--phase 20, style-spec.md §17.2; files in build/cdxml_gate/phase20/): render.py's CDXML output for
+m7_polymers_2_x1.0 (polymer_2_x1.0's nested PEG repeat, graft and crosslinked chains) and the step
+polymer_2_step_x1.0. Round brackets (BracketType Round) for the inner repeats, the graft's across its branch
+(horizontal BoundingBox); a nested <bracketedgroup> inside its parent's after the parent's attachments (the DTD's
+order: ChemDraw's own file writes it before them); the graft's group on its own; the crosslinked chains one group
+of four attachments. By hand in ChemDraw, besides the re-saves (CDXML and SVG): does ChemDraw draw the round
+brackets as our SVG (arc, bulge, size), keep the nesting and the four-bracket group, and show each subscript (m on
+the graft at its lower bracket's right end)? --diff reports phase 2's items and the bracket objects as phase 7, with
+each group's nesting.
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -296,7 +305,8 @@ PHASE17_SPECS = ["examples/m1/m1_chair_2_x1.0.yaml"]
 PHASE18_REFS = ["bicyclic_x1.0"]
 PHASE18_SPECS = ["examples/m1/m1_bicyclic_x1.0.yaml"]
 PHASE19_SPECS = ["examples/m1/m1_atrop_x1.0.yaml", "tests/specs/atrop_step_x1.0.yaml"]
-PHASES = {"19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE20_SPECS = ["examples/m7/m7_polymers_2_x1.0.yaml", "tests/specs/polymer_2_step_x1.0.yaml"]
+PHASES = {"20": ([], PHASE20_SPECS), "19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1271,6 +1281,12 @@ def polymer_diff(ours, theirs) -> list[str]:
         na, nb = len(g.get("BracketedObjectIDs", "").split()), len(h.get("BracketedObjectIDs", "").split())
         if na != nb:
             out.append(f"  bracketedgroup {k}: {na} -> {nb} enclosed objects")
+        da, db = g.getparent().tag == "bracketedgroup", h.getparent().tag == "bracketedgroup"
+        if da != db:
+            out.append(f"  bracketedgroup {k}: nested {da} -> {db}")
+        if da and db and list(g.getparent()).index(g) != list(h.getparent()).index(h):
+            out.append(f"  bracketedgroup {k}: place in its parent {list(g.getparent()).index(g)} -> "
+                       f"{list(h.getparent()).index(h)}")
         if len(g.findall("bracketattachment")) != len(h.findall("bracketattachment")):
             out.append(f"  bracketedgroup {k}: attachments {len(g.findall('bracketattachment'))} -> "
                        f"{len(h.findall('bracketattachment'))}")
@@ -1368,7 +1384,7 @@ def diff(phase: str = "1") -> int:
                 print(f"{path.stem}: colours (ours -> ChemDraw's re-save)")
                 for line in color_diff(ours, theirs):
                     print(line)
-            if phase == "7":
+            if phase in ("7", "20"):
                 print(f"{path.stem}: bracket objects (ours -> ChemDraw's re-save)")
                 for line in polymer_diff(ours, theirs):
                     print(line)
@@ -1436,11 +1452,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "
-                         "10: retrosynthetic and no-reaction arrows; 11: transition states; 12: bracketed ions")
+                         "10: retrosynthetic and no-reaction arrows; 11: transition states; 12: bracketed ions; "
+                         "13-19: see the module docstring; 20: polymers with several segments")
     args = ap.parse_args(argv)
     if args.lewis_draft:
         for p in lewis_draft():

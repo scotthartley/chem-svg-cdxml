@@ -400,7 +400,7 @@ species:
 | `species.<name>.chair` | `true` \| `{ring, rings, flip, axial, equatorial, start, boat}` | Draw the six-membered ring as a chair, a fused or spiro pair of rings as two, or the ring as a boat (below). SMILES only; not with `lewis`, `molfile` or `orientation`. Atoms are atom-map numbers. |
 | `species.<name>.bicyclic` | `perspective` (default) \| `flat` \| `false` | A bridged bicyclic cage on ChemDraw's template (below): in perspective, flat ([2.2.1] and [2.2.2] only: the two longest bridges a hexagon), or `false` for RDKit's layout. SMILES only. |
 | `species.<name>.front` | list of `"m-n"` (atom ids of a bond: map number, else 1-based index, so a molfile's own atom numbers work) | Where two bonds cross at equal depth, draw these whole and cut the other (default: the later bond in the SMILES or molfile). Naming one also tells `validate.py` the crossings are meant (a bridge drawn in perspective); its crossing message names the bonds' atoms. A chair sets its own front/back from depth. |
-| `species.<name>.polymer` | `{units, start, end, kind, label, ratio}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below). |
+| `species.<name>.polymer` | `{units, start, end, kind, label, ratio, crosslink}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below); repeats nested in a unit, grafts and a crosslinked second chain too. |
 | `species.<name>.chain_ends` | list of atom-map numbers | Draw these `[*:k]` atoms (one bond each) as wavy chain ends: a squiggle across the bond's end (style-spec.md §17). Electron bookkeeping treats `*` as R. |
 | `species.<name>.bond_lengths` | map `"m-n"` → factor | Make that acyclic bond factor x the bond length (0.5–5), along its own direction; the side with fewer atoms moves. On a polymer, a bond between units (or to an end group) keeps its rise instead and the units stay level: the way to lengthen a random copolymer's slashed bond (`polymer` has no key for it). A ring bond is an error. |
 | `species.<name>.flip_about` | list of `"m-n"` (atom maps) | Mirror the side of acyclic bond m–n with fewer atoms (n's on a tie) across the line through m and n: a terminal ring or side chain turned over (`["5-6"]`). Lengths and the angles at m and n are kept; applied in list order, after alignment, and a product aligned to this species takes the flipped positions. Wedges are worked out again, so the stereo stays right. A ring bond, a missing map or unbonded atoms are errors. Not with `lewis`, `chair` or `polymer`. |
@@ -714,6 +714,49 @@ steps:
 - Not in a step with curved `arrows` or a resonance step (schema errors): its atoms sit inside the
   repeat-unit brackets. For a mechanism on a chain, draw it as a SMILES species with `chain_ends`
   (`[*:1][CH2:2][CH:3]c1ccccc1`, `chain_ends: [1]`), as `examples/m7/m7_propagation_x1.0.yaml` does.
+
+#### Several polymeric segments: nested repeats, grafts, crosslinks
+
+```yaml
+species:
+  nested:                                  # –[C(O)NH(CH2)6NHC(O)–(OCH2CH2)m–O]n–
+    polymer:
+      units:
+        - smiles: "*C(=O)NCCCCCCNC(=O)[O:1][CH2:2][CH2:3]O*"
+          repeats: [{atoms: [1, 2, 3]}]    # label m, shape round (defaults)
+  graft:                                   # a PS block, then a block carrying a PS graft
+    polymer:
+      kind: block
+      units:
+        - {smiles: "*CC(*)c1ccccc1", label: x}
+        - {smiles: "*CC(*)[CH:4](c1ccccc1)[CH2:5]*", label: y, repeats: [{atoms: [4, 5]}]}
+  crosslinked:                             # two styrene / DVB chains joined through the ring
+    polymer:
+      kind: random
+      units: ["*C(c1ccccc1)C*", "*CC(*)c1cc[c:8]cc1"]
+      crosslink:
+        polymer: {kind: random, units: ["*C(c1ccccc1)C*", "*C[CH:9]*"]}
+        bond: [8, 9]
+```
+
+- `repeats` (on a unit): `[{atoms, label, shape}]`, a repeat inside the unit with its own brackets and subscript
+  (default `m`). `atoms`: map numbers in the unit's SMILES; branches off them that hold no `*` and don't come back
+  to them belong to the repeat too (the graft's phenyl above needn't be mapped). Exactly two bonds must leave it
+  (its crossing bonds). `shape`: `round` (default, parentheses, as ChemDraw's polymer_2_x1.0) or `square`.
+  - On the unit's backbone it is **nested**: its crossing bonds are stretched as the unit's, its brackets sit
+    between the unit's. It can't reach the unit's head or tail `*` (leave an atom between them).
+  - Off the backbone it is a **graft**: drawn straight down from its backbone atom as a zigzag, its brackets across
+    the branch, its subscript at the lower bracket's right end. Its free end is a further `*` in the unit, bonded
+    to the repeat: a unit's first two `*` are its head and tail, any further `*` a graft's free end. The backbone
+    atom carries the graft and at most one other side group. Not on a backbone through a ring.
+  - A unit with repeats can't be `bracket: false`; repeats can't share atoms.
+- `crosslink: {polymer, bond}`: a second chain (a `polymer` of kind `homo` or `random`, with its own units, ends,
+  label and ratio, no crosslink of its own) drawn below the first, joined by one bond between map numbers
+  `bond: [a, b]` (`a` in the first chain's units, `b` in the second's; not in a start or end group). The link is
+  drawn straight down; a link atom written as a bracket atom gives up its radical or one H for the bond
+  (`[c:8]`, `[CH:9]`). Chains with the same subscript share one CDXML bracketed group (four brackets), as the
+  reference's; the part of a chain that leads to the link stays out of its brackets' height.
+- `formula:` is refused on a polymer with repeats or a crosslink (validate prints each unit's).
 
 ### Chairs (`chair`)
 

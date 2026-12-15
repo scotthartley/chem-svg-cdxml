@@ -45,7 +45,7 @@ from chem_svg_cdxml.label_checks import check_labels, check_lewis, check_line_en
 from chem_svg_cdxml.layout import SchemeLayout, build_scheme
 from chem_svg_cdxml.placed import m1_drawers
 from chem_svg_cdxml.preset import load_preset, stale_warning
-from chem_svg_cdxml.spec import ResonanceStep, Spec, formula_mols, load_spec, parse_species, upgrade_keys
+from chem_svg_cdxml.spec import ResonanceStep, Spec, formula_mols, load_spec, parse_species, polymer_stars, upgrade_keys
 
 
 def validate(path: Path) -> list[str]:
@@ -112,7 +112,7 @@ def _formula(spec: Spec, name: str, base_dir: Path):
         c, q, g = formulas.count(m, labels)
         counts.update(c)
         charge += q
-        generic += g - (2 if sp.polymer else 0)
+        generic += g - (polymer_stars(m) if sp.polymer else 0)
         parts += [formulas.hill(c, q)] if sp.polymer else formulas.fragments(m, labels)
     return counts, charge, generic, parts
 

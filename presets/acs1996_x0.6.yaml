@@ -88,6 +88,7 @@ assumed_exempt:
 # Auto- or hand-placed by ChemDraw and context-dependent; starting defaults, not k-scaled.
   - polymer.lip_per_height
   - polymer.crossing_stretch
+  - polymer.round_radius_per_chord
   - ts.partial_length              # ts_x1.0 only: a bond-length ratio, the same at every preset
   - ts.hbond_width                 # ts_x1.0 only: a stroke width; LineWidth is 0.60 at every ACS scale
 approx:
@@ -152,6 +153,7 @@ placement:
   - polymer.slash_length
   - polymer.slash_angle
   - polymer.coefficient_gap
+  - polymer.round_reach
   - salt.gap
 
 # No polymer_x0.8 / x0.6 or ts_x0.8 / x0.6 reference: the polymer and ts keys are acs1996's x k (style-spec.md §17, §19).
@@ -173,6 +175,8 @@ derived:
   - polymer.wave_length
   - polymer.wave_half_period
   - polymer.wave_amplitude
+  - polymer.round_radius_per_chord
+  - polymer.round_reach
   - ts.partial_length
 
 lengths:
@@ -325,6 +329,8 @@ polymer:                            # polymer_x1.0 (measure_refs.py --polymer); 
   wave_length: 10.2                 # derived x 0.6 from acs1996 17.0
   wave_half_period: 0.583           # derived x 0.6 from acs1996 0.972
   wave_amplitude: 0.3               # derived x 0.6 from acs1996 0.5
+  round_radius_per_chord: 1.0       # derived x 0.6 from acs1996 1.0 (not scaled)
+  round_reach: 3.5                  # derived x 0.6 from acs1996 6.0, on the 0.5 pt grid
 
 ts:                                 # transition states (style-spec.md §19): style_probe_x0.6 (reference_renders/probes, 2026-12-03; measure_refs.py --ts)
   dash_length: 1.95                 # rule: 1.3 x HashSpacing 1.5; the probe's 41 dashed lines hold it (1.296-1.325)

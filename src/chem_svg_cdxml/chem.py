@@ -56,6 +56,8 @@ from .geometry import Point, add, angle_diff, direction_deg, point_in_polygon, r
 ABBREV_PROP = "_abbrevInfo"  # atom: a collapsed dummy atom's abbrev.LabelInfo (JSON)
 POLY_SEG = "_polySeg"  # atom (polymer.py): its segment (0 start side, k unit k, n + 1 end side)
 POLY_END = "_polyEnd"  # atom (polymer.py): a '*' drawn as a chain end, "dangling" or "wavy"
+POLY_REP = "_polyRep"  # atom (polymer.py): the repeat inside a unit it belongs to (1, 2, ... across the polymer)
+POLY_CHAIN = "_polyChain"  # atom (polymer.py): 1 on a crosslinked second chain (none: the first)
 TS_PROP = "_tsBond"  # bond (ts.py): a transition-state bond, "partial" | "hbond"
 TRIPLET_PROP = "_triplet"  # atom: listed in its species' triplet (species parsing; nonbonding reads it)
 LEWIS_SHAPE_PROP = "lewis_shape"  # atom: a Lewis atom with 2 or more bonds (vsepr): its shape (lewis_layout)
@@ -126,6 +128,8 @@ class Atom:
     charge_label: str | None = None  # drawn charge text in place of `charge` (spec charge_labels: +3); display only
     z: float = 0.0  # depth, larger = nearer the viewer (chair.py); the nearer of two crossing bonds is drawn whole
     seg: int | None = None  # polymers: 0 start side, k unit k, n + 1 end side (polymer.POLY_SEG)
+    rep: int | None = None  # polymers: the repeat inside a unit holding the atom (polymer.POLY_REP)
+    chain: int = 0  # polymers: 1 on a crosslinked second chain (polymer.POLY_CHAIN)
     end: str | None = None  # a '*' drawn as a chain end: "dangling" (bare bond end) | "wavy" (polymer.POLY_END)
     generic: bool = False  # a spec `labels:` plain symbol (X, R, Z): `element` is the shown symbol, not chemistry
     lewis_shape: str | None = None  # Lewis vsepr: the atom's shape (chem.LEWIS_SHAPES); draw_mol fits its lone pairs to it
@@ -915,7 +919,8 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         end = a.GetProp(POLY_END) if a.HasProp(POLY_END) else None
         if end:  # a chain end: drawn as an unlabeled bond end, written as ChemDraw's (a carbon, or a wavy ECP)
             atoms.append(Atom(i, ids[i], "C", pts[i][0], pts[i][1], map=mp, end=end,
-                              seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None, z=(depth or {}).get(i, 0.0)))
+                              seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None, z=(depth or {}).get(i, 0.0),
+                              **_poly_props(a)))
             continue
         lp, rad = nonbonding(a)
         if key:  # a label stands for its whole group: RDKit's radicals on a template's Sn (SnBu3,
@@ -928,6 +933,7 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
                           a.GetFormalCharge(), 0 if key else a.GetTotalNumHs(includeNeighbors=False), mp,
                           show, key, info, rad, lp, singlet=singlet,
                           z=(depth or {}).get(i, 0.0), seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None,
+                          **_poly_props(a),
                           lewis_shape=a.GetProp(LEWIS_SHAPE_PROP) if a.HasProp(LEWIS_SHAPE_PROP) else None,
                           pair_dir=_pair_dir(a)))
     bonds = []
@@ -1217,9 +1223,16 @@ def _collapse(mol: Chem.Mol, found: list, reg: abbrev.Registry) -> Chem.Mol:
 
 
 def _keep_seg(src: Chem.Atom, dummy: Chem.Atom) -> None:
-    """A collapsed label stays in its polymer segment."""
-    if src.HasProp(POLY_SEG):
-        dummy.SetIntProp(POLY_SEG, src.GetIntProp(POLY_SEG))
+    """A collapsed label stays in its polymer segment, repeat and chain."""
+    for prop in (POLY_SEG, POLY_REP, POLY_CHAIN):
+        if src.HasProp(prop):
+            dummy.SetIntProp(prop, src.GetIntProp(prop))
+
+
+def _poly_props(a: Chem.Atom) -> dict:
+    """Atom fields from a polymer atom's repeat and chain props (polymer.py)."""
+    return {"rep": a.GetIntProp(POLY_REP) if a.HasProp(POLY_REP) else None,
+            "chain": a.GetIntProp(POLY_CHAIN) if a.HasProp(POLY_CHAIN) else 0}
 
 
 def _composable(a: Chem.Atom) -> bool:

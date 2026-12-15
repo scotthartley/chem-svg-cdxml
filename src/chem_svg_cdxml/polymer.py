@@ -29,6 +29,12 @@ polymer_x1.0, whose brackets were placed by eye; round values in preset.polymer:
 - The subscript (n, m, 10, n-1: letters italic) sits label_dx right of each ']', its baseline
   label_drop below the bracket's bottom.
 
+Several polymeric segments (style-spec.md §17.2, polymer_2_x1.0): a unit's repeats (POLY_REP) are nested on
+its backbone or grafts off it (_graft_paths: hung from the stem as a zigzag across the backbone); their crossing
+bonds are stretched and their brackets (RepeatMarks, round by default: brackets.bar_bracket) placed by
+_place_repeats / _repeat_marks before the unit's own, whose ink includes them. A crosslinked chain (POLY_CHAIN 1) is
+laid out and finished on its own and put one link bond below the first (_crosslink_layout, finish).
+
 stretch_bond() is the general per-bond length override (spec bond_lengths). On a polymer, a
 bond_lengths bond between segments (a junction or crossing bond) goes to finish() instead: it keeps
 its rise, as a crossing_stretch bond does, and replaces crossing_stretch for that bond.
@@ -42,7 +48,7 @@ from dataclasses import dataclass, field, replace
 from rdkit import Chem
 
 from . import chem, richtext
-from .chem import POLY_END, POLY_SEG  # atom props: segment; "dangling" / "wavy" chain end
+from .chem import POLY_CHAIN, POLY_END, POLY_REP, POLY_SEG  # atom props: segment; "dangling" / "wavy" chain end; repeat; chain
 from .decorations import subscript_runs
 from .draw_mol import Drawer
 from .geometry import Point, add, box_gap, length, mul, segment_box_dist, sub, union_box, unit
@@ -53,69 +59,157 @@ CHAIN_STRETCH = 2.0  # chain_layout's stretched last bond: polymer.crossing_stre
 # --------------------------------------------------------------------------- assembly
 
 
-def _piece(smiles: str, n_stars: int, what: str) -> tuple[Chem.Mol, list[int]]:
-    """A start group, unit or end group, and its connection `*` atoms (unmapped) in SMILES order."""
+def _piece(smiles: str, n_stars: int, what: str, repeats=()) -> tuple[Chem.Mol, list[int], list[tuple[set[int], list]]]:
+    """A start group, unit or end group: its mol, its connection `*` atoms (unmapped) in SMILES order (a
+    unit's head and tail first, then its grafts' free ends) and its repeats ((atoms, crossing bonds), as
+    _repeat_atoms)."""
     try:
         mol = chem.parse_smiles(smiles)
     except ValueError as e:
         raise ValueError(f"polymer {what}: {e}") from None
     stars = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0 and not a.GetAtomMapNum()]
-    if len(stars) != n_stars:
+    reps = [_repeat_atoms(mol, r.atoms, stars, what) for r in repeats]
+    inside = set().union(*(r[0] for r in reps)) if reps else set()
+    ends = stars[n_stars:]
+    if len(stars) < n_stars or (len(stars) > n_stars and not repeats):
         need = "two '*' (head, then tail)" if n_stars == 2 else "one '*' (the bond to the chain)"
         raise ValueError(f"polymer {what}: {smiles!r} has {len(stars)} '*'; it needs {need}")
-    for s in stars:
+    for r, (atoms, crossing) in zip(repeats, reps):
+        if len(crossing) != 2:
+            raise ValueError(f"polymer {what}: repeat {r.atoms}: {len(crossing)} bonds leave its atoms; a repeat is a "
+                             "piece of chain with exactly two (its crossing bonds)")
+    for k, s in enumerate(stars):
         a = mol.GetAtomWithIdx(s)
         if a.GetDegree() != 1 or a.GetBonds()[0].GetBondType() != Chem.BondType.SINGLE:
             raise ValueError(f"polymer {what}: {smiles!r}: each '*' needs exactly one single bond")
-    return mol, stars
+        nb = a.GetNeighbors()[0].GetIdx()
+        if k < n_stars and nb in inside:
+            raise ValueError(f"polymer {what}: a repeat reaches the unit's {('head', 'tail')[k]} '*': leave an atom of "
+                             "the unit between them (the repeat's brackets and the unit's would cross one bond)")
+        if k >= n_stars and nb not in inside:
+            raise ValueError(f"polymer {what}: '*' number {k + 1} isn't bonded to a repeat: a unit's first two '*' are "
+                             "its head and tail, and any further '*' is a graft's free end, bonded to its repeat")
+    return mol, stars[:n_stars], reps
 
 
-def assemble(p) -> Chem.Mol:
-    """The polymer (spec.Polymer) as one Kekulé mol with POLY_SEG on every atom and POLY_END on
-    bare chain ends. Atom maps must be unique across the pieces."""
-    pieces = []  # (mol, head star, tail star, seg)
+def _repeat_atoms(mol: Chem.Mol, maps: list[int], stars: list[int], what: str) -> tuple[set[int], list[tuple[int, int]]]:
+    """A repeat inside a unit: its mapped atoms and every branch off them that holds no `*` and doesn't come back to
+    them (a pendant phenyl); and the bonds leaving it, (inside atom, outside atom)."""
+    by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    missing = [m for m in maps if m not in by_map]
+    if missing:
+        raise ValueError(f"polymer {what}: repeat {maps}: no atom has map number {missing[0]}")
+    core = {by_map[m] for m in maps}
+    atoms = set(core)
+    for i in core:
+        for nb in mol.GetAtomWithIdx(i).GetNeighbors():
+            w = nb.GetIdx()
+            if w in atoms:
+                continue
+            side = set(_branch(mol, w, i))
+            if not side & set(stars) and not side & core:
+                atoms |= side
+    crossing = sorted((i, nb.GetIdx()) for i in atoms for nb in mol.GetAtomWithIdx(i).GetNeighbors()
+                      if nb.GetIdx() not in atoms)
+    return atoms, crossing
+
+
+def assemble(p, chain: int = 0, first_rep: int = 1) -> Chem.Mol:
+    """The polymer (spec.Polymer) as one Kekulé mol with POLY_SEG on every atom, POLY_END on bare chain ends
+    (and a graft's free end), POLY_REP on the atoms of each repeat inside a unit (numbered from `first_rep`
+    across the units) and, on a crosslinked chain (p.crosslink, assembled after this one), POLY_CHAIN 1.
+    Atom maps must be unique across the pieces."""
+    pieces = []  # (mol, head star, tail star, seg, repeats)
     if p.start:
-        m, (s,) = _piece(p.start, 1, "start")
-        pieces.append((m, None, s, 0))
+        m, (s,), _ = _piece(p.start, 1, "start")
+        pieces.append((m, None, s, 0, []))
     for k, u in enumerate(p.units, 1):
-        m, (h, t) = _piece(u.smiles, 2, f"unit {k}")
-        pieces.append((m, h, t, k))
+        m, (h, t), reps = _piece(u.smiles, 2, f"unit {k}", u.repeats)
+        pieces.append((m, h, t, k, reps))
     if p.end:
-        m, (s,) = _piece(p.end, 1, "end")
-        pieces.append((m, s, None, len(p.units) + 1))
+        m, (s,), _ = _piece(p.end, 1, "end")
+        pieces.append((m, s, None, len(p.units) + 1, []))
     seen: dict[int, str] = {}
-    for m, _, _, seg in pieces:
+    for m, *_ in pieces:
         for a in m.GetAtoms():
             if a.GetAtomMapNum():
                 if a.GetAtomMapNum() in seen:
                     raise ValueError(f"polymer: map number {a.GetAtomMapNum()} is used twice; "
                                      "atom maps must be unique across the start, units and end")
-                seen[a.GetAtomMapNum()] = str(seg)
+                seen[a.GetAtomMapNum()] = "x"
     combo, offs = Chem.Mol(), []
-    for m, _, _, seg in pieces:
+    rep = first_rep
+    for m, _, _, seg, reps in pieces:
         for a in m.GetAtoms():
             a.SetIntProp(POLY_SEG, seg)
+            if chain:
+                a.SetIntProp(POLY_CHAIN, chain)
+        for atoms, crossing in reps:
+            for i in atoms:
+                m.GetAtomWithIdx(i).SetIntProp(POLY_REP, rep)
+            for i, j in crossing:
+                o = m.GetAtomWithIdx(j)
+                if o.GetAtomicNum() == 0 and not o.GetAtomMapNum():
+                    o.SetProp(POLY_END, "dangling")  # a graft's free end (_piece refuses the head and tail here)
+            rep += 1
         offs.append(combo.GetNumAtoms())
         combo = Chem.CombineMols(combo, m) if combo.GetNumAtoms() else Chem.Mol(m)
     rw = Chem.RWMol(combo)
     drop = []
-    for (m1, _, t1, _), (m2, h2, _, _), o1, o2 in zip(pieces, pieces[1:], offs, offs[1:]):
+    for (m1, _, t1, _, _), (m2, h2, _, _, _), o1, o2 in zip(pieces, pieces[1:], offs, offs[1:]):
         a = rw.GetAtomWithIdx(o1 + t1).GetNeighbors()[0].GetIdx()
         b = rw.GetAtomWithIdx(o2 + h2).GetNeighbors()[0].GetIdx()
         rw.AddBond(a, b, Chem.BondType.SINGLE)
         drop += [o1 + t1, o2 + h2]
     first, last = pieces[0], pieces[-1]
-    for (m, h, t, seg), o, star, side in ((first, offs[0], first[1], 0), (last, offs[-1], last[2], len(p.units) + 1)):
+    for (m, h, t, seg, _), o, star, side in ((first, offs[0], first[1], 0), (last, offs[-1], last[2], len(p.units) + 1)):
         if star is not None:  # no end group on this side: the unit's '*' is a bare chain end
             a = rw.GetAtomWithIdx(o + star)
             a.SetProp(POLY_END, "dangling")
             a.SetIntProp(POLY_SEG, side)
     for i in sorted(drop, reverse=True):
         rw.RemoveAtom(i)
+    if p.crosslink is not None:
+        _crosslink(rw, p, chain, rep)
     mol = rw.GetMol()
     Chem.SanitizeMol(mol, chem.SANITIZE_OPS)
     Chem.AssignStereochemistry(mol, cleanIt=True, force=True)
     return mol
+
+
+def _crosslink(rw: Chem.RWMol, p, chain: int, rep: int) -> None:
+    """The crosslinked chain (p.crosslink.polymer) added to `rw`, POLY_CHAIN 1 on its atoms, joined by the link
+    bond between the map numbers p.crosslink.bond. A link atom's spare valence pays for the bond: a radical
+    left by its bracket atom ([CH:9] on a chain), else one of its written H."""
+    other = assemble(p.crosslink.polymer, chain + 1, rep)
+    mine = {a.GetAtomMapNum(): a.GetIdx() for a in rw.GetAtoms() if a.GetAtomMapNum()}
+    theirs = {a.GetAtomMapNum(): a.GetIdx() for a in other.GetAtoms() if a.GetAtomMapNum()}
+    twice = sorted(set(mine) & set(theirs))
+    if twice:
+        raise ValueError(f"polymer: crosslink: map number {twice[0]} is used in both chains; atom maps must be unique")
+    a_map, b_map = p.crosslink.bond
+    if a_map not in mine:
+        raise ValueError(f"polymer: crosslink bond: no atom of the first chain has map number {a_map}")
+    if b_map not in theirs:
+        raise ValueError(f"polymer: crosslink bond: no atom of the crosslinked chain has map number {b_map}")
+    n = len(p.units)
+    for who, idx, mol, units in (("first", mine[a_map], rw, n), ("crosslinked", theirs[b_map], other, len(p.crosslink.polymer.units))):
+        seg = mol.GetAtomWithIdx(idx).GetIntProp(POLY_SEG)
+        if not 1 <= seg <= units:
+            raise ValueError(f"polymer: crosslink bond: atom {a_map if who == 'first' else b_map} is in the {who} "
+                             "chain's start or end group; the link joins two repeat units")
+    off = rw.GetNumAtoms()
+    rw.InsertMol(other)
+    i, j = mine[a_map], off + theirs[b_map]
+    for k, m_ in ((i, a_map), (j, b_map)):
+        a = rw.GetAtomWithIdx(k)
+        if a.GetNumRadicalElectrons():
+            a.SetNumRadicalElectrons(a.GetNumRadicalElectrons() - 1)
+        elif a.GetNumExplicitHs():
+            a.SetNumExplicitHs(a.GetNumExplicitHs() - 1)
+        elif a.GetTotalNumHs() == 0:
+            raise ValueError(f"polymer: crosslink bond: atom {m_} has no H or free valence for the link")
+    rw.AddBond(i, j, Chem.BondType.SINGLE)
 
 
 def segs(mol: Chem.Mol) -> list[int]:
@@ -199,9 +293,15 @@ def layout(mol: Chem.Mol) -> None:
     from rdkit import Geometry
     from rdkit.Chem import rdDepictor
 
+    if any(a.HasProp(POLY_CHAIN) for a in mol.GetAtoms()):
+        _crosslink_layout(mol)
+        return
     path = _backbone(mol)
     ring = mol.GetRingInfo()
     if any(ring.NumAtomRings(i) for i in path):
+        if _graft_paths(mol, path):
+            raise ValueError("polymer: a graft on a backbone through a ring isn't drawn (the graft hangs from a zigzag "
+                             "backbone); draw the backbone without a ring, or the graft as its own polymer")
         chem.layout_2d(mol)
         orient(mol)
         return
@@ -221,9 +321,102 @@ def layout(mol: Chem.Mol) -> None:
         rdDepictor.SetPreferCoordGen(prefer)
     chem.take_conformer(mol, m)
     chem.chicken_feet(mol, fixed=frozenset(cmap))
-    if not _tree_layout(mol, path, phase):
+    grafts = _graft_paths(mol, path)
+    if not _tree_layout(mol, path, phase, grafts=grafts):
+        if grafts:
+            raise ValueError("polymer: the graft can't be drawn down from its backbone atom without meeting other "
+                             "atoms (a stem atom takes the graft and at most one other pendant)")
         _upright_pairs(mol, path, phase)
     orient(mol, level=True)
+
+
+def _graft_paths(mol: Chem.Mol, path: list[int]) -> list[list[int]]:
+    """Each graft's chain (style-spec.md §17.2): from its backbone atom (the stem) through the repeat to its free
+    end `*`, for every repeat not on the backbone `path`."""
+    on = set(path)
+    reps: dict[int, set[int]] = {}
+    for a in mol.GetAtoms():
+        if a.HasProp(POLY_REP):
+            reps.setdefault(a.GetIntProp(POLY_REP), set()).add(a.GetIdx())
+    out = []
+    for r, atoms in sorted(reps.items()):
+        if atoms & on:
+            continue
+        ends = [nb.GetIdx() for i in atoms for nb in mol.GetAtomWithIdx(i).GetNeighbors()
+                if nb.GetIdx() not in atoms and nb.HasProp(POLY_END)]
+        if not ends:
+            raise ValueError("polymer: a repeat off the backbone is a graft and needs a free end: a further '*' "
+                             "bonded to the repeat")
+        # breadth first from the free end to the backbone
+        prev, queue = {ends[0]: None}, [ends[0]]
+        stem = None
+        while queue and stem is None:
+            u = queue.pop(0)
+            for nb in mol.GetAtomWithIdx(u).GetNeighbors():
+                w = nb.GetIdx()
+                if w in prev:
+                    continue
+                prev[w] = u
+                if w in on:
+                    stem = w
+                    break
+                queue.append(w)
+        g = [stem]
+        while g[-1] != ends[0]:
+            g.append(prev[g[-1]])
+        out.append(g)
+    return out
+
+
+def _crosslink_layout(mol: Chem.Mol) -> None:
+    """Two crosslinked chains (style-spec.md §17.2): each laid out on its own (layout), with a stand-in `*` on its
+    link atom so the link counts as a pendant; the first turned so its link points down, the second so its link
+    points up, the second placed with its link atom where the first's stand-in is (one bond below)."""
+    chains = sorted({a.GetIntProp(POLY_CHAIN) if a.HasProp(POLY_CHAIN) else 0 for a in mol.GetAtoms()})
+    if chains != [0, 1]:
+        raise ValueError("polymer: a crosslink joins exactly two chains")
+    cid = [a.GetIntProp(POLY_CHAIN) if a.HasProp(POLY_CHAIN) else 0 for a in mol.GetAtoms()]
+    link = [b for b in mol.GetBonds() if cid[b.GetBeginAtomIdx()] != cid[b.GetEndAtomIdx()]]
+    if len(link) != 1:
+        raise ValueError("polymer: two crosslinked chains are joined by exactly one bond")
+    a0, b0 = link[0].GetBeginAtomIdx(), link[0].GetEndAtomIdx()
+    if cid[a0]:
+        a0, b0 = b0, a0
+    placed: dict[int, Point] = {}
+    stand_in: dict[int, Point] = {}
+    for c, mine in ((0, a0), (1, b0)):
+        rw = Chem.RWMol(mol)
+        for a in rw.GetAtoms():
+            a.SetIntProp("_xlOrig", a.GetIdx())
+        d = rw.AddAtom(Chem.Atom(0))
+        rw.GetAtomWithIdx(d).SetIntProp(POLY_SEG, rw.GetAtomWithIdx(mine).GetIntProp(POLY_SEG))
+        rw.GetAtomWithIdx(d).SetIntProp("_xlOrig", -1)
+        rw.AddBond(mine, d, Chem.BondType.SINGLE)
+        rw.RemoveBond(a0, b0)
+        for i in sorted((i for i in range(mol.GetNumAtoms()) if cid[i] != c), reverse=True):
+            rw.RemoveAtom(i)
+        sub = rw.GetMol()
+        for a in sub.GetAtoms():
+            a.ClearProp(POLY_CHAIN)
+        Chem.SanitizeMol(sub, chem.SANITIZE_OPS)
+        layout(sub)
+        pts = chem.coords(sub)  # y down
+        orig = [a.GetIntProp("_xlOrig") for a in sub.GetAtoms()]
+        me = orig.index(mine)
+        dummy = orig.index(-1)
+        down = pts[dummy][1] > pts[me][1]
+        if down != (c == 0):  # the first chain's link points down, the second's up
+            pts = [(x, -y) for x, y in pts]
+        if c == 1:  # the second chain's link atom on the first's stand-in
+            dx, dy = stand_in[0][0] - pts[me][0], stand_in[0][1] - pts[me][1]
+            pts = [(x + dx, y + dy) for x, y in pts]
+        for k, i in enumerate(orig):
+            if i >= 0:
+                placed[i] = pts[k]
+        stand_in[c] = pts[dummy]
+    if not mol.GetNumConformers():
+        mol.AddConformer(Chem.Conformer(mol.GetNumAtoms()), assignId=True)
+    chem.set_coords(mol, [placed[i] for i in range(mol.GetNumAtoms())])
 
 
 def _linear(atom) -> bool:
@@ -243,7 +436,8 @@ def _ring_systems(mol: Chem.Mol) -> list[set[int]]:
     return systems
 
 
-def _tree_layout(mol: Chem.Mol, path: list[int], phase: int, end_pendant: bool = False) -> bool:
+def _tree_layout(mol: Chem.Mol, path: list[int], phase: int, end_pendant: bool = False,
+                 grafts: list[list[int]] = ()) -> bool:
     """Everything off the pinned backbone at 120 deg (style-spec.md §17): a backbone atom's one
     pendant points straight away from the chain; of two, the larger points away and the smaller
     straight the other way, between the backbone bonds at 60 deg to each (polymer_x1.0's PMMA).
@@ -254,7 +448,10 @@ def _tree_layout(mol: Chem.Mol, path: list[int], phase: int, end_pendant: bool =
     zigzag (its two other groups an upright pair); with `end_pendant`, a last atom whose one other
     group is a ring or a label has it straight away from the chain instead, as a pendant (polymer_x1.0's
     ~~CH2-CH(Ph)•). Returns False (coordinates untouched) when the
-    backbone has an sp atom inside, an atom has more than four bonds, or two atoms would clash."""
+    backbone has an sp atom inside, an atom has more than four bonds, or two atoms would clash.
+    `grafts` (_graft_paths): each graft's chain from its stem down, pinned as a zigzag across the backbone, its
+    first bond 30 deg off the stem's pendant direction toward the tail (polymer_2_x1.0's graft); its atoms'
+    pendants by the backbone's rule turned with it. The stem's other pendant, if any, points the other way."""
     conf = mol.GetConformer()
     old = {i: (conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y) for i in range(mol.GetNumAtoms())}
     b = chem.STANDARD_BOND
@@ -321,8 +518,36 @@ def _tree_layout(mol: Chem.Mol, path: list[int], phase: int, end_pendant: bool =
     def free(i):
         return [n.GetIdx() for n in mol.GetAtomWithIdx(i).GetNeighbors() if n.GetIdx() not in pos]
 
+    def outward(chain, k):  # a zigzag vertex's pendant direction: away from its neighbors' midpoint
+        p, q = pos[chain[k - 1]], pos[chain[k + 1]]
+        return ang(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), pos[chain[k]])
+
+    stems = set()
     try:
         last = len(path) - 1
+        for g in grafts:
+            k = path.index(g[0])
+            if not 0 < k < last or g[0] in stems:
+                raise _Clash
+            stems.add(g[0])
+            out = 90.0 if outward(path, k) > 0 else -90.0  # straight up or down
+            turn = 30.0 if out < 0 else -30.0  # its first bond toward the tail (+x)
+            for j in range(1, len(g)):
+                if g[j] in pos:
+                    raise _Clash
+                pos[g[j]] = at(pos[g[j - 1]], out + (turn if j % 2 else -turn))
+            for j in range(1, len(g) - 1):
+                nbs = sorted(free(g[j]), key=lambda x: -size(x, g[j]))
+                if len(nbs) > 2:
+                    raise _Clash
+                a_out = outward(g, j)
+                for x, a in zip(nbs, (a_out, a_out + 180)):
+                    p = at(pos[g[j]], a)
+                    if x in systems:
+                        place_ring(x, p, a)
+                    else:
+                        pos[x] = p
+                        grow(x, free(x), a, 0)
         for k, i in enumerate(path):
             nbs = free(i)
             if not nbs:
@@ -332,10 +557,10 @@ def _tree_layout(mol: Chem.Mol, path: list[int], phase: int, end_pendant: bool =
                 # stretched bond, whose rise is kept), a high one's straight up
                 low = pos[i][1] < (pos[path[k - 1]][1] + pos[path[k + 1]][1]) / 2
                 inward = 90.0 if low else -90.0
-                if len(nbs) > 2:
+                if len(nbs) > 2 or (i in stems and len(nbs) > 1):
                     raise _Clash
                 nbs = sorted(nbs, key=lambda j: -size(j, i))
-                for j, a in zip(nbs, (inward + 180, inward)):
+                for j, a in zip(nbs, (inward,) if i in stems else (inward + 180, inward)):
                     p = at(pos[i], a)
                     if j in systems:
                         place_ring(j, p, a)
@@ -525,7 +750,8 @@ def orient(mol: Chem.Mol, level: bool = False) -> None:
 class BracketPair:
     """One pair of repeat-unit brackets, in molecule coordinates: the bars' stroke centers x, the
     lips' top and bottom, the subscript, the enclosed atoms and the crossing bonds (bond idx,
-    inner atom idx), left then right."""
+    inner atom idx), left then right. `chain`: 1 on a crosslinked chain; `group`: the index of the pair
+    whose CDXML <bracketedgroup> this one joins (a crosslink's two chains with one subscript), None for its own."""
     x: tuple[float, float]
     top: float
     bottom: float
@@ -533,10 +759,32 @@ class BracketPair:
     atoms: list[int]
     crossing: list[tuple[int, int]]
     label_origin: Point = (0.0, 0.0)
+    chain: int = 0
+    group: int | None = None
 
     def shifted(self, d: Point) -> "BracketPair":
         return replace(self, x=(self.x[0] + d[0], self.x[1] + d[0]), top=self.top + d[1], bottom=self.bottom + d[1],
                        label_origin=add(self.label_origin, d))
+
+
+@dataclass
+class RepeatMarks:
+    """A repeat inside a unit (style-spec.md §17.2): its two brackets as bars p0 -> p1, the content on the left of
+    p0 -> p1 (y down; ChemDraw's BoundingBox), the near one (head or stem side) first; their shape (round |
+    square), the subscript and its origin (on the far bracket), the repeat's atoms, its crossing bonds (bond
+    idx, inner atom idx) near first, the pair it is nested in (index into PolymerMarks.pairs; None for a graft,
+    written on its own as polymer_2_x1.0's) and whether it is a graft."""
+    bars: list[tuple[Point, Point]]
+    shape: str
+    label: str
+    atoms: list[int]
+    crossing: list[tuple[int, int]]
+    label_origin: Point
+    nested_in: int | None
+    graft: bool
+
+    def shifted(self, d: Point) -> "RepeatMarks":
+        return replace(self, bars=[(add(a, d), add(b, d)) for a, b in self.bars], label_origin=add(self.label_origin, d))
 
 
 @dataclass
@@ -547,11 +795,19 @@ class PolymerMarks:
     slashes: list[tuple[int, Point, Point]] = field(default_factory=list)  # (bond idx, end, end)
     ratio: str | None = None
     ratio_origin: Point = (0.0, 0.0)  # its first glyph origin and baseline
+    repeats: list[RepeatMarks] = field(default_factory=list)  # repeats inside units (nested, grafts)
+    extra_ratios: list[tuple[str, Point]] = field(default_factory=list)  # a crosslinked chain's ratio
+
+    def shifted(self, d: Point) -> "PolymerMarks":
+        return replace(self, pairs=[pr.shifted(d) for pr in self.pairs],
+                       slashes=[(bi, add(a, d), add(b, d)) for bi, a, b in self.slashes],
+                       ratio_origin=add(self.ratio_origin, d), repeats=[r.shifted(d) for r in self.repeats],
+                       extra_ratios=[(t, add(o, d)) for t, o in self.extra_ratios])
 
 
 def _shift_from(m: chem.Molecule, seg: dict[int, int], s: int, dx: float) -> None:
-    for a in m.atoms:
-        if seg[a.idx] >= s:
+    for a in m.atoms:  # seg holds one chain's atoms (a crosslinked chain moves on its own)
+        if seg.get(a.idx, -1) >= s:
             a.x += dx
 
 
@@ -595,13 +851,13 @@ def _unit_path(m: chem.Molecule, seg: dict[int, int], s: int) -> list[int]:
     """Unit s's backbone: its atoms from the one bonded to segment s - 1 to the one bonded to s + 1."""
     ends = []
     for t in (s - 1, s + 1):
-        ends.append(next((b.a if seg[b.a] == s else b.b) for b in m.bonds if {seg[b.a], seg[b.b]} == {s, t}))
+        ends.append(next((b.a if seg.get(b.a) == s else b.b) for b in m.bonds if {seg.get(b.a), seg.get(b.b)} == {s, t}))
     prev = {ends[0]: ends[0]}
     queue = [ends[0]]
     while queue:
         u = queue.pop(0)
         for w, _ in m.neighbors(u):
-            if seg[w] == s and w not in prev:
+            if seg.get(w) == s and w not in prev:
                 prev[w] = u
                 queue.append(w)
     path = [ends[1]]
@@ -620,10 +876,10 @@ def _pendants(m: chem.Molecule, seg: dict[int, int], s: int) -> list[tuple[float
     out = []
     for i in path:
         for j, _ in m.neighbors(i):
-            if j in on or seg[j] != s or abs(m.atoms[j].x - m.atoms[i].x) > hw:
+            if j in on or seg.get(j) != s or abs(m.atoms[j].x - m.atoms[i].x) > hw:
                 continue
             br = chem.molecule_side_of(m, j, i)
-            if br & on or any(b.stereo and b.a in br for b in m.bonds):
+            if br & on or any(b.stereo and b.a in br for b in m.bonds) or any(k not in seg for k in br):
                 continue
             out.append((m.atoms[i].x, br))
     return out
@@ -702,23 +958,293 @@ def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], fl
     """Stretch the crossing bonds and place the brackets, subscripts, slashes and ratio (module
     docstring) on a drawn polymer Molecule; returns it with Molecule.polymer set. lengths: the
     spec's bond_lengths on bonds between segments ({atom idx pair}: factor), each made that long
-    first, keeping its rise, and used in place of crossing_stretch wherever that bond is stretched."""
+    first, keeping its rise, and used in place of crossing_stretch wherever that bond is stretched.
+    A crosslinked chain (p.crosslink) is finished on its own, then put back one link bond below its
+    link atom, its brackets at least gap_x below the first chain's (style-spec.md §17.2)."""
+    lengths = lengths or {}
+    if p.crosslink is None:
+        m.polymer = _finish_chain(m, p, preset, lengths, 0)
+        return m
+    link = next(b for b in m.bonds if m.atoms[b.a].chain != m.atoms[b.b].chain)
+    a, b = (link.a, link.b) if m.atoms[link.a].chain == 0 else (link.b, link.a)
+    first = _finish_chain(m, p, preset, lengths, 0, link_atom=a)
+    second = _finish_chain(m, p.crosslink.polymer, preset, lengths, 1, link_atom=b)
+    # the second chain's link atom one bond straight below the first's; then lower while its brackets come within
+    # gap_x of the first's brackets or link branch, or its link branch within gap_x of the first's brackets
+    L = preset.lengths.bond_length
+    d = (m.atoms[a].x - m.atoms[b].x, m.atoms[a].y + L - m.atoms[b].y)
+    g = preset.polymer.gap_x
+    top2, bottom1 = min(pr.top for pr in second.pairs), max(pr.bottom for pr in first.pairs)
+    need = [bottom1 + g - (top2 + d[1])]
+    for chain, link_atom, sign in ((0, a, 1), (1, b, -1)):
+        seg = {at.idx: at.seg for at in m.atoms if at.chain == chain}
+        br = _link_branch(m, seg, link_atom)
+        if br:
+            box = _ink(m, preset, br)
+            need.append(box[3] + g - (top2 + d[1]) if chain == 0 else bottom1 + g - (box[1] + d[1]))
+    d = (d[0], d[1] + max(0.0, *need))
+    for at in m.atoms:
+        if at.chain == 1:
+            at.x, at.y = at.x + d[0], at.y + d[1]
+    second = second.shifted(d)
+    if len(first.pairs) == len(second.pairs) == 1:
+        _align_pairs(m, preset, first, second)
+    off = len(first.pairs)
+    one = len(first.pairs) == len(second.pairs) == 1 and first.pairs[0].label == second.pairs[0].label
+    pairs = first.pairs + [replace(pr, chain=1, group=0 if one else None) for pr in second.pairs]
+    repeats = first.repeats + [replace(r, nested_in=None if r.nested_in is None else r.nested_in + off)
+                               for r in second.repeats]
+    extra = first.extra_ratios + ([(second.ratio, second.ratio_origin)] if second.ratio else []) + second.extra_ratios
+    m.polymer = PolymerMarks(p.kind, pairs, first.slashes + second.slashes, first.ratio, first.ratio_origin,
+                             repeats, extra)
+    return m
+
+
+def _align_pairs(m: chem.Molecule, preset: Preset, first: "PolymerMarks", second: "PolymerMarks") -> None:
+    """Line up the crosslinked chains' brackets, as polymer_2_x1.0's (x 238 / 238, 327 / 327.75): each side's
+    inner bracket slides out along its crossing bond to the outer one (the reference's crossing points 0.57-0.73
+    along the bond); where it would come within gap_x of the ink beyond the bond (a bare end's point, an end
+    group), the atoms beyond move out, the bond lengthened with its rise kept (style-spec.md §17.2)."""
+    g = preset.polymer.gap_x
+    for k, sign in ((0, -1), (1, 1)):
+        a, b = first.pairs[0], second.pairs[0]
+        target = min(a.x[0], b.x[0]) if k == 0 else max(a.x[1], b.x[1])
+        for marks in (first, second):
+            pr = marks.pairs[0]
+            dx = target - pr.x[k]
+            if abs(dx) < 1e-9:
+                continue
+            bi, inner = pr.crossing[k]
+            bd = m.bonds[bi]
+            outer = bd.b if bd.a == inner else bd.a
+            chain = {at.idx for at in m.atoms if at.chain == m.atoms[inner].chain}
+            beyond = _side(m, outer, inner, chain)
+            box = _ink(m, preset, beyond)
+            room = (box[0] - g - target) if k == 1 else (target - (box[2] + g))
+            if room < 0:
+                for i in beyond:
+                    m.atoms[i].x += sign * -room
+            x = list(pr.x)
+            x[k] = target
+            cx_old = (pr.x[0] + pr.x[1]) / 2
+            marks.pairs[0] = replace(pr, x=tuple(x),
+                                     label_origin=(pr.label_origin[0] + (dx if k == 1 else 0.0), pr.label_origin[1]))
+            shift = (x[0] + x[1]) / 2 - cx_old  # the ratio stays centered under its brackets
+            if marks.ratio:
+                marks.ratio_origin = (marks.ratio_origin[0] + shift, marks.ratio_origin[1])
+
+
+def _side(m: chem.Molecule, start: int, block: int, allowed: set[int]) -> set[int]:
+    """Atoms of `allowed` reached from `start` without entering `block` (one chain's molecule_side_of)."""
+    seen, stack = {start}, [start]
+    while stack:
+        u = stack.pop()
+        for w, _ in m.neighbors(u):
+            if w != block and w not in seen and w in allowed:
+                seen.add(w)
+                stack.append(w)
+    return seen
+
+
+def _repeat_sets(m: chem.Molecule, chain: int) -> dict[int, list[int]]:
+    out: dict[int, list[int]] = {}
+    for a in m.atoms:
+        if a.rep is not None and a.chain == chain:
+            out.setdefault(a.rep, []).append(a.idx)
+    return out
+
+
+def _round_sagitta(chord: float, preset: Preset) -> float:
+    r = preset.polymer.round_radius_per_chord * chord
+    return r - math.sqrt(max(r * r - chord * chord / 4, 0.0))
+
+
+def bar_ink(p0: Point, p1: Point, shape: str, preset: Preset) -> tuple:
+    """The ink box of a bracket on bar p0 -> p1 (content on its left, y down): a square one's bar and lips
+    (lip_per_height x its length), a round one's arc bulging away from the content."""
+    hw = preset.bracket.stroke_width / 2
+    u = unit(sub(p1, p0))
+    n = (-u[1], u[0])  # toward the content
+    c = length(sub(p1, p0))
+    if shape == "round":
+        sag = _round_sagitta(c, preset)
+        apex = add(mul(add(p0, p1), 0.5), mul(n, -sag))
+        pts = [p0, p1, apex]
+    else:
+        lip = preset.polymer.lip_per_height * c
+        pts = [p0, p1, add(p0, mul(n, lip)), add(p1, mul(n, lip))]
+    xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+    return (min(xs) - hw, min(ys) - hw, max(xs) + hw, max(ys) + hw)
+
+
+def _repeat_marks(m: chem.Molecule, preset: Preset, atoms: list[int], crossing: list[tuple[int, int]], spec,
+                  graft: bool, axis: Point) -> "RepeatMarks":
+    """A repeat's brackets from the atoms' current places (style-spec.md §17.2): bars gap_x beyond the repeat's ink
+    along the chain (`axis`: +x on the backbone, the graft's direction for a graft), reaching round_reach (round) or
+    gap_above / gap_below (square) past the ink and the crossing points across it; the subscript label_dx out from
+    the far bracket's end, label_drop past it (a graft's: label_dx in from its +x end, label_drop + 0.65 x
+    label_size below the bar, polymer_2_x1.0's)."""
+    pp = preset.polymer
+    box = _ink(m, preset, set(atoms))
+    near, far = crossing  # (bond idx, inner atom): near the head or stem first
+    ax = abs(axis[0]) > abs(axis[1])  # along x
+    lo, hi = (box[0], box[2]) if ax else (box[1], box[3])
+    if (axis[0] if ax else axis[1]) < 0:
+        lo, hi = hi, lo
+    sgn = 1.0 if (axis[0] if ax else axis[1]) > 0 else -1.0
+    t_near, t_far = lo - sgn * pp.gap_x, hi + sgn * pp.gap_x  # bar positions along the axis
+    across = [box[1], box[3]] if ax else [box[0], box[2]]
+    for (bi, inner), t in ((near, t_near), (far, t_far)):
+        bd = m.bonds[bi]
+        pa, pb = m.atoms[bd.a].p, m.atoms[bd.b].p
+        k = 0 if ax else 1
+        f = (t - pa[k]) / (pb[k] - pa[k]) if abs(pb[k] - pa[k]) > 1e-9 else 0.5
+        across.append(pa[1 - k] + f * (pb[1 - k] - pa[1 - k]))
+    if spec.shape == "round":
+        r0, r1 = pp.round_reach, pp.round_reach
+    else:
+        r0, r1 = pp.gap_above, pp.gap_below
+    c0, c1 = min(across) - r0, max(across) + r1
+    if ax:  # vertical bars: '(' bottom -> top, ')' top -> bottom
+        bars = [((t_near, c1), (t_near, c0)), ((t_far, c0), (t_far, c1))] if sgn > 0 else \
+            [((t_near, c0), (t_near, c1)), ((t_far, c1), (t_far, c0))]
+    else:  # horizontal bars across a graft: content between them
+        bars = [((c0, t_near), (c1, t_near)), ((c1, t_far), (c0, t_far))] if sgn > 0 else \
+            [((c1, t_near), (c0, t_near)), ((c0, t_far), (c1, t_far))]
+    if ax:
+        origin = (t_far + sgn * pp.label_dx, c1 + pp.label_drop)
+    else:
+        origin = (c1 - pp.label_dx, t_far + sgn * (pp.label_drop + GRAFT_LABEL_DROP * pp.label_size) if sgn > 0
+                  else t_far - pp.label_drop)
+    return RepeatMarks(bars, spec.shape, str(spec.label), sorted(atoms), [near, far], origin, None, graft)
+
+
+FREE_END_CLEAR = 0.5  # pt (chosen on the 0.5 grid; the reference's 0.07): a graft pair's bracket ends this far above the free end
+GRAFT_LABEL_DROP = 0.65  # x label_size, past label_drop: polymer_2_x1.0's m, 6.89 below its graft's far bar (by eye)
+
+
+def _place_repeats(m: chem.Molecule, preset: Preset, seg: dict[int, int], p, chain: int,
+                   lengths: dict[frozenset[int], float]) -> list[tuple[list[int], list[tuple[int, int]], object, bool, Point]]:
+    """Stretch each repeat's crossing bonds (crossing_stretch x, the rise across the chain kept; the far side
+    moves), and move the atoms beyond a bracket that comes within min_gap_x of them (style-spec.md §17.2).
+    Returns each repeat's (atoms, crossing bonds near first, spec, graft, axis) for _repeat_marks."""
     pp = preset.polymer
     L = preset.lengths.bond_length
-    seg = {a.idx: a.seg for a in m.atoms}
+    mine = set(seg)
+    specs = [r for u in p.units for r in u.repeats]
+    sets = _repeat_sets(m, chain)
+    out = []
+    for (rid, atoms), spec in zip(sorted(sets.items()), specs):
+        A = set(atoms)
+        crossing = [(b.idx, b.a if b.a in A else b.b) for b in m.bonds if (b.a in A) != (b.b in A)
+                    and b.a in mine and b.b in mine]
+        s = seg[atoms[0]]
+        path = set(_unit_path(m, seg, s))
+        graft = not (A & path)
+        if graft:
+            def far_side(c):
+                bd = m.bonds[c[0]]
+                o = bd.b if bd.a == c[1] else bd.a
+                return _side(m, o, c[1], mine)
+            crossing.sort(key=lambda c: all(seg.get(k) == s for k in far_side(c)))  # the stem's first
+            o_stem = (lambda bd, i: bd.b if bd.a == i else bd.a)(m.bonds[crossing[0][0]], crossing[0][1])
+            o_free = (lambda bd, i: bd.b if bd.a == i else bd.a)(m.bonds[crossing[1][0]], crossing[1][1])
+            d = sub(m.atoms[o_free].p, m.atoms[o_stem].p)
+            axis = (0.0, 1.0 if d[1] > 0 else -1.0) if abs(d[1]) >= abs(d[0]) else (1.0 if d[0] > 0 else -1.0, 0.0)
+        else:
+            crossing.sort(key=lambda c: m.atoms[(lambda bd: bd.b if bd.a == c[1] else bd.a)(m.bonds[c[0]])].x)
+            axis = (1.0, 0.0)
+        k = 0 if abs(axis[0]) > 0 else 1
+        for idx, (bi, inner) in enumerate(crossing):
+            bd = m.bonds[bi]
+            outer = bd.b if bd.a == inner else bd.a
+            # the moving end: the repeat's side for the near bond, the outside for the far one
+            fixed, mover = (outer, inner) if idx == 0 else (inner, outer)
+            want = lengths.get(frozenset((bd.a, bd.b)), pp.crossing_stretch) * L
+            have = length(sub(m.atoms[outer].p, m.atoms[inner].p))
+            if have >= want - 1e-9:
+                continue
+            pf, pm = m.atoms[fixed].p, m.atoms[mover].p
+            rise = pm[1 - k] - pf[1 - k]
+            run = math.sqrt(max(want ** 2 - rise ** 2, 0.0)) * (1 if pm[k] >= pf[k] else -1)
+            delta = (pf[k] + run) - pm[k]
+            for i in _side(m, mover, fixed, mine):
+                if k == 0:
+                    m.atoms[i].x += delta
+                else:
+                    m.atoms[i].y += delta
+        # clearance: the atom outside each crossing bond keeps min_gap_x from the bracket's ink
+        rm = _repeat_marks(m, preset, atoms, crossing, spec, graft, axis)
+        sgn = axis[k]
+        for idx, ((bi, inner), bar) in enumerate(zip(crossing, rm.bars)):
+            bd = m.bonds[bi]
+            outer = bd.b if bd.a == inner else bd.a
+            near_atoms = {outer}
+            if graft and idx == 0:  # the near bracket clears the rest of its unit (the backbone's low vertices, whose
+                # rise stretching keeps, and a linker to the graft) and the junction atoms beside it
+                inside = _side(m, inner, outer, mine)
+                near_atoms = ({i for i in mine if seg[i] == s} - inside) | {
+                    w for i in path for w, _ in m.neighbors(i) if seg.get(w) is not None and seg[w] != s}
+            ob = _ink(m, preset, near_atoms)
+            bb = bar_ink(*bar, spec.shape, preset)
+            if idx == 0:  # the outside lies before the bar along the axis
+                need = (ob[2 + k] + pp.min_gap_x - bb[k]) if sgn > 0 else (bb[2 + k] + pp.min_gap_x - ob[k])
+            else:
+                need = (bb[2 + k] + pp.min_gap_x - ob[k]) if sgn > 0 else (ob[2 + k] + pp.min_gap_x - bb[k])
+            if need > 1e-9:
+                fixed, mover = (outer, inner) if idx == 0 else (inner, outer)
+                for i in _side(m, mover, fixed, mine):
+                    if k == 0:
+                        m.atoms[i].x += sgn * need
+                    else:
+                        m.atoms[i].y += sgn * need
+                rm = _repeat_marks(m, preset, atoms, crossing, spec, graft, axis)
+        out.append((atoms, crossing, spec, graft, axis))
+    return out
+
+
+def _link_branch(m: chem.Molecule, seg: dict[int, int], link_atom: int | None) -> set[int]:
+    """A crosslink's branch on one chain: the atoms off the unit's backbone on the way to the link atom (with
+    whatever hangs on them); empty when the link atom is on the backbone (seg: the chain's atoms)."""
+    if link_atom is None or seg.get(link_atom) is None:
+        return set()
+    path = _unit_path(m, seg, seg[link_atom])
+    if link_atom in path:
+        return set()
+    prev, queue, stem = {link_atom: None}, [link_atom], None
+    while queue and stem is None:
+        u = queue.pop(0)
+        for w, _ in m.neighbors(u):
+            if w in seg and w not in prev:
+                prev[w] = u
+                if w in path:
+                    stem = w
+                    break
+                queue.append(w)
+    return _side(m, prev[stem], stem, set(seg)) if stem is not None else set()
+
+
+def _finish_chain(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], float], chain: int,
+                  link_atom: int | None = None) -> "PolymerMarks":
+    """finish() on one chain: its atoms only (a crosslink's other chain stays put). `link_atom`: the chain's end of a
+    crosslink; the branch holding it (off the backbone) stays out of the brackets' heights (polymer_2_x1.0)."""
+    pp = preset.polymer
+    L = preset.lengths.bond_length
+    seg = {a.idx: a.seg for a in m.atoms if a.chain == chain}
     n = len(p.units)
-    lengths = lengths or {}
 
     def stretched(i: int, j: int) -> float:
         return lengths.get(frozenset((i, j)), pp.crossing_stretch) * L
 
     for pair in lengths:
+        if not all(k in seg for k in pair) or len({seg[k] for k in pair}) < 2:
+            continue
         i, j = sorted(pair, key=lambda k: seg[k])  # j in the next segment
         _stretch_level(m, seg, i, j, stretched(i, j))
 
     def junction(s: int) -> tuple[int, int]:
         for b in m.bonds:
-            if {seg[b.a], seg[b.b]} == {s, s + 1}:
+            if {seg.get(b.a), seg.get(b.b)} == {s, s + 1}:
                 return (b.a, b.b) if seg[b.a] == s else (b.b, b.a)
         raise ValueError(f"polymer: no bond joins segment {s} to {s + 1}")
 
@@ -737,11 +1263,29 @@ def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], fl
         for k in range(1, n):
             _stretch_level(m, seg, *junction(k), stretched(*junction(k)))
         _unclash_pendants(m, seg, n, preset)
+    reps = _place_repeats(m, preset, seg, p, chain, lengths)
+
+    def ink(atoms: set[int], with_link: bool = True) -> tuple:
+        """The atoms' ink and that of the repeats among them: brackets and subscripts (and the crosslink bond)."""
+        boxes = [_ink(m, preset, atoms)]
+        if with_link and link_atom is not None and link_atom in atoms:  # the crosslink bond, straight down (or up) one bond
+            x, y = m.atoms[link_atom].p
+            # padded so a bracket beside it keeps gap_x, its lip clear of the bond (min_gap_x is the bar's own floor)
+            hw, dy = preset.lengths.line_width / 2 + pp.gap_x - pp.min_gap_x, (L if chain == 0 else -L)
+            boxes.append((x - hw, min(y, y + dy), x + hw, max(y, y + dy)))
+        for r_atoms, crossing, spec, graft, axis in reps:
+            if set(r_atoms) <= atoms:
+                rm = _repeat_marks(m, preset, r_atoms, crossing, spec, graft, axis)
+                boxes += [bar_ink(*bar, rm.shape, preset) for bar in rm.bars]
+                ln = richtext.layout_line(subscript_runs(rm.label), *rm.label_origin, pp.label_size, preset)
+                boxes.append(ln.ink())
+        return union_box(boxes)
+
     xs: list[tuple[float, float]] = []
     for g, S in enumerate(groups):
         lo, hi = S[0], S[-1]
         inside = {i for i, s in seg.items() if lo <= s <= hi}
-        box = _ink(m, preset, inside)
+        box = ink(inside)
 
         def mid_gap(i: int, j: int, own_len: bool) -> float:
             """Ink to a bracket at the midpoint of bond i (inside) - j, unstretched."""
@@ -786,7 +1330,7 @@ def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], fl
             xl = own + dx
         # right bracket: on the bond to segment hi + 1
         inner, outer = junction(hi)
-        box = _ink(m, preset, inside)
+        box = ink(inside)
         run0 = abs(m.atoms[outer].x - m.atoms[inner].x)
         loose = hi + 1 not in bracketed  # the end side or a bracketless segment
         xr = along(inner, outer, (length(sub(m.atoms[outer].p, m.atoms[inner].p)) if loose else L) / 2)
@@ -803,43 +1347,64 @@ def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], fl
             if need > 0:
                 _shift_from(m, seg, hi + 1, need)
         xs.append((xl, xr))
-    # heights: one span for every bracket of the polymer
-    ys = []
+    # heights: one span shared by the pairs (a pair holding a graft reaches past it as far as its graft needs)
+    branch = _link_branch(m, seg, link_atom)
+    spans = []
     pairs = []
+    grafted = {i for r_atoms, _, _, graft, _ in reps if graft for i in r_atoms}
     for g, S in enumerate(groups):
         inside = {i for i, s in seg.items() if S[0] <= s <= S[-1]}
-        box = _ink(m, preset, inside)
-        ys += [box[1], box[3]]
+        box = ink(inside - branch - {w for i in inside & grafted for w, _ in m.neighbors(i)
+                                     if m.atoms[w].end == "dangling"}, with_link=False)
+        ys = [box[1], box[3]]
         crossing = []
         for (i, j), x in ((junction(S[0] - 1)[::-1], xs[g][0]), (junction(S[-1]), xs[g][1])):
             a, b = m.atoms[i].p, m.atoms[j].p  # i inside
             t = (x - a[0]) / (b[0] - a[0]) if abs(b[0] - a[0]) > 1e-9 else 0.5
             ys.append(a[1] + t * (b[1] - a[1]))
             crossing.append((_bond_idx(m, i, j), i))
-        pairs.append(BracketPair(xs[g], 0.0, 0.0, labels[g], sorted(inside), crossing))
-    top, bottom = min(ys) - pp.gap_above, max(ys) + pp.gap_below
-    for pr in pairs:
-        pr.top, pr.bottom = top, bottom
-        pr.label_origin = (pr.x[1] + pp.label_dx, bottom + pp.label_drop)
+        spans.append((min(ys), max(ys), bool(inside & grafted)))
+        # a graft's free end is enclosed, as polymer_2_x1.0's y group (its atom 53; ChemDraw adds it on a re-save too:
+        # gate phase 20); the backbone's ends are outside
+        pairs.append(BracketPair(xs[g], 0.0, 0.0, labels[g], sorted(
+            i for i in inside if m.atoms[i].end is None or any(w in grafted for w, _ in m.neighbors(i))), crossing))
+    base = [sp for sp in spans if not sp[2]] or spans
+    top, bottom = min(sp[0] for sp in base), max(sp[1] for sp in base)
+    for g, (pr, sp) in enumerate(zip(pairs, spans)):
+        pr.top = min(top, sp[0]) - pp.gap_above
+        pr.bottom = max(bottom, sp[1]) + pp.gap_below
+        # a graft's pair reaches down to its free end and stops FREE_END_CLEAR short, as polymer_2_x1.0's (213.50 to
+        # the end's 213.57)
+        free = [m.atoms[w].y for i in grafted if groups[g][0] <= seg[i] <= groups[g][-1]
+                for w, _ in m.neighbors(i) if m.atoms[w].end == "dangling"]
+        if sp[2] and free:
+            pr.bottom = max(pr.bottom - pp.gap_below, min(free) - FREE_END_CLEAR)
+        pr.label_origin = (pr.x[1] + pp.label_dx, pr.bottom + pp.label_drop)
     marks = PolymerMarks(p.kind, pairs)
+    for r_atoms, crossing, spec, graft, axis in reps:
+        rm = _repeat_marks(m, preset, r_atoms, crossing, spec, graft, axis)
+        if not graft:  # nested in the pair holding it (CDXML: a <bracketedgroup> inside the pair's)
+            rm.nested_in = next(k for k, pr in enumerate(pairs) if set(r_atoms) <= set(pr.atoms))
+        marks.repeats.append(rm)
     if p.kind == "random":
         for k in range(1, n):
             i, j = junction(k)
             a, b = m.atoms[i].p, m.atoms[j].p
             mid = mul(add(a, b), 0.5)
             u = unit(sub(b, a))
-            t = math.radians(pp.slash_angle)
+            # slash_angle clockwise from a rising bond (y down), as polymer_x1.0's; on a falling bond the mirror
+            # image (polymer_2_x1.0's lower crosslinked chain: -60.5 from horizontal), never upright
+            t = math.radians(pp.slash_angle if u[0] * u[1] <= 0 else -pp.slash_angle)
             d = (u[0] * math.cos(t) - u[1] * math.sin(t), u[0] * math.sin(t) + u[1] * math.cos(t))
             h = mul(d, pp.slash_length / 2)
             marks.slashes.append((_bond_idx(m, i, j), sub(mid, h), add(mid, h)))
         if p.ratio:
             ln = richtext.layout_line(str(p.ratio), 0.0, 0.0, preset.text.caption_size, preset)
-            ink = ln.ink()
+            ink_ = ln.ink()
             cx = (pairs[0].x[0] + pairs[0].x[1]) / 2
             marks.ratio = str(p.ratio)
-            marks.ratio_origin = (cx - (ink[0] + ink[2]) / 2, bottom + pp.ratio_drop)
-    m.polymer = marks
-    return m
+            marks.ratio_origin = (cx - (ink_[0] + ink_[2]) / 2, pairs[0].bottom + pp.ratio_drop)
+    return marks
 
 
 # --------------------------------------------------------------------------- per-bond lengths

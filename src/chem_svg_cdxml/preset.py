@@ -201,6 +201,8 @@ class Polymer(_Section):
     wave_length: float  # wavy chain end: the squiggle across the bond end
     wave_half_period: float
     wave_amplitude: float
+    round_radius_per_chord: float  # a round bracket (parentheses): an arc of this x its chord's radius (ChemDraw's)
+    round_reach: float  # a round bracket past the enclosed ink and crossing points at each end
 
 
 class Ts(_Section):

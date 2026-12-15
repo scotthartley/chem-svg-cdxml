@@ -1,0 +1,3 @@
+# expect: isn't bonded to a repeat
+species:
+  p: {polymer: {units: [{smiles: "*CC(*)[CH:1](c1ccccc1)C*", repeats: [{atoms: [1]}]}]}}

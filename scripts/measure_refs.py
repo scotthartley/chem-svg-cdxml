@@ -28,6 +28,7 @@ Usage:
     uv run python scripts/measure_refs.py --arc           # arc arrows: circle, sweep, head on the chord (§15.1)
     uv run python scripts/measure_refs.py --nh            # where an NH's H goes: beside, above, below (§2)
     uv run python scripts/measure_refs.py --polymer       # polymer brackets, subscripts, slash, wavy end (§17)
+    uv run python scripts/measure_refs.py --polymer-2     # nested, graft and crosslinked brackets, round brackets (§17.2)
     uv run python scripts/measure_refs.py --retro         # retrosynthetic and no-reaction arrows (§3.8)
     uv run python scripts/measure_refs.py --ts            # transition states: dashes, H-bond, δ, ‡, brackets (§19)
     uv run python scripts/measure_refs.py --haptic        # haptic complexes and aromatic circles (§21)
@@ -58,7 +59,7 @@ from chemdraw_refs.cdxml import (
 )
 from chemdraw_refs.chair import CHAIR_2_REFS, CHAIR_REFS, chair_2_summary, chair_summary, crossing_summary
 from chemdraw_refs.arcs import ARC_EQ_REFS, ARC_REFS, arc_eq_summary, arc_summary
-from chemdraw_refs.polymer import POLYMER_REFS, polymer_summary
+from chemdraw_refs.polymer import POLYMER_2_REFS, POLYMER_REFS, polymer_2_summary, polymer_summary
 from chemdraw_refs.retro import RETRO_REFS, retro_summary
 from chemdraw_refs.ts import TS_REFS, ts_summary
 from chemdraw_refs.coord import COORD_REFS, coord_summary
@@ -105,6 +106,7 @@ def main(argv=None) -> int:
     ap.add_argument("--arc-eq", action="store_true", help="arc equilibrium arrows: shafts, butts, notches, tips (§15.1)")
     ap.add_argument("--nh", action="store_true", help="where an NH's H goes: beside, above, below (§2)")
     ap.add_argument("--polymer", action="store_true", help="polymer brackets, subscripts, slash, wavy end (§17)")
+    ap.add_argument("--polymer-2", action="store_true", help="nested, graft and crosslinked brackets, round brackets (§17.2)")
     ap.add_argument("--retro", action="store_true", help="retrosynthetic and no-reaction arrows: shafts, chevron, marks (§3.8)")
     ap.add_argument("--ts", action="store_true", help="transition states: dashed bonds, hydrogen bond, δ, ‡, brackets (§19)")
     ap.add_argument("--haptic", action="store_true", help="haptic complexes and aromatic circles (§21)")
@@ -136,6 +138,8 @@ def main(argv=None) -> int:
         return 0
     if args.polymer:
         print(json.dumps({n: polymer_summary(n) for n in args.names or POLYMER_REFS}, indent=1, ensure_ascii=False))
+    if args.polymer_2:
+        print(json.dumps({n: polymer_2_summary(n) for n in args.names or POLYMER_2_REFS}, indent=1, ensure_ascii=False))
         return 0
     if args.nh:
         print(json.dumps({n: nh_summary(n) for n in args.names or NH_REFS}, indent=1, ensure_ascii=False))

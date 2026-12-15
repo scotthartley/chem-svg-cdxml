@@ -1142,44 +1142,83 @@ class _Writer:
         node_ids, bond_ids = self.frag_ids
         marks, size = mol.polymer, self.preset.polymer.label_size
         face = load_face("Regular")
+        lip_size = str(self.preset.cdxml.bracket_lip_size)
         boxes, groups = [shift_box(g.ink_bbox(), off) for g in dec.brackets], []
-        for pr in marks.pairs:
-            top, bottom = pr.top + off[1], pr.bottom + off[1]
-            xl, xr = pr.x[0] + off[0], pr.x[1] + off[0]
-            count = pr.label if pr.label.isdigit() else "1"
+
+        def labelled(p0: Point, p1: Point, kind: str, label: str, origin: Point) -> etree._Element:
+            """A ']' (or a repeat's far bracket): BracketUsage MultipleGroup, the repeat count and the subscript."""
+            count = label if label.isdigit() else "1"
             gr = etree.SubElement(page, "graphic", {
-                "id": self.ids.new(), "BoundingBox": pts(xr, top, xr, bottom), "Z": self.ids.next_z(),
-                "GraphicType": "Bracket", "BracketType": "Square", "LipSize": str(self.preset.cdxml.bracket_lip_size),
-                "BracketUsage": "MultipleGroup"})
+                "id": self.ids.new(), "BoundingBox": pts(*p0, *p1), "Z": self.ids.next_z(),
+                "GraphicType": "Bracket", "BracketType": kind, "LipSize": lip_size, "BracketUsage": "MultipleGroup"})
             tag = etree.SubElement(gr, "objecttag", {"id": "1", "TagType": "Unknown", "Name": "bracketusage"})
             ink = face.text_ink_bounds(count, size)
             tt = etree.SubElement(tag, "t", {"p": "0 0", "BoundingBox": pts(ink[0], -ink[3], ink[2], -ink[1]),
                                              "IgnoreWarnings": "yes", "CaptionLineHeight": "variable"})
             self._label_s(tt, [richtext.Run(count)], size)
-            ln = subscript_line(pr, self.preset)
-            ox, oy = pr.label_origin[0] + off[0], pr.label_origin[1] + off[1]
+            ln = richtext.layout_line(subscript_runs(label), origin[0] - off[0], origin[1] - off[1], size, self.preset)
             tag = etree.SubElement(gr, "objecttag", {"id": "2", "TagType": "Unknown", "Visible": "no",
                                                      "PositioningType": "offset",
-                                                     "PositioningOffset": pts(ox - xr, oy - top),
+                                                     "PositioningOffset": pts(origin[0] - p0[0], origin[1] - p0[1]),
                                                      "Name": "parameterizedBracketLabel"})
             lbox = shift_box(ln.ink(), off)
-            tt = etree.SubElement(tag, "t", {"p": pts(ox, oy), "BoundingBox": pts(*lbox), "Visible": "no",
+            tt = etree.SubElement(tag, "t", {"p": pts(*origin), "BoundingBox": pts(*lbox), "Visible": "no",
                                              "CaptionLineHeight": "variable"})
-            self._label_s(tt, subscript_runs(pr.label), size)
-            gl = etree.SubElement(page, "graphic", {
-                "id": self.ids.new(), "BoundingBox": pts(xl, bottom, xl, top), "Z": self.ids.next_z(),
-                "GraphicType": "Bracket", "BracketType": "Square", "LipSize": str(self.preset.cdxml.bracket_lip_size)})
+            self._label_s(tt, subscript_runs(label), size)
             boxes.append(lbox)
-            bg = etree.Element("bracketedgroup", {"id": self.ids.new(),
-                                                  "BracketedObjectIDs": " ".join(node_ids[i] for i in pr.atoms),
-                                                  "BracketUsage": "MultipleGroup", "RepeatCount": count})
+            return gr
+
+        def plain(p0: Point, p1: Point, kind: str) -> etree._Element:
+            return etree.SubElement(page, "graphic", {
+                "id": self.ids.new(), "BoundingBox": pts(*p0, *p1), "Z": self.ids.next_z(),
+                "GraphicType": "Bracket", "BracketType": kind, "LipSize": lip_size})
+
+        def group(atoms: list[int], label: str) -> etree._Element:
+            return etree.Element("bracketedgroup", {"id": self.ids.new(),
+                                                    "BracketedObjectIDs": " ".join(node_ids[i] for i in atoms),
+                                                    "BracketUsage": "MultipleGroup",
+                                                    "RepeatCount": label if label.isdigit() else "1"})
+
+        def attach(bg: etree._Element, g: etree._Element, bi: int, inner: int) -> None:
+            att = etree.SubElement(bg, "bracketattachment", {"id": self.ids.new(), "GraphicID": g.get("id")})
+            etree.SubElement(att, "crossingbond", {"id": self.ids.new(), "BondID": bond_ids[bi],
+                                                   "InnerAtomID": node_ids[inner]})
+
+        by_pair: dict[int, etree._Element] = {}
+        for k, pr in enumerate(marks.pairs):
+            top, bottom = pr.top + off[1], pr.bottom + off[1]
+            xl, xr = pr.x[0] + off[0], pr.x[1] + off[0]
+            origin = (pr.label_origin[0] + off[0], pr.label_origin[1] + off[1])
+            gr = labelled((xr, top), (xr, bottom), "Square", pr.label, origin)
+            gl = plain((xl, bottom), (xl, top), "Square")
+            if pr.group is None:
+                bg = group(pr.atoms, pr.label)
+                groups.append(bg)
+            else:  # a crosslinked chain's pair in the first chain's group: four brackets (polymer_2_x1.0)
+                bg = by_pair[pr.group]
+                ids = bg.get("BracketedObjectIDs").split() + [node_ids[i] for i in pr.atoms]
+                bg.set("BracketedObjectIDs", " ".join(ids))
+            by_pair[k] = bg
             for g, (bi, inner) in zip((gl, gr), pr.crossing):
-                att = etree.SubElement(bg, "bracketattachment", {"id": self.ids.new(), "GraphicID": g.get("id")})
-                etree.SubElement(att, "crossingbond", {"id": self.ids.new(), "BondID": bond_ids[bi],
-                                                       "InnerAtomID": node_ids[inner]})
-            groups.append(bg)
+                attach(bg, g, bi, inner)
+        for rp in marks.repeats:  # nested: inside the pair's group, after its attachments (the DTD's order); grafts alone
+            kind = "Round" if rp.shape == "round" else "Square"
+            (n0, n1), (f0, f1) = [(add(a, off), add(b, off)) for a, b in rp.bars]
+            gf = labelled(f0, f1, kind, rp.label, add(rp.label_origin, off))
+            gn = plain(n0, n1, kind)
+            bg = group(rp.atoms, rp.label)
+            for g, (bi, inner) in zip((gn, gf), rp.crossing):
+                attach(bg, g, bi, inner)
+            if rp.nested_in is None:
+                groups.append(bg)
+            else:
+                by_pair[rp.nested_in].append(bg)
         if marks.ratio:
             _, b = self.caption(page, CdxText([ratio_line(marks, self.preset)]), off)
+            boxes.append(b)
+        for text, origin in marks.extra_ratios:
+            ln = richtext.layout_line(text, origin[0], origin[1], self.preset.text.caption_size, self.preset)
+            _, b = self.caption(page, CdxText([ln]), off)
             boxes.append(b)
         return boxes, groups
 

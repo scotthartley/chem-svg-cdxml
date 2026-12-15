@@ -66,7 +66,8 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   ![Suzuki coupling as a catalytic cycle: oxidative addition, transmetalation and reductive elimination around Pd(0)](docs/images/suzuki_cycle.png)
 - **Polymers:** repeat units in brackets with a subscript (n, x, 10, n−1), end groups or bare
   chain ends, random copolymers (slashed bond, ratio) and block copolymers (with bracketless
-  linking units between blocks, as in a RAFT adduct), wavy chain ends, and
+  linking units between blocks, as in a RAFT adduct), repeats nested inside a unit, grafts and
+  crosslinked chains (with ChemDraw's round brackets for the inner repeats), wavy chain ends, and
   "n monomer" coefficients in schemes; exported to ChemDraw as bracketed groups.
 - **Four styles:** ACS Document 1996 at 100 %, 80 % and 60 %, and a presentation style for
   slides (thicker lines, 18 pt labels, rows wrapped at 900 pt). Bond lengths, line widths,

@@ -8,6 +8,7 @@ LabelSize, so the same code reads a probe at another style."""
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 
 from lxml import etree
@@ -195,3 +196,147 @@ def _coefficient(doc, groups) -> dict | None:
         return {"text": c["text"], "gap_to_species": round(fb[0] - ink[2], 3),
                 "center_above_axis": round(axis - (ink[1] + ink[3]) / 2, 3)}
     return None
+
+
+# --------------------------------------------------------------------------- several segments (F4)
+
+POLYMER_2_REFS = ["polymer_2_x1.0"]
+_ARC = re.compile(r"M\s*([-\d.]+),([-\d.]+)\s*A\s*([-\d.]+),([-\d.]+)\s+\S+\s+(\d)\s+(\d)\s+([-\d.]+),([-\d.]+)")
+
+
+def _svg_arcs(name: str, ref_dir: Path) -> list[dict]:
+    """ChemDraw's round brackets: one stroked SVG arc each (endpoints, radius, sweep flag), in pt."""
+    root = etree.parse(str(ref_dir / f"{name}.svg")).getroot()
+    out = []
+    for el in root.iter("{http://www.w3.org/2000/svg}path"):
+        m = _ARC.search(el.get("d", ""))
+        if not m or el.get("fill") != "none":
+            continue
+        a, _, _, d, e, f = [float(v) for v in el.get("transform")[7:-1].split()]
+        x0, y0, r, _, large, sweep, x1, y1 = [float(v) for v in m.groups()]
+        out.append({"p0": (a * x0 + e, d * y0 + f), "p1": (a * x1 + e, d * y1 + f), "r": r * a,
+                    "sweep": int(sweep), "large": int(large), "width": float(el.get("stroke-width")) * a})
+    return out
+
+
+def _local(box: tuple, p0: tuple, u: tuple) -> tuple:
+    """An axis-aligned box in a bracket's frame: s along the bar from p0, t inward (n = u turned
+    90 deg toward the content). Exact for bars along x or y."""
+    n = (-u[1], u[0])
+    corners = [(x, y) for x in (box[0], box[2]) for y in (box[1], box[3])]
+    s = [(c[0] - p0[0]) * u[0] + (c[1] - p0[1]) * u[1] for c in corners]
+    t = [(c[0] - p0[0]) * n[0] + (c[1] - p0[1]) * n[1] for c in corners]
+    return min(s), max(s), min(t), max(t)
+
+
+def polymer_2_summary(name: str, ref_dir: Path = REF_DIR) -> dict:
+    """polymer_2_x1.0: nested brackets, a graft, a crosslink. Per <bracketedgroup> (nesting kept),
+    each bracket in its own frame: the CDXML bar p0 -> p1 (ChemDraw writes it so the content lies to
+    the left of p0 -> p1 in the y-down frame), its type, length, how far it reaches past the enclosed ink
+    beside it (`past_ink_start` / `past_ink_end`, + when the bar is longer; the atoms within half a bond
+    of its span, so each chain of a crosslink has its own) and its gap inward to that ink; a round bracket's arc (radius per chord, sagitta,
+    bulge outward); the crossing bond (length per bond length, where the bar crosses it from the inner atom);
+    the subscript's origin from the bar's end (along the bar's end, and outward). Inner groups list the outer
+    bracket's gap to the inner bracket ink too."""
+    doc = load(name, ref_dir)
+    bl = float(doc.settings["BondLength"])
+    off = doc.offset
+    root = etree.parse(str(ref_dir / f"{name}.cdxml")).getroot()
+    graphics = {g.get("id"): g for g in root.iter("graphic")}
+    asg = assign(doc)
+    bonds = {b.id: b for b in doc.bonds}
+    arcs = _svg_arcs(name, ref_dir)
+    sq = [s for s in doc.shapes if s.kind == "stroke" and len(s.pts) == 2 and not s.curved]
+
+    def bar(g):
+        v = [float(t) for t in g.get("BoundingBox").split()]
+        return (v[0] + off[0], v[1] + off[1]), (v[2] + off[0], v[3] + off[1])
+
+    def bracket_ink(g) -> tuple:
+        p0, p1 = bar(g)
+        if g.get("BracketType") == "Round":
+            mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
+            a = min(arcs, key=lambda a: length(sub(((a["p0"][0] + a["p1"][0]) / 2, (a["p0"][1] + a["p1"][1]) / 2), mid)))
+            u = unit_(sub(p1, p0))
+            sag = a["r"] - math.sqrt(a["r"] ** 2 - (length(sub(a["p1"], a["p0"])) / 2) ** 2)
+            n = (-u[1], u[0])
+            apex = (mid[0] - n[0] * sag, mid[1] - n[1] * sag)
+            pts = [a["p0"], a["p1"], apex]
+            return union([(p[0], p[1], p[0], p[1]) for p in pts])
+        pts = [p for s in sq if min(length(sub(q, r)) for q in s.pts for r in (p0, p1)) < 0.05 or
+               (abs(s.pts[0][0] - s.pts[1][0]) < 0.01 and abs(s.pts[0][0] - p0[0]) < 0.05
+                and abs(p0[0] - p1[0]) < 0.01) for p in s.pts]
+        return union([(p[0], p[1], p[0], p[1]) for p in pts + [p0, p1]])
+
+    def group(bg, depth) -> dict:
+        ids = set(bg.get("BracketedObjectIDs").split())
+        ink = _ink(doc, asg, ids)
+        inner = [group(c, depth + 1) for c in bg.findall("bracketedgroup")]
+        inner_graphics = [graphics[a.get("GraphicID")] for c in bg.iter("bracketedgroup") if c is not bg
+                          for a in c.findall("bracketattachment")]
+        out = {"atoms": len(ids), "depth": depth, "repeat_count": bg.get("RepeatCount"),
+               "ink": [round(v, 2) for v in ink], "brackets": [], "inner": inner}
+        for att in bg.findall("bracketattachment"):
+            g = graphics[att.get("GraphicID")]
+            p0, p1 = bar(g)
+            L = length(sub(p1, p0))
+            u = unit_(sub(p1, p0))
+            # the enclosed atoms beside this bar (a crosslinked group's two chains have a bracket pair each)
+            n_ = (-u[1], u[0])
+            beside = {a for a in ids if a in doc.atoms and -0.5 * bl <= (doc.atoms[a].p[0] - p0[0]) * u[0]
+                      + (doc.atoms[a].p[1] - p0[1]) * u[1] <= L + 0.5 * bl}
+            ls = _local(_ink(doc, asg, beside), p0, u)
+            item = {"graphic": g.get("id"), "type": g.get("BracketType"),
+                    "orientation": "vertical" if abs(u[0]) < 1e-6 else "horizontal" if abs(u[1]) < 1e-6 else "tilted",
+                    "length": round(L, 3), "past_ink_start": round(ls[0], 3), "past_ink_end": round(L - ls[1], 3),
+                    "gap_in": round(ls[2], 3)}
+            if inner_graphics:
+                bi = union([bracket_ink(h) for h in inner_graphics])
+                li = _local(bi, p0, u)
+                item["inner_brackets"] = {"gap_in": round(li[2], 3), "past_start": round(li[0], 3),
+                                          "past_end": round(L - li[1], 3)}
+            if g.get("BracketType") == "Round":
+                bi = bracket_ink(g)
+                lb = _local(bi, p0, u)
+                a = min(arcs, key=lambda a: abs(length(sub(a["p0"], a["p1"])) - L) + min(
+                    length(sub(a["p0"], q)) for q in (p0, p1)))
+                item["arc"] = {"r_per_chord": round(a["r"] / L, 4), "sagitta": round(-lb[2], 3),
+                               "sagitta_per_chord": round(-lb[2] / L, 4), "width": round(a["width"], 3),
+                               "svg_ends_vs_bar": [round(min(length(sub(a[k], q)) for q in (p0, p1)), 3) for k in ("p0", "p1")]}
+            cb = att.find("crossingbond")
+            bd = bonds[cb.get("BondID")]
+            inn = cb.get("InnerAtomID")
+            outer = bd.b if bd.a == inn else bd.a
+            pi, po = doc.atoms[inn].p, doc.atoms[outer].p
+            d = sub(po, pi)
+            n = (-u[1], u[0])
+            # where the bar's line meets the bond, as a fraction from the inner atom
+            den = d[0] * n[0] + d[1] * n[1]
+            frac = ((p0[0] - pi[0]) * n[0] + (p0[1] - pi[1]) * n[1]) / den if abs(den) > 1e-9 else None
+            item["crossing"] = {"bond": bd.id, "per_bond_length": round(length(d) / bl, 3),
+                                "angle_to_bar": round(math.degrees(math.acos(abs(d[0] * u[0] + d[1] * u[1]) / length(d))), 1),
+                                "fraction": round(frac, 3) if frac is not None else None,
+                                "shared_with_other_group": sum(1 for c in root.iter("crossingbond") if c.get("BondID") == bd.id) > 1}
+            tag = g.find(".//objecttag[@Name='parameterizedBracketLabel']")
+            if tag is not None:
+                t = tag.find("t")
+                p = [float(v) for v in t.get("p").split()]
+                q = (p[0] + off[0], p[1] + off[1])
+                runs = [(s.text, float(s.get("size")), s.get("face") == "2") for s in t.iter("s")]
+                # from the bar's end (p1 for a ']': its bottom), along the bar and outward
+                item["subscript"] = {"text": "".join(r[0] for r in runs), "size": runs[0][1],
+                                     "italic": [r[0] for r in runs if r[2]],
+                                     "past_end": round((q[0] - p1[0]) * u[0] + (q[1] - p1[1]) * u[1], 3),
+                                     "outward": round(-((q[0] - p1[0]) * n[0] + (q[1] - p1[1]) * n[1]), 3),
+                                     "positioning_offset": tag.get("PositioningOffset")}
+            out["brackets"].append(item)
+        return out
+
+    def unit_(v):
+        L = length(v)
+        return (v[0] / L, v[1] / L)
+
+    tops = [bg for bg in root.iter("bracketedgroup") if bg.getparent().tag != "bracketedgroup"]
+    res = {"settings": {k: doc.settings[k] for k in ("BondLength", "LineWidth", "LabelSize")},
+           "groups": [group(bg, 0) for bg in tops], "slashes": _slashes(doc, root, off)}
+    return res

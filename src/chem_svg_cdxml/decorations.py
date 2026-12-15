@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from . import chem, richtext
-from .brackets import square_bracket
+from .brackets import bar_bracket, square_bracket
 from .charges import ChargeSign, parse_charge_text
 from .fontmetrics import FontFace
 from .geometry import Point, add, mul, sub, unit
@@ -104,10 +104,24 @@ def draw_marks(m: chem.Molecule, preset: Preset, name: str) -> tuple[Group, list
             out.children.append(br)
             brackets.append(br)
         out.children.append(Group(f"species-{name}-subscript-{k}", subscript_line(pr, preset, f"polymer-label:{k}").runs))
+    for k, rp in enumerate(marks.repeats, 1):  # repeats inside units: nested and grafts (style-spec.md §17.2)
+        src = "polymer-repeat:" + ",".join(m.bonds[bi].id for bi, _ in rp.crossing)
+        for (p0, p1), side in zip(rp.bars, ("near", "far")):
+            br = bar_bracket(p0, p1, rp.shape, preset, f"species-{name}-repeat-{k}-{side}")
+            for leaf in br.children:
+                leaf.source = src
+            out.children.append(br)
+            brackets.append(br)
+        ln = richtext.layout_line(subscript_runs(rp.label), rp.label_origin[0], rp.label_origin[1],
+                                  preset.polymer.label_size, preset, f"polymer-repeat-label:{k}")
+        out.children.append(Group(f"species-{name}-repeat-subscript-{k}", ln.runs))
     for bi, a, b in marks.slashes:
         out.children.append(Polyline([a, b], lw, source=f"polymer-slash:{m.bonds[bi].id}"))
     if marks.ratio:
         out.children.append(Group(f"species-{name}-ratio", ratio_line(marks, preset, "polymer-ratio").runs))
+    for k, (text, origin) in enumerate(marks.extra_ratios, 2):  # a crosslinked chain's ratio
+        ln = richtext.layout_line(text, origin[0], origin[1], preset.text.caption_size, preset, "polymer-ratio")
+        out.children.append(Group(f"species-{name}-ratio-{k}", ln.runs))
     return out, brackets
 
 

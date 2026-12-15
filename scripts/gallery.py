@@ -39,7 +39,8 @@ Cases:
 - m1_show_h_x1.0, m3_sn2_inversion_x1.0: `show_h` (an atom's H's drawn, a stereocenter's with its mark;
   in a chair, highlighted, and inverted by an SN2 step).
 - m7_*.png: examples/m7/m7_*.yaml polymers (style-spec.md §17: brackets, a random and a block
-  copolymer, subscripts, a wavy chain end, n styrene, radical propagation).
+  copolymer, subscripts, a wavy chain end, n styrene, radical propagation; m7_polymers_2, §17.2: a nested
+  repeat, a graft and crosslinked chains with round inner brackets).
 - cdxml/<stem>.cdxml: render.py's CDXML output for the specs in CDXML_SPECS (cdxml_writer),
   compared as text after lxml C14N.
 
@@ -133,7 +134,9 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          # bridged bicyclic cages (style-spec.md §23; docs/release-1.1.md F3)
          "examples/m1/m1_bicyclic_x1.0.yaml",
          # atropisomers (style-spec.md §24; docs/release-1.1.md F5)
-         "examples/m1/m1_atrop_x1.0.yaml"]
+         "examples/m1/m1_atrop_x1.0.yaml",
+         # polymers with several segments: nested, graft, crosslink (style-spec.md §17.2; docs/release-1.1.md F4)
+         "examples/m7/m7_polymers_2_x1.0.yaml"]
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
@@ -163,7 +166,7 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m1/m1_coordination_x1.0.yaml",
                "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml",
                "examples/m1/m1_chair_2_x1.0.yaml", "examples/m1/m1_bicyclic_x1.0.yaml",
-               "examples/m1/m1_atrop_x1.0.yaml"]
+               "examples/m1/m1_atrop_x1.0.yaml", "examples/m7/m7_polymers_2_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}

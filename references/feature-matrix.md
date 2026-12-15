@@ -19,6 +19,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `bicyclic` (bridged cages, automatic) | ✓ m1_bicyclic (perspective, flat) | ✓ tests/specs/bicyclic_step | ✓ tests/specs/bicyclic_mech | ✓ tests/specs/bicyclic_resonance | ✓ tests/specs/bicyclic_cycle |
 | `axial` (atropisomers) | ✓ m1_atrop (BINOL, BINAP, a phosphoric acid, two axes) | ✓ tests/specs/atrop_step | ✓ tests/specs/atrop_mech | ✓ tests/specs/atrop_resonance | ✓ tests/specs/atrop_cycle |
 | `polymer` | ✓ m7_polymers, m7_raft | ✓ m7_scheme; m2_rows (`new_row`) | ✗ (`chain_ends` on a SMILES species instead: ✓ m7_propagation) | ✗ (a polymer aligns to nothing) | ✓ m6_atrp_cycle |
+| `polymer` `repeats` (nested, graft), `crosslink` | ✓ m7_polymers_2 (nested PEG, graft, crosslinked chains) | ✓ tests/specs/polymer_2_step | ✗ (as `polymer`) | ✗ (as `polymer`) | ✓ tests/specs/polymer_2_cycle (graft) |
 | `kekule` | ✓ m1_kekule | ✓ m2_rows | ✓ tests/specs/phenol_x_abstraction | ✓ m4_carbene | ✓ m6_dmap_cycle |
 | `molfile` | ✓ m1_set (gallery: the templates) | ✓ m2_scheme_basic, m4_wrap | ✓ m3_bf3 | ✓ m3_bf3 | ✓ m6_sensitizer_cycle |
 | `triplet` / carbenes | ✓ m1_carbenes | ✓ m4_carbene | ✓ m4_carbene | ✓ m4_carbene | ✓ m6_sensitizer_cycle (tail) |

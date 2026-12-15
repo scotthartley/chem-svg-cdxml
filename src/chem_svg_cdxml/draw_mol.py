@@ -97,9 +97,24 @@ class Label:
 def is_labeled(mol: Molecule, i: int) -> bool:
     """Heteroatoms and explicit H atoms get labels. Carbon is labeled when isolated or asked
     for (Atom.show_label: CH3 in stereo_x*). ChemDraw's ShowTerminalCarbonLabels is off, and
-    charged carbons stay unlabeled with the charge on the bisector (resonance_x1.0)."""
+    charged carbons stay unlabeled with the charge on the bisector (resonance_x1.0). A carbon between two
+    double bonds drawn in line (N=C=O, O=C=O, an allene's middle) is labeled too: unlabeled, its bonds read as
+    one long double bond (user decision 2026-12-15; no reference)."""
     a = mol.atoms[i]
-    return a.element != "C" or a.show_label or a.abbrev is not None or mol.degree(i) == 0
+    return (a.element != "C" or a.show_label or a.abbrev is not None or mol.degree(i) == 0
+            or cumulated_carbon(mol, i))
+
+
+def cumulated_carbon(mol: Molecule, i: int) -> bool:
+    """A carbon with exactly two bonds, both double, drawn within 10 deg of a straight line."""
+    nb = mol.neighbors(i)
+    if len(nb) != 2 or any(b.order != 2 or b.ts for _, b in nb):
+        return False
+    p = mol.atoms[i].p
+    u, v = (sub(mol.atoms[j].p, p) for j, _ in nb)
+    if length(u) < 1e-9 or length(v) < 1e-9:
+        return False
+    return dot(u, v) / (length(u) * length(v)) < math.cos(math.radians(170))
 
 
 def salt_blocked(mol: Molecule, i: int, side: str | None = None) -> bool:

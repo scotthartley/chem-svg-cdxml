@@ -1,0 +1,17 @@
+# A grafted polymer in a cycle (feature-matrix.md: polymer, repeats): a macroinitiator grows its graft and is
+# capped again. The species are polymers with a nested repeat and a graft.
+preset: acs1996
+species:
+  macro:
+    polymer:
+      units: ["*CC(*)C(=O)OCCBr"]
+  grafted:
+    polymer:
+      units:
+        - smiles: "*CC(*)C(=O)OCC[CH:2](c1ccccc1)[CH2:3]*"
+          repeats: [{atoms: [2, 3]}]
+cycle:
+  start: macro
+  steps:
+    - {from: macro, to: grafted, in: "styrene", out: "CuBr"}
+    - {from: grafted, to: macro, in: "CuBr2"}

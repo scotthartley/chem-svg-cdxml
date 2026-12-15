@@ -60,6 +60,7 @@ placement:
   - polymer.slash_length
   - polymer.slash_angle
   - polymer.coefficient_gap
+  - polymer.round_reach
   - salt.gap
 derived:
   - bracket.gap_above
@@ -126,6 +127,8 @@ derived:
   - polymer.slash_angle
   - polymer.slash_length
   - polymer.wave_amplitude
+  - polymer.round_radius_per_chord
+  - polymer.round_reach
   - polymer.wave_half_period
   - polymer.wave_length
   - radical.distance
@@ -315,6 +318,8 @@ polymer:
   wave_length: 33.469  # derived: derived from acs1996 x 1.969, unmeasured
   wave_half_period: 1.914  # derived: derived from acs1996 x 1.969, unmeasured
   wave_amplitude: 0.984  # derived: derived from acs1996 x 1.969, unmeasured
+  round_radius_per_chord: 1.0  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
+  round_reach: 12.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 
 ts:
   dash_length: 7.371  # rule: 1.3 x HashSpacing 5.67; the probe's 41 dashed lines bound it to 7.09-7.44 (style_probe_presentation_x1.0, 2026-12-03)

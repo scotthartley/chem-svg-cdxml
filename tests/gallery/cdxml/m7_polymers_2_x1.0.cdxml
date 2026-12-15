@@ -1,0 +1,338 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
+<CDXML CreationProgram="chem-svg-cdxml 1.0.4" Name="m7_polymers_2_x1.0.cdxml" BoundingBox="2.00 2.00 533.60 167.30" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+  <colortable>
+    <color r="1" g="1" b="1"/>
+    <color r="0" g="0" b="0"/>
+    <color r="1" g="0" b="0"/>
+    <color r="1" g="1" b="0"/>
+    <color r="0" g="1" b="0"/>
+    <color r="0" g="1" b="1"/>
+    <color r="0" g="0" b="1"/>
+    <color r="1" g="0" b="1"/>
+  </colortable>
+  <fonttable>
+    <font id="21" charset="x-mac-roman" name="Helvetica"/>
+    <font id="307" charset="x-mac-roman" name="Helvetica Oblique"/>
+    <font id="310" charset="x-mac-roman" name="Helvetica Bold"/>
+  </fonttable>
+  <page id="1" BoundingBox="0 0 540 720" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="1">
+    <fragment id="2" BoundingBox="2.00 62.12 220.19 105.69" Z="36">
+      <n id="3" p="2.15 87.40" Z="1"/>
+      <n id="4" p="14.62 80.20" Z="2"/>
+      <n id="5" p="14.62 65.80" Z="3" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="10.73 69.48" BoundingBox="11.12 62.12 18.11 69.69" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="6" p="27.09 87.40" Z="4" Element="7" NumHydrogens="1" NeedsClean="yes">
+        <t p="23.48 90.99" BoundingBox="24.24 83.81 29.96 99.33" LabelJustification="Left" LabelAlignment="Below" LineStarts="2 3">
+          <s font="21" size="10" color="0" face="96">NH</s>
+        </t>
+      </n>
+      <n id="7" p="39.56 80.20" Z="5"/>
+      <n id="8" p="52.03 87.40" Z="6"/>
+      <n id="9" p="64.50 80.20" Z="7"/>
+      <n id="10" p="76.97 87.40" Z="8"/>
+      <n id="11" p="89.45 80.20" Z="9"/>
+      <n id="12" p="101.92 87.40" Z="10"/>
+      <n id="13" p="114.39 80.20" Z="11" Element="7" NumHydrogens="1" NeedsClean="yes">
+        <t p="110.78 75.42" BoundingBox="111.54 68.27 117.26 83.79" LabelJustification="Left" LabelAlignment="Above" LineStarts="2 4">
+          <s font="21" size="10" color="0" face="96">NH</s>
+        </t>
+      </n>
+      <n id="14" p="126.86 87.40" Z="12"/>
+      <n id="15" p="126.86 101.80" Z="13" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="122.97 105.48" BoundingBox="123.36 98.12 130.35 105.69" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="16" p="154.74 80.20" Z="14" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="150.85 83.88" BoundingBox="151.24 76.52 158.24 84.09" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="17" p="167.21 87.40" Z="15"/>
+      <n id="18" p="179.68 80.20" Z="16"/>
+      <n id="19" p="207.57 87.40" Z="17" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="203.68 91.08" BoundingBox="204.07 83.72 211.06 91.29" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="20" p="220.04 80.20" Z="18"/>
+      <b id="21" Z="19" B="3" E="4"/>
+      <b id="22" Z="20" B="4" E="5" Order="2"/>
+      <b id="23" Z="21" B="4" E="6"/>
+      <b id="24" Z="22" B="6" E="7"/>
+      <b id="25" Z="23" B="7" E="8"/>
+      <b id="26" Z="24" B="8" E="9"/>
+      <b id="27" Z="25" B="9" E="10"/>
+      <b id="28" Z="26" B="10" E="11"/>
+      <b id="29" Z="27" B="11" E="12"/>
+      <b id="30" Z="28" B="12" E="13"/>
+      <b id="31" Z="29" B="13" E="14"/>
+      <b id="32" Z="30" B="14" E="15" Order="2"/>
+      <b id="33" Z="31" B="14" E="16"/>
+      <b id="34" Z="32" B="16" E="17"/>
+      <b id="35" Z="33" B="17" E="18"/>
+      <b id="36" Z="34" B="18" E="19"/>
+      <b id="37" Z="35" B="19" E="20"/>
+    </fragment>
+    <fragment id="52" BoundingBox="245.88 44.52 398.66 122.81" Z="84">
+      <n id="53" p="246.03 52.07" Z="41"/>
+      <n id="54" p="258.50 44.87" Z="42"/>
+      <n id="55" p="270.98 52.07" Z="43"/>
+      <n id="56" p="270.98 66.47" Z="44"/>
+      <n id="57" p="258.50 73.67" Z="45"/>
+      <n id="58" p="258.50 88.07" Z="46"/>
+      <n id="59" p="270.98 95.27" Z="47"/>
+      <n id="60" p="283.45 88.07" Z="48"/>
+      <n id="61" p="283.45 73.67" Z="49"/>
+      <n id="62" p="312.92 44.87" Z="50"/>
+      <n id="63" p="325.39 52.07" Z="51"/>
+      <n id="64" p="398.63 44.87" Z="52"/>
+      <n id="65" p="332.59 82.38" Z="53"/>
+      <n id="66" p="346.99 82.38" Z="54"/>
+      <n id="67" p="354.19 69.91" Z="55"/>
+      <n id="68" p="368.59 69.91" Z="56"/>
+      <n id="69" p="375.79 82.38" Z="57"/>
+      <n id="70" p="368.59 94.85" Z="58"/>
+      <n id="71" p="354.19 94.85" Z="59"/>
+      <n id="72" p="325.39 94.85" Z="60"/>
+      <n id="73" p="332.59 122.73" Z="61"/>
+      <b id="74" Z="62" B="53" E="54"/>
+      <b id="75" Z="63" B="54" E="55"/>
+      <b id="76" Z="64" B="55" E="56"/>
+      <b id="77" Z="65" B="56" E="57" Order="2"/>
+      <b id="78" Z="66" B="57" E="58"/>
+      <b id="79" Z="67" B="58" E="59" Order="2"/>
+      <b id="80" Z="68" B="59" E="60"/>
+      <b id="81" Z="69" B="60" E="61" Order="2"/>
+      <b id="82" Z="70" B="61" E="56"/>
+      <b id="83" Z="71" B="62" E="63"/>
+      <b id="84" Z="72" B="63" E="64"/>
+      <b id="85" Z="73" B="63" E="65"/>
+      <b id="86" Z="74" B="65" E="66"/>
+      <b id="87" Z="75" B="66" E="67" Order="2"/>
+      <b id="88" Z="76" B="67" E="68"/>
+      <b id="89" Z="77" B="68" E="69" Order="2"/>
+      <b id="90" Z="78" B="69" E="70"/>
+      <b id="91" Z="79" B="70" E="71" Order="2"/>
+      <b id="92" Z="80" B="65" E="72"/>
+      <b id="93" Z="81" B="72" E="73"/>
+      <b id="94" Z="82" B="71" E="66"/>
+      <b id="95" Z="83" B="55" E="62"/>
+    </fragment>
+    <fragment id="117" BoundingBox="424.85 4.25 533.60 163.35" Z="155">
+      <n id="118" p="424.93 55.00" Z="91"/>
+      <n id="119" p="452.81 47.80" Z="92"/>
+      <n id="120" p="452.81 33.40" Z="93"/>
+      <n id="121" p="465.28 26.20" Z="94"/>
+      <n id="122" p="465.28 11.80" Z="95"/>
+      <n id="123" p="452.81 4.60" Z="96"/>
+      <n id="124" p="440.34 11.80" Z="97"/>
+      <n id="125" p="440.34 26.20" Z="98"/>
+      <n id="126" p="465.28 55.00" Z="99"/>
+      <n id="127" p="493.17 47.80" Z="100"/>
+      <n id="128" p="505.64 55.00" Z="101"/>
+      <n id="129" p="533.52 47.80" Z="102"/>
+      <n id="130" p="505.64 69.40" Z="103"/>
+      <n id="131" p="493.17 76.60" Z="104"/>
+      <n id="132" p="493.17 91.00" Z="105"/>
+      <n id="133" p="505.64 98.20" Z="106"/>
+      <n id="134" p="518.11 91.00" Z="107"/>
+      <n id="135" p="518.11 76.60" Z="108"/>
+      <n id="136" p="424.93 112.60" Z="109"/>
+      <n id="137" p="452.81 119.80" Z="110"/>
+      <n id="138" p="452.81 134.20" Z="111"/>
+      <n id="139" p="465.28 141.40" Z="112"/>
+      <n id="140" p="465.28 155.80" Z="113"/>
+      <n id="141" p="452.81 163.00" Z="114"/>
+      <n id="142" p="440.34 155.80" Z="115"/>
+      <n id="143" p="440.34 141.40" Z="116"/>
+      <n id="144" p="465.28 112.60" Z="117"/>
+      <n id="145" p="493.17 119.80" Z="118"/>
+      <n id="146" p="505.64 112.60" Z="119"/>
+      <n id="147" p="533.52 119.80" Z="120"/>
+      <b id="148" Z="121" B="118" E="119"/>
+      <b id="149" Z="122" B="119" E="120"/>
+      <b id="150" Z="123" B="120" E="121" Order="2"/>
+      <b id="151" Z="124" B="121" E="122"/>
+      <b id="152" Z="125" B="122" E="123" Order="2"/>
+      <b id="153" Z="126" B="123" E="124"/>
+      <b id="154" Z="127" B="124" E="125" Order="2"/>
+      <b id="155" Z="128" B="119" E="126"/>
+      <b id="156" Z="129" B="125" E="120"/>
+      <b id="157" Z="130" B="127" E="128"/>
+      <b id="158" Z="131" B="128" E="129"/>
+      <b id="159" Z="132" B="128" E="130"/>
+      <b id="160" Z="133" B="130" E="131" Order="2"/>
+      <b id="161" Z="134" B="131" E="132"/>
+      <b id="162" Z="135" B="132" E="133" Order="2"/>
+      <b id="163" Z="136" B="133" E="134"/>
+      <b id="164" Z="137" B="134" E="135" Order="2"/>
+      <b id="165" Z="138" B="135" E="130"/>
+      <b id="166" Z="139" B="126" E="127"/>
+      <b id="167" Z="140" B="136" E="137"/>
+      <b id="168" Z="141" B="137" E="138"/>
+      <b id="169" Z="142" B="138" E="139" Order="2"/>
+      <b id="170" Z="143" B="139" E="140"/>
+      <b id="171" Z="144" B="140" E="141" Order="2"/>
+      <b id="172" Z="145" B="141" E="142"/>
+      <b id="173" Z="146" B="142" E="143" Order="2"/>
+      <b id="174" Z="147" B="137" E="144"/>
+      <b id="175" Z="148" B="143" E="138"/>
+      <b id="176" Z="149" B="145" E="146"/>
+      <b id="177" Z="150" B="146" E="147"/>
+      <b id="178" Z="151" B="144" E="145"/>
+      <b id="179" Z="152" B="133" E="146"/>
+      <curve id="180" Z="153" CurveType="0" ArrowheadHead="None" ArrowheadTail="None" ArrowheadType="Solid" CurvePoints="475.78 45.31 475.78 45.31 475.78 45.31 482.67 57.49 482.67 57.49 482.67 57.49"/>
+      <curve id="181" Z="154" CurveType="0" ArrowheadHead="None" ArrowheadTail="None" ArrowheadType="Solid" CurvePoints="475.78 122.29 475.78 122.29 475.78 122.29 482.67 110.11 482.67 110.11 482.67 110.11"/>
+    </fragment>
+    <graphic id="38" BoundingBox="213.81 60.02 213.81 107.59" Z="37" GraphicType="Bracket" BracketType="Square" LipSize="60" BracketUsage="MultipleGroup">
+      <objecttag id="1" TagType="Unknown" Name="bracketusage">
+        <t p="0 0" BoundingBox="0.72 -5.22 2.66 0.00" IgnoreWarnings="yes" CaptionLineHeight="variable">
+          <s font="21" size="7.5" color="0">1</s>
+        </t>
+      </objecttag>
+      <objecttag id="2" TagType="Unknown" Visible="no" PositioningType="offset" PositioningOffset="2.00 49.58" Name="parameterizedBracketLabel">
+        <t p="215.81 109.59" BoundingBox="216.29 105.58 220.09 109.59" Visible="no" CaptionLineHeight="variable">
+          <s font="307" size="7.5" color="0" face="2">n</s>
+        </t>
+      </objecttag>
+    </graphic>
+    <graphic id="39" BoundingBox="8.39 107.59 8.39 60.02" Z="38" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
+    <graphic id="45" BoundingBox="185.98 70.42 185.98 93.70" Z="39" GraphicType="Bracket" BracketType="Round" LipSize="60" BracketUsage="MultipleGroup">
+      <objecttag id="1" TagType="Unknown" Name="bracketusage">
+        <t p="0 0" BoundingBox="0.72 -5.22 2.66 0.00" IgnoreWarnings="yes" CaptionLineHeight="variable">
+          <s font="21" size="7.5" color="0">1</s>
+        </t>
+      </objecttag>
+      <objecttag id="2" TagType="Unknown" Visible="no" PositioningType="offset" PositioningOffset="2.00 25.28" Name="parameterizedBracketLabel">
+        <t p="187.98 95.70" BoundingBox="188.47 91.69 194.36 95.70" Visible="no" CaptionLineHeight="variable">
+          <s font="307" size="7.5" color="0" face="2">m</s>
+        </t>
+      </objecttag>
+    </graphic>
+    <graphic id="46" BoundingBox="145.24 93.70 145.24 70.42" Z="40" GraphicType="Bracket" BracketType="Round" LipSize="60"/>
+    <graphic id="96" BoundingBox="289.68 42.57 289.68 97.57" Z="85" GraphicType="Bracket" BracketType="Square" LipSize="60" BracketUsage="MultipleGroup">
+      <objecttag id="1" TagType="Unknown" Name="bracketusage">
+        <t p="0 0" BoundingBox="0.72 -5.22 2.66 0.00" IgnoreWarnings="yes" CaptionLineHeight="variable">
+          <s font="21" size="7.5" color="0">1</s>
+        </t>
+      </objecttag>
+      <objecttag id="2" TagType="Unknown" Visible="no" PositioningType="offset" PositioningOffset="2.00 57.00" Name="parameterizedBracketLabel">
+        <t p="291.68 99.57" BoundingBox="291.72 95.64 296.09 99.57" Visible="no" CaptionLineHeight="variable">
+          <s font="307" size="7.5" color="0" face="2">x</s>
+        </t>
+      </objecttag>
+    </graphic>
+    <graphic id="97" BoundingBox="252.27 97.57 252.27 42.57" Z="86" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
+    <graphic id="103" BoundingBox="392.40 42.57 392.40 122.23" Z="87" GraphicType="Bracket" BracketType="Square" LipSize="60" BracketUsage="MultipleGroup">
+      <objecttag id="1" TagType="Unknown" Name="bracketusage">
+        <t p="0 0" BoundingBox="0.72 -5.22 2.66 0.00" IgnoreWarnings="yes" CaptionLineHeight="variable">
+          <s font="21" size="7.5" color="0">1</s>
+        </t>
+      </objecttag>
+      <objecttag id="2" TagType="Unknown" Visible="no" PositioningType="offset" PositioningOffset="2.00 81.67" Name="parameterizedBracketLabel">
+        <t p="394.40 124.23" BoundingBox="394.50 120.31 398.89 125.84" Visible="no" CaptionLineHeight="variable">
+          <s font="307" size="7.5" color="0" face="2">y</s>
+        </t>
+      </objecttag>
+    </graphic>
+    <graphic id="104" BoundingBox="306.68 122.23 306.68 42.57" Z="88" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
+    <graphic id="110" BoundingBox="382.09 101.15 319.09 101.15" Z="89" GraphicType="Bracket" BracketType="Round" LipSize="60" BracketUsage="MultipleGroup">
+      <objecttag id="1" TagType="Unknown" Name="bracketusage">
+        <t p="0 0" BoundingBox="0.72 -5.22 2.66 0.00" IgnoreWarnings="yes" CaptionLineHeight="variable">
+          <s font="21" size="7.5" color="0">1</s>
+        </t>
+      </objecttag>
+      <objecttag id="2" TagType="Unknown" Visible="no" PositioningType="offset" PositioningOffset="-2.00 6.88" Name="parameterizedBracketLabel">
+        <t p="380.09 108.02" BoundingBox="380.57 104.01 386.46 108.02" Visible="no" CaptionLineHeight="variable">
+          <s font="307" size="7.5" color="0" face="2">m</s>
+        </t>
+      </objecttag>
+    </graphic>
+    <graphic id="111" BoundingBox="319.09 63.61 382.09 63.61" Z="90" GraphicType="Bracket" BracketType="Round" LipSize="60"/>
+    <graphic id="182" BoundingBox="524.41 2.30 524.41 57.30" Z="156" GraphicType="Bracket" BracketType="Square" LipSize="60" BracketUsage="MultipleGroup">
+      <objecttag id="1" TagType="Unknown" Name="bracketusage">
+        <t p="0 0" BoundingBox="0.72 -5.22 2.66 0.00" IgnoreWarnings="yes" CaptionLineHeight="variable">
+          <s font="21" size="7.5" color="0">1</s>
+        </t>
+      </objecttag>
+      <objecttag id="2" TagType="Unknown" Visible="no" PositioningType="offset" PositioningOffset="2.00 57.00" Name="parameterizedBracketLabel">
+        <t p="526.41 59.30" BoundingBox="526.89 55.29 530.69 59.30" Visible="no" CaptionLineHeight="variable">
+          <s font="307" size="7.5" color="0" face="2">n</s>
+        </t>
+      </objecttag>
+    </graphic>
+    <graphic id="183" BoundingBox="434.04 57.30 434.04 2.30" Z="157" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
+    <graphic id="189" BoundingBox="524.41 110.30 524.41 165.30" Z="158" GraphicType="Bracket" BracketType="Square" LipSize="60" BracketUsage="MultipleGroup">
+      <objecttag id="1" TagType="Unknown" Name="bracketusage">
+        <t p="0 0" BoundingBox="0.72 -5.22 2.66 0.00" IgnoreWarnings="yes" CaptionLineHeight="variable">
+          <s font="21" size="7.5" color="0">1</s>
+        </t>
+      </objecttag>
+      <objecttag id="2" TagType="Unknown" Visible="no" PositioningType="offset" PositioningOffset="2.00 57.00" Name="parameterizedBracketLabel">
+        <t p="526.41 167.30" BoundingBox="526.89 163.29 530.69 167.30" Visible="no" CaptionLineHeight="variable">
+          <s font="307" size="7.5" color="0" face="2">n</s>
+        </t>
+      </objecttag>
+    </graphic>
+    <graphic id="190" BoundingBox="434.04 165.30 434.04 110.30" Z="159" GraphicType="Bracket" BracketType="Square" LipSize="60"/>
+    <bracketedgroup id="40" BracketedObjectIDs="4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19" BracketUsage="MultipleGroup" RepeatCount="1">
+      <bracketattachment id="41" GraphicID="39">
+        <crossingbond id="42" BondID="21" InnerAtomID="4"/>
+      </bracketattachment>
+      <bracketattachment id="43" GraphicID="38">
+        <crossingbond id="44" BondID="37" InnerAtomID="19"/>
+      </bracketattachment>
+      <bracketedgroup id="47" BracketedObjectIDs="16 17 18" BracketUsage="MultipleGroup" RepeatCount="1">
+        <bracketattachment id="48" GraphicID="46">
+          <crossingbond id="49" BondID="33" InnerAtomID="16"/>
+        </bracketattachment>
+        <bracketattachment id="50" GraphicID="45">
+          <crossingbond id="51" BondID="36" InnerAtomID="18"/>
+        </bracketattachment>
+      </bracketedgroup>
+    </bracketedgroup>
+    <bracketedgroup id="98" BracketedObjectIDs="54 55 56 57 58 59 60 61" BracketUsage="MultipleGroup" RepeatCount="1">
+      <bracketattachment id="99" GraphicID="97">
+        <crossingbond id="100" BondID="74" InnerAtomID="54"/>
+      </bracketattachment>
+      <bracketattachment id="101" GraphicID="96">
+        <crossingbond id="102" BondID="95" InnerAtomID="55"/>
+      </bracketattachment>
+    </bracketedgroup>
+    <bracketedgroup id="105" BracketedObjectIDs="62 63 65 66 67 68 69 70 71 72 73" BracketUsage="MultipleGroup" RepeatCount="1">
+      <bracketattachment id="106" GraphicID="104">
+        <crossingbond id="107" BondID="95" InnerAtomID="62"/>
+      </bracketattachment>
+      <bracketattachment id="108" GraphicID="103">
+        <crossingbond id="109" BondID="84" InnerAtomID="63"/>
+      </bracketattachment>
+    </bracketedgroup>
+    <bracketedgroup id="112" BracketedObjectIDs="65 66 67 68 69 70 71 72" BracketUsage="MultipleGroup" RepeatCount="1">
+      <bracketattachment id="113" GraphicID="111">
+        <crossingbond id="114" BondID="85" InnerAtomID="65"/>
+      </bracketattachment>
+      <bracketattachment id="115" GraphicID="110">
+        <crossingbond id="116" BondID="93" InnerAtomID="72"/>
+      </bracketattachment>
+    </bracketedgroup>
+    <bracketedgroup id="184" BracketedObjectIDs="119 120 121 122 123 124 125 126 127 128 130 131 132 133 134 135 137 138 139 140 141 142 143 144 145 146" BracketUsage="MultipleGroup" RepeatCount="1">
+      <bracketattachment id="185" GraphicID="183">
+        <crossingbond id="186" BondID="148" InnerAtomID="119"/>
+      </bracketattachment>
+      <bracketattachment id="187" GraphicID="182">
+        <crossingbond id="188" BondID="158" InnerAtomID="128"/>
+      </bracketattachment>
+      <bracketattachment id="191" GraphicID="190">
+        <crossingbond id="192" BondID="167" InnerAtomID="137"/>
+      </bracketattachment>
+      <bracketattachment id="193" GraphicID="189">
+        <crossingbond id="194" BondID="177" InnerAtomID="146"/>
+      </bracketattachment>
+    </bracketedgroup>
+  </page>
+</CDXML>

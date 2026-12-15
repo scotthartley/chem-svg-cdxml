@@ -284,6 +284,21 @@ def test_carbon_on_a_metal_is_labeled(smiles, labeled):
     assert {a.id for a in m.atoms if a.element == "C" and a.show_label} == labeled
 
 
+@pytest.mark.parametrize("smiles, labeled", [
+    ("O=C=NCCCCCCN=C=O", {2, 11}), ("O=C=O", {2}), ("C=C=C", {2}), ("CN=C=NC", {3}), ("C=C=O", {2}),
+    ("C=CC=C", set()), ("CC#CC", set()), ("O=C1CCC1", set())])
+def test_cumulated_carbon_is_labeled(smiles, labeled):
+    """polymer_2_step's isocyanates (user 2026-12-15): unlabeled, N=C=O read as one long N=O. A carbon
+    between two double bonds drawn in line gets its C (no H, so a lone centered C); an alkyne's carbons and
+    conjugated or ring carbons do not."""
+    from chem_svg_cdxml.draw_mol import is_labeled
+    m = chem.from_smiles(smiles, "m", P.lengths.bond_length)
+    assert {a.idx + 1 for a in m.atoms if a.element == "C" and is_labeled(m, a.idx)} == labeled
+    d = Drawer(m, P)
+    for i in labeled:
+        assert "".join(r.text for r in d.labels[i - 1].runs) == "C"
+
+
 def test_show_carbons_rejects_unknown_ids():
     m = chem.from_smiles("CCO", "ethanol", P.lengths.bond_length)
     with pytest.raises(ValueError, match="no carbon with id 3"):

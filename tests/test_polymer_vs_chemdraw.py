@@ -1,10 +1,10 @@
-"""Polymers against polymer_x1.0 (style-spec.md §17): the measured values in preset.polymer (the wave,
+"""Polymers against polymer_x1.0 (style-spec.md §17) and polymer_2_x1.0 (§17.2): the measured values in preset.polymer (the wave,
 the lip rule, the stretch, the subscript size) and the hand-placed defaults within 0.5 pt of what the
 reference shows where it is consistent (measure_refs.py --polymer)."""
 
 import pytest
 
-from chemdraw_refs.polymer import polymer_summary
+from chemdraw_refs.polymer import polymer_2_summary, polymer_summary
 from chem_svg_cdxml.preset import load_preset
 from cdxml_helpers import needs_refs
 
@@ -45,3 +45,32 @@ def test_placement_defaults(ref):
     assert abs(ratio["center_vs_brackets"]) < 1.0  # centered, by eye
     assert ref["coefficient"]["gap_to_species"] == pytest.approx(P.coefficient_gap, abs=0.5)
     assert abs(ref["coefficient"]["center_above_axis"]) < 0.05
+
+
+@pytest.fixture(scope="module")
+def ref2():
+    return polymer_2_summary("polymer_2_x1.0")
+
+
+def _brackets(groups):
+    for g in groups:
+        yield from g["brackets"]
+        yield from _brackets(g["inner"])
+
+
+@needs_refs
+def test_round_brackets(ref2):
+    """ChemDraw's Round bracket: an arc whose radius is its chord (exact), and the nested repeat's parentheses
+    round_reach past its ink (by eye; within 0.5 pt)."""
+    rounds = [b for b in _brackets(ref2["groups"]) if b["type"] == "Round"]
+    assert len(rounds) == 4
+    for b in rounds:
+        assert b["arc"]["r_per_chord"] == pytest.approx(P.round_radius_per_chord, abs=0.001)
+    nested = [b for g in ref2["groups"] for c in g["inner"] for b in c["brackets"]]
+    assert len(nested) == 2
+    for b in nested:
+        for k in ("past_ink_start", "past_ink_end"):
+            assert b[k] == pytest.approx(P.round_reach, abs=0.5)
+    for b in _brackets(ref2["groups"]):  # every crossing bond stretched but the grafted block's own (by hand)
+        if b["crossing"]["per_bond_length"] < 3:
+            assert b["crossing"]["per_bond_length"] == pytest.approx(P.crossing_stretch, abs=0.002)

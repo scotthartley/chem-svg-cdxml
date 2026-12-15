@@ -88,6 +88,7 @@ assumed_exempt:
 # Auto- or hand-placed by ChemDraw and context-dependent; starting defaults, not k-scaled.
   - polymer.lip_per_height
   - polymer.crossing_stretch
+  - polymer.round_radius_per_chord
   - ts.partial_length              # ts_x1.0 only: a bond-length ratio, the same at every preset
   - ts.hbond_width                 # ts_x1.0 only: a stroke width; LineWidth is 0.60 at every ACS scale
 approx:
@@ -152,6 +153,7 @@ placement:
   - polymer.slash_length
   - polymer.slash_angle
   - polymer.coefficient_gap
+  - polymer.round_reach
   - salt.gap
 
 lengths:
@@ -304,6 +306,8 @@ polymer:                            # polymer_x1.0 (measure_refs.py --polymer); 
   wave_length: 17.0                 # polymer_x1.0: a wavy chain end, ChemDraw's (ExternalConnectionType Wavy): squiggle across the bond end, centered on it, 17.01 long
   wave_half_period: 0.972           # polymer_x1.0: alternate half-circles, 0.972 apart along the squiggle (n=17)
   wave_amplitude: 0.5               # polymer_x1.0: the half-circles' height, 0.50
+  round_radius_per_chord: 1.0       # polymer_2_x1.0: a Round bracket's SVG arc radius / its chord 1.000 (n=6), a 60 deg arc, sagitta 0.134 x chord; ChemDraw's own rule
+  round_reach: 6.0                  # placement default: a round bracket past the enclosed ink at each end; measured polymer_2_x1.0's nested parentheses 5.66-6.26 (n=4; the graft's 0.56 / 2.78, by eye)
 
 ts:                                 # transition states, ts_x1.0 (measure_refs.py --ts; style-spec.md §19)
   dash_length: 3.25                 # rule: 1.3 x HashSpacing 2.5. A dashed line is the odd count of equal dashes and gaps nearest span / this; the style probe's 41 lines per style bound it to 1.296-1.31 x HashSpacing at x1.0 / x0.8 / x0.6 / presentation (2026-12-03), ts_x1.0's five lines hold

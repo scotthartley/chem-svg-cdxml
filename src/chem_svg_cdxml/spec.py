@@ -316,14 +316,29 @@ class AbbrevDef(BaseModel):
     nickname: bool | None = None
 
 
+class PolymerRepeat(BaseModel):
+    """A repeat inside a unit (style-spec.md §17.2, polymer_2_x1.0), bracketed with its own subscript: its
+    atoms by map number in the unit's SMILES; branches off them that hold no `*` and don't lead back to the
+    chain belong to it too (a phenyl needn't be mapped). Exactly two bonds leave it, its crossing bonds. On
+    the unit's backbone it is nested (-[...(OCH2CH2)m...]n-); on a branch it is a graft, drawn down from the
+    backbone with its brackets across the branch, its free end a further `*` in the unit. `shape`: round
+    (parentheses, the reference's) or square."""
+    model_config = ConfigDict(extra="forbid")
+    atoms: list[int] = Field(min_length=1)
+    label: int | str = "m"
+    shape: Literal["round", "square"] = "round"
+
+
 class PolymerUnit(BaseModel):
     """A repeat unit: SMILES with two `*`, the first the head (drawn on the left), the second the tail.
     `label`: a block's subscript (block copolymers only). `bracket: false`: a block copolymer's
-    segment drawn without brackets, between two blocks (explicit atoms joining them)."""
+    segment drawn without brackets, between two blocks (explicit atoms joining them). `repeats`: repeats
+    inside the unit (PolymerRepeat); a graft's free end is a further `*`, bonded to the graft's repeat."""
     model_config = ConfigDict(extra="forbid")
     smiles: str
     label: int | str | None = None
     bracket: bool = True
+    repeats: list[PolymerRepeat] = Field(default_factory=list)
 
 
 BLOCK_LABELS = "lmn"  # default block subscripts, the last block's n (polymer_x1.0: m, n)
@@ -342,6 +357,7 @@ class Polymer(BaseModel):
     kind: Literal["homo", "random", "block"] = "homo"
     label: int | str | None = None
     ratio: str | None = None
+    crosslink: "Crosslink | None" = None
 
     @field_validator("units", mode="before")
     @classmethod
@@ -375,6 +391,22 @@ class Polymer(BaseModel):
         blocks = [u for u in self.units if u.bracket]
         if self.kind == "block" and len(blocks) > len(BLOCK_LABELS) and any(u.label is None for u in blocks):
             raise ValueError(f"polymer: more than {len(BLOCK_LABELS)} blocks: give each unit a label")
+        for k, u in enumerate(self.units, 1):
+            if u.repeats and not u.bracket:
+                raise ValueError(f"polymer: unit {k} has bracket: false; a repeat goes in a bracketed unit")
+            seen: set[int] = set()
+            for r in u.repeats:
+                if seen & set(r.atoms):
+                    raise ValueError(f"polymer: unit {k}: atom {min(seen & set(r.atoms))} is in two repeats; "
+                                     "repeats can't share atoms")
+                seen |= set(r.atoms)
+        if self.crosslink is not None:
+            other = self.crosslink.polymer
+            if other.crosslink is not None:
+                raise ValueError("polymer: crosslink: the crosslinked chain can't have a crosslink of its own")
+            for what, q in (("polymer", self), ("polymer.crosslink.polymer", other)):
+                if q.kind == "block":
+                    raise ValueError(f"{what}: a crosslinked chain is homo or random (kind block isn't drawn crosslinked)")
         return self
 
     def labels(self) -> list[str]:
@@ -384,6 +416,19 @@ class Polymer(BaseModel):
         blocks = [u for u in self.units if u.bracket]
         default = BLOCK_LABELS[len(BLOCK_LABELS) - len(blocks):]
         return [str(u.label) if u.label is not None else default[k] for k, u in enumerate(blocks)]
+
+
+class Crosslink(BaseModel):
+    """A second chain joined to the polymer by one bond (style-spec.md §17.2, polymer_2_x1.0): `polymer`, a
+    homo or random polymer drawn below the first, and `bond`, the map numbers of the bond's atoms, the first in
+    this polymer's units, the second in the crosslinked chain's. Chains with the same subscript share one
+    bracketed group (four brackets), as the reference's."""
+    model_config = ConfigDict(extra="forbid")
+    polymer: Polymer
+    bond: tuple[int, int]
+
+
+Polymer.model_rebuild()
 
 
 SALT_DOTS = "·•⋅"  # U+00B7 (drawn), U+2022, U+22C5: a salt text starting with one is an error
@@ -1432,7 +1477,10 @@ class Spec(BaseModel):
                 mols = formula_mols(sp, base, name)
             except (ValueError, FileNotFoundError, RuntimeError):
                 continue
-            generic = sum(formulas.count(m, set(self.labels))[2] for m in mols) - (2 * len(mols) if sp.polymer else 0)
+            if sp.polymer is not None and (sp.polymer.crosslink is not None or any(u.repeats for u in sp.polymer.units)):
+                raise ValueError(f"species {name}: formula can't be checked on a polymer with repeats or a crosslink "
+                                 "(its repeat unit holds other repeats or chains); leave formula out")
+            generic = sum(formulas.count(m, set(self.labels))[2] for m in mols) - (sum(polymer_stars(m) for m in mols) if sp.polymer else 0)
             if generic:
                 raise ValueError(f"species {name}: formula can't be checked: the structure has {generic} generic "
                                  "atom(s) (*, an R group, or an atom drawn as a labels: text), which a formula "
@@ -1793,12 +1841,19 @@ def parse_species(sp: Species, base_dir: Path, name: str = ""):
     return mol, from_file
 
 
+def polymer_stars(mol: Chem.Mol) -> int:
+    """A repeat unit's connection points (its unmapped `*`: head, tail and any graft's free end), which a polymer's
+    formula doesn't count as generic atoms."""
+    return sum(1 for a in mol.GetAtoms() if a.GetAtomicNum() == 0 and not a.GetAtomMapNum())
+
+
 def formula_mols(sp: Species, base_dir: Path, name: str = "") -> list[Chem.Mol]:
     """What a species' formula counts (formula.py): the parsed species, or a polymer's repeat units
     (each with its two unmapped `*`, which the caller discounts)."""
     if sp.polymer is not None:
+        units = sp.polymer.units + (sp.polymer.crosslink.polymer.units if sp.polymer.crosslink else [])
         try:
-            return [chem.parse_smiles(u.smiles) for u in sp.polymer.units]
+            return [chem.parse_smiles(u.smiles) for u in units]
         except ValueError as e:
             raise ValueError(f"species {name}: {e}") from None
     return [parse_species(sp, base_dir, name)[0]]
