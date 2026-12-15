@@ -7,7 +7,9 @@ relates to the x1.0 preset (tests/test_presets.py checks them); the renderer doe
 the measured ACS presets; a preset built from a style probe (scripts/new_preset.py) lists there the
 values carried over from acs1996 instead of measured (style-spec.md §16). A preset file older than
 this release (missing sections or keys) gets them the same way when it loads (derive.fill_missing,
-Preset.filled), with a warning.
+Preset.filled), with a warning. A generated preset records the style probe version it was built from
+(`probe_version`); one built before a later probe version measured some of its derived values warns too
+(derive.probe_stale).
 """
 
 from __future__ import annotations
@@ -340,6 +342,7 @@ class Preset(_Section):
     approx: list[str]
     placement: list[str]
     derived: list[str] = []  # generated presets: values derived from acs1996, not measured
+    probe_version: int | None = None  # generated presets: the style probe version built from (derive.PROBE_VERSIONS)
     filled: list[str] = []  # set by load_preset: values the file lacked, derived from acs1996 (an older preset)
     lengths: Lengths
     ratios: Ratios
@@ -417,21 +420,42 @@ def load_preset(name: str = "acs1996") -> Preset:
 
     raw, filled = fill_missing(yaml.safe_load(path.read_text()))
     preset = Preset.model_validate({**raw, "filled": filled} if filled else raw)
-    if filled:
-        print(stale_warning(preset, str(name)), file=sys.stderr)
+    msg = stale_warning(preset, str(name))
+    if msg:
+        print(msg, file=sys.stderr)
     return preset
 
 
 def stale_warning(preset: Preset, name: str) -> str | None:
-    """The warning for a preset that predates this release's sections (load_preset filled them), or None.
-    validate.py prints it as its `warning:` line; load_preset prints it on stderr, once per process."""
-    if not preset.filled:
+    """The warning for a preset that predates this release's sections (load_preset filled them), or that was
+    built from an older style probe than this release's, or None. validate.py prints it as its `warning:`
+    line; load_preset prints it on stderr, once per process."""
+    from . import derive
+
+    current = derive.PROBE_VERSIONS[-1].version
+
+    parts = []
+    if preset.filled:
+        sections = {}
+        for key in preset.filled:
+            sections[key.split(".")[0]] = sections.get(key.split(".")[0], 0) + 1
+        listed = ", ".join(f"{s} ({n})" for s, n in sections.items())
+        parts.append(f"It lacks {len(preset.filled)} values ({listed}), filled in from acs1996 and not measured for this "
+                     f"style. Drawings that use them (new features) may not match the style.")
+    generated = preset.probe_version is not None or (set(preset.derived) - set(preset.filled))
+    if generated and (preset.probe_version or 0) > current:
+        return (f"WARNING: preset {name!r} was built from style probe version {preset.probe_version}, newer than this "
+                f"version of chem-svg-cdxml knows ({current}): update chem-svg-cdxml.")
+    if generated:
+        later, keys = derive.probe_stale(preset.probe_version, [k for k in preset.derived if k not in preset.filled])
+        if keys:
+            built = preset.probe_version or f"{derive.RELEASED_PROBE} (chem-svg-cdxml 1.0)"
+            versions = ", ".join(f"{v.version} ({v.date})" for v in later)
+            versions = f"versions {versions} measure" if len(later) > 1 else f"version {versions} measures"
+            parts.append(f"It was built from style probe version {built}; {versions} "
+                         f"{len(keys)} of its values that it carried over from acs1996: {', '.join(keys)}. Drawings "
+                         f"that use them may not match the style.")
+    if not parts:
         return None
-    sections = {}
-    for key in preset.filled:
-        sections[key.split(".")[0]] = sections.get(key.split(".")[0], 0) + 1
-    listed = ", ".join(f"{s} ({n})" for s, n in sections.items())
-    return (f"WARNING: preset {name!r} is older than this version of chem-svg-cdxml: it lacks {len(preset.filled)} "
-            f"values ({listed}), filled in from acs1996 and not measured for this style. Drawings that use them "
-            f"(new features) may not match the style. Rebuild the preset from a new style probe "
-            f"(README, \"Adding a style\").")
+    return (f"WARNING: preset {name!r} is older than this version of chem-svg-cdxml. {' '.join(parts)} Rebuild the preset "
+            f"from a new style probe (README, \"Adding a style\").")

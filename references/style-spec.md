@@ -1621,17 +1621,35 @@ measurements are options: `--wrap-width`, `--default-head` (default standard, Ch
 **Sources** (`scripts/chemdraw_refs/probe.py`; the derivation rules in `src/chem_svg_cdxml/derive.py`). The generated YAML states each value's source in its comment, and lists
 the derived ones under `derived:`.
 
+| Source | Values |
+|---|---|
+| Settings (CDXML root) | bond length, line width, bold width, margin, hash spacing, bond spacing, chain angle, label and caption size, font; ring inset (spacing x tan 30) |
+| Probe (a specimen, the ACS methods) | hash thickness, wedge end, charge bars (ChemDraw's as drawn, not k-scaled as in the ACS family: user decision 2026-11-06), curved-arrow heads, dot radius and spacing, reaction heads (standard and large), shaft, outline, equilibrium offsets, bracket stroke and LipSize, NH and tail pitches, symbol boxes |
+| Derived from acs1996, unmeasured | placement defaults (x k on the 0.5 pt grid), chair vertices (x k), `ratios.*`, bracket lip (x k; drawn at 0.0726 x the bar's height, lessons.md), `lewis.bond_length` (its rule), lone-pair and electron box reach (dot radius + 0.137 / + 0.067), circled signs (box 0.75 x LabelSize, ring 0.4 x LineWidth + 4/9 x box: a sign drawn fresh, with the probe's own ring as a check), sub-line text pitch (x LabelSize / 10), every `polymer.*` key (§17: placement x k on the 0.5 pt grid, the wave x k, the subscript x LabelSize / 10, lip ratio, stretch and slash angle copied; the probe has no polymer specimen), every `retro.*` and `no_reaction.*` size and `cdxml.mark_box_pad` / `retro_box_tip` (§3.8: x LineWidth / 0.6; `cdxml.retro_heads` copied; the probes confirm the sizes and box pads and that a style keeps HeadSize), every `ts.*` key (§19 rules from the probes' sweep: dash length 1.3 x HashSpacing, hydrogen-bond dash 0.5 x HashSpacing, its width 1.2 x LineWidth on the 0.05 pt grid; partial_length copied), every `haptic.*`, `coordination.*` and `bicyclic.*` key (§21–§23: copied, dimensionless), `cycle.mesh_gap` and `polymer.round_reach` (placement x k), `polymer.round_radius_per_chord` (copied) |
+
 **An older preset** (built before a release added sections or keys, as 1.0 added `retro`, `no_reaction`, `ts`): `load_preset`
 fills each value acs1996 has and the file lacks by the same derivation rules (`derive.fill_missing`; a value with no rule is
 scaled by the bond length ratio), adds those keys to `derived`, and warns on stderr and in `validate.py` (`warning: preset …
 is older than this version`). Tested on presentation_x1.0 and acs1996_x0.6 without their 1.0 sections: the filled values
 are the shipped ones (within 0.02 pt; `tests/test_preset_fallback.py`).
 
-| Source | Values |
-|---|---|
-| Settings (CDXML root) | bond length, line width, bold width, margin, hash spacing, bond spacing, chain angle, label and caption size, font; ring inset (spacing x tan 30) |
-| Probe (a specimen, the ACS methods) | hash thickness, wedge end, charge bars (ChemDraw's as drawn, not k-scaled as in the ACS family: user decision 2026-11-06), curved-arrow heads, dot radius and spacing, reaction heads (standard and large), shaft, outline, equilibrium offsets, bracket stroke and LipSize, NH and tail pitches, symbol boxes |
-| Derived from acs1996, unmeasured | placement defaults (x k on the 0.5 pt grid), chair vertices (x k), `ratios.*`, bracket lip (x k; drawn at 0.0726 x the bar's height, lessons.md), `lewis.bond_length` (its rule), lone-pair and electron box reach (dot radius + 0.137 / + 0.067), circled signs (box 0.75 x LabelSize, ring 0.4 x LineWidth + 4/9 x box: a sign drawn fresh, with the probe's own ring as a check), sub-line text pitch (x LabelSize / 10), every `polymer.*` key (§17: placement x k on the 0.5 pt grid, the wave x k, the subscript x LabelSize / 10, lip ratio, stretch and slash angle copied; the probe has no polymer specimen), every `retro.*` and `no_reaction.*` size and `cdxml.mark_box_pad` / `retro_box_tip` (§3.8: x LineWidth / 0.6; `cdxml.retro_heads` copied; the probes confirm the sizes and box pads and that a style keeps HeadSize), every `ts.*` key (§19 rules from the probes' sweep: dash length 1.3 x HashSpacing, hydrogen-bond dash 0.5 x HashSpacing, its width 1.2 x LineWidth on the 0.05 pt grid; partial_length copied) |
+**Probe versions** (F7, 2026-12-15). The probe's specimens are versioned in `derive.PROBE_VERSIONS` (in the package, not
+`presets/probe/`, which the chat and plugin builds leave out): each version's date, what it added and the preset keys its new
+specimens measure, as fnmatch patterns. A key listed there is either new or one an earlier probe left to a rule (a change of
+rule, not a new key). `build` writes `probe_version` into the preset (`presentation_x1.0`: 2, re-saved 2026-12-03; the ACS
+presets, measured from references, have none). When a preset loads, the `derived` keys that a later version's specimens
+measure are named in the same warning (`derive.probe_stale`, `preset.stale_warning`; values the file lacked are reported as
+above, not again). A generated preset without `probe_version` (1.0.x) counts as version 2, the probe 1.0.0 shipped; a version
+newer than the package knows asks for an update. A new specimen that measures a key must be required by `measure_specimens`,
+so that `build` refuses a probe saved before it (the error names the current version). Held by `tests/test_probe_version.py`.
+
+| Version | Date | Added | Keys measured |
+|---|---|---|---|
+| 1 | 2026-11-06 | bonds, labels and charge signs, NH and tails, reaction, equilibrium and ↔ arrows, brackets, curved arrows, lone pairs, a radical (unreleased) | the Probe row below |
+| 2 | 2026-12-02 | ⇒ and no-reaction arrows, transition states, the dashed-bond sweep (1.0.0) | none: they fit and check rules (`retro.*`, `no_reaction.*`, `ts.*`) |
+
+1.1's features (§21–§24, §15.4, §17.2) added no specimen: their keys are dimensionless, scale with the bond length or are
+placement defaults (the Derived row above).
 
 **A sign's size is its box, and the box has two values.** ChemDraw's tool draws a sign or radical at box dx 0.75 x LabelSize and a lone pair at half that, and
 applying a style rewrites the sign and radical boxes to 0.075 x LabelSize². They agree at 10 pt only: at 8 pt 6.0 against 4.8, at 18 pt 13.5 against 24.3, and

@@ -165,6 +165,20 @@ pair's bracket ending at its free end). Gate phase 20 passed 2026-12-15 (round 2
 missing from its unit's group). With it, the user asked for a carbon between two in-line double bonds (the
 isocyanates of polymer_2_step) to be labeled C. **F4 done 2026-12-15.**
 
+### F7 status
+
+Done 2026-12-15. The probe's versions live in `derive.PROBE_VERSIONS` (the package: `presets/probe/` isn't shipped):
+version 1 (2026-11-06, unreleased) and version 2 (2026-12-02, shipped in 1.0.0; its ⇒, no-reaction and transition-state
+specimens check rules and measure no key). No 1.1 feature added a specimen (their keys are copied, scaled or placement
+defaults), so the probe stays at version 2 and the probe re-saves planned above are not needed for 1.1. `build` writes
+`probe_version`; `stale_warning` names the `derived` keys a later version measures (a generated preset without the key
+counts as version 2; a newer version than the package knows asks for an update); `build` names the version when it
+refuses a probe with a specimen missing. presentation_x1.0 records version 2, and its `derived` list now holds the 1.1
+keys it carries over (bicyclic, coordination, haptic, ts.dash_length; added by hand with each feature, no value changed:
+a rebuild from its probe (with `--wrap-width 900`) would move a few probe values by up to 0.005 pt, so it was not
+rebuilt). README "Adding a style" (re-saving the probe), references/extending.md, style-spec.md §16 "Probe versions",
+CHANGELOG; `tests/test_probe_version.py`. **F7 done 2026-12-15.**
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

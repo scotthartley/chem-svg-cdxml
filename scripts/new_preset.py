@@ -4,14 +4,16 @@
     uv run python scripts/new_preset.py build --name NAME --probe PATH/style_probe.cdxml
         [--wrap-width PT] [--default-head standard|large] [--number-weight bold|regular] [--dry-run] [--out-dir DIR]
 
-`probe` writes style_probe.cdxml (presets/probe/style_probe.yaml, at acs1996). In ChemDraw, open it and
+`probe` writes style_probe.cdxml (presets/probe/style_probe.yaml, at acs1996), the probe's current version
+(derive.PROBE_VERSIONS). In ChemDraw, open it and
 apply the target style's settings to the whole drawing. Then delete every charge sign, lone pair and
 radical dot, and add a few fresh ones with ChemDraw's tools: applying a style rewrites their sizes, which
 are measured. Save it as CDXML and as SVG, same name. Tidy nothing else: lost bold and italics in the
 captions don't matter.
 `build` measures that file and writes presets/NAME.yaml, presets/cdxml/NAME.xml and an empty
 presets/cdxml/NAME.nicknames.xml (abbreviations then use generated fragments), and prints each value's
-source and its departure from scaled ACS. It stops if a specimen is missing. `--out-dir DIR` writes
+source and its departure from scaled ACS. The preset records the probe version (`probe_version`), so a later
+probe version that measures one of its derived values warns when it loads. It stops if a specimen is missing. `--out-dir DIR` writes
 DIR/NAME.yaml and DIR/cdxml/ instead (a project's own style, `preset: DIR/NAME.yaml`; references/extending.md).
 """
 
@@ -35,7 +37,7 @@ from chemdraw_refs.probe import (  # noqa: E402
 )
 
 from chem_svg_cdxml.cdxml_writer import HEADER_DIR  # noqa: E402
-from chem_svg_cdxml.derive import LISTS, base_values, flat  # noqa: E402
+from chem_svg_cdxml.derive import LISTS, PROBE_VERSION, base_values, flat  # noqa: E402
 from chem_svg_cdxml.figure import spec_cdxml  # noqa: E402
 from chem_svg_cdxml.preset import PRESET_DIR, Preset, load_preset  # noqa: E402
 
@@ -222,7 +224,8 @@ def preset_yaml(name: str, values: dict[str, Value], source_label: str) -> str:
             "# Settings and probe values are measured; `derived` values are carried over from acs1996 (style-spec.md §16).",
             f"name: {name}",
             f"scale: {scale_of(values['lengths.bond_length'].value)}",
-            f"font_family: {values['font_family'].value}  # {values['font_family'].note}"]
+            f"font_family: {values['font_family'].value}  # {values['font_family'].note}",
+            f"probe_version: {PROBE_VERSION}  # the style probe version this preset was built from (derive.PROBE_VERSIONS)"]
     for key in LISTS:
         items = {"placement": raw["placement"], "derived": sorted(k for k, v in values.items() if v.source == "derived")}.get(key, [])
         head += [f"{key}: {_inline(items)}" if not items else f"{key}:"] + [f"  - {i}" for i in items]
@@ -250,7 +253,8 @@ def report(values: dict[str, Value], ring: tuple[float, float] | None = None) ->
     raw, base = base_values()
     k = values["lengths.bond_length"].value / base["lengths.bond_length"]
     constant = set(raw["exempt"]) | set(raw["assumed_exempt"]) | set(UNSCALED_PLACEMENT)
-    rows = [f"bond length ratio k = {k:.3f}; ACS = what acs1996 predicts: constant if the ACS presets keep it constant, else x k",
+    rows = [f"style probe version {PROBE_VERSION}",
+            f"bond length ratio k = {k:.3f}; ACS = what acs1996 predicts: constant if the ACS presets keep it constant, else x k",
             f"{'value':42s} {'new':>9s} {'ACS':>9s} {'diff':>7s}  source"]
     flagged = []
     for key, val in values.items():
@@ -309,7 +313,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.cmd == "probe":
         path = write_probe(args.out)
-        print(f"wrote {path}\nIn ChemDraw: open it and apply the target style's settings to the whole drawing. Delete every charge\n"
+        print(f"wrote {path} (style probe version {PROBE_VERSION})\nIn ChemDraw: open it and apply the target style's settings to the whole drawing. Delete every charge\n"
               "sign, lone pair and radical dot, then add fresh ones with ChemDraw's tools: three lone pairs (horizontal and vertical), a\n"
               "radical dot away from the others, and one each of +, -, circled + and circled -. Applying a style rewrites their sizes.\n"
               "Tidy nothing else. Save as CDXML and as SVG, same name. Then: new_preset.py build --name NAME --probe <saved>.cdxml")
@@ -321,7 +325,11 @@ def main(argv=None) -> int:
     try:
         sources = single_file(args.probe)
         values, ring = collect(sources, options), circled_ring(sources["circled"])
-    except (MissingSpecimen, UnsupportedFont) as e:
+    except MissingSpecimen as e:
+        print(f"error: {e}\nA probe saved before version {PROBE_VERSION} lacks its newer specimens: write the probe again "
+              "(new_preset.py probe), apply the style to it in ChemDraw and rebuild.", file=sys.stderr)
+        return 1
+    except UnsupportedFont as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     print("\n".join(report(values, ring)))

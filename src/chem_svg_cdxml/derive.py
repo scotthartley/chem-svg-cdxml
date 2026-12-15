@@ -6,13 +6,16 @@ placement defaults scaled by the bond length ratio, text pitches by the label si
 line width, the Lewis bond length from the label font). The rules live in the package, not in
 scripts/, because loading a preset uses them too: a preset written before a release added a section
 (1.0: `retro`, `no_reaction`, `ts`) is completed by the same rules (fill_missing) and loads with a
-warning, so a user's own style keeps working (README "Adding a style").
+warning, so a user's own style keeps working (README "Adding a style"). A preset built from an older
+style probe, before a probe version added a specimen for one of its derived values, loads with a warning
+naming those values (PROBE_VERSIONS, probe_stale).
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import yaml
@@ -51,6 +54,39 @@ SCALED_BY_LINE_WIDTH = ("retro.chevron_width", "no_reaction.cross_width", "no_re
 SCALED_BY_LINE_WIDTH_PREFIXES = ("retro.heads.", "no_reaction.marks.")
 # A preset's lists: documentation of each value's relation to x1.0, not values
 LISTS = ("exempt", "nonlinear", "assumed_exempt", "approx", "placement", "derived")
+
+
+@dataclass(frozen=True)
+class ProbeVersion:
+    """One version of the style probe (presets/probe/style_probe.yaml and dash_sweep.yaml, style-spec.md §16)."""
+    version: int
+    date: str
+    specimens: str  # what it added
+    # Preset keys (fnmatch patterns) its new specimens measure: new keys, or keys derived before (a change of rule).
+    # A preset built from an earlier version carries these over from acs1996 instead; loading it warns.
+    keys: tuple[str, ...] = ()
+
+
+# Every probe version, oldest first. A change to the probe's specimens adds a version here, with the keys they measure
+# (none when they only check derivation rules), and measure_specimens must then require the new specimens, so that
+# new_preset.py build refuses a probe saved before them.
+PROBE_VERSIONS = (
+    ProbeVersion(1, "2026-11-06", "bonds, labels and charge signs, NH and tails, reaction, equilibrium and ↔ arrows, "
+                 "brackets, curved arrows, lone pairs and a radical (before 1.0, unreleased)"),
+    ProbeVersion(2, "2026-12-02", "⇒ and no-reaction arrows, transition states and the dashed-bond sweep (1.0.0): they check "
+                 "derivation rules (retro.*, no_reaction.*, ts.*) and measure no key"),
+)
+PROBE_VERSION = PROBE_VERSIONS[-1].version
+# The probe 1.0.0 shipped: a generated preset written before probe_version was recorded (1.0.x) was built from it
+RELEASED_PROBE = 2
+
+
+def probe_stale(probe_version: int | None, derived: list[str]) -> tuple[list[ProbeVersion], list[str]]:
+    """(the probe versions after `probe_version`, the `derived` keys their specimens measure). A preset
+    built from probe version n carried those keys over from acs1996; a newer probe measures them."""
+    later = [v for v in PROBE_VERSIONS if v.version > (probe_version or RELEASED_PROBE)]
+    keys = sorted(k for k in derived if any(fnmatchcase(k, pat) for v in later for pat in v.keys))
+    return later, keys
 
 
 @dataclass(frozen=True)

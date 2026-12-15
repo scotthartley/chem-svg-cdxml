@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Your own styles: `new_preset.py build` records the style probe's version in the preset (`probe_version`). When a
+  later release adds a probe specimen that measures a value your preset carried over from ACS, rendering and
+  validating with it print a warning naming those values; README "Adding a style" says how to re-save the probe
+  and rebuild. A probe saved before the current version is refused with that advice.
 - A carbon between two double bonds drawn in line (an isocyanate's N=C=O, CO2, an allene's middle carbon) is
   drawn with its C label: without one, the two bonds read as one long double bond.
 - Polymers with several polymeric segments: a unit's `repeats: [{atoms: [...]}]` draws a repeat inside it, nested in

@@ -206,12 +206,25 @@ uv run python scripts/new_preset.py build --name mystyle --probe path/to/style_p
 Settings and specimens are measured; placement defaults and drawing rules are carried over from ACS, and abbreviations use generated
 fragments. So a generated preset is a close starting point, not the 0.1 pt match the ACS presets meet. The preset's comments say where each
 value came from, and the build's report shows how far each is from ACS. It works with Helvetica only so far.
-A generated preset covers the specimens the probe had when you saved it. When a release adds
-something to presets (1.0 added ⇒, no-reaction arrows, dashed and partial bonds and the hydrogen bond),
-a preset built before it still loads: the missing values are derived from ACS by the rules `build` uses
-for unmeasured values, and every render and validation prints a warning naming how many values are
-missing, by section. Drawings that use the new features may then not match your style. To fix it,
-write a new probe, apply your style to it in ChemDraw again and rebuild.
+A generated preset covers the specimens the probe had when you saved it, and records the probe's version
+(`probe_version`). A release can outdate it in two ways, and every render and validation then prints a
+warning:
+
+- it adds something to presets (1.0 added ⇒, no-reaction arrows, dashed and partial bonds and the hydrogen
+  bond): the missing values are derived from ACS by the rules `build` uses for unmeasured values, and the
+  warning says how many are missing, by section;
+- it adds a specimen to the probe that measures a value your preset carried over from ACS: the warning
+  names those values.
+
+Drawings that use them may then not match your style. To fix it, re-save the probe:
+
+1. `uv run python scripts/new_preset.py probe` writes the current probe (it prints its version).
+2. In ChemDraw, open it and apply your style's settings to the whole drawing, as the first time:
+   delete every charge sign, lone pair and radical dot and add fresh ones, tidy nothing else, and save
+   as CDXML and SVG. Your old saved probe can't be reused: it lacks the new specimens, and `build`
+   refuses it.
+3. Run `build` again with the same name and options (`--wrap-width`, `--default-head`, `--number-weight`,
+   `--out-dir`), which overwrites the preset. Keep the new saved probe in place of the old one.
 See [`references/style-spec.md`](references/style-spec.md) §16, which also lists the checks for a new style after the build.
 
 ## Your own resources in a project

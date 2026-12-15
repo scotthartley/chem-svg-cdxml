@@ -3,6 +3,7 @@
 name: presentation_x1.0
 scale: 1.969
 font_family: Helvetica  # style_probe_presentation_x1.0.cdxml LabelFont, fonttable
+probe_version: 2  # the style probe version this preset was built from (derive.PROBE_VERSIONS); its probe re-saved 2026-12-03
 exempt: []
 nonlinear: []
 assumed_exempt: []
@@ -63,6 +64,25 @@ placement:
   - polymer.round_reach
   - salt.gap
 derived:
+  - bicyclic.b221.front
+  - bicyclic.b221.vertices
+  - bicyclic.b221.wedges
+  - bicyclic.b221_flat.front
+  - bicyclic.b221_flat.vertices
+  - bicyclic.b221_flat.wedges
+  - bicyclic.b222.front
+  - bicyclic.b222.vertices
+  - bicyclic.b222.wedges
+  - bicyclic.b222_flat.front
+  - bicyclic.b222_flat.vertices
+  - bicyclic.b222_flat.wedges
+  - bicyclic.b321.front
+  - bicyclic.b321.vertices
+  - bicyclic.b321.wedges
+  - bicyclic.b331.front
+  - bicyclic.b331.vertices
+  - bicyclic.b331.wedges
+  - bicyclic.geminal_deg
   - bracket.gap_above
   - bracket.gap_below
   - bracket.gap_x
@@ -87,6 +107,8 @@ derived:
   - charge.labeled_offset_x
   - charge.labeled_offset_y
   - charge.unlabeled_distance
+  - coordination.flat_length
+  - coordination.stereo_length
   - curved_arrow.bond_tail_gap
   - curved_arrow.curvature
   - curved_arrow.head_gap
@@ -104,6 +126,19 @@ derived:
   - cycle.tail_room
   - cycle.tail_text_gap
   - cycle.tail_turn
+  - haptic.arc_apex
+  - haptic.arc_radius
+  - haptic.arc_sweep
+  - haptic.circle_per_inradius
+  - haptic.ellipse_a_5
+  - haptic.ellipse_a_6
+  - haptic.ellipse_b_5
+  - haptic.ellipse_b_6
+  - haptic.eta2_distance
+  - haptic.foreshortening
+  - haptic.gap_per_margin
+  - haptic.leg_length
+  - haptic.ring_distance
   - lengths.label_outline_offset_x
   - lengths.label_outline_offset_y
   - lewis.bond_length
@@ -124,11 +159,11 @@ derived:
   - polymer.lip_per_height
   - polymer.min_gap_x
   - polymer.ratio_drop
+  - polymer.round_radius_per_chord
+  - polymer.round_reach
   - polymer.slash_angle
   - polymer.slash_length
   - polymer.wave_amplitude
-  - polymer.round_radius_per_chord
-  - polymer.round_reach
   - polymer.wave_half_period
   - polymer.wave_length
   - radical.distance
@@ -169,6 +204,7 @@ derived:
   - text.line_pitch_sub_lower
   - text.line_pitch_sub_upper
   - text.number_weight
+  - ts.dash_length
   - ts.partial_length
 
 lengths:

@@ -48,7 +48,9 @@ Two ways to make one:
   ```
 
   This writes `styles/mystyle.yaml`, `styles/cdxml/mystyle.xml` and an empty
-  `styles/cdxml/mystyle.nicknames.xml`.
+  `styles/cdxml/mystyle.nicknames.xml`. The preset records the probe's version; when a later release
+  measures more of the style from a newer probe, renders warn, and you re-save the new probe and rebuild
+  (README, "Adding a style").
 - **By hand**: copy `presets/acs1996.yaml` and `presets/cdxml/acs1996.xml` / `.nicknames.xml`
   (renamed to the new stem) and edit them. Keep the header's `BondLength`, `LineWidth` and label
   settings in step with the preset, or ChemDraw will show other settings than the drawing uses.
