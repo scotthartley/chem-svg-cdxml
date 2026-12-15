@@ -17,6 +17,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `lewis` | ✓ m1_lewis, m1_lewis_lines, m1_lewis_geometry, m1_lewis_geometry_lines, m1_lewis_interhalogens | ✗ | ✗ | ✗ | ✗ |
 | `chair` | ✓ m1_chair, m1_chair_2 (fused, spiro, boat) | ✓ m2_rows | ✓ m3_e2_chair | ✗ (a chair aligns to nothing) | ✓ m6_dmap_cycle (tails) |
 | `bicyclic` (bridged cages, automatic) | ✓ m1_bicyclic (perspective, flat) | ✓ tests/specs/bicyclic_step | ✓ tests/specs/bicyclic_mech | ✓ tests/specs/bicyclic_resonance | ✓ tests/specs/bicyclic_cycle |
+| `axial` (atropisomers) | ✓ m1_atrop (BINOL, BINAP, a phosphoric acid, two axes) | ✓ tests/specs/atrop_step | ✓ tests/specs/atrop_mech | ✓ tests/specs/atrop_resonance | ✓ tests/specs/atrop_cycle |
 | `polymer` | ✓ m7_polymers, m7_raft | ✓ m7_scheme; m2_rows (`new_row`) | ✗ (`chain_ends` on a SMILES species instead: ✓ m7_propagation) | ✗ (a polymer aligns to nothing) | ✓ m6_atrp_cycle |
 | `kekule` | ✓ m1_kekule | ✓ m2_rows | ✓ tests/specs/phenol_x_abstraction | ✓ m4_carbene | ✓ m6_dmap_cycle |
 | `molfile` | ✓ m1_set (gallery: the templates) | ✓ m2_scheme_basic, m4_wrap | ✓ m3_bf3 | ✓ m3_bf3 | ✓ m6_sensitizer_cycle |
@@ -69,6 +70,7 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
   own SMILES fragment, one group per ligand, at most two rings per metal; `orientation.rotate` not with a ring.
 - `aromatic_circles`: SMILES only; not with `lewis`, `chair`, `polymer` or `transition_state`.
 - `coordination`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic` or `align_to`; every metal bond listed in slot order; chelates on cis slots only, at most two donors per ligand, no bridging ligands.
+- `axial`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic`, `aromatic_circles` or `coordination`; each axis a single bond between two aryl ring atoms whose two ortho atoms differ, each axis atom in one axis only.
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
 - `cycles`: at least 2 cycles, each a `cycle:` without `start_at`; every species on one circle only; the
   `links` meshes join every cycle in a chain or tree, one mesh per step.

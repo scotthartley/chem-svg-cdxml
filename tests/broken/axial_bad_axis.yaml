@@ -1,0 +1,6 @@
+# expect: two atom-map numbers
+preset: acs1996
+species:
+  binol:
+    smiles: "O[c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1", config: Ra}]

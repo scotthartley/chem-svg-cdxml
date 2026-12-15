@@ -53,6 +53,8 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   half-sandwich piano stools); **aromatic circles** in any aromatic ring on request.
 - **Coordination geometry:** square-planar, tetrahedral, trigonal-bipyramidal and octahedral metals (and
   linear, T-shaped) with wedged ligands, cis / trans and Δ / Λ isomers, and chelates such as bpy and dppe.
+- **Atropisomers:** biaryls such as BINOL, BINAP and BINOL phosphoric acids drawn with ChemDraw's perspective
+  marks for a given Ra / Sa (or P / M) configuration.
 - **Highlighting:** atoms, bonds and curved arrows in colour (a colour-blind-safe palette by
   default, or any CSS colour or hex value).
 - **Catalytic cycles:** species around a circle joined by arc arrows (reaction or equilibrium),
@@ -286,6 +288,9 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 - `coordination`: not as a resonance contributor. SMILES only; not with `lewis`, `chair`, `polymer`,
   `transition_state`, `haptic` or `align_to`; chelates on cis slots only, at most two donors per ligand,
   no bridging ligands; no square pyramidal or seesaw shape yet.
+- `axial`: atropisomers, SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic`,
+  `aromatic_circles` or `coordination`. Each axis a single bond between two aryl ring atoms whose ortho atoms
+  differ (no 2,6-dimethylphenyl), with a six-membered ring edge to mark.
 - `kekule`: the pairs must give every aromatic ring its double bonds.
 - `formula`: not on a species with generic atoms (X, R, `*`) or on a random or block copolymer.
 - `flip_about`: not with `lewis`, `chair` or `polymer`.

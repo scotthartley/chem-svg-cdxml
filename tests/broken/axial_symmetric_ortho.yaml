@@ -1,0 +1,7 @@
+# expect: RDKit finds no axial chirality
+# A 2,6-dimethylphenyl's two ortho atoms are equivalent: no axis to mark (style-spec.md §24).
+preset: acs1996
+species:
+  biaryl:
+    smiles: "Cc1cccc(C)[c:1]1-[c:2]1ccccc1C"
+    axial: [{axis: "1-2", config: Ra}]

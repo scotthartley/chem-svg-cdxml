@@ -119,6 +119,7 @@ from rdkit import Chem
 from . import abbrev, chem, colors, polymer, richtext
 from . import formula as formulas
 from . import coordination as coordination_mod
+from . import atrop as atrop_mod
 from . import haptic as haptic_mod
 from . import ts as ts_mod
 from .charges import parse_charge_text
@@ -594,6 +595,28 @@ class Coordination(BaseModel):
         return self
 
 
+class Axial(BaseModel):
+    """A biaryl's chirality axis (atrop.py, style-spec.md §24): `axis` the two axis atoms' map numbers ("a-b", a
+    drawn on top), `config` Ra / Sa or P / M (Ra = M, Sa = P), `ortho` syn (the halves mirror images, their
+    higher-ranked ortho atoms on one side) or anti."""
+    model_config = ConfigDict(extra="forbid")
+    axis: str
+    config: Literal["Ra", "Sa", "P", "M"]
+    ortho: Literal["syn", "anti"] = "syn"
+
+    @field_validator("axis", mode="before")
+    @classmethod
+    def _axis(cls, v):
+        parts = str(v).split("-")
+        if len(parts) != 2 or not all(p.strip().isdigit() for p in parts) or parts[0].strip() == parts[1].strip():
+            raise ValueError(f"axial.axis {v!r}: two atom-map numbers, \"a-b\"")
+        return f"{int(parts[0])}-{int(parts[1])}"
+
+    def pair(self) -> tuple[int, int]:
+        a, b = self.axis.split("-")
+        return int(a), int(b)
+
+
 class Species(BaseModel):
     model_config = ConfigDict(extra="forbid")
     smiles: str | None = None
@@ -691,6 +714,22 @@ class Species(BaseModel):
         if len(set(rings)) != len(rings):
             raise ValueError(f"haptic: ring {rings[0]} is given twice")
         return self
+    # atropisomers (atrop.py, style-spec.md §24): [{axis: "1-2", config: Ra}], each half marked as a ring in perspective
+    axial: list[Axial] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _axial(self):
+        if not self.axial:
+            return self
+        clash = [k for k, on in (("molfile", self.molfile is not None), ("polymer", self.polymer is not None),
+                                 ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                 ("transition_state", self.transition_state is not None), ("haptic", bool(self.haptic)),
+                                 ("aromatic_circles", self.aromatic_circles), ("coordination", bool(self.coordination))) if on]
+        if clash:
+            why = {"molfile": "draw the wedges in the molfile", "aromatic_circles": "a marked ring keeps its Kekulé bonds"}
+            raise ValueError(f"axial can't be combined with {clash[0]}" + (f" ({why[clash[0]]})" if clash[0] in why else ""))
+        return self
+
     # a metal's ligands at fixed directions (coordination.py, style-spec.md §22):
     # [{metal: 5, shape: octahedral, ligands: [1, 2, 3, 4, 6, 7]}], the ligands in the shape's slot order
     coordination: list[Coordination] = Field(default_factory=list)
@@ -1745,6 +1784,8 @@ def parse_species(sp: Species, base_dir: Path, name: str = ""):
             haptic_mod.mark_aromatic(mol)
         if sp.coordination:
             coordination_mod.mark(mol, sp.coordination)
+        if sp.axial:
+            atrop_mod.mark(mol, sp.axial, user_kekule=bool(sp.kekule), smiles=sp.smiles)
         mark_triplets(mol, sp.triplet)
         mark_chain_ends(mol, sp.chain_ends)
     except ValueError as e:

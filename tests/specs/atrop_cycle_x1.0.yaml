@@ -1,0 +1,14 @@
+# Atropisomers in a catalytic cycle: an (R)-BINOL phosphoric acid protonates and is regenerated (feature-matrix.md: axial).
+preset: acs1996
+species:
+  cpa:
+    smiles: "O=P1(O)Oc2ccc3ccccc3[c:1]2-[c:2]2c(O1)ccc1ccccc21"
+    axial: [{axis: "1-2", config: Ra}]
+  phosphate:
+    smiles: "O=P1([O-])Oc2ccc3ccccc3[c:1]2-[c:2]2c(O1)ccc1ccccc21"
+    axial: [{axis: "1-2", config: Ra}]
+cycle:
+  start: cpa
+  steps:
+    - {from: cpa, to: phosphate, in: "imine", out: "iminium"}
+    - {from: phosphate, to: cpa, in: "Hantzsch ester", out: "amine"}

@@ -1,0 +1,17 @@
+# Atropisomers in a curved-arrow step: (S)-BINOL's phenol O attacks MeBr (feature-matrix.md: axial).
+preset: acs1996
+species:
+  binolate:
+    smiles: "[O-:5][c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Sa}]
+  mebr: {smiles: "[CH3:7][Br:8]"}
+  ether:
+    smiles: "[CH3:7][O:5][c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Sa}]
+  bromide: {smiles: "[Br-:8]"}
+steps:
+  - from: [binolate, mebr]
+    to: [ether, bromide]
+    arrows:
+      - {type: two_electron, from: "lp(5)", to: "between(5,7)"}
+      - {type: two_electron, from: "bond(7-8)", to: "atom(8)"}

@@ -6,6 +6,11 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Atropisomers: `axial: [{axis: "1-2", config: Ra}]` (Ra / Sa or P / M) draws a biaryl as ChemDraw does, each half
+  marked as a ring seen in perspective (a bold edge with a wedge on each side, the bold double's second line kept),
+  the marks put where RDKit reads the requested configuration, so they follow flips, turns and alignment. BINOL-type
+  halves are drawn mirror images with the axis vertical (`ortho: anti` for the biphenyl look); BINOL phosphoric
+  acids and molecules with two axes work too. New example m1_atrop.
 - Bridged bicyclic cages: a SMILES species with a bicyclo[2.2.1], [2.2.2], [3.2.1] or [3.3.1] cage (camphor,
   tropanes, cocaine, quinuclidine, DABCO) is drawn on ChemDraw's templates in the chairs' perspective, the bond in
   front at the crossing whole; the drawing shows the SMILES stereo (exo / endo, the enantiomer). `bicyclic: flat`

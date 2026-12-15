@@ -784,6 +784,16 @@ class Drawer(ChargePlacement, DotPlacement):
                 from .haptic_draw import ring_polygons
                 self._persp = ring_polygons(self)
             g.polygon = self._persp[b.idx]
+            if b.order == 2:  # a Kekulé double in a marked ring (atrop_x1.0): its second line inside the ring,
+                # a bold edge's at bond_spacing + (bold_width - line_width) / 2, trimmed in proportion (style-spec.md §24)
+                side = self.ring_side(b, fr)
+                off = s + ((L.bold_width - L.line_width) / 2 if b.persp == "bold" else 0.0)
+                ends = []
+                for i, d in ((b.a, da), (b.b, db)):
+                    phi = self.nearest_on_side(b, i, fr, side)
+                    ends.append(d if i in self.labels else (self.inner_inset(phi) * off / s if phi is not None else 0.0))
+                g.placement = "ring"
+                g.lines.append((side * off, ends[0], fr.L - ends[1]))
             return g
         if b.stereo == "wedge":
             g.polygon = self.wedge_polygon(b, fr, u0, u1)

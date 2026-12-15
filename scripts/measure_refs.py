@@ -33,6 +33,7 @@ Usage:
     uv run python scripts/measure_refs.py --haptic        # haptic complexes and aromatic circles (§21)
     uv run python scripts/measure_refs.py --coord         # coordination geometry (§22)
     uv run python scripts/measure_refs.py --bicyclic      # bridged bicyclic templates (§23)
+    uv run python scripts/measure_refs.py --atrop         # atropisomers: biaryl marks, bold double (§24)
 """
 
 from __future__ import annotations
@@ -63,6 +64,7 @@ from chemdraw_refs.ts import TS_REFS, ts_summary
 from chemdraw_refs.coord import COORD_REFS, coord_summary
 from chemdraw_refs.haptic import aromatic_summary, haptic_summary
 from chemdraw_refs.bicyclic import BICYCLIC_REFS, bicyclic_summary
+from chemdraw_refs.atrop import ATROP_REFS, atrop_summary
 
 # Re-export every module's names, helpers included: compare.py, cdxml_gate.py, cdxml_to_molfile.py
 # and the tests use `mr.<name>` (mr._caption_glyphs, mr._dot_sets, ...).
@@ -108,7 +110,11 @@ def main(argv=None) -> int:
     ap.add_argument("--haptic", action="store_true", help="haptic complexes and aromatic circles (§21)")
     ap.add_argument("--coord", action="store_true", help="coordination geometry: directions, lengths, marks (§22)")
     ap.add_argument("--bicyclic", action="store_true", help="bridged bicyclic templates: cages, front bonds, substituents (§23)")
+    ap.add_argument("--atrop", action="store_true", help="atropisomers: each half's bold edge and wedges, the bold double (§24)")
     args = ap.parse_args(argv)
+    if args.atrop:
+        print(json.dumps({n: atrop_summary(n) for n in args.names or ATROP_REFS}, indent=1, ensure_ascii=False))
+        return 0
     if args.bicyclic:
         print(json.dumps({n: bicyclic_summary(n) for n in args.names or BICYCLIC_REFS}, indent=1, ensure_ascii=False))
         return 0

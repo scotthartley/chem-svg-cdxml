@@ -1,0 +1,7 @@
+# expect: axial can't be combined with chair
+preset: acs1996
+species:
+  phenylcyclohexane:
+    smiles: "C1CCC[CH:1]C1-[c:2]1ccccc1C"
+    chair: true
+    axial: [{axis: "1-2", config: Ra}]

@@ -759,6 +759,36 @@ species:
 - Nothing aligns to a chair, and a chair aligns to nothing: in a scheme it keeps its own layout.
   So a chair can't be a resonance contributor (a schema error): draw the contributors flat.
 
+### Atropisomers (`axial`)
+
+```yaml
+species:
+  r_binol:                                  # (R)-BINOL (examples/m1/m1_atrop_x1.0.yaml)
+    smiles: "O[c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Ra}]      # the two axis atoms' maps, the first drawn on top
+  biphenyl:
+    smiles: "Cc1cccc[c:1]1-[c:2]1ccccc1C"
+    axial: [{axis: "1-2", config: M, ortho: anti}]
+    orientation: {rotate: 90}
+```
+
+- `config`: `Ra` / `Sa`, or `P` / `M` (Ra = M, Sa = P). SMILES has no axial stereo, so this key is how a
+  biaryl's configuration is given; it is RDKit's CIP label of the drawing (style-spec.md §24).
+- Drawing (automatic): each half is marked as a ring seen in perspective, the ring edge parallel to the axis
+  bold with a wedge on each side (narrow away from it), the two halves on opposite sides. Which sides is worked
+  out from `config` on the final drawing, so `flip_h`, `flip_v`, `rotate`, `flip_about` and alignment in a
+  scheme keep the configuration. A bold edge is a double bond where the SMILES's aromatic rings allow it.
+- Layout: the halves mirror images, the axis vertical, each half's larger ortho group to the right (BINOL's
+  OH's stacked); `ortho: anti` puts the lower half's to the left. An axis in a ring (a BINOL phosphoric acid)
+  keeps RDKit's ring layout, turned upright. With several axes (a terphenyl) RDKit's layout is kept, a ring
+  two axes share is marked once, and a half is mirrored when needed.
+- Refused: an axis atom that is not an aryl ring atom with two ring neighbours, a half whose two ortho atoms are
+  equivalent (2,6-dimethylphenyl: no axis), an axis with no six-membered ring edge to mark; with `molfile`
+  (draw the wedges there), `lewis`, `chair`, `polymer`, `transition_state`, `haptic`, `aromatic_circles` or
+  `coordination`. Works in schemes, mechanisms, resonance and cycles.
+- CDXML: the bold edge `Display="Bold"`, the wedges `WedgeBegin`, as atrop_x1.0; ChemDraw reads them as its
+  axial stereo (AS P / M).
+
 ### Bridged bicyclic cages (`bicyclic`)
 
 ```yaml

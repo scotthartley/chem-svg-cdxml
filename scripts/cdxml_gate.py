@@ -219,6 +219,13 @@ lower Z as phase 5, the flat norbornane's bridge as two wedges. By hand in ChemD
 (CDXML and SVG): does each crossing show its gap on the same bond as our SVG (quinuclidine's rear bond under
 the N: ChemDraw draws it through the N, our SVG stops it), and does Structure > Clean Up or the stereo
 display keep the drawn exo / endo groups? --diff reports phase 2's items and the crossings as phase 5.
+Phase 19 (--phase 19, style-spec.md §24; files in build/cdxml_gate/phase19/): render.py's CDXML output for
+m1_atrop_x1.0 (atrop_x1.0's four biaryls, a BINOL phosphoric acid, a terphenyl with two axes) and the step
+atrop_step_x1.0 (BINOL to its bis-triflate). Each half's marked ring edge Bold (Order 2 where the Kekulé form has
+it), the bonds beside it WedgeBegin narrow away from it. By hand in ChemDraw, besides the re-saves (CDXML and
+SVG): does ChemDraw keep the marks, and which axial stereo (AS) does it perceive on each axis atom (Show Stereochemistry):
+M for Ra, P for Sa? The phosphoric acid's (its axis in a 7-ring) is the one RDKit can't check. --diff reports
+phase 2's items and each axis atom's AS with the marked bonds per fragment.
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -288,7 +295,8 @@ PHASE17_REFS = ["chair_2_x1.0"]
 PHASE17_SPECS = ["examples/m1/m1_chair_2_x1.0.yaml"]
 PHASE18_REFS = ["bicyclic_x1.0"]
 PHASE18_SPECS = ["examples/m1/m1_bicyclic_x1.0.yaml"]
-PHASES = {"18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE19_SPECS = ["examples/m1/m1_atrop_x1.0.yaml", "tests/specs/atrop_step_x1.0.yaml"]
+PHASES = {"19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1144,6 +1152,34 @@ def coord_diff(ours, theirs) -> list[str]:
     return [f"  metal bonds: ours {dict(sorted(a.items()))} -> ChemDraw {dict(sorted(b.items()))}"]
 
 
+def atrop_diff(ours, theirs) -> list[str]:
+    """Per fragment (left to right): the axial stereo ChemDraw perceives (nodes with AS P / M, by position) and the
+    marked bonds (Display, Order) in ours and in the re-save (style-spec.md §24)."""
+    def frags(root):
+        res = []
+        for f in root.iter("fragment"):
+            if f.getparent().tag != "page":
+                continue
+            ps = [float(n.get("p").split()[0]) for n in f.findall("n") if n.get("p")]
+            AS = sorted((n.get("p"), n.get("AS")) for n in f.iter("n") if n.get("AS") in ("P", "M"))
+            marks = collections.Counter((b.get("Display"), b.get("Order", "1")) for b in f.findall("b")
+                                        if b.get("Display") in ("Bold", "WedgeBegin", "WedgeEnd"))
+            ys = [float(n.get("p").split()[1]) for n in f.findall("n") if n.get("p")]
+            res.append(((min(ps), min(ys)) if ps else (0.0, 0.0), AS, dict(sorted(marks.items()))))
+        return sorted(res)
+    # pair each of ours with the re-save's nearest fragment: ChemDraw adds fragments of its own (a caption it
+    # reads as a formula, Tf2O)
+    def near(a, pool):
+        return min(pool, key=lambda r: (r[0][0] - a[0][0]) ** 2 + (r[0][1] - a[0][1]) ** 2)
+    theirs_f = frags(theirs)
+    out = []
+    for k, a in enumerate(frags(ours)):
+        a, b = a[1:], near(a, theirs_f)[1:]
+        out.append(f"  fragment {k + 1}: ChemDraw AS {[x[1] for x in b[0]] or 'none'}; marks "
+                   + ("unchanged " + str(a[1]) if a[1] == b[1] else f"ours {a[1]} -> ChemDraw {b[1]}"))
+    return out
+
+
 def haptic_diff(ours, theirs) -> list[str]:
     """Oval <graphic>s, MultiAttachment nodes (position, Attachments by index) with their bonds' Z rank
     among the fragment's bonds, Bold / Wedge ring bonds, Order 1.5 bonds and headless arc <arrow>s: what
@@ -1340,6 +1376,10 @@ def diff(phase: str = "1") -> int:
                 print(f"{path.stem}: transition-state bonds, texts and brackets (ours -> ChemDraw's re-save)")
                 for line in ts_diff(ours, theirs):
                     print(line)
+            if phase == "19":
+                print(f"{path.stem}: axial stereo and marks (ours -> ChemDraw's re-save)")
+                for line in atrop_diff(ours, theirs):
+                    print(line)
             if phase == "16":
                 print(f"{path.stem}: sub- and superscript runs (ours -> ChemDraw's re-save)")
                 for line in script_diff(ours, theirs):
@@ -1396,7 +1436,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "

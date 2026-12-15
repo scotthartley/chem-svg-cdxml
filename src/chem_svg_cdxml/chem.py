@@ -183,6 +183,8 @@ class Molecule:
     hide_atom_charges: bool = False  # atom charges not drawn inside the bracket (spec bracket.atom_charges false)
     haptic: list = field(default_factory=list)  # haptic.HapticGroup per η group (style-spec.md §21)
     circles: list[list[int]] = field(default_factory=list)  # rings drawn with an aromatic circle (haptic.finish)
+    persp_rings: list[list[int]] = field(default_factory=list)  # rings outside haptic groups drawn as perspective strips (atrop.finish)
+    atrop: list[dict] = field(default_factory=list)  # atropisomer axes (atrop.finish): {axis: (a, b), config: P | M, name}
 
     def neighbors(self, i: int) -> list[tuple[int, Bond]]:
         return [(b.other(i), b) for b in self.bonds if i in (b.a, b.b)]
@@ -945,6 +947,9 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
             any(b.HasProp("_aromCircle") for b in mol.GetBonds()):  # haptic.py (coordination.py's wedges too)
         from . import haptic
         haptic.finish(mol, m)
+    from . import atrop
+    if atrop.has_axes(mol):
+        atrop.finish(mol, m)
     return m
 
 
@@ -2315,6 +2320,9 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         _orient_molfile(mol, rotate_deg or 0.0, flip_h, flip_v)
     else:
         layout_2d(mol, chicken_foot)
+        from . import atrop
+        if atrop.has_axes(mol) and atrop.layout(mol) and rotate_deg in (None, "auto"):
+            rotate_deg = 0.0  # the axis stays vertical (style-spec.md §24)
         orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v, stubs)
     return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
 

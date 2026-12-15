@@ -2151,3 +2151,56 @@ m1_bicyclic_x1.0. ChemDraw's re-saves pair every node (187 in m1_bicyclic) and r
 (CrossingBonds, by Z) at all 23 crossings. Positions, label and fragment boxes agree within 0.012 pt, once the
 fragment box counts the whole miter at a sharp corner (§1 joins; before that, boxes were up to 1.28 pt short at
 norbornane's 23° corner, and m1_chair_2's spiro pentagon box 1.1 pt short).
+
+## 24. Atropisomers (source: atrop_x1.0, ChemDraw 26.1.0.6801; `measure_refs.py --atrop`)
+
+atrop_x1.0 (drawn 2026-12-11): (R)- and (S)-BINOL, BINAP (PPh₂ nicknames) and 2,2′-dimethylbiphenyl. Each half of
+the biaryl is drawn flat (regular hexagons) and marked as a ring seen in perspective: one ring edge Bold, the two
+ring bonds beside it wedges, wide at the bold edge. Method: `measure_refs.py --atrop` (`chemdraw_refs/atrop.py`):
+per drawing the axis, each half's marked edge (side of the axis line, distance from it, angle to the axis, whether
+it is in the ring through the axis atom), the axis atom's ring neighbour on the marked side, ChemDraw's `AS` and
+RDKit's label; the marks' ink from the SVG. The ink is §21's perspective-ring ink, so no new preset key: every
+value below is a rule on `lengths.*`, the same in every preset.
+
+| Item | Measured | Class | Source of our value |
+|---|---|---|---|
+| Halves | both halves marked in all four drawings, their marked edges on **opposite** sides of the axis line (each half a ring tilted about the axis, the two about 90° apart) | exact | rule |
+| Marked edge | parallel to the axis (0.00°), the farthest ring edge from the axis line on its side: 0.866 x the bond length in the ring through the axis atom (C2–C3), 2.598 in the fused ring beyond (naphthalene's C6–C7, when the 2-substituent side is behind) | exact | rule |
+| Marks | edge Bold, wedges on its two ring neighbours, narrow away from it (ChemDraw writes WedgeBegin / WedgeEnd by drawing direction) | exact | §21 |
+| Ink | wedge 0.60 → 3.00 (`line_width` → `wedge_wide_end`), bold 2.00 (`bold_width`), mitered corners as §21 | exact | `lengths.*` |
+| Bold double | every bold edge is Order 2: the second line inside the ring at 3.29 from the bond axis = `bond_spacing` + (`bold_width` − `line_width`) / 2 (model 3.292), 0.60 wide, trimmed 1.90 at each end = that offset x tan 30° (model 1.901; §1.1's inner line at a larger offset) | exact (8 lines) | rule |
+| Stereo | ChemDraw: AS M on (R)-BINOL, P on (S)-BINOL and BINAP, none on the biphenyl. RDKit 2026.09 reads the same wedges as STEREOATROPCW / CCW and labels all four (biphenyl M) | exact | — |
+| Layout | BINOL, BINAP: axis vertical, the halves mirror images across the line through the axis's midpoint (2-substituents syn, both right); biphenyl: axis horizontal, halves related by a 180° turn (methyls anti) | placement | user decision |
+
+**Our rules** (`atrop.py`; user decisions 2026-12-15):
+- Spec: `axial: [{axis: "a-b", config: Ra | Sa | P | M, ortho: syn | anti}]`, atom maps of the two axis atoms.
+  Ra = M, Sa = P (CIP: Ra's near-1 → near-2 → far-1 runs counter-clockwise exactly when far-1 is clockwise from
+  near-1; ChemDraw and RDKit both call the reference's (R)-BINOL M). The configuration is RDKit's: the drawn marks
+  are put on one side, the axis atom's bond to its ortho atom on that side is given a wedge in a molblock of the
+  whole molecule (abbreviations expanded, so CIP ranks see OMe and PPh₂ as atoms), and RDKit's CIP label of the
+  axis decides; the other side when it disagrees (a hash to the other ortho atom when the bond to the forward one
+  is a Kekulé double). Worked out on the final coordinates, so it survives `flip_h`, `flip_about`, rotation and
+  alignment. RDKit 2026.09 perceives no axis in a ring of fewer than 8 atoms (a BINOL phosphate's 7-ring): then
+  the label is read on a copy with that ring cut at its single bond farthest from the axis (the ortho atoms' first
+  spheres, where their CIP order is decided, unchanged); ChemDraw's AS checks it in the gate.
+- A species whose halves' ortho atoms are equivalent (a 2,6-dimethylphenyl, a para-phenylene) is refused: RDKit
+  finds no axis.
+- Layout (one axis, not in a ring; user: syn, axis vertical): each half keeps CoordGen's own drawing; half a is
+  turned so the axis points down from a, half b so it points up from b, a on top. Each half's ortho atom with the
+  higher CIP rank (RDKit's legacy rank on the whole molecule) goes right; `ortho: anti` puts b's left. `rotate`
+  and flips apply after (the default `auto` rotation is 0). An axis in a ring (a BINOL phosphate): CoordGen's
+  layout turned so the axis is vertical, a on top, mirrored so a's higher-ranked ortho atom is right. Several
+  axes keep CoordGen's layout. The rank is a layout choice only (atomic numbers sphere by sphere out from the
+  ortho atom, CIP-wise), not the configuration.
+- Several axes (a terphenyl): a ring system two axes share is marked once, by the first; a later axis takes its
+  side from those marks, and its other half is mirrored across the axis (as `flip_about`) when that side gives
+  the wrong configuration.
+- Marks (user: both halves): each half's ring system (the rings through its axis atom and those fused to them,
+  not a ring holding the axis bond); its marked edge the ring bond (in one ring of it only) within 10° of parallel
+  to the axis, farthest on its side; wedges on that edge's ring neighbours in the same ring, wide at the edge. A
+  half with no such edge (a five-membered ring) is left flat; an axis with neither half markable is refused.
+- Kekulé: unless `kekule:` is given, a Kekulé form with every bold edge double is chosen when one exists (the
+  reference's; RDKit's resonance forms), changing only bonds between atoms the SMILES wrote aromatic (a Kekulé
+  SMILES keeps its bonds); else the bold edge is drawn single.
+- Drawing: a marked ring's bonds are §21's mitered strips; its double bonds keep their second line (the bold
+  double's as above).

@@ -1,0 +1,6 @@
+# expect: are not bonded
+preset: acs1996
+species:
+  binol:
+    smiles: "O[c:3]1ccc2ccccc2[c:1]1-c1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-4", config: Ra}]

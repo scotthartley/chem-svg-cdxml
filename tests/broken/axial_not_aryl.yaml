@@ -1,0 +1,6 @@
+# expect: must be a ring atom with two ring neighbours
+preset: acs1996
+species:
+  amide:
+    smiles: "C[C:1](=O)[N:2](C)c1ccccc1C"
+    axial: [{axis: "1-2", config: Ra}]

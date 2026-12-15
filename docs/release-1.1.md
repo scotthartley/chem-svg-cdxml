@@ -124,6 +124,31 @@ reactant's placement; schema, feature matrix, SKILL.md, README and CHANGELOG don
 approved 2026-12-15 (again with the sharp corners, with chair_2_x1.0 and m1_chair_2_x1.0). Gate phase 18 passed 2026-12-15 (style-spec.md §23.1), after the re-saves showed ChemDraw
 drawing the whole miter at sharp corners (`stroke-miterlimit` 10, §1). **F3 done 2026-12-15.**
 
+### F5 status
+
+Started 2026-12-15: `measure_refs.py --atrop` (`scripts/chemdraw_refs/atrop.py`), style-spec.md §24. The reference
+marks both halves of every biaryl as a ring in perspective (§21's bold edge and wedges), the halves' marks on opposite
+sides of the axis; every bold edge is a double bond (its second line measured). RDKit 2026.09 reads the reference's
+wedges as atropisomers and labels them P / M as ChemDraw does. User decisions 2026-12-15: `axial: [{axis: "a-b",
+config}]`, config Ra / Sa / P / M (Ra = M); the halves syn with the axis vertical by default, `ortho: anti` for
+the biphenyl look; both halves marked.
+
+Code 2026-12-15: `src/chem_svg_cdxml/atrop.py` (mark at parse time with the whole molecule kept for CIP; layout;
+marks on the final coordinates from RDKit's label of a one-wedge molblock, so flips, turns and alignment keep the
+configuration), §21's mitered strips for marked rings (`Molecule.persp_rings`, `haptic_draw.ring_polygons`), the
+bold double's second line (`draw_mol`). Beyond the reference: an axis in a 7-ring (BINOL phosphoric acid: RDKit
+perceives none there, so its label is read with the ring cut), several axes (a shared ring marked once, a half
+mirrored when needed), Kekulé forms chosen so the bold edges are double (only bonds the SMILES wrote aromatic).
+m1_atrop_x1.0's first four species land on atrop_x1.0's atoms and marks (0.01 bond length); RDKit reads our CDXML
+back as the spec's configuration under turns and flips (`tests/test_atrop.py`). Context specs
+`tests/specs/atrop_{step,mech,resonance,cycle}_x1.0.yaml`, `tests/broken/axial_*.yaml`; schema, feature matrix,
+README, SKILL.md and CHANGELOG done. Gallery case m1_atrop_x1.0 approved by the user 2026-12-15.
+
+Gate phase 19 passed (re-saves 2026-12-15): ChemDraw reads AS M on every Ra axis and P on every Sa (both BINOLs,
+BINAP, the phosphoric acid, both BINOL-type species of the step), and keeps every Bold and WedgeBegin bond. No AS on
+the 2,2′-dimethylbiphenyl (none on ChemDraw's own in atrop_x1.0 either) or on the terphenyl's two axes. ChemDraw reads
+the caption Tf2O as a formula fragment (seen before). **F5 done 2026-12-15.**
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

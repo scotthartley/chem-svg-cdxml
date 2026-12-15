@@ -324,7 +324,7 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
                 raise ValueError(f"species {name}: {e}") from None
             out.append(_for_display(spec, name, mol, lewis=True))
             continue
-        if sp.polymer is not None or sp.transition_state is not None or sp.haptic or sp.aromatic_circles or sp.coordination or (
+        if sp.polymer is not None or sp.transition_state is not None or sp.haptic or sp.aromatic_circles or sp.coordination or sp.axial or (
                 sp.chain_ends and sp.smiles is not None and sp.chair is None):
             mol, _ = parse_species(sp, base_dir, name)  # chain ends marked on the parsed atoms
             try:

@@ -72,6 +72,7 @@ Which features combine (and which raise an error), with a working example spec f
 | Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | Single species (`salt`) |
 | Lewis structure (every atom labeled, VSEPR shapes) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` \| `{shapes: {1: bent}}` | Lewis structures |
 | Bridged bicyclic cage in perspective (camphor, tropane, quinuclidine) | automatic; `bicyclic: flat` \| `false` | Single species (`bicyclic`) |
+| Atropisomer (BINOL, BINAP, biaryls: Ra / Sa) | `axial: [{axis: "1-2", config: Ra}]` (axis atoms' maps; `ortho: anti`) | Single species (`axial`) |
 | Chair conformer (fused, spiro pair; boat) | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` \| `{boat: true}` | Chairs |
 | Polymer, copolymer | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio}` | Polymers |
 | Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |

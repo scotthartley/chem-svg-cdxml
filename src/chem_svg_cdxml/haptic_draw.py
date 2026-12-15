@@ -46,11 +46,9 @@ def ring_polygons(drawer) -> dict[int, list[Point]]:
     front atom), each corner the miter of the two bonds' strip edges at that atom."""
     out: dict[int, list[Point]] = {}
     m = drawer.mol
-    for g in m.haptic:
-        if g.kind != "ring":
-            continue
-        n = len(g.atoms)
-        ring = g.atoms
+    rings = [g.atoms for g in m.haptic if g.kind == "ring"] + list(m.persp_rings)  # persp_rings: atrop.py
+    for ring in rings:
+        n = len(ring)
         bonds = [next(bd for bd in m.bonds if {bd.a, bd.b} == {ring[k], ring[(k + 1) % n]}) for k in range(n)]
         sides = []  # per edge k: ((p+, d), (p-, d)) the two strip edges, from ring[k] to ring[k+1]
         for k in range(n):

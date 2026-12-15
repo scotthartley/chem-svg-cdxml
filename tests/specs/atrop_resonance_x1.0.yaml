@@ -1,0 +1,14 @@
+# Atropisomers as resonance contributors: an (R)-BINOL naphthoxide's charge moved to C3 (feature-matrix.md: axial).
+preset: acs1996
+species:
+  oxide:
+    smiles: "[O-:5][C:3]1=[CH:7][CH:8]=C2C=CC=CC2=[C:1]1-[c:2]1c(O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Ra}]
+  carbanion:
+    smiles: "[O:5]=[C:3]1[CH-:7][CH:8]=C2C=CC=CC2=[C:1]1-[c:2]1c(O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Ra}]
+steps:
+  - resonance: [oxide, carbanion]
+    arrows:
+      - - {from: "lp(5)", to: "between(5,3)"}
+        - {from: "bond(3=7)", to: "atom(7)"}

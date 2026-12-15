@@ -1,0 +1,12 @@
+# Atropisomers in a plain step: (R)-BINOL to its bis-triflate, the product aligned to it (feature-matrix.md: axial).
+preset: acs1996
+species:
+  binol:
+    smiles: "[OH:5][c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4]([OH:6])ccc2ccccc12"
+    axial: [{axis: "1-2", config: Ra}]
+  ditriflate:
+    smiles: "FC(F)(F)S(=O)(=O)[O:5][c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4]([O:6]S(=O)(=O)C(F)(F)F)ccc2ccccc12"
+    abbreviate: [OTf]
+    axial: [{axis: "1-2", config: Ra}]
+steps:
+  - {from: binol, to: ditriflate, above: Tf2O, below: pyridine}

@@ -131,7 +131,9 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          # fused and spiro chairs, the boat (style-spec.md §14.3; docs/release-1.1.md F8)
          "examples/m1/m1_chair_2_x1.0.yaml",
          # bridged bicyclic cages (style-spec.md §23; docs/release-1.1.md F3)
-         "examples/m1/m1_bicyclic_x1.0.yaml"]
+         "examples/m1/m1_bicyclic_x1.0.yaml",
+         # atropisomers (style-spec.md §24; docs/release-1.1.md F5)
+         "examples/m1/m1_atrop_x1.0.yaml"]
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
@@ -160,7 +162,8 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m1/m1_haptic_x1.0.yaml", "examples/m1/m1_aromatic_x1.0.yaml", "examples/m6/m6_tsuji_trost_cycle_x1.0.yaml",
                "examples/m1/m1_coordination_x1.0.yaml",
                "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml",
-               "examples/m1/m1_chair_2_x1.0.yaml", "examples/m1/m1_bicyclic_x1.0.yaml"]
+               "examples/m1/m1_chair_2_x1.0.yaml", "examples/m1/m1_bicyclic_x1.0.yaml",
+               "examples/m1/m1_atrop_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}
