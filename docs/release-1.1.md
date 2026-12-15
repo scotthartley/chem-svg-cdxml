@@ -102,6 +102,12 @@ SMILES stereo at the fusion), a `rings:` list picks some. The boat: ChemDraw's i
 candidates rendered in `build/scratch/f8/`, the user chose the chair template turned so its middle bonds
 are horizontal, with the bow the stern's mirror image (§14.3).
 
+2026-12-15: the boat's substituent bonds are the turned chair's (user: no 90° angles). Code in
+`src/chem_svg_cdxml/chair.py` (second chairs fitted to the shared atoms, spiro pentagon, boat frame),
+`chair: {rings, boat}`; gallery cases chair_2_x1.0 and m1_chair_2_x1.0 approved 2026-12-15; schema,
+feature matrix, SKILL.md and CHANGELOG done. Left: CDXML gate phase 17 (`cdxml_gate.py --phase 17`,
+ChemDraw re-saves into `reference_renders/resaves/phase17/`).
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:

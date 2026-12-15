@@ -71,7 +71,7 @@ Which features combine (and which raise an error), with a working example spec f
 | Charges: circled, custom text | `charges: {circled: true}`; `charge_labels: {1: "+3"}` | Single species |
 | Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | Single species (`salt`) |
 | Lewis structure (every atom labeled, VSEPR shapes) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` \| `{shapes: {1: bent}}` | Lewis structures |
-| Chair conformer | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` | Chairs |
+| Chair conformer (fused, spiro pair; boat) | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` \| `{boat: true}` | Chairs |
 | Polymer, copolymer | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio}` | Polymers |
 | Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |
 | Bracketed ion [NH4]⁺, [SO4]²⁻ (net charge at ']') | `bracket: true` \| `{charge: "3+", atom_charges: true}` | Single species (`bracket`) |
@@ -134,7 +134,7 @@ steps:
 
 - Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance; `retro` / `no_reaction` not with curved arrows or in a cycle).
 - Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text).
-- Lewis structures: rings, more than 7 electron domains. Chairs: fused or spiro rings, sp² ring atoms, boats.
+- Lewis structures: rings, more than 7 electron domains. Chairs: hydrindanes, bridged or three fused rings, sp² ring atoms.
 - Bridged ring systems from SMILES (camphor, morphine) come out scrambled; `validate.py` says so. Draw them
   as a molfile with the bridge in perspective and name it in `front:` (`grep -n 'Bridged ring' references/scheme-schema.md`).
 

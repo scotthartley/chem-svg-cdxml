@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Chairs: `chair: true` draws a fused pair of six-membered rings (trans- and cis-decalin, steroid rings
+  A/B) as two chairs and a spiro pair as a chair with a pentagon or a second chair; `rings:` picks the
+  pair. `chair: {boat: true}` draws a boat. New example m1_chair_2.
 - Alkyl formulas C2H5, C3H7 … (CnH2n+1, n ≥ 2) stay in order when the bond leaves to the right (C6H13–Ph,
   not H13C6–Ph), as ChemDraw shows them; CH3 and other formulas still reverse (H3C–, EtO2C–).
 - Interacting catalytic cycles: `cycles:` (named cycles) with `links: [{mesh: [a, b]}]` draws two or more

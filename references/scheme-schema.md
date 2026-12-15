@@ -396,7 +396,7 @@ species:
 | `species.<name>.circled_charges` | bool | Overrides `charges.circled` for this species. |
 | `species.<name>.charge_labels` | map: atom-map number → text | Draw this charge text instead of the formal charge: one sign before or after optional digits (`+3`, `2+`, `-`; `-` draws the minus bar). Display only: electron bookkeeping keeps the SMILES charge; a neutral atom draws it too (an oxidation state). Never circled. |
 | `species.<name>.lewis` | `true` \| `{electrons: shared \| formal_charge \| oxidation_state, bonds: dots \| lines, geometry: vsepr \| lattice, shapes: {<map>: <shape>}}` | Draw a Lewis structure (below). `true` = `{electrons: shared, bonds: dots, geometry: vsepr}`; `bonds: lines` needs `shared`. SMILES only, specs without `steps` only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs` (the last two are implied). `orientation.rotate` must be a multiple of 90; `flip_h` / `flip_v` are allowed. |
-| `species.<name>.chair` | `true` \| `{ring, flip, axial, equatorial, start}` | Draw the six-membered ring as a chair (below). SMILES only; not with `lewis`, `molfile` or `orientation`. Atoms are atom-map numbers. |
+| `species.<name>.chair` | `true` \| `{ring, rings, flip, axial, equatorial, start, boat}` | Draw the six-membered ring as a chair, a fused or spiro pair of rings as two, or the ring as a boat (below). SMILES only; not with `lewis`, `molfile` or `orientation`. Atoms are atom-map numbers. |
 | `species.<name>.front` | list of `"m-n"` (atom ids of a bond: map number, else 1-based index, so a molfile's own atom numbers work) | Where two bonds cross at equal depth, draw these whole and cut the other (default: the later bond in the SMILES or molfile). Naming one also tells `validate.py` the crossings are meant (a bridge drawn in perspective); its crossing message names the bonds' atoms. A chair sets its own front/back from depth. |
 | `species.<name>.polymer` | `{units, start, end, kind, label, ratio}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below). |
 | `species.<name>.chain_ends` | list of atom-map numbers | Draw these `[*:k]` atoms (one bond each) as wavy chain ends: a squiggle across the bond's end (style-spec.md §17). Electron bookkeeping treats `*` as R. |
@@ -720,11 +720,26 @@ species:
   menthol: {smiles: "CC(C)[C@@H]1CC[C@@H](C)C[C@H]1O", chair: true}
   axial_methyl: {smiles: "[CH3:1]C1CCCCC1", chair: {flip: true}}
   e2_substrate: {smiles: "[H:4][CH:3]1CCCC[CH:2]1[Br:5]", chair: {axial: [5, 4]}}   # start: 2 would crowd its E2 arrows
+  trans_decalin: {smiles: "C1CC[C@H]2CCCC[C@@H]2C1", chair: true}
+  a_b_steroid: {smiles: "C[C@]12CC[C@H](O)C[C@@H]1CCCC2", chair: true}
+  boat: {smiles: "C[C@H]1CC[C@H](C)CC1", chair: {boat: true}}
 ```
 
-- **Ring:** one six-membered ring of sp³ atoms (ring O, N, S allowed), not fused, bridged or
-  spiro. Cyclohexene, cyclohexanone's sp² carbon and benzene are refused (drawn flat). With more
-  than one six-membered ring, `ring: [six maps]` names it.
+- **Ring:** one six-membered ring of sp³ atoms (ring O, N, S allowed). Cyclohexene,
+  cyclohexanone's sp² carbon and benzene are refused (drawn flat). With more than one
+  six-membered ring and no fusion, `ring: [six maps]` names it.
+- **Fused and spiro pairs** (style-spec.md §14.3): `chair: true` draws two six-membered rings
+  sharing a bond (decalin) as two chairs, and a spiro pair (a six-membered ring with a five- or
+  six-membered one on one atom) as a chair with a pentagon or a second chair. trans-Decalin is
+  ChemDraw's drawing exactly; the cis ring joins on an axial bond. The fusion follows the SMILES
+  stereo; a trans fusion is never diaxial. Steroid rings A/B are drawn as the decalins (5α trans,
+  5β cis). `rings: [[maps], [maps]]` names the pair when the species has more. Refused: a
+  six-membered ring fused to a five (hydrindane), bridged rings, three or more fused rings. RDKit
+  keeps no stereo across a spiro atom, so the two rings of a spiro pair flip independently (each
+  by its A-values).
+- **Boat:** `chair: {boat: true}` draws the ring as a boat: the chair's back half turned level,
+  the bow its mirror image, the front bow bond in front. Substituent bonds are the turned chair's
+  (flagpoles lean in). Not with `flip`, `axial`, `equatorial` or `rings`.
 - **Axial / equatorial** come from the SMILES stereo. Of the two ring flips, the one with the
   smaller sum of A-values over its axial groups is drawn (tBu locks the ring; F goes axial
   before CH₃). `flip: true` draws the other one; `axial: [maps]` / `equatorial: [maps]`
