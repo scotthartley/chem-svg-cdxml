@@ -55,6 +55,10 @@ neighboring bond on each side.
 - At a degree-2 atom this is a single miter cut, so adjacent bonds share an edge.
 - At a degree-3 atom the two cuts meet at the atom center, which gives a pointed end.
 - At a degree-1 atom the end is butt, perpendicular to the bond.
+- A sharp join keeps its whole miter: ChemDraw draws the 23° corner of a perspective norbornane to its tip (miter
+  ratio 5.0, 1.43 pt beyond the atom; bicyclic_x1.0 re-save 2026-12-15, the fragment box agreeing), past SVG's
+  default `stroke-miterlimit` of 4. We write `stroke-miterlimit="10"` on a polyline with a join past 4
+  (`scene.MITER_LIMIT`; ChemDraw's own limit is unmeasured, 10 a choice) and count the tip in the ink box.
 - Overall, the ChemDraw output looks like miter-joined polylines. It does not look like
   separate butt-capped strokes (design.md §3.3 discrepancy, below).
 
@@ -2072,3 +2076,78 @@ Gate (re-saves 2026-12-14 in `reference_renders/resaves/phase15/`, ChemDraw 26.1
   coord_geom_x1.0 stores it (`cdxml_writer.nickname_node`: the stored form is computed from the drawn text).
   The phase 14 haptic case, (arene)Cr(CO)₃, had the same fault. **Confirmed** by round-2 re-saves of phases 14 and
   15 (round 1 in `phase15_1/`): ChemDraw shows "OC", and labels now move at most 0.01 pt (0.33 in round 1).
+
+## 23. Bridged bicyclic cages (source: bicyclic_x1.0, ChemDraw 26.1.0.6801, redrawn 2026-12-15; `measure_refs.py --bicyclic`)
+
+bicyclic_x1.0 (the user, redrawn 2026-12-15 in the chairs' perspective, §14.1): norbornane, bicyclo[2.2.2]octane,
+bicyclo[3.2.1]octane, bicyclo[3.3.1]nonane, tropane, camphor and quinuclidine in perspective; norbornane,
+bicyclo[2.2.2]octane and quinuclidine flat ("better aligned with normal skeletal structures"). Method:
+`measure_refs.py --bicyclic` (`chemdraw_refs/bicyclic.py`): per fragment the cage (two bridgeheads, three bridges,
+longest first), its vertices per bond length from bridgehead A (y down; A, B, then each bridge from A to B), its bond
+lengths, the crossing (front by Z), wedges and substituents. One reference set at x1.0: every key is a ratio to the
+bond length or an angle, the same in every preset (`exempt`).
+
+| Item | Measured | Class | Preset key (`bicyclic.`) |
+|---|---|---|---|
+| Perspective frames | bonds 1.000 or 0.750 (foreshortened) x the bond length on the chair's grid (12.47 / 7.20 offsets, §14.1); [3.3.1]'s second three-atom bridge hand-placed (1.076, 0.881) | exact | `b221`, `b222`, `b321`, `b331` (`vertices`) |
+| Derived drawings | tropane on [3.2.1], camphor on norbornane, quinuclidine on [2.2.2]: their cages fit the parent's within 0.001 pt (`same_as`) | exact | — |
+| Crossings | one per perspective cage: norbornane and [3.2.1] draw bridgehead A's bond into the longest bridge in front; [2.2.2], [3.3.1] and quinuclidine bridgehead B's bond into the second bridge | exact | `front` |
+| Flat views | the two longest bridges a regular hexagon (bridgeheads para, 2.0 apart); norbornane's bridge atom at the centre, both bridge bonds `WedgeBegin` (narrow at the bridgehead); [2.2.2]'s inner bridge 0.800 / 0.615 / 0.800, no marks | exact | `b221_flat`, `b222_flat` (`wedges`) |
+| Camphor's substituents | bridgehead methyl at 180° (along the axis from the other bridgehead), C=O at 270°, the gem-dimethyl at 45° and 135° (90° apart about 90°) | placement | `geminal_deg` 90 |
+| Tropane's N-methyl | 90° (straight up from the bridge N) | placement | — |
+| Heteroatom bridgehead | quinuclidine's N on the front bond's bridgehead (B); ChemDraw draws the rear bond through the N (its knockout misses it) | placement | — |
+
+**Our rules** (`bicyclic.py`; user decisions 2026-12-15: automatic, `bicyclic: false` opts out; the perspective
+view by default, `bicyclic: flat` for the flat ones):
+- Scale (user, 2026-12-15): every perspective template is drawn at 1 / 0.750 = 1.333 of its measured size, so
+  norbornane's foreshortened two-atom bridge bond comes out at the bond length and a double bond there
+  (norbornene) reads as one (`bicyclic.scale`, from the b221 template). Substituent bonds stay at the bond length;
+  the flat views as measured.
+- A species whose one bridged ring system is a bicycle with a template ([2.2.1], [2.2.2], [3.2.1], [3.3.1]) is drawn
+  on it, whatever its elements. Others (α-pinene's [3.1.1], adamantane, morphine) keep RDKit's layout and validate's
+  molfile hint. A molfile keeps its own layout. `rotate` and `flip_v` are refused on a templated cage; `flip_h` draws
+  the template's mirror image.
+- Placement: every way the cage maps onto the template (bridgeheads swapped, equal bridges exchanged) and its mirror
+  image in x. RDKit's 3D embedding (the SMILES stereo kept; of 10 conformers the lowest MMFF energy, as one
+  embedding can leave cocaine's piperidine a twist boat) is fitted to each (least squares); the left-out axis is
+  the depth. A placement whose depths put the template's front bond behind is dropped (the flat norbornane: its
+  bridge atom must be nearer than the bridgeheads), so the drawing shows the molecule, not its mirror image; without
+  stereo in the SMILES either mirror image will do. Atom depths (Atom.z) are the fitted ones, so a substituent's
+  crossings are decided by the same rule as the cage's (§14.2).
+- Substituents: a bridgehead's along the axis from the other bridgehead (its direction in 3D); another cage atom's
+  away from its two cage neighbours (the opposite of their unit vectors' sum); both on a 30° grid unless that comes
+  within 30° of a cage bond. Two substituents, or one on a stereocenter, take the two slots `geminal_deg` apart about
+  that line: exo / endo by which of the other two bridges the bond leans toward in 3D (mean distance to their
+  atoms; a lone substituent's partner is its H), the slot leaning toward the same bridge on the page (2-norbornyl:
+  endo toward C5–C6, under the cage); a lone one on the bisector instead when its 3D bond projects nearer that
+  (endo-2-norborneol at the front vertex: straight down; user, 2026-12-15). Atoms further out: RDKit with these pinned (chair.py's second shell).
+- Chair rings (user, 2026-12-15: cocaine): a six-membered cage ring that fits the chair template (turned, scaled,
+  mirrored; within 0.15 of its bond length: [3.2.1]'s and both of [3.3.1]'s, not [2.2.2]'s boats) gives the atoms
+  of its longer bridges the chair's bonds (§14.1): axial along the template's axial, equatorial along the ring bond
+  one removed. Of two substituents the one nearer the 3D ring's normal is axial; one alone is axial when within
+  60° of it, else equatorial (cocaine: 2β-CO₂Me axial, 3β-OBz equatorial). A double bond out of the ring (C=O)
+  stays on the bisector; the one-atom bridge (tropane's N) keeps its own rule.
+- Flat views: a lone substituent on the bisector (120° to both ring bonds), its stereo by a wedge.
+  A bridgehead heteroatom's lone pair goes where its substituent would (quinuclidine's N, out along the axis).
+- Choice: fewest crossings outside the cage's own, then (a species drawn from another cage: a product from its
+  reactant) the reactant's placement unless that crowds more than 0.5 bond length, then the least crowded (to 0.1
+  bond length), a heteroatom bridgehead on the front bond's end, substituents nearest the viewer (camphor: both on
+  the front bond), the template unmirrored. With these, all ten drawings come back on ChemDraw's positions (0.1 pt)
+  with its front bonds (`tests/test_bicyclic.py`).
+- The flat views refuse a cage whose shortest bridge (inside the hexagon) carries substituents (camphor); their other
+  stereocenters get wedges as usual, the bridgeheads none but the template's.
+- A label hides a bond behind it (`draw_mol.label_cut`, any species): a bond farther than the labeled atom (depth),
+  or crossed by a bond through it, stops the §2.1 clearance short of the element outline on each side. ChemDraw
+  draws quinuclidine's rear bond through the N; the user asked for it hidden (2026-12-15).
+
+### 23.1 CDXML (gate phase 18: `cdxml_gate.py --phase 18`)
+
+The cage is ordinary nodes and bonds; the crossings go in Z order as §14.2 (ChemDraw cuts the lower-Z bond). Like
+ChemDraw's own perspective drawings, a perspective cage carries no stereo marks: its stereo is in the geometry, which
+ChemDraw doesn't read. The flat norbornane's bridge is two `WedgeBegin` bonds, as in bicyclic_x1.0.
+
+**Gate (phase 18, passed 2026-12-15):** `cdxml_gate.py --phase 18` writes bicyclic_x1.0's templates and
+m1_bicyclic_x1.0. ChemDraw's re-saves pair every node (187 in m1_bicyclic) and record the same front bond
+(CrossingBonds, by Z) at all 23 crossings. Positions, label and fragment boxes agree within 0.012 pt, once the
+fragment box counts the whole miter at a sharp corner (§1 joins; before that, boxes were up to 1.28 pt short at
+norbornane's 23° corner, and m1_chair_2's spiro pentagon box 1.1 pt short).

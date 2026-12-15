@@ -342,7 +342,7 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
                                        chair=chair_spec(sp, preset), registry=spec.registry,
                                        chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
                                        wedge_on=sp.map_pairs("wedge_on"), show_h=sp.show_h,
-                                       stubs=stub_counter(spec, name, preset, bl))
+                                       stubs=stub_counter(spec, name, preset, bl), bicyclic=bicyclic_spec(sp, preset))
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         else:
@@ -425,11 +425,13 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
                                 chair=chair_spec(sp, preset), registry=spec.registry,
                                 chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
                                 wedge_on=sp.map_pairs("wedge_on"), stubs=stub_counter(spec, name, preset, bl),
-                                haptic_params=preset.haptic, coord_params=preset.coordination)
+                                haptic_params=preset.haptic, coord_params=preset.coordination,
+                                bicyclic=bicyclic_spec(sp, preset))
         try:
             built[name] = build(o.flip_h)
             if (not cands and sp.orientation is None and not from_file and sp.chair is None
-                    and sp.transition_state is None and not sp.haptic and not sp.coordination and _faces_away(spec, name, built[name], base_dir)):
+                    and sp.transition_state is None and not sp.haptic and not sp.coordination and built[name].chair_ring is None
+                    and _faces_away(spec, name, built[name], base_dir)):
                 built[name] = build(True)
         except ValueError as e:
             raise ValueError(f"species {name}: {e}") from None
@@ -486,6 +488,13 @@ def scheme_molecules(spec: Spec, base_dir: Path) -> dict[str, chem.Molecule]:
     return {n: _for_display(spec, n, p.molecule()) for n, p in scheme_prepared(spec, base_dir).items()}
 
 
+def bicyclic_spec(sp: Species, preset) -> chem.BicyclicSpec | None:
+    """The species' cage layout (bicyclic.py), or None: `bicyclic: false`, or a Lewis structure."""
+    if sp.bicyclic is False or sp.lewis_mode:
+        return None
+    return chem.BicyclicSpec(preset.bicyclic, sp.bicyclic, preset.chair)
+
+
 def chair_spec(sp: Species, preset) -> chem.ChairSpec | None:
     c = sp.chair
     if c is None:
@@ -497,9 +506,10 @@ def chair_spec(sp: Species, preset) -> chem.ChairSpec | None:
 def with_front(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
     """The species' `front` bonds (pairs of atom ids: the map number, else the 1-based index, so a
     hand-drawn molfile's bond can be named; inbox 2026-12-05) as Molecule.front bond indices, and
-    for a SMILES species its bridged ring atoms (chem.bridged_atoms: validate's molfile hint)."""
+    for a SMILES species its bridged ring atoms not drawn on a template (chem.bridged_atoms: validate's
+    molfile hint)."""
     sp = spec.species[name]
-    if sp.smiles is not None and sp.polymer is None:
+    if sp.smiles is not None and sp.polymer is None and mol.cage is None:  # a templated cage is drawn (bicyclic.py)
         mol = replace(mol, bridged=chem.bridged_atoms(mol))
     if not sp.front:
         return mol

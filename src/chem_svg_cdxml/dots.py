@@ -85,6 +85,8 @@ class DotPlacement:
             for kind, d in [("pair", d) for d in shaped[:pairs]] + [("radical", d) for d in shaped[pairs:pairs + radicals]]:
                 out.append(self._dot_set(i, kind, d, _side_name(d), box))
             return self._spread(out)
+        if a.pair_dir is not None and pairs == 1 and not radicals:  # a cage bridgehead (bicyclic.py): out along its axis
+            return [self._dot_set(i, "pair", a.pair_dir, _side_name(a.pair_dir), box)]
         cands = SIDES
         nb = self.mol.neighbors(i)
         if self.mol.lewis is not None and len(nb) == 1:

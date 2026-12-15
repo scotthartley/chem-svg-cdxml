@@ -618,6 +618,10 @@ class Species(BaseModel):
     charge_labels: dict[int, str] = Field(default_factory=dict)  # atom-map number -> drawn charge text (+3, 2−); display only
     chair: bool | ChairOptions | None = None  # draw the six-membered ring as a chair (true = ChairOptions())
     front: list[str] = Field(default_factory=list)  # "m-n" bonds (atom maps) drawn whole where bonds cross (§14.2)
+    # a bridged bicyclic cage (norbornane, [2.2.2], [3.2.1], [3.3.1]) on ChemDraw's template (bicyclic.py,
+    # style-spec.md §23): perspective (the default), flat ([2.2.1] and [2.2.2]: the two longest bridges a
+    # hexagon), or false (RDKit's layout)
+    bicyclic: Literal["perspective", "flat", False] = "perspective"
     # carbenes / nitrenes ([C], [CH2], [N]) kept as two unpaired electrons; others are singlets (a lone pair).
     # Atom ids as in show_carbons.
     triplet: list[int | str] = Field(default_factory=list)

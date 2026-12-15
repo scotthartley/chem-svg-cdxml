@@ -1,0 +1,7 @@
+# Bridged bicyclic cages in a plain scheme step: camphor reduced to isoborneol (feature-matrix.md: bicyclic).
+preset: acs1996
+species:
+  camphor: {smiles: "CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2"}
+  isoborneol: {smiles: "CC1(C)[C@@H]2CC[C@@]1(C)[C@H](O)C2"}
+steps:
+  - {from: camphor, to: isoborneol, above: NaBH4, below: MeOH}

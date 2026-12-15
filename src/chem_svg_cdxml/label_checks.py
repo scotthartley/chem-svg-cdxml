@@ -131,8 +131,10 @@ def _bridged_hint(name: str, mol: Molecule, problems: list[str]) -> list[str]:
     if not mol.bridged or not any(p.startswith(f"species-{name}:") and not _CROSSING.match(p) for p in problems):
         return []
     return [f"species-{name}: bridged ring system (atoms {', '.join(mol.atoms[i].id for i in mol.bridged)}): RDKit's "
-            "layout can't draw this cage readably; give the species as a molfile instead, the bridge drawn in "
-            "perspective across its ring, and name the bridge bond in front: for the crossing it makes"]
+            "layout can't draw this cage readably. Bicyclo[2.2.1], [2.2.2], [3.2.1] and [3.3.1] cages are drawn on "
+            "ChemDraw's templates unless the species has bicyclic: false; for any other cage give the species as "
+            "a molfile, the bridge drawn in perspective across its ring, and name the bridge bond in front: for the "
+            "crossing it makes"]
 
 
 def check_lewis(name: str, d: Drawer) -> list[str]:

@@ -1,0 +1,13 @@
+# Bridged bicyclic cages in a curved-arrow step: quinuclidine's N alkylated by MeBr (feature-matrix.md: bicyclic).
+preset: acs1996
+species:
+  quinuclidine: {smiles: "C1C[N:1]2CCC1CC2"}
+  mebr: {smiles: "[CH3:2][Br:3]"}
+  salt: {smiles: "C1C[N+:1]2([CH3:2])CCC1CC2"}
+  bromide: {smiles: "[Br-:3]"}
+steps:
+  - from: [quinuclidine, mebr]
+    to: [salt, bromide]
+    arrows:
+      - {type: two_electron, from: "lp(1)", to: "between(1,2)"}
+      - {type: two_electron, from: "bond(2-3)", to: "atom(3)"}

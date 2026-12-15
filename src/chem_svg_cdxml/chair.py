@@ -319,7 +319,7 @@ def second_shell(mol: Chem.Mol, pl: Placement, bond_length: float) -> list[dict[
     return out[:16]  # (2 choices per substituent; more than 4 such substituents: the first 16)
 
 
-def _pinned_layout(mol: Chem.Mol, pts: dict[int, Point], bond_length: float) -> Chem.Mol:
+def pinned_layout(mol: Chem.Mol, pts: dict[int, Point], bond_length: float) -> Chem.Mol:
     """A copy of mol laid out by RDKit with `pts` (pt, y down) pinned (1.5 A per bond length, y up)."""
     m = Chem.Mol(mol)
     k = 1.5 / bond_length
@@ -414,7 +414,7 @@ def choose(mol: Chem.Mol, c: Chair, choice: ChairChoice, bond_length: float) -> 
     scored = []
     for n, p in enumerate(cands):
         for k, extra in enumerate(second_shell(mol, p, bond_length)):
-            m = _pinned_layout(mol, {**p.pts, **extra}, bond_length)
+            m = pinned_layout(mol, {**p.pts, **extra}, bond_length)
             scored.append((key(p, m), n, k, p, m))
     _, _, _, p, m = min(scored, key=lambda t: t[:3])
     return p, m
@@ -442,7 +442,7 @@ def _unit(v: Point) -> Point:
 
 
 def chair_frame(c: Chair) -> Frame:
-    """The unflipped template (the flipped one is its mirror: `_moved(f, mirror=True)`)."""
+    """The unflipped template (the flipped one is its mirror: `moved(f, mirror=True)`)."""
     tv, up, eq = template(c, False)
     eq_ring = []
     for k in range(6):
@@ -453,7 +453,7 @@ def chair_frame(c: Chair) -> Frame:
     return Frame(list(tv), [(0.0, -1.0) if u else (0.0, 1.0) for u in up], list(eq), eq_ring, list(up))
 
 
-def _moved(f: Frame, mirror: bool = False, theta: float = 0.0, origin: Point = (0.0, 0.0),
+def moved(f: Frame, mirror: bool = False, theta: float = 0.0, origin: Point = (0.0, 0.0),
            shift: Point = (0.0, 0.0)) -> Frame:
     """f mirrored (x -> -x), turned by theta (rad, on the page: y down) about `origin`, then shifted."""
     c, sn = math.cos(theta), math.sin(theta)
@@ -480,7 +480,7 @@ def _fit(f: Frame, anchors: list[tuple[int, Point]]) -> tuple[float, Frame]:
     a = sum((p[0] - cs[0]) * (q[0] - cd[0]) + (p[1] - cs[1]) * (q[1] - cd[1]) for p, q in zip(src, dst))
     b = sum((p[0] - cs[0]) * (q[1] - cd[1]) - (p[1] - cs[1]) * (q[0] - cd[0]) for p, q in zip(src, dst))
     th = math.atan2(b, a)
-    g = _moved(f, theta=th, origin=cs, shift=(cd[0] - cs[0], cd[1] - cs[1]))
+    g = moved(f, theta=th, origin=cs, shift=(cd[0] - cs[0], cd[1] - cs[1]))
     return max(math.dist(g.pts[k], t) for k, t in anchors), g
 
 
@@ -495,7 +495,7 @@ def second_chair(c: Chair, ring2: list[int], fixed: dict[int, Point], targets: d
     base = chair_frame(c)
     fits = []
     for mirror in (False, True):
-        f = _moved(base, mirror=mirror)
+        f = moved(base, mirror=mirror)
         for start, direction in itertools.product(range(6), (1, -1)):
             verts = [(start + direction * k) % 6 for k in range(6)]
             anchors = [(verts[ring2.index(i)], p) for i, p in {**fixed, **targets}.items()]
@@ -536,7 +536,7 @@ def boat_frame(c: Chair) -> Frame:
     f = chair_frame(c)
     v = f.pts
     th = -math.atan2(v[3][1] - v[2][1], v[3][0] - v[2][0])
-    g = _moved(f, theta=th, origin=v[2], shift=(-v[2][0], -v[2][1]))
+    g = moved(f, theta=th, origin=v[2], shift=(-v[2][0], -v[2][1]))
     w = g.pts
     cx = (w[0][0] + w[2][0] + w[3][0] + w[5][0]) / 4
     bow = (2 * cx - w[4][0], w[4][1])
@@ -627,7 +627,7 @@ def system_candidates(mol: Chem.Mol, c: Chair, host: list[int], second: list[int
     out = []
     base = chair_frame(c)
     for flipped in (False, True):
-        f = _moved(base, mirror=flipped)
+        f = moved(base, mirror=flipped)
         for start, direction in itertools.product(range(6), (1, -1)):
             verts = [(start + direction * k) % 6 for k in range(6)]
             o = f.pts[verts[0]]
@@ -691,9 +691,9 @@ def boat_candidates(mol: Chem.Mol, c: Chair, ring: list[int], bond_length: float
     fc = faces(mol, ring)
     out = []
     for mirror in (False, True):
-        f = _moved(base, mirror=mirror)
+        f = moved(base, mirror=mirror)
         # the faces' sense: the chair's polygon (the boat's crosses itself), vertex order as the boat's
-        chair_pts = _moved(chair_frame(c), mirror=mirror).pts
+        chair_pts = moved(chair_frame(c), mirror=mirror).pts
         ref = [chair_pts[j] for j in (1, 2, 3, 4, 5, 0)]
         for start, direction in itertools.product(range(6), (1, -1)):
             verts = [(start + direction * k) % 6 for k in range(6)]
@@ -740,7 +740,7 @@ def choose_from(mol: Chem.Mol, cands: list[Placement], bond_length: float, flip:
     scored = []
     for n, p in enumerate(cands):
         for k, extra in enumerate(second_shell(mol, p, bond_length)):
-            m = _pinned_layout(mol, {**p.pts, **extra}, bond_length)
+            m = pinned_layout(mol, {**p.pts, **extra}, bond_length)
             scored.append((key(p, m), n, k, p, m))
     _, _, _, p, m = min(scored, key=lambda t: t[:3])
     return p, m

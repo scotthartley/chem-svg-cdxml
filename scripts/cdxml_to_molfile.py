@@ -9,7 +9,7 @@ y up), so chem.from_molfile scales them back to the exact positions on ChemDraw'
 
 Writes templates/m1/<reference>__<n>.mol (templates/m2/ for scheme references, templates/m3/
 for mechanism references, radicals kept; templates/m4/ for resonance references; templates/abbrev/
-for the abbreviation references; templates/chair/ for chair_x*), with n =
+for the abbreviation references; templates/chair/ for chair_x*; templates/bicyclic/ for bicyclic_x*), with n =
 fragment order in the CDXML (1-based). Fragments whose bonds cross (CDXML CrossingBonds: the
 crossing cases of chair_x*, one bond per fragment) are merged into the first one's template, and
 templates/chair/<reference>__<n>.front.json lists the bonds ChemDraw draws in front at each
@@ -43,6 +43,7 @@ OUT_M3 = mr.REPO / "templates" / "m3"
 OUT_M4 = mr.REPO / "templates" / "m4"
 OUT_ABBREV = mr.REPO / "templates" / "abbrev"
 OUT_CHAIR = mr.REPO / "templates" / "chair"
+OUT_BICYCLIC = mr.REPO / "templates" / "bicyclic"
 ANUM = {v: k for k, v in mr.ELEMENTS.items()}
 DIRS = {"WedgeBegin": Chem.BondDir.BEGINWEDGE, "WedgedHashBegin": Chem.BondDir.BEGINDASH}
 M1_REFERENCES = ["m1_set_x1.0", "m1_set_x0.8", "m1_set_x0.6", "double_bonds_x1.0", "labels_x1.0",
@@ -56,6 +57,7 @@ M4_REFERENCES = ["resonance_x1.0", "resonance_x0.8", "resonance_x0.6",
 ABBREV_REFERENCES = ["abbrev_x1.0", "abbrev_x0.8", "abbrev_x0.6", "abbrev_2_x1.0", "abbrev_2_x0.8", "abbrev_2_x0.6",
                      "ligands_x1.0", "ligands_x0.8", "ligands_x0.6"]
 CHAIR_REFERENCES = mr.CHAIR_REFS + mr.CHAIR_2_REFS
+BICYCLIC_REFERENCES = mr.BICYCLIC_REFS
 
 
 
@@ -197,7 +199,7 @@ def with_wedges(block: str, doc: mr.Doc, ids: list[str]) -> str:
 def template_path(name: str, n: int) -> Path:
     out = (OUT_M2 if name.startswith("scheme_") else OUT_M3 if name.startswith("mech_")
            else OUT_M4 if name.startswith("resonance_") else OUT_ABBREV if name.startswith(("abbrev_", "ligands_"))
-           else OUT_CHAIR if name.startswith("chair_") else OUT)
+           else OUT_CHAIR if name.startswith("chair_") else OUT_BICYCLIC if name.startswith("bicyclic_") else OUT)
     return out / f"{name}__{n}.mol"
 
 
@@ -228,7 +230,7 @@ def convert(name: str) -> list[Path]:
             written.append(ids_path(name, n))
         elif ids_path(name, n).exists():
             ids_path(name, n).unlink()
-        front = front_bonds(doc, atoms) if name.startswith("chair_") else []
+        front = front_bonds(doc, atoms) if name.startswith(("chair_", "bicyclic_")) else []
         if front:
             front_path(name, n).write_text(json.dumps(front) + "\n")
             written.append(front_path(name, n))
@@ -237,8 +239,9 @@ def convert(name: str) -> list[Path]:
 
 def main(argv=None) -> int:
     names = (argv if argv is not None else sys.argv[1:]) or (M1_REFERENCES + M2_REFERENCES + M3_REFERENCES
-                                                          + M4_REFERENCES + ABBREV_REFERENCES + CHAIR_REFERENCES)
-    for d in (OUT, OUT_M2, OUT_M3, OUT_M4, OUT_ABBREV, OUT_CHAIR):
+                                                          + M4_REFERENCES + ABBREV_REFERENCES + CHAIR_REFERENCES
+                                                          + BICYCLIC_REFERENCES)
+    for d in (OUT, OUT_M2, OUT_M3, OUT_M4, OUT_ABBREV, OUT_CHAIR, OUT_BICYCLIC):
         d.mkdir(parents=True, exist_ok=True)
     for name in names:
         for p in convert(name):

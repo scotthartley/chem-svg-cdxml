@@ -32,6 +32,7 @@ Usage:
     uv run python scripts/measure_refs.py --ts            # transition states: dashes, H-bond, δ, ‡, brackets (§19)
     uv run python scripts/measure_refs.py --haptic        # haptic complexes and aromatic circles (§21)
     uv run python scripts/measure_refs.py --coord         # coordination geometry (§22)
+    uv run python scripts/measure_refs.py --bicyclic      # bridged bicyclic templates (§23)
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ import json
 import sys
 from pathlib import Path
 
-from chemdraw_refs import arcs, cdxml, chair, clip, core, labels, measurements, mech, retro, scheme
+from chemdraw_refs import arcs, bicyclic, cdxml, chair, clip, core, labels, measurements, mech, retro, scheme
 from chemdraw_refs.core import all_names, load
 from chemdraw_refs.measurements import measure
 from chemdraw_refs.clip import clip_rows, fit_label_clip, summarize
@@ -61,10 +62,11 @@ from chemdraw_refs.retro import RETRO_REFS, retro_summary
 from chemdraw_refs.ts import TS_REFS, ts_summary
 from chemdraw_refs.coord import COORD_REFS, coord_summary
 from chemdraw_refs.haptic import aromatic_summary, haptic_summary
+from chemdraw_refs.bicyclic import BICYCLIC_REFS, bicyclic_summary
 
 # Re-export every module's names, helpers included: compare.py, cdxml_gate.py, cdxml_to_molfile.py
 # and the tests use `mr.<name>` (mr._caption_glyphs, mr._dot_sets, ...).
-for _m in (core, measurements, clip, scheme, mech, labels, cdxml, chair, arcs, retro):
+for _m in (core, measurements, clip, scheme, mech, labels, cdxml, chair, arcs, retro, bicyclic):
     globals().update({k: v for k, v in vars(_m).items() if not k.startswith('__') and k not in globals()})
 
 
@@ -105,7 +107,11 @@ def main(argv=None) -> int:
     ap.add_argument("--ts", action="store_true", help="transition states: dashed bonds, hydrogen bond, δ, ‡, brackets (§19)")
     ap.add_argument("--haptic", action="store_true", help="haptic complexes and aromatic circles (§21)")
     ap.add_argument("--coord", action="store_true", help="coordination geometry: directions, lengths, marks (§22)")
+    ap.add_argument("--bicyclic", action="store_true", help="bridged bicyclic templates: cages, front bonds, substituents (§23)")
     args = ap.parse_args(argv)
+    if args.bicyclic:
+        print(json.dumps({n: bicyclic_summary(n) for n in args.names or BICYCLIC_REFS}, indent=1, ensure_ascii=False))
+        return 0
     if args.retro:
         print(json.dumps({n: retro_summary(n) for n in args.names or RETRO_REFS}, indent=1, ensure_ascii=False))
         return 0

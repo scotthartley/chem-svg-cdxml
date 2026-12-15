@@ -16,6 +16,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `charge_labels` | ✓ m1_charges | ✓ m2_rows (Mn) | ✓ m3_silver_sn1 (Ag; display only: the bookkeeping uses the SMILES charge) | ✓ m4_resonance_display (Ag) | ✓ m6_atrp_cycle (Cu) |
 | `lewis` | ✓ m1_lewis, m1_lewis_lines, m1_lewis_geometry, m1_lewis_geometry_lines, m1_lewis_interhalogens | ✗ | ✗ | ✗ | ✗ |
 | `chair` | ✓ m1_chair, m1_chair_2 (fused, spiro, boat) | ✓ m2_rows | ✓ m3_e2_chair | ✗ (a chair aligns to nothing) | ✓ m6_dmap_cycle (tails) |
+| `bicyclic` (bridged cages, automatic) | ✓ m1_bicyclic (perspective, flat) | ✓ tests/specs/bicyclic_step | ✓ tests/specs/bicyclic_mech | ✓ tests/specs/bicyclic_resonance | ✓ tests/specs/bicyclic_cycle |
 | `polymer` | ✓ m7_polymers, m7_raft | ✓ m7_scheme; m2_rows (`new_row`) | ✗ (`chain_ends` on a SMILES species instead: ✓ m7_propagation) | ✗ (a polymer aligns to nothing) | ✓ m6_atrp_cycle |
 | `kekule` | ✓ m1_kekule | ✓ m2_rows | ✓ tests/specs/phenol_x_abstraction | ✓ m4_carbene | ✓ m6_dmap_cycle |
 | `molfile` | ✓ m1_set (gallery: the templates) | ✓ m2_scheme_basic, m4_wrap | ✓ m3_bf3 | ✓ m3_bf3 | ✓ m6_sensitizer_cycle |
@@ -48,6 +49,7 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
 - `lewis`: SMILES only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs`
   (the last two are implied); `orientation.rotate` a multiple of 90.
 - `chair`: SMILES only; not with `lewis`, `molfile` or `orientation`. One ring, or a fused or spiro pair (six with six, or a spiro five); no hydrindane, bridged rings or three fused rings. `boat` not with `flip`, `axial`, `equatorial` or `rings`.
+- `bicyclic` (automatic on a [2.2.1], [2.2.2], [3.2.1] or [3.3.1] cage): SMILES only (a molfile keeps its layout); not with `orientation.rotate` or `flip_v`; `flat` only for [2.2.1] and [2.2.2], and not with substituents on the bridge inside the hexagon.
 - `polymer`: not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`; it aligns to nothing.
 - `salt`: not with `lewis`, `chair` or `polymer`; `{atom}` needs an uncharged labeled atom whose label
   runs horizontally (not a centered label or a ring NH with its H above / below).

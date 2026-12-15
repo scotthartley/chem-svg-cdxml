@@ -1029,10 +1029,54 @@ class Drawer(ChargePlacement, DotPlacement):
         return edges[0], edges[1]
 
     def apply_crossings(self, geoms: dict[int, BondGeometry]) -> None:
-        """Cut each rear bond where a front bond crosses it (§14.2)."""
-        for f, r in self.crossings():
+        """Cut each rear bond where a front bond crosses it (§14.2), and where it passes behind a
+        nearer atom's label (label_cut): an atom nearer than the bond (depth z), or on a bond drawn in
+        front of it at a crossing (a molfile's `front`)."""
+        cross = self.crossings()
+        for f, r in cross:
             if f in geoms and r in geoms:
                 geoms[r].cuts.append(Cut(f, self.strip_edges(geoms[f])))
+        behind = {(i, r) for f, r in cross for i in (self.mol.bonds[f].a, self.mol.bonds[f].b)}
+        for i, label in self.labels.items():
+            zi = self.mol.atoms[i].z
+            for bi, g in geoms.items():
+                bd = self.mol.bonds[bi]
+                nearer = (self.mol.atoms[bd.a].z + self.mol.atoms[bd.b].z) / 2 < zi - 1e-9
+                if i in (bd.a, bd.b) or not (nearer or (i, bi) in behind):
+                    continue
+                span = self.label_cut(label, self.mol.atoms[i].p, g)
+                if span is not None:
+                    fr = g.frame
+                    g.cuts.append(Cut(-2, ((fr.at(span[0], 0.0), fr.n), (fr.at(span[1], 0.0), fr.n))))
+
+    def label_cut(self, label: Label, at: Point, g: BondGeometry) -> tuple[float, float] | None:
+        """(u0, u1) along bond g where a label (atom at `at`) in front of it hides it, or None: the
+        §2.1 clip on both sides (bicyclic_x1.0's quinuclidine: ChemDraw draws the rear bond through
+        the N; we stop it, user 2026-12-15). Of the element outline, the parts within the clip band
+        of one of the bond's lines; the cut runs clearance beyond them each way."""
+        L, r = self.preset.lengths, self.preset.ratios
+        band = r.label_band_per_size * self.preset.text.label_size
+        clear = r.label_clearance_per_margin * L.margin_width
+        off = (L.label_outline_offset_x, L.label_outline_offset_y)
+        fr = g.frame
+        vs = ([0.0] if g.main is not None or g.polygon or g.hashes else []) + [v for v, _, _ in g.lines]
+        us = []
+        for c in label.outline:
+            pts = [(dot(sub(add(add(at, off), p), fr.o), fr.u), dot(sub(add(add(at, off), p), fr.o), fr.n)) for p in c]
+            for (u0, w0), (u1, w1) in zip(pts, pts[1:] + pts[:1]):
+                for v in vs:
+                    lo, hi, dw = 0.0, 1.0, w1 - w0
+                    if abs(dw) < 1e-12:
+                        if abs(w0 - v) > band:
+                            continue
+                    else:
+                        ta, tb = (v + band - w0) / dw, (v - band - w0) / dw
+                        lo, hi = max(lo, min(ta, tb)), min(hi, max(ta, tb))
+                    if lo <= hi:
+                        us += [u0 + lo * (u1 - u0), u0 + hi * (u1 - u0)]
+        if not us or max(us) + clear < 0 or min(us) - clear > fr.L:
+            return None
+        return min(us) - clear, max(us) + clear
 
     def cut_polygon(self, g: BondGeometry) -> list[list[Point]]:
         """A rear wedge's polygon minus its cuts' strips (unmeasured: clipped on the strip edges

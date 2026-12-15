@@ -237,6 +237,29 @@ class Coordination(_Section):
     stereo_length: float  # a wedged shape's (tetrahedral, trigonal bipyramidal, octahedral) ligand bonds / bond length
 
 
+class BicyclicTemplate(_Section):
+    """One bridged bicyclic drawing (style-spec.md §23): vertices per bond length from bridgehead A,
+    y down, in the order A, B, then each bridge's atoms from A to B, longest bridge first."""
+    vertices: list[tuple[float, float]]
+    front: list[tuple[int, int]]  # vertex pairs: the bond drawn in front where two cross
+    wedges: list[tuple[int, int]]  # vertex pairs: wedges, narrow at the first
+
+
+class Bicyclic(_Section):
+    """Bridged bicyclic templates (style-spec.md §23; bicyclic_x1.0). Dimensionless: the same in every preset."""
+    geminal_deg: float  # two substituents on one cage atom: the angle between their bonds
+    b221: BicyclicTemplate  # norbornane
+    b222: BicyclicTemplate  # bicyclo[2.2.2]octane
+    b321: BicyclicTemplate  # bicyclo[3.2.1]octane
+    b331: BicyclicTemplate  # bicyclo[3.3.1]nonane
+    b221_flat: BicyclicTemplate  # the flat views: the two longest bridges a hexagon
+    b222_flat: BicyclicTemplate
+
+    def template(self, bridges: tuple[int, int, int], view: str) -> BicyclicTemplate | None:
+        """The template for a cage with these bridge lengths (longest first), or None."""
+        return getattr(self, "b" + "".join(map(str, bridges)) + ("_flat" if view == "flat" else ""), None)
+
+
 class Salt(_Section):
     """A species' salt after the structure (spec salt: HCl; style-spec.md §3.7). Unmeasured: no ChemDraw reference."""
     gap: float  # structure ink -> the "·" ink
@@ -335,6 +358,7 @@ class Preset(_Section):
     ts: Ts
     haptic: Haptic
     coordination: Coordination
+    bicyclic: Bicyclic
     salt: Salt
     scheme: Scheme
     cycle: Cycle

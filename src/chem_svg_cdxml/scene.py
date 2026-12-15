@@ -15,6 +15,10 @@ import math
 from .fontmetrics import FontFace
 from .geometry import Point, add, bbox, cubic_point, dot, length, mul, perp, sub, union_box, unit
 
+# SVG stroke-miterlimit on mitered polylines. ChemDraw draws the full miter at a 23 deg cage corner (ratio 5.0,
+# bicyclic_x1.0 re-save 2026-12-15), past SVG's default 4; its own limit is unmeasured, 10 is a choice.
+MITER_LIMIT = 10.0
+
 
 @dataclass(frozen=True)
 class Marker:
@@ -89,9 +93,20 @@ class Polyline:
         return _with_heads((min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad), self.head_leaves())
 
     def ink_bbox(self):
-        """Exact ink box of the stroke: butt-end corners and miter tips (SVG miter limit 4).
+        """Exact ink box of the stroke: butt-end corners and miter tips (MITER_LIMIT).
         bbox() stays conservative because M1 layouts were approved with it."""
         return _with_heads(self._stroke_ink_bbox(), self.head_leaves(), ink=True)
+
+    def _joins(self):
+        """(vertex, unit in, unit out) at each join."""
+        pts = self.points + ([self.points[0]] if self.closed else [])
+        joins = list(zip(pts, pts[1:], pts[2:])) + ([(pts[-2], pts[0], pts[1])] if self.closed else [])
+        return [(v, unit(sub(v, a)), unit(sub(b, v))) for a, v, b in joins]
+
+    def max_miter(self) -> float:
+        """The largest miter ratio (miter length / stroke width) of its joins; 1 if none."""
+        return max((1 / math.cos(math.acos(max(-1.0, min(1.0, dot(u1, u2)))) / 2)
+                    for _, u1, u2 in self._joins() if dot(u1, u2) > -1 + 1e-12), default=1.0)
 
     def _stroke_ink_bbox(self):
         if self.cap != "butt" or self.join != "miter":
@@ -103,12 +118,10 @@ class Polyline:
             u = unit(sub(b, a))
             n = mul(perp(u), h)
             out += [add(a, n), sub(a, n), add(b, n), sub(b, n)]
-        joins = list(zip(pts, pts[1:], pts[2:])) + ([(pts[-2], pts[0], pts[1])] if self.closed else [])
-        for a, v, b in joins:
-            u1, u2 = unit(sub(v, a)), unit(sub(b, v))
+        for v, u1, u2 in self._joins():
             c = max(-1.0, min(1.0, dot(u1, u2)))
             half = math.acos(c) / 2  # half the turn angle
-            if math.cos(half) < 1e-9 or 1 / math.cos(half) > 4:
+            if math.cos(half) < 1e-9 or 1 / math.cos(half) > MITER_LIMIT:
                 continue  # straight-through, or beyond the miter limit (bevel: corners cover it)
             bis = unit(sub(u1, u2)) if abs(c) < 1 - 1e-12 else perp(u1)
             out.append(add(v, mul(bis, h / math.cos(half))))

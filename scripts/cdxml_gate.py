@@ -212,6 +212,13 @@ spiro pentagon, a second chair on a spiro atom) and two boats, each crossing's r
 phase 5. By hand in ChemDraw, besides the re-saves (CDXML and SVG): does each crossing (the decalins' and
 the boat's front bow bond over its back base bond) show its gap on the same bond as our SVG? --diff reports
 phase 2's items and the crossings as phase 5.
+Phase 18 (--phase 18, style-spec.md §23; files in build/cdxml_gate/phase18/): bicyclic_x1.0's templates (as
+phase 5) and render.py's CDXML output for m1_bicyclic_x1.0: the cages in perspective and flat, substituted
+ones (cocaine, exo- and endo-norborneol, both camphors, DABCO, cineole), each crossing's rear bond with the
+lower Z as phase 5, the flat norbornane's bridge as two wedges. By hand in ChemDraw, besides the re-saves
+(CDXML and SVG): does each crossing show its gap on the same bond as our SVG (quinuclidine's rear bond under
+the N: ChemDraw draws it through the N, our SVG stops it), and does Structure > Clean Up or the stereo
+display keep the drawn exo / endo groups? --diff reports phase 2's items and the crossings as phase 5.
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -279,7 +286,9 @@ PHASE15_SPECS = ["examples/m1/m1_coordination_x1.0.yaml"]
 PHASE16_SPECS = ["examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml"]
 PHASE17_REFS = ["chair_2_x1.0"]
 PHASE17_SPECS = ["examples/m1/m1_chair_2_x1.0.yaml"]
-PHASES = {"17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE18_REFS = ["bicyclic_x1.0"]
+PHASE18_SPECS = ["examples/m1/m1_bicyclic_x1.0.yaml"]
+PHASES = {"18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -426,7 +435,7 @@ def write(phase: str = "1") -> list[Path]:
         paths = []
         for ref in refs:
             paths.append(out / f"{ref}.cdxml")
-            paths[-1].write_text(species_reference(ref) if ref.startswith(("abbrev_", "ligands_", "chair_")) else
+            paths[-1].write_text(species_reference(ref) if ref.startswith(("abbrev_", "ligands_", "chair_", "bicyclic_")) else
                                  to_cdxml(reference_cdx_scheme(ref), preset_for(ref), f"{ref}.cdxml", warn=lambda m: None))
         for s in specs:
             paths.append(out / f"{Path(s).stem}.cdxml")
@@ -1070,14 +1079,15 @@ def symbol_diff(ours_root, theirs_root) -> list[str]:
 
 
 def _crossings(root) -> dict[frozenset, tuple]:
-    """{the two bonds' node-position pairs: front bond's node positions} for every crossing: the
-    CrossingBonds ChemDraw records, else (our files: none recorded) every pair of bonds whose axes
-    cross, the front one by Z."""
+    """{the two bonds' node-id pairs: front bond's node ids} for every crossing: the CrossingBonds
+    ChemDraw records, else (our files: none recorded) every pair of bonds whose axes cross, the front
+    one by Z. Keyed by node ids, which a re-save keeps: positions rounded after undoing a translation
+    can fall either side of a rounding edge."""
     pos = {n.get("id"): tuple(round(v, 1) for v in _floats(n.get("p"))) for n in root.iter("n") if n.get("p")}
     bonds = {b.get("id"): b for b in root.iter("b") if b.getparent().getparent().tag != "n"}
 
     def key(b):
-        return frozenset((pos[b.get("B")], pos[b.get("E")]))
+        return frozenset((b.get("B"), b.get("E")))
     pairs = {frozenset((b.get("id"), c)) for b in bonds.values() for c in (b.get("CrossingBonds") or "").split()
              if c in bonds}
     if not pairs:
@@ -1098,12 +1108,15 @@ def _crossings(root) -> dict[frozenset, tuple]:
 
 def crossing_diff(ours_root, theirs_root) -> list[str]:
     ours, theirs = _crossings(ours_root), _crossings(theirs_root)
+    pos = {n.get("id"): tuple(round(v, 1) for v in _floats(n.get("p"))) for n in ours_root.iter("n") if n.get("p")}
+
+    def at(bond):
+        return sorted(pos[i] for i in bond) if bond else None
     lines = [f"  {len(ours)} crossings ours, {len(theirs)} recorded by ChemDraw"]
-    for k in sorted(set(ours) | set(theirs), key=lambda k: sorted(sorted(x) for x in k)):
+    for k in sorted(set(ours) | set(theirs), key=lambda k: sorted(at(x) for x in k)):
         o, t = ours.get(k), theirs.get(k)
         if o != t:
-            lines.append(f"  crossing {sorted(sorted(x) for x in k)}: front ours {sorted(o) if o else None}, "
-                         f"ChemDraw {sorted(t) if t else None}")
+            lines.append(f"  crossing {sorted(at(x) for x in k)}: front ours {at(o)}, ChemDraw {at(t)}")
     if len(lines) == 1:
         lines.append("  every crossing has the same front bond")
     return lines
@@ -1347,7 +1360,7 @@ def diff(phase: str = "1") -> int:
                 print(f"{path.stem}: charge symbols, free texts and brackets (ours -> ChemDraw's re-save)")
                 for line in symbol_diff(ours, theirs) + polymer_diff(ours, theirs):
                     print(line)
-            if phase in ("5", "17"):
+            if phase in ("5", "17", "18"):
                 print(f"{path.stem}: crossings (front bond by Z; ours -> ChemDraw's re-save)")
                 for line in crossing_diff(ours, theirs):
                     print(line)
@@ -1383,7 +1396,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "

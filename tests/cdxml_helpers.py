@@ -507,11 +507,25 @@ def _ends_as_written(sp, generic: dict[int, str] | None = None) -> str:
     return Chem.MolToSmiles(m)
 
 
+def is_cage(m, sp) -> bool:
+    """A species drawn on a bridged bicyclic template (bicyclic.py): its stereo is in the perspective
+    geometry, which ChemDraw doesn't read (bicyclic_x1.0: no wedges), and the flat norbornane's bridge
+    wedges read back as bridgehead stereo the SMILES leaves out; compared without stereo, as a chair."""
+    from chem_svg_cdxml import bicyclic
+    return sp.smiles is not None and sp.bicyclic is not False and bicyclic.find(m) is not None
+
+
+def stereo_free(smiles: str) -> str:
+    m = Chem.MolFromSmiles(smiles)
+    Chem.RemoveStereochemistry(m)
+    return Chem.MolToSmiles(m)
+
+
 def _spec_smiles(spec_path) -> dict[str, str]:
     """name -> canonical SMILES (no maps) of each species as the spec gives it, abbreviations
     expanded, generic `labels:` symbols as read back (_generic_maps). A chair's stereo is in its
     geometry, which ChemDraw doesn't read either (chair_x*: no wedges in ChemDraw's own chairs), so a
-    chair species is compared without stereo."""
+    chair species is compared without stereo; a bridged bicyclic cage too (is_cage)."""
     spec = load_spec(spec_path)
     generic = _generic_maps(spec)
     out = {}
@@ -525,7 +539,7 @@ def _spec_smiles(spec_path) -> dict[str, str]:
         m = _as_ion_pair(m, sp.salt)
         for a in m.GetAtoms():
             a.SetAtomMapNum(0)
-        if sp.chair is not None:
+        if sp.chair is not None or is_cage(m, sp):
             Chem.RemoveStereochemistry(m)
         out[name] = Chem.MolToSmiles(m)
     return out

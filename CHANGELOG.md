@@ -6,6 +6,14 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Bridged bicyclic cages: a SMILES species with a bicyclo[2.2.1], [2.2.2], [3.2.1] or [3.3.1] cage (camphor,
+  tropanes, cocaine, quinuclidine, DABCO) is drawn on ChemDraw's templates in the chairs' perspective, the bond in
+  front at the crossing whole; the drawing shows the SMILES stereo (exo / endo, the enantiomer). `bicyclic: flat`
+  draws norbornane and bicyclo[2.2.2]octane flat (norbornane's bridge as two wedges); `bicyclic: false` keeps
+  RDKit's layout. New example m1_bicyclic.
+- A bond passing behind a nearer atom's label stops short of it on both sides (quinuclidine's N).
+- A sharp corner between two bonds (under about 29°) is drawn to its point, as ChemDraw draws it, instead of cut
+  off (SVG `stroke-miterlimit`); the CDXML fragment box includes it.
 - Chairs: `chair: true` draws a fused pair of six-membered rings (trans- and cis-decalin, steroid rings
   A/B) as two chairs and a spiro pair as a chair with a pentagon or a second chair; `rings:` picks the
   pair. `chair: {boat: true}` draws a boat. New example m1_chair_2.

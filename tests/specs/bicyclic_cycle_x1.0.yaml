@@ -1,0 +1,10 @@
+# Bridged bicyclic cages in a catalytic cycle: DABCO's acyl ammonium (feature-matrix.md: bicyclic).
+preset: acs1996
+species:
+  dabco: {smiles: "C1CN2CCN1CC2"}
+  acyl: {smiles: "CC(=O)[N+]12CCN(CC1)CC2"}
+cycle:
+  start: dabco
+  steps:
+    - {from: dabco, to: acyl, in: Ac2O, out: "AcO−"}
+    - {from: acyl, to: dabco, in: ROH, out: ROAc}

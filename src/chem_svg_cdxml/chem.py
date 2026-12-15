@@ -129,6 +129,7 @@ class Atom:
     end: str | None = None  # a '*' drawn as a chain end: "dangling" (bare bond end) | "wavy" (polymer.POLY_END)
     generic: bool = False  # a spec `labels:` plain symbol (X, R, Z): `element` is the shown symbol, not chemistry
     lewis_shape: str | None = None  # Lewis vsepr: the atom's shape (chem.LEWIS_SHAPES); draw_mol fits its lone pairs to it
+    pair_dir: Point | None = None  # a cage bridgehead's lone pair (bicyclic.py): unit vector, y down, along the cage axis
     salt: str | None = None  # spec salt {atom: k, text}: richtext drawn in the label after a "·" (NH2·HCl, HCl·H2N); display only
     color: str | None = None  # spec highlight: "#RRGGBB" ink of the label, its H's, charge and dots (None: black); display only
     partial_charge: str | None = None  # transition state δ+ / δ− ("+" | "-", ts.py); display only
@@ -173,6 +174,7 @@ class Molecule:
     bridged: list[int] = field(default_factory=list)  # atoms of a bridged ring system RDKit laid out (species.with_front; validate's hint)
     polymer: object | None = None  # polymer.PolymerMarks: brackets, subscripts, slashes (polymer.finish)
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
+    cage: str | None = None  # a bridged bicyclic drawn on its template (bicyclic.py): its name, bicyclo[2.2.1]
     salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only
     salt_at: int | None = None  # spec salt {atom} whose label has no free end: the atom idx the salt sits beside (place_salt)
     transition_state: bool = False  # drawn in square brackets with ‡ (ts.py, spec transition_state)
@@ -797,6 +799,10 @@ def _stereo(mol: Chem.Mol, wedge_on=None, flat=()) -> dict[int, tuple[str, int]]
     """bond idx -> (kind, narrow-end atom idx). `flat`: atoms no mark starts at (a chair's ring).
     `wedge_on`: (center, neighbor) atom-map pairs (_wedge_on)."""
     out = {bi: st for bi, st in _marks(mol).items() if st[1] not in flat}
+    from .bicyclic import CAGE_WEDGE  # a cage template's own wedges (flat norbornane's bridge)
+    for b in mol.GetBonds():
+        if b.HasProp(CAGE_WEDGE):
+            out[b.GetIdx()] = ("wedge", b.GetIntProp(CAGE_WEDGE))
     return _wedge_on(mol, out, wedge_on, set(flat)) if wedge_on else out
 
 
@@ -920,7 +926,8 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
                           a.GetFormalCharge(), 0 if key else a.GetTotalNumHs(includeNeighbors=False), mp,
                           show, key, info, rad, lp, singlet=singlet,
                           z=(depth or {}).get(i, 0.0), seg=a.GetIntProp(POLY_SEG) if a.HasProp(POLY_SEG) else None,
-                          lewis_shape=a.GetProp(LEWIS_SHAPE_PROP) if a.HasProp(LEWIS_SHAPE_PROP) else None))
+                          lewis_shape=a.GetProp(LEWIS_SHAPE_PROP) if a.HasProp(LEWIS_SHAPE_PROP) else None,
+                          pair_dir=_pair_dir(a)))
     bonds = []
     for b in mol.GetBonds():
         order = BOND_ORDER.get(b.GetBondType())
@@ -939,6 +946,15 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         from . import haptic
         haptic.finish(mol, m)
     return m
+
+
+def _pair_dir(a: Chem.Atom) -> Point | None:
+    """bicyclic.PAIR_DIR (deg ccw, y up) as a unit vector, y down."""
+    from .bicyclic import PAIR_DIR
+    if not a.HasProp(PAIR_DIR):
+        return None
+    t = math.radians(a.GetDoubleProp(PAIR_DIR))
+    return (math.cos(t), -math.sin(t))
 
 
 def _label_lone_pairs(info: abbrev.LabelInfo | None, charge: int) -> int:
@@ -1319,14 +1335,16 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                 abbreviate: list[str] | None = None, lewis: str | None = None, lewis_lines: bool = False,
                 chair: ChairSpec | None = None, registry: abbrev.Registry | None = None,
                 chicken_foot: bool = True, lewis_geometry: str = "vsepr",
-                lewis_shapes: dict[int, str] | None = None, flips=(), wedge_on=(), show_h=(), stubs=None) -> Molecule:
+                lewis_shapes: dict[int, str] | None = None, flips=(), wedge_on=(), show_h=(), stubs=None,
+                bicyclic: BicyclicSpec | None = None) -> Molecule:
     """`lewis` (a LEWIS_MODES value): a Lewis structure with every H an atom and every atom
     labeled, laid out by lewis_layout with `bond_length` as the bond length (lewis.bond_length),
     `lewis_geometry` (vsepr | lattice) and `lewis_shapes` (atom map -> shape);
     `lewis_lines`: its bonds drawn as lines (shared only). `chair`: drawn as a chair (chair.py).
     `chicken_foot` false skips chicken_feet. `flips`: (m, n) atom maps for flip_about, in order;
     `wedge_on`: (center, neighbor) atom maps for the wedges (_wedge_on). `show_h`: atom ids whose
-    H's are drawn (show_hs). `stubs`: see _rotation_without_stubs."""
+    H's are drawn (show_hs). `stubs`: see _rotation_without_stubs. `bicyclic`: a bridged bicyclic
+    cage is drawn on its template (bicyclic.py)."""
     if chair is not None:
         p = prepare(show_hs(parse_smiles(smiles, kekule), show_h), name, bond_length, abbreviate, chair=chair, registry=registry,
                     flips=flips, wedge_on=wedge_on)
@@ -1347,10 +1365,52 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                     a.charge_label = f"{abs(ox) if abs(ox) > 1 else ''}{'+' if ox > 0 else '-'}"
         return m
     mol = condense(show_hs(parse_smiles(smiles, kekule), show_h), abbreviate, name, registry)
+    cage = _bicyclic(mol, name, bond_length, bicyclic, rotate_deg, flip_h, flip_v)
+    if cage is not None:
+        apply_flips(cage.mol, flips)
+        cage.wedge_on = list(wedge_on)
+        return cage.molecule()
     layout_2d(mol, chicken_foot)
     orient(mol, rotate_deg, flip_h, flip_v, stubs)
     apply_flips(mol, flips)
     return to_molecule(mol, name, bond_length, wedge_on=list(wedge_on))
+
+
+@dataclass
+class BicyclicSpec:
+    """A species' bridged bicyclic layout (bicyclic.layout): the preset's templates and the view."""
+    params: object  # preset.Bicyclic
+    view: str = "perspective"
+    chair: object = None  # preset.Chair: substituents on a cage's chair ring take its axial / equatorial bonds
+
+
+def _bicyclic(mol: Chem.Mol, name: str, bond_length: float, spec: BicyclicSpec | None, rotate_deg, flip_h: bool,
+              flip_v: bool, refs: list[Prepared] | None = None) -> Prepared | None:
+    """mol drawn on its cage's template (bicyclic.py), or None (no templated cage, or `spec` None:
+    bicyclic: false). Of `refs`, the cage species sharing the most atoms with it (correspondence):
+    its placement is kept."""
+    if spec is None:
+        return None
+    from . import bicyclic
+    want, want_mirror, best = None, None, 0
+    for ref in refs or []:
+        if ref.cage_placed is None:
+            continue
+        pairs = correspondence(ref.mol, mol)
+        hit = {j: ref.cage_placed.index(i) for i, j in pairs if i in ref.cage_placed}
+        if len(hit) > best:
+            want, want_mirror, best = hit, ref.cage_mirror, len(hit)
+    got = bicyclic.layout(mol, spec.params, bond_length, spec.view, flip_h, want, want_mirror, spec.chair)
+    if got is None:
+        return None
+    if rotate_deg not in (None, "auto", 0, 0.0) or flip_v:
+        raise ValueError("a bridged bicyclic is drawn on its template (bicyclic.py): rotate and flip_v don't "
+                         "apply (flip_h draws the template's mirror image); bicyclic: false lays it out flat with RDKit")
+    m, z, c = got
+    return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z,
+                    chair_ring=bicyclic.flat_atoms(m, c, spec.view),
+                    chair_summary=f"{c.name()} cage, {spec.view} view", cage=c.name(),
+                    cage_placed=c.placed, cage_mirror=c.mirror)
 
 
 @dataclass
@@ -1680,6 +1740,9 @@ class Prepared:
     depth: dict[int, float] | None = None  # chairs: atom idx -> Atom.z
     chair_ring: list[int] | None = None  # chairs: the ring, whose stereo the geometry shows
     chair_summary: str | None = None  # chairs: chair.summary (axial / equatorial substituents)
+    cage: str | None = None  # a bridged bicyclic drawn on its template (bicyclic.py): its name
+    cage_placed: list[int] | None = None  # ... its atoms in template vertex order (a product keeps them)
+    cage_mirror: bool = False  # ... on the template's mirror image
     wedge_on: list[tuple[int, int]] = field(default_factory=list)  # (center, neighbor) atom maps (_wedge_on)
     ts: bool = False  # a transition state (ts.py): nothing aligns to it
     haptic: bool = False  # a haptic (haptic.py) or coordination (coordination.py) complex: its own layout, aligned to nothing; nothing aligns to it
@@ -1688,6 +1751,7 @@ class Prepared:
         m = to_molecule(self.mol, self.name, self.bond_length, self.scale, self.depth,
                         set(self.chair_ring or ()), self.wedge_on)
         m.chair_summary = self.chair_summary
+        m.cage = self.cage
         return m
 
 
@@ -2132,7 +2196,8 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
             registry: abbrev.Registry | None = None, chicken_foot: bool = True, flips=(),
-            wedge_on=(), stubs=None, haptic_params=None, coord_params=None) -> Prepared:
+            wedge_on=(), stubs=None, haptic_params=None, coord_params=None,
+            bicyclic: BicyclicSpec | None = None) -> Prepared:
     """_layout, then the species' local edits on the final layout: `flips` ((m, n) atom maps,
     flip_about in order; a product aligned to this species takes the flipped coordinates) and
     `wedge_on` ((center, neighbor) atom maps, kept for to_molecule). `stubs`: see
@@ -2140,7 +2205,7 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
     preset's haptic section, for a haptic complex (haptic.layout); `coord_params` its coordination section
     (coordination.layout)."""
     p = _layout(mol, name, bond_length, abbreviate, from_file, rotate_deg, flip_h, flip_v, refs, chair,
-                registry, chicken_foot, stubs, haptic_params, coord_params)
+                registry, chicken_foot, stubs, haptic_params, coord_params, bicyclic)
     apply_flips(p.mol, flips)
     p.wedge_on = list(wedge_on)
     if p.wedge_on:  # its errors now, where the caller names the species
@@ -2152,7 +2217,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
             flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
             registry: abbrev.Registry | None = None, chicken_foot: bool = True, stubs=None,
-            haptic_params=None, coord_params=None) -> Prepared:
+            haptic_params=None, coord_params=None, bicyclic: BicyclicSpec | None = None) -> Prepared:
     """Condense abbreviations, then lay out against the best of `refs`: the one whose stable
     core (stable_core) is largest, then with the most matched atoms. Pin mode: with a core of at
     least 3 atoms, those atoms keep the reference's coordinates (align_coords), first the core of the
@@ -2203,6 +2268,10 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
                                     chair.axial, chair.equatorial, chair.start, chair.rings, chair.boat)
         return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z, chair_ring=pl.atoms,
                         chair_summary=chair_mod.summary(mol, pl))
+    if not from_file:  # a bridged bicyclic: its template (bicyclic.py), aligned to nothing
+        cage = _bicyclic(mol, name, bond_length, bicyclic, rotate_deg, flip_h, flip_v, refs)
+        if cage is not None:
+            return cage
     best = None
     for ref in refs or []:
         if ref.chair_ring is not None or ref.ts or ref.haptic:

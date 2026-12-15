@@ -4,8 +4,8 @@ Validated by `src/chem_svg_cdxml/spec.py` (pydantic). Unknown keys are errors. S
 (one row of species, plus signs, reaction arrows with conditions, compound numbers); mechanisms
 (curved arrows, lone pairs, radicals); resonance, sequences and rows; catalytic cycles; single
 species (every species key; a spec without `steps` draws its species side by side), with salts,
-bracketed ions, the formula check, highlighting, transition states, polymers, chairs and Lewis
-structures; drawn conventions. Read one section at a time: `grep -n '^#'` on this file lists them.
+bracketed ions, the formula check, highlighting, transition states, polymers, chairs, bridged
+bicyclic cages and Lewis structures; drawn conventions. Read one section at a time: `grep -n '^#'` on this file lists them.
 
 ## Compatibility
 
@@ -305,11 +305,12 @@ center with three terminal heavy atoms and no drawn H (tBu, SiMe₃, CF₃, CCl�
 drawn as a "chicken foot": with the bond in at 0°, the other three at 120°, 180° and 240°
 (`chicken_foot: false` on the species turns it off). `validate.py` reports a layout that lays one group over another (atoms on one spot,
 bonds crossing in a flat species): try `orientation`, `align: false`, `flip_about` or a molfile.
-Bridged ring systems (camphor, tropanes, morphine, a lactone bridging a cyclohexane) mostly come
-out scrambled from CoordGen, and no orientation fixes them; `validate.py` says so. Draw such a
-species as a molfile: the main ring as a regular polygon, the bridge in perspective across it (a
-short bond from each bridgehead, the bridge bond passing over the ring), and name the bridge bond
-in `front:`. Norbornane, bicyclo[2.2.2]octane, quinuclidine and adamantane come out fine.
+Bridged bicyclic cages ([2.2.1], [2.2.2], [3.2.1], [3.3.1]: camphor, tropanes, quinuclidine, DABCO)
+are drawn on ChemDraw's templates (Bridged bicyclic cages, below). Other bridged systems (morphine,
+α-pinene, a lactone bridging a cyclohexane) mostly come out scrambled from CoordGen, and no
+orientation fixes them; `validate.py` says so. Draw such a species as a molfile: the main ring as a
+regular polygon, the bridge in perspective across it (a short bond from each bridgehead, the bridge
+bond passing over the ring), and name the bridge bond in `front:`. Adamantane comes out fine.
 
 Drawing (style-spec.md §15): species centered on a circle, the first at `start_at` (12 o'clock), spaced so
 every arrow between neighbours is the same length; arc arrows with the measured head on the
@@ -397,6 +398,7 @@ species:
 | `species.<name>.charge_labels` | map: atom-map number → text | Draw this charge text instead of the formal charge: one sign before or after optional digits (`+3`, `2+`, `-`; `-` draws the minus bar). Display only: electron bookkeeping keeps the SMILES charge; a neutral atom draws it too (an oxidation state). Never circled. |
 | `species.<name>.lewis` | `true` \| `{electrons: shared \| formal_charge \| oxidation_state, bonds: dots \| lines, geometry: vsepr \| lattice, shapes: {<map>: <shape>}}` | Draw a Lewis structure (below). `true` = `{electrons: shared, bonds: dots, geometry: vsepr}`; `bonds: lines` needs `shared`. SMILES only, specs without `steps` only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs` (the last two are implied). `orientation.rotate` must be a multiple of 90; `flip_h` / `flip_v` are allowed. |
 | `species.<name>.chair` | `true` \| `{ring, rings, flip, axial, equatorial, start, boat}` | Draw the six-membered ring as a chair, a fused or spiro pair of rings as two, or the ring as a boat (below). SMILES only; not with `lewis`, `molfile` or `orientation`. Atoms are atom-map numbers. |
+| `species.<name>.bicyclic` | `perspective` (default) \| `flat` \| `false` | A bridged bicyclic cage on ChemDraw's template (below): in perspective, flat ([2.2.1] and [2.2.2] only: the two longest bridges a hexagon), or `false` for RDKit's layout. SMILES only. |
 | `species.<name>.front` | list of `"m-n"` (atom ids of a bond: map number, else 1-based index, so a molfile's own atom numbers work) | Where two bonds cross at equal depth, draw these whole and cut the other (default: the later bond in the SMILES or molfile). Naming one also tells `validate.py` the crossings are meant (a bridge drawn in perspective); its crossing message names the bonds' atoms. A chair sets its own front/back from depth. |
 | `species.<name>.polymer` | `{units, start, end, kind, label, ratio}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below). |
 | `species.<name>.chain_ends` | list of atom-map numbers | Draw these `[*:k]` atoms (one bond each) as wavy chain ends: a squiggle across the bond's end (style-spec.md §17). Electron bookkeeping treats `*` as R. |
@@ -756,6 +758,36 @@ species:
   stereo (ChemDraw's own chairs carry none).
 - Nothing aligns to a chair, and a chair aligns to nothing: in a scheme it keeps its own layout.
   So a chair can't be a resonance contributor (a schema error): draw the contributors flat.
+
+### Bridged bicyclic cages (`bicyclic`)
+
+```yaml
+species:
+  camphor: {smiles: "CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2"}       # automatic: on the norbornane template
+  cocaine: {smiles: "CN1[C@H]2CC[C@@H]1[C@H]([C@H](C2)OC(=O)c1ccccc1)C(=O)OC"}
+  exo_norborneol: {smiles: "O[C@H]1C[C@@H]2CC[C@H]1C2"}
+  norbornane_flat: {smiles: "C1CC2CCC1C2", bicyclic: flat}   # hexagon, the bridge as two wedges
+  flat_rdkit: {smiles: "C1CC2CCC1C2", bicyclic: false}       # RDKit's layout
+```
+
+- **Automatic:** a SMILES species whose one bridged ring system is a bicyclo[2.2.1], [2.2.2],
+  [3.2.1] or [3.3.1] cage, whatever its atoms (7-aza, 2-oxa, a bridgehead N), is drawn on ChemDraw's
+  template in the chairs' perspective (style-spec.md §23), the bond in front at the crossing whole and
+  the other cut. Other cages ([3.1.1], [2.1.1], tricycles) keep RDKit's layout.
+- **Stereo:** the drawing shows the SMILES configuration, so ring stereo gets no wedges: of the
+  template and its mirror image, the one that matches the molecule; exo and endo groups point
+  where they are (endo down, away from the one-atom bridge in norbornane). Without stereo in the
+  SMILES either mirror image is drawn. `render.py` prints `bicyclo[a.b.c] cage, <view> view`.
+- **Substituents:** a bridgehead's along the bridgehead axis (camphor's methyl), the others away
+  from the cage, on the 30° grid; a gem pair 90° apart. On a chair ring of the cage ([3.2.1], [3.3.1]:
+  cocaine) axial or equatorial as on a chair. The perspective cages are drawn 4/3 of ChemDraw's
+  size, so their short bonds (norbornene's C=C) are a full bond length. A bridgehead N's lone pair points along
+  the axis too. A label hides the bond behind it (quinuclidine's N).
+- **Flat view** (`bicyclic: flat`): [2.2.1] and [2.2.2] only; refused when the bridge inside the
+  hexagon carries substituents (camphor's gem-dimethyl).
+- `orientation.rotate` and `flip_v` are refused (the template is the drawing); `flip_h` draws its
+  mirror image. In a scheme a product keeps its reactant's placement (same atoms on the same
+  vertices) unless that crowds it. Works in schemes, mechanisms, resonance and cycles.
 
 ### Lewis structures (`lewis`)
 

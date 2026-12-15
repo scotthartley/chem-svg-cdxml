@@ -45,6 +45,7 @@ exempt:
   - haptic.leg_length                # dimensionless: a ratio, the same at every scale
   - coordination.flat_length       # dimensionless (coord_geom_x1.0): a ratio, the same at every scale
   - coordination.stereo_length     # dimensionless (coord_geom_x1.0): a ratio, the same at every scale
+  - bicyclic.geminal_deg           # an angle (bicyclic_x1.0), the same at every scale
   - haptic.gap_per_margin         # dimensionless (haptic_x1.0, aromatic_x1.0): a ratio, the same at every scale
 # Measured at every scale but not proportional to k. (ChemDraw's charge bars, 3.935 / 2.733 /
 # 1.798, shrink faster than k too; by user decision 2026-10-24 we scale them with k.)
@@ -328,6 +329,33 @@ haptic:                             # haptic complexes, aromatic circles (measur
 coordination:                       # coordination geometry (measure_refs.py --coord; style-spec.md §22); dimensionless, the same in every preset
   flat_length: 1.0                  # coord_geom_x1.0: T-shaped Pd and both Pt(NH3)2Cl2, every ligand bond 14.40 = 1.000 x bond length
   stereo_length: 1.25               # coord_geom_x1.0: tetrahedral, trigonal-bipyramidal and octahedral ligand bonds 17.99-18.00 = 1.250 x bond length (n=31)
+
+bicyclic:                           # bridged bicyclic templates (measure_refs.py --bicyclic; style-spec.md §23); bicyclic_x1.0, exact; dimensionless, the same in every preset
+  geminal_deg: 90.0                 # bicyclic_x1.0 camphor: the gem-dimethyl's bonds 90 deg apart (45, 135), about the bisector; the only pair drawn
+  b221:                            # fragment 1127 (norbornane); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [0.7444, -0.0917], [0.8632, 0.5049], [1.6076, 0.4132], [-0.866, 0.5], [-0.1215, 0.4083], [0.259, -0.966]]
+    front: [[0, 2]]  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
+  b222:                            # fragment 1158 (bicyclo[2.2.2]octane); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [-0.7444, 0.0917], [-0.866, 0.5], [-1.6104, 0.5917], [0.8632, 0.5049], [0.1188, 0.5965], [0, -1], [-0.7444, -0.9083]]
+    front: [[1, 5]]  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
+  b321:                            # fragment 1201 (bicyclo[3.2.1]octane); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [0.7444, -0.0917], [0.8632, 0.5049], [1.3486, 1.3792], [1.6076, 0.4132], [-0.866, 0.5], [-0.1215, 0.4083], [0.259, -0.966]]
+    front: [[0, 2]]  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
+  b331:                            # fragment 1232 (bicyclo[3.3.1]nonane); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [-0.7444, 0.0917], [-0.866, 0.5], [-1.3847, 1.4431], [-1.6104, 0.5917], [0.8632, 0.5049], [0.6042, 1.4708], [0.1187, 0.5965], [-0.4854, -0.8743]]
+    front: [[1, 7]]  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
+  b221_flat:                       # fragment 1387 (norbornane, flat); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [0, -2], [-0.866, -0.5], [-0.866, -1.5], [0.866, -0.5], [0.866, -1.5], [0, -1]]
+    front: []  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: [[1, 6], [0, 6]]  # WedgeBegin, narrow at the bridgehead
+  b222_flat:                       # fragment 1411 (bicyclo[2.2.2]octane, flat); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [0, -2], [-0.866, -0.5], [-0.866, -1.5], [0.866, -0.5], [0.866, -1.5], [-0.2069, -0.7729], [0.2069, -1.2278]]
+    front: []  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
 
 salt:                               # a species' salt after the structure (spec salt: HCl; style-spec.md §3.7); no ChemDraw reference
   gap: 2.5                           # unmeasured (user decision 2026-12-01): structure ink -> '·' ink

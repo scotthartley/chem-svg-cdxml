@@ -110,6 +110,20 @@ feature matrix, SKILL.md and CHANGELOG done. Gate phase 17 passed (re-saves 2026
 atom gets ChemDraw's "very close to another atom or bond" warning, as ChemDraw's own boat does. **F8 done
 2026-12-15.**
 
+### F3 status
+
+Started 2026-12-15: the user redrew bicyclic_x1.0 in the chairs' perspective (one [3.2.1], quinuclidine's N not
+knocking out its rear bond in ChemDraw: hidden in our SVG) with flat views of norbornane, [2.2.2] and quinuclidine.
+`measure_refs.py --bicyclic` (`scripts/chemdraw_refs/bicyclic.py`), style-spec.md §23, preset keys `bicyclic.*`
+(templates per bond length, `geminal_deg`), `templates/bicyclic/`. User decision 2026-12-15: automatic on any SMILES
+species with a templated cage, `bicyclic: false` opts out, `bicyclic: flat` for the flat views. Code in
+`src/chem_svg_cdxml/bicyclic.py` (cage detection, placement by an RDKit 3D fit so the drawing shows the SMILES
+stereo, substituents), `draw_mol.label_cut` (a bond behind a label stops short of it), a product keeping its
+reactant's placement; schema, feature matrix, SKILL.md, README and CHANGELOG done; context specs
+`tests/specs/bicyclic_{step,mech,resonance,cycle}_x1.0.yaml`. Gallery cases bicyclic_x1.0 and m1_bicyclic_x1.0
+approved 2026-12-15 (again with the sharp corners, with chair_2_x1.0 and m1_chair_2_x1.0). Gate phase 18 passed 2026-12-15 (style-spec.md §23.1), after the re-saves showed ChemDraw
+drawing the whole miter at sharp corners (`stroke-miterlimit` 10, §1). **F3 done 2026-12-15.**
+
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 
 A Tsuji–Trost cycle (`output/tsuji_trost_cycle/spec.yaml` in struct_svg_gen) needed:
@@ -146,7 +160,8 @@ All drawn 2026-12-11 in one ChemDraw session, ACS Document 1996 (×1.0), in
 - F1, `haptic_x1.0`: η²-alkene Pd, η³-allyl Pd, ferrocene, a CpM half-sandwich, (η⁶-benzene)Cr(CO)₃ (measured, §21).
 - F1, `aromatic_x1.0`: aromatic circles in benzene, Cp⁻ and naphthalene (one circle per ring), and
   ferrocene and the Cr(CO)₃ complex drawn with circles (measured, §21).
-- F3, `bicyclic_x1.0`: norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine.
+- F3, `bicyclic_x1.0`: norbornane, bicyclo[2.2.2]octane, [3.2.1], [3.3.1], tropane, camphor, quinuclidine; redrawn
+  2026-12-15 in the chairs' perspective, with flat norbornane, [2.2.2] and quinuclidine (measured, §23).
 - F4, `polymer_2_x1.0`: nested brackets, a graft copolymer, a crosslink between two chains (saved as
   `polymer_2`, renamed 2026-12-14). ChemDraw writes a nested `bracketedgroup` before the outer one's
   attachments, against the 2003 DTD (`REFERENCE_DTD_GAPS`): the writer's order is an F4 decision.

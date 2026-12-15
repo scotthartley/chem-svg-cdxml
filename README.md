@@ -263,6 +263,9 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
   a multiple of 90. No rings, no more than seven electron domains.
 - `chair`: not as a resonance contributor. SMILES only; not with `lewis`, `molfile` or
   `orientation`. No fused or spiro rings (decalins, steroids), no sp² ring atoms, no boats.
+- `bicyclic` (bridged cages, automatic): only [2.2.1], [2.2.2], [3.2.1] and [3.3.1] cages (others, and
+  polycycles such as morphine: a molfile); not with `orientation.rotate` or `flip_v`. `flat` only for
+  [2.2.1] and [2.2.2], without substituents on the bridge inside the hexagon.
 - `polymer`: not in a mechanism (curved arrows: use `chain_ends` on a SMILES species instead) or
   as a resonance contributor. Not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`.
 - `arrow_type: equilibrium`: not in resonance (↔ only).

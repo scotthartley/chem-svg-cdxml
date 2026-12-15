@@ -12,7 +12,7 @@ from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.spec import load_spec
 
 from cdxml_helpers import (
-    PARSER, TOL, _check_structure, _floats, _spec_smiles, _text, check_scheme_round_trip, exported,
+    PARSER, TOL, _check_structure, _floats, _spec_smiles, _text, check_scheme_round_trip, exported, stereo_free,
     needs_dtd, needs_refs, reference_pairs, reference_scheme_export, scheme_pairs,
 )
 
@@ -128,7 +128,10 @@ def test_all_spec_round_trips(spec):
         # its fragment and keeps the node as a lone *; ChemDraw expands it (style-spec.md §13.3)
         got = sorted(".".join(p for p in Chem.MolToSmiles(m).split(".") if p not in ("*", "[*]", "[*-]"))
                      for m in Chem.MolsFromCDXML(exported(spec)))
-        assert got == sorted(_spec_smiles(mr.REPO / spec).values())
+        want = sorted(_spec_smiles(mr.REPO / spec).values())
+        cages = {stereo_free(w) for w in want if stereo_free(w) == w}  # cage species come stereo-free (is_cage)
+        got = sorted(stereo_free(g) if stereo_free(g) in cages else g for g in got)
+        assert got == want
 
 
 @pytest.mark.parametrize("spec", ALL_SPECS)

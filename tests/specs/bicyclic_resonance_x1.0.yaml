@@ -1,0 +1,10 @@
+# Bridged bicyclic cages as resonance contributors: camphor's enolate (feature-matrix.md: bicyclic).
+preset: acs1996
+species:
+  carbanion: {smiles: "CC1(C)C2CCC1(C)[C:2](=[O:1])[CH-:3]2"}
+  enolate: {smiles: "CC1(C)C2CCC1(C)[C:2]([O-:1])=[CH:3]2"}
+steps:
+  - resonance: [carbanion, enolate]
+    arrows:
+      - - {from: "lp(3)", to: "between(3,2)"}
+        - {from: "bond(2=1)", to: "atom(1)"}
