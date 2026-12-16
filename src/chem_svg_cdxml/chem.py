@@ -449,23 +449,24 @@ def auto_rotations(mol: Chem.Mol, pts: list[Point], near: float | None = None) -
 
 def _rotation_without_stubs(mol: Chem.Mol, pts: list[Point], ranked: list[float], stubs,
                             flip_h: bool = False, flip_v: bool = False) -> float:
-    """The first of `ranked` (rotations, best first) whose drawing has no bond clipped to a stub
-    between two labels (`stubs(mol)`: their count, with mol's coordinates set; species.stub_counter),
-    else the one with the fewest; the first when `stubs` is None. Inbox 2026-12-07: a σ-allyl
+    """The first of `ranked` (rotations, best first) whose drawing has no crowded bond between two labels
+    (stretch.crowded: a turn keeps the template, a stretch doesn't), else the first with no bond clipped to
+    a stub, else the one with the fewest stubs; the first when `stubs` is None. `stubs(mol)`: (stubs,
+    crowded) counts with mol's coordinates set (species.stub_counter). Inbox 2026-12-07: a σ-allyl
     Pd⁺(PPh₃)₂ at auto showed a 0.71 pt P–Pd stub that a 30° turn cleared. `flip_h` / `flip_v`:
     the mirroring orient applies after the turn. Leaves mol's coordinates changed."""
     if stubs is None or len(ranked) == 1:
         return ranked[0]
-    best = None
+    counts = []
     for r in ranked:
         set_coords(mol, [((-1 if flip_h else 1) * x, (-1 if flip_v else 1) * y)
                           for x, y in (rotate(p, r) for p in pts)])
-        n = stubs(mol)
-        if n == 0:
+        n, c = stubs(mol)
+        if n == 0 and c == 0:
             return r
-        if best is None or n < best[0]:
-            best = (n, r)
-    return best[1]
+        counts.append((n, r))
+    clear = [r for n, r in counts if n == 0]
+    return clear[0] if clear else min(counts, key=lambda nr: nr[0])[1]
 
 
 def dative_as_single(mol: Chem.Mol) -> Chem.Mol:
@@ -2331,11 +2332,11 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, opts: LayoutOptions, f
                     or overlaid_atoms(pinned) or off_arm_metals(pinned)):
                 _outward_hs(pinned)
                 p = Prepared(pinned, name, bond_length, ref.scale, ref.name, pins)  # `matched`: the pinned atoms
-                if stubs is None or not stubs(Chem.Mol(pinned)):
-                    return p
+                if stubs is None or not stubs(Chem.Mol(pinned))[0]:  # stubs only: a pinned layout's crowded
+                    return p  # bonds are stretched (stretch.py), its alignment kept
                 stubby = stubby or p
         orient_to(mol, ref.mol, pairs, relayout=not from_file, chicken_foot=chicken_foot, stubs=stubs)
-        if stubby is not None and stubs(Chem.Mol(mol)):
+        if stubby is not None and stubs(Chem.Mol(mol))[0]:
             return stubby  # turning it doesn't clear the stub either: keep the pinned atoms
         return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), ref.name)
     rotate_deg = opts.rotate

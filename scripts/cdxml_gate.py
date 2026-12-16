@@ -247,6 +247,12 @@ the cycle's <scheme>; loops are arc <arrow>s with AngularSize ±300 (the legacy 
 ChemDraw, besides the re-saves (CDXML and SVG): does ChemDraw keep the slanted arrows and their heads, and an arc
 <arrow> past 270° (else loop.sweep falls back to 270), drawn as our SVG? --diff reports phase 2's items (arrows,
 arcs, captions).
+Phase 22 (--phase 22, style-spec.md §25; files in build/cdxml_gate/phase22/): render.py's CDXML output for
+m1_long_bonds_x1.0 (Cu(NH3)4 stretched and not, the dppe chelate scaled whole, cymantrene's 1.5x legs, Zeise's
+anion) and long_bonds_step_x1.0 (a forced 1.25 on a spectator in a curved-arrow step). The document's BondLength
+is unchanged; a stretched bond is only longer coordinates. By hand in ChemDraw, besides the re-saves (CDXML and
+SVG): are the long bonds kept on open (not snapped back to BondLength), and do the hashes on the stretched Mn-CO
+leg match our count? Moving a stretched ligand, does ChemDraw keep its length? --diff reports phase 2's items.
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -323,7 +329,8 @@ PHASE20_SPECS = ["examples/m7/m7_polymers_2_x1.0.yaml", "tests/specs/polymer_2_s
 PHASE21_SPECS = ["examples/m6/m6_heck_precat_cycle_x1.0.yaml", "tests/specs/cycles_branch_x1.0.yaml",
                  "examples/m7/m7_raft_main_x1.0.yaml", "tests/specs/loop_species_x1.0.yaml",
                  "tests/specs/loop_cycle_x1.0.yaml"]
-PHASES = {"21": ([], PHASE21_SPECS), "20": ([], PHASE20_SPECS), "19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE22_SPECS = ["examples/m1/m1_long_bonds_x1.0.yaml", "tests/specs/long_bonds_step_x1.0.yaml"]
+PHASES = {"22": ([], PHASE22_SPECS), "21": ([], PHASE21_SPECS), "20": ([], PHASE20_SPECS), "19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1469,7 +1476,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "

@@ -236,6 +236,10 @@ cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (docs/lessons.md
   `chem.LayoutOptions`; one species path for M1 and schemes; polymer.py split into assembly,
   layout and marks. Golden (`pre-cleanup`) identical after every stage.
 
+- **C14, long bonds** (backlog, 2026-12-16): crowded bonds between labels stretched in 25% steps
+  (`stretch.py`, style-spec.md §25, `references/schema/long-bonds.md`); `haptic.leg_length` and
+  `coordination.flat_length` / `stereo_length` removed in its favour.
+
 ## References
 
 All drawn 2026-12-11 in one ChemDraw session, ACS Document 1996 (×1.0), in

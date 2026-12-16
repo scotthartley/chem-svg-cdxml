@@ -7,7 +7,8 @@ Every ligand of the metal is listed: the metal's other bonds would have no place
 Layout (in chem's layout units, STANDARD_BOND per bond): the metal at the origin; each ligand laid out
 alone by CoordGen and carried rigidly onto its slot.
 - A monodentate ligand is laid out with the metal as its substituent (its own bond directions kept) and
-  turned so the metal–donor bond lies on its slot, flat_length or stereo_length bond lengths long. It may
+  turned so the metal–donor bond lies on its slot, a bond length long (a crowded one is stretched later, as any
+  crowded bond: stretch.py). It may
   be mirrored about the slot: of the 2^n choices the one crowding the other ligands least (chem's
   cross_crowding, as 1.0's square-planar cross), ties unmirrored.
 - A chelate (two donors on one ligand, on two cis slots) is laid out with its ring closed through
@@ -239,7 +240,7 @@ def _square_chelate(shape: str, units) -> list[float] | None:
     return out
 
 
-def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, params, chicken_foot: bool = True) -> None:
+def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, chicken_foot: bool = True) -> None:
     """Lay out a species with coordination metals in place (chem layout units; module docstring)."""
     from . import chem
     from .chem import cross_crowding
@@ -247,7 +248,7 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, params, chicke
     chem.layout_2d(mol, chicken_foot)  # everything not round a coordination metal, and where each fragment is
     pts = chem.coords(mol)
     for metal, shape, donors in groups_of(mol):
-        length = (params.flat_length if shape in FLAT else params.stereo_length) * L
+        length = L
         slots = SLOTS[shape]
         choices: list[list[dict[int, Point]]] = []
         units = _units(mol, metal, donors)

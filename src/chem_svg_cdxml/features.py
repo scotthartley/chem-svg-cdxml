@@ -70,9 +70,7 @@ def _haptic_layout(mol, name, bond_length, opts, from_file, refs):
 def _coordination_layout(mol, name, bond_length, opts, from_file, refs):
     if not chem.has_atom_prop(mol, chem.COORD_SHAPE):
         return None
-    if opts.preset is None:
-        raise ValueError("a coordination complex needs the preset's coordination values (chem.LayoutOptions preset)")
-    coordination.layout(mol, opts.rotate, opts.flip_h, opts.flip_v, opts.preset.coordination, opts.chicken_foot)
+    coordination.layout(mol, opts.rotate, opts.flip_h, opts.flip_v, opts.chicken_foot)
     return Prepared(mol, name, bond_length, bond_length / chem.STANDARD_BOND)
 
 

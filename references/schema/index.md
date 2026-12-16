@@ -17,6 +17,7 @@ here covers one feature and stands alone: read only the ones the drawing needs.
 | `transition-state.md` | [ ]‡ with partial bonds, hydrogen bonds, δ± |
 | `haptic.md` | η² … η⁶ complexes, aromatic circles |
 | `coordination.md` | Square planar … octahedral, cis / trans, Δ / Λ, chelates |
+| `long-bonds.md` | Crowded bonds between labels drawn 1.25× or 1.5× long (`long_bonds`) |
 | `polymer.md` | Repeat units, copolymers, end groups, chain ends, nested repeats, grafts, crosslinks |
 | `chair.md` | Chairs, fused and spiro pairs, the boat |
 | `bicyclic.md` | Bridged bicyclic cages; other bridged systems as molfiles |

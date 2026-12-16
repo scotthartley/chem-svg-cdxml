@@ -77,6 +77,7 @@ shipped example spec, a good starting point). Which features combine, and which 
 | Polymer, copolymer; nested repeat, graft, crosslink; chain end; propagation loop | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio, crosslink}`; `chain_ends:`; `loop:`; `coefficients: {styrene: n}` | `schema/polymer.md` |
 | η², η³, η⁵, η⁶ complexes (ferrocene, allyl Pd); aromatic circles | `haptic: [{metal: 11, atoms: [1, 2]}]` \| `[{metal: 11, ring: 1}]`; `aromatic_circles: true` | `schema/haptic.md` |
 | Coordination geometry (square planar, tetrahedral, octahedral; cis / trans, Δ / Λ) | `coordination: [{metal: 1, shape: octahedral, ligands: [2, 3, 4, 5, 6, 7]}]` (slot order) | `schema/coordination.md` |
+| Crowded bonds between labels (Cu–NH₃, Pd–Cl) drawn longer | automatic; `long_bonds: off` \| `1.25` \| `1.5` | `schema/long-bonds.md` |
 | Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | `schema/transition-state.md` |
 | Curved arrows | `arrows:` on a step | `schema/mechanisms.md` |
 | Resonance, repeated species, more rows | `resonance:`, `new_row: true` | `schema/rows.md` |

@@ -1,6 +1,7 @@
 """Auto rotation avoids bonds clipped to a stub between two labels (inbox 2026-12-07: a σ-allyl
 Pd⁺(PPh₃)₂ showed a 0.71 pt P–Pd stub at auto; chem._rotation_without_stubs). An explicit
-`rotate` is kept, and validate still reports the stub (tests/broken/bond_clipped_to_stub.yaml)."""
+`rotate` is kept: long bonds (stretch.py) then clear the stub, and with long_bonds: off validate
+reports it (tests/broken/bond_clipped_to_stub.yaml)."""
 
 from validate import validate
 
@@ -21,8 +22,14 @@ def test_auto_rotation_avoids_the_stub(tmp_path):
 
 def test_explicit_rotation_keeps_the_stub(tmp_path):
     spec = (f'preset: acs1996\nspecies:\n  cation: {{smiles: "{CATION}", abbreviate: [PPh3], '
-            f'orientation: {{rotate: 0}}}}\nlabels: {{1: R}}\n')
+            f'orientation: {{rotate: 0}}, long_bonds: off}}\nlabels: {{1: R}}\n')
     assert any("(P–Pd)" in p for p in _stubs(tmp_path, spec))
+
+
+def test_explicit_rotation_then_long_bonds(tmp_path):
+    spec = (f'preset: acs1996\nspecies:\n  cation: {{smiles: "{CATION}", abbreviate: [PPh3], '
+            f'orientation: {{rotate: 0}}}}\nlabels: {{1: R}}\n')
+    assert _stubs(tmp_path, spec) == []
 
 
 def test_aligned_species_avoids_the_stub(tmp_path):

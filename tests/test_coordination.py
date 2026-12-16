@@ -18,7 +18,9 @@ from validate import validate
 EXAMPLE = mr.REPO / "examples/m1/m1_coordination_x1.0.yaml"
 PRESET = load_preset("acs1996")
 L = PRESET.lengths.bond_length
-CP = PRESET.coordination
+# Ligand bonds: a flat shape's a bond length, a wedged shape's stretched one step by long bonds (stretch.py):
+# coord_geom_x1.0's hand-stretched 1.250 is what the crowding rule gives on its own
+STEREO = 1.0 + PRESET.long_bonds.step
 needs_refs = pytest.mark.skipif(not (mr.REF_DIR / "coord_geom_x1.0.cdxml").exists(), reason="reference_renders/ absent")
 
 
@@ -61,7 +63,7 @@ def test_example_validates():
     ("cis_co", "Co", "octahedral"),
 ])
 def test_slots_lengths_marks(example, name, metal, shape):
-    length = CP.flat_length if shape in FLAT else CP.stereo_length
+    length = 1.0 if shape in FLAT else STEREO
     want = sorted((round(a % 360, 2), length, mark) for a, mark in SLOTS[shape])
     got = _arms(example[name], metal)
     assert [(a, m) for a, _, m in got] == [(a, m) for a, _, m in want]
@@ -85,7 +87,7 @@ def test_slots_are_the_references():
         got = sorted((round(g["angle"]) % 360, g["mark"] or None) for g in m["ligands"])
         assert got == sorted((round(a) % 360, k) for a, k in SLOTS[shape]), m["metal"]
         if not m["chelates"]:
-            want = CP.flat_length if shape in FLAT else CP.stereo_length
+            want = 1.0 if shape in FLAT else STEREO
             assert all(abs(g["length_per_bond"] - want) < 0.002 for g in m["ligands"])
     assert seen == set(by_shape.values())
 
@@ -161,11 +163,14 @@ def test_delta_lambda_differ(example):
 
 def test_dppe_chelate(example):
     """A square-planar chelate as coord_geom_x1.0's (dppe)PdCl2 (turned -45°): the Cl 60° apart, the P 100°
-    apart opposite them, Pd–P from the backbone (P...P 2.0 bond lengths, a hexagon's three edges)."""
+    apart opposite them, Pd–P from the backbone (P...P 2.0 bond lengths, a hexagon's three edges). The Pd–Cl
+    bonds are crowded (0.17 of the bond visible), so long bonds stretch every bond off Pd one step, the
+    chelate ring scaled whole (stretch.py)."""
     got = _arms(example["dppe_pd"], "Pd")
+    k = STEREO
     assert [a for a, _, _ in got] == [40.0, 140.0, 240.0, 300.0]
-    assert all(abs(n - 1.0) < 0.001 for a, n, _ in got if a in (240.0, 300.0))
-    want = 1.0 / math.sin(math.radians(50.0))
+    assert all(abs(n - k) < 0.001 for a, n, _ in got if a in (240.0, 300.0))
+    want = k / math.sin(math.radians(50.0))
     assert all(abs(n - want) < 0.01 for a, n, _ in got if a in (40.0, 140.0))
 
 

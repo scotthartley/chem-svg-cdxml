@@ -1,0 +1,203 @@
+"""Longer bonds in crowded structures (spec `long_bonds`; style-spec.md §25; backlog C14).
+
+A bond between two labels whose visible line (its length less both labels' clips) is under
+`long_bonds.below` x its length is crowded: Pd–PPh₃, Pd–Cl, Cu–NH₃, a haptic metal's Mn–CO leg.
+ChemDraw's own organic bonds keep at least 0.19 (nitro N–O), so the bar sits under them.
+
+A crowded bond's hub is its end with more bonds (both ends on a tie). Every bond off a hub is
+stretched by the same factor, so a metal's ligands stay even:
+- an acyclic bond grows along its own direction, the side away from the hub moving out with it;
+- a ring bond scales its whole ring system (the ring and every ring sharing an atom with it) about
+  the system's centroid, so the rings keep their shape; what hangs off the system moves with its
+  attachment atom.
+Templated rings are never scaled: a ring system with any atom of a chair (atoms with depth), a bridged
+bicyclic cage, an η group or an atropisomer's perspective ring. Bonds a spec sets itself (bond_lengths, transition-state bonds)
+keep their length.
+
+The factor is 1 + k x long_bonds.step (1.25, 1.5), at most long_bonds.max. `auto` takes the smallest
+that leaves no crowded bond, else the largest (validate.py's stub check reports what is left); a
+number forces that factor on the hubs of every bond between two labels, crowded or not. Auto rotation runs first (species.stub_counter): a turn that clears the
+crowding keeps the template, a stretch doesn't.
+"""
+
+from __future__ import annotations
+
+import copy
+import math
+
+from . import chem
+from .draw_mol import Drawer
+from .preset import Preset
+
+
+def crowded(mol: chem.Molecule, preset: Preset, d: Drawer | None = None, below: float | None = None
+            ) -> list[chem.Bond]:
+    """The bonds between two labels whose visible line is under `below` (default long_bonds.below) x
+    their length; below=math.inf: every bond between two labels."""
+    d = d or Drawer(mol, preset)
+    below = preset.long_bonds.below if below is None else below
+    out = []
+    for b in mol.bonds:
+        if b.a not in d.labels or b.b not in d.labels:
+            continue
+        length = math.dist(mol.atoms[b.a].p, mol.atoms[b.b].p)
+        if length > 0 and length - d.end_clip(b, b.a) - d.end_clip(b, b.b) < below * length:
+            out.append(b)
+    return out
+
+
+def factors(preset: Preset) -> list[float]:
+    """The stretch factors in order: 1 + step, 1 + 2 step, ... up to max."""
+    lb = preset.long_bonds
+    out, k = [], 1
+    while 1.0 + k * lb.step <= lb.max + 1e-9:
+        out.append(round(1.0 + k * lb.step, 6))
+        k += 1
+    return out
+
+
+def _adjacency(mol: chem.Molecule) -> dict[int, set[int]]:
+    """Each atom's neighbours: its bonds, plus a haptic metal's link to its η group's atoms."""
+    adj: dict[int, set[int]] = {a.idx: set() for a in mol.atoms}
+    for b in mol.bonds:
+        adj[b.a].add(b.b)
+        adj[b.b].add(b.a)
+    for g in mol.haptic:
+        for i in g.atoms:
+            adj[g.metal].add(i)
+            adj[i].add(g.metal)
+    return adj
+
+
+def ring_bonds(mol: chem.Molecule) -> set[int]:
+    """Bonds on a cycle of the drawn bonds (their ends still joined without them), a ring through a
+    metal included (a chelate: Bond.ring and Molecule.rings may leave its dative bonds out)."""
+    out = set()
+    for b in mol.bonds:
+        adj: dict[int, set[int]] = {}
+        for o in mol.bonds:
+            if o.idx != b.idx:
+                adj.setdefault(o.a, set()).add(o.b)
+                adj.setdefault(o.b, set()).add(o.a)
+        seen, stack = {b.a}, [b.a]
+        while stack and b.b not in seen:
+            for w in adj.get(stack.pop(), ()):
+                if w not in seen:
+                    seen.add(w)
+                    stack.append(w)
+        if b.b in seen:
+            out.add(b.idx)
+    return out
+
+
+def ring_systems(mol: chem.Molecule, rings: set[int]) -> list[set[int]]:
+    """The ring systems: the atoms of ring bonds `rings`, merged while they share an atom (fused, spiro
+    and bridged rings are one system)."""
+    systems: list[set[int]] = []
+    for b in mol.bonds:
+        if b.idx not in rings:
+            continue
+        s = {b.a, b.b}
+        for o in [o for o in systems if o & s]:
+            systems.remove(o)
+            s |= o
+        systems.append(s)
+    return systems
+
+
+def _templated(mol: chem.Molecule, rings: set[int]) -> set[int]:
+    """Atoms of rings drawn on a template: chairs (atoms with depth), a bicyclic cage, η groups,
+    perspective rings."""
+    out = {a.idx for a in mol.atoms if a.z}
+    for g in mol.haptic:
+        out |= set(g.atoms)
+    for r in mol.persp_rings:
+        out |= set(r)
+    if mol.cage is not None:
+        for s in ring_systems(mol, rings):
+            out |= s
+    return out
+
+
+def _side(adj: dict[int, set[int]], start: int, block: set[int]) -> set[int]:
+    """Atoms reached from `start` without entering `block`."""
+    seen, stack = {start}, [start]
+    while stack:
+        u = stack.pop()
+        for w in adj[u]:
+            if w not in block and w not in seen:
+                seen.add(w)
+                stack.append(w)
+    return seen
+
+
+def hubs(mol: chem.Molecule, bonds: list[chem.Bond]) -> set[int]:
+    """Each bond's end with more bonds, both ends on a tie."""
+    out = set()
+    for b in bonds:
+        da, db = mol.degree(b.a), mol.degree(b.b)
+        out |= {b.a} if da > db else {b.b} if db > da else {b.a, b.b}
+    return out
+
+
+def stretch(mol: chem.Molecule, bonds: list[chem.Bond], factor: float, keep: set[int] = frozenset()) -> chem.Molecule:
+    """A copy of mol with every bond off the hubs of `bonds` `factor` x longer (module docstring).
+    `keep`: bond indices whose length is the spec's own."""
+    m = copy.deepcopy(mol)
+    adj = _adjacency(m)
+    ring_bond = ring_bonds(m)
+    templated = _templated(m, ring_bond)
+    hub = hubs(m, bonds)
+    systems = [s for s in ring_systems(m, ring_bond) if not s & templated]
+    scaled = [s for s in systems
+              if any(b.idx in ring_bond and b.idx not in keep and b.a in s and b.b in s and (b.a in hub or b.b in hub)
+                     for b in m.bonds)]
+    for s in scaled:
+        cx = sum(m.atoms[i].x for i in s) / len(s)
+        cy = sum(m.atoms[i].y for i in s) / len(s)
+        moves = {}
+        for r in s:
+            nx, ny = cx + factor * (m.atoms[r].x - cx), cy + factor * (m.atoms[r].y - cy)
+            dx, dy = nx - m.atoms[r].x, ny - m.atoms[r].y
+            moves[r] = (dx, dy)
+            for w in adj[r] - s:  # what hangs off r, carried with it
+                for k in _side(adj, w, s):
+                    moves[k] = (dx, dy)
+        for k, (dx, dy) in moves.items():
+            m.atoms[k].x += dx
+            m.atoms[k].y += dy
+    done = set()
+    for b in m.bonds:
+        if b.idx in done or b.idx in ring_bond or b.idx in keep or b.ts or b.persp or not (b.a in hub or b.b in hub):
+            continue
+        done.add(b.idx)
+        h, n = (b.a, b.b) if b.a in hub else (b.b, b.a)
+        side_n, side_h = _side(adj, n, {h}), _side(adj, h, {n})
+        if h in side_n:  # joined round another way (a haptic link): a ring in effect
+            continue
+        move, sign = (side_n, 1.0) if len(side_n) <= len(side_h) else (side_h, -1.0)
+        ux, uy = m.atoms[n].x - m.atoms[h].x, m.atoms[n].y - m.atoms[h].y
+        grow = (factor - 1.0) * sign
+        for k in move:
+            m.atoms[k].x += ux * grow
+            m.atoms[k].y += uy * grow
+    return m
+
+
+def long_bonds(mol: chem.Molecule, preset: Preset, mode: str | float, keep: set[int] = frozenset()
+               ) -> chem.Molecule:
+    """mol with its crowded bonds stretched (module docstring): `mode` auto, off or a factor."""
+    if mode == "off":
+        return mol
+    if mode != "auto":  # forced: every bond between two labels, crowded or not
+        forced = crowded(mol, preset, below=math.inf)
+        return stretch(mol, forced, float(mode), keep) if forced else mol
+    first = crowded(mol, preset)
+    if not first:
+        return mol
+    out = mol
+    for f in factors(preset):
+        out = stretch(mol, first, f, keep)
+        if not crowded(out, preset):
+            break
+    return out

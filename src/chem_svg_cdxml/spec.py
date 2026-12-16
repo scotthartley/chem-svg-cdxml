@@ -698,6 +698,9 @@ class Species(BaseModel):
     polymer: Polymer | None = None  # in place of smiles / molfile: repeat units in brackets (style-spec.md §17)
     chain_ends: list[int] = Field(default_factory=list)  # atom maps of [*:k] atoms drawn as wavy chain ends
     bond_lengths: dict[str, float] = Field(default_factory=dict)  # "m-n" (atom maps) -> x bond_length (acyclic bonds)
+    # crowded bonds between two labels drawn longer (stretch.py, style-spec.md §25): auto (the smallest step that clears
+    # them, after auto rotation), off, or a factor (1.25, 1.5: that step on every crowded bond)
+    long_bonds: Literal["auto", "off"] | float = "auto"
     flip_about: list[str] = Field(default_factory=list)  # "m-n" (atom maps): mirror the smaller side of acyclic bond m-n, in order
     wedge_on: list[str] = Field(default_factory=list)  # "c-n" (atom maps): stereocenter c's wedge or hash on its bond to n
     orientation: Orientation | None = None
@@ -805,6 +808,20 @@ class Species(BaseModel):
             raise ValueError(f"axial can't be combined with {clash[0]}" + (f" ({why[clash[0]]})" if clash[0] in why else ""))
         return self
 
+    @model_validator(mode="after")
+    def _long_bonds_forced(self):
+        """A forced long_bonds factor on a species whose bonds follow their own rules is refused; auto
+        leaves them alone without a word."""
+        if isinstance(self.long_bonds, str):
+            return self
+        clash = [k for k, on in (("lewis", self.lewis not in (None, False)), ("polymer", self.polymer is not None),
+                                 ("transition_state", self.transition_state is not None)) if on]
+        if clash:
+            raise ValueError(f"long_bonds {self.long_bonds} can't be combined with {clash[0]} (its bonds are laid "
+                             "out by its own rules; use bond_lengths on one bond instead)" if clash[0] != "lewis" else
+                             f"long_bonds {self.long_bonds} can't be combined with lewis (lewis.bond_length sets its bonds)")
+        return self
+
     # a metal's ligands at fixed directions (coordination.py, style-spec.md §22):
     # [{metal: 5, shape: octahedral, ligands: [1, 2, 3, 4, 6, 7]}], the ligands in the shape's slot order
     coordination: list[Coordination] = Field(default_factory=list)
@@ -895,6 +912,18 @@ class Species(BaseModel):
                 raise ValueError(f"polymer can't be combined with {', '.join(clash)} (a polymer is laid out along "
                                  "its backbone, head to tail left to right)")
         return self
+
+    @field_validator("long_bonds", mode="before")
+    @classmethod
+    def _long_bonds_bool(cls, v):
+        return ("auto" if v else "off") if isinstance(v, bool) else v
+
+    @field_validator("long_bonds")
+    @classmethod
+    def _long_bonds(cls, v):
+        if not isinstance(v, str) and not 1.0 < v <= 2.0:
+            raise ValueError(f"long_bonds {v}: give auto, off, or a factor of the bond length above 1 (1.25, 1.5)")
+        return v
 
     @field_validator("bond_lengths")
     @classmethod

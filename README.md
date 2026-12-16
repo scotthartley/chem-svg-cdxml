@@ -292,6 +292,7 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
   [2.2.1] and [2.2.2], without substituents on the bridge inside the hexagon.
 - `polymer`: not in a mechanism (curved arrows: use `chain_ends` on a SMILES species instead) or
   as a resonance contributor. Not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`.
+- `long_bonds`: a forced factor (1.25, 1.5) not with `lewis`, `polymer` or `transition_state`.
 - `arrow_type: equilibrium`: not in resonance (↔ only).
 - `arrow_type: retro`: (likewise `no_reaction` and `no_reaction_hash`) not on a mechanism step (curved
   arrows), in resonance (↔ only) or in a cycle (no arc form).

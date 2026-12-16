@@ -46,7 +46,7 @@ def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None
         for b, shown, length in d.stub_bonds():
             problems.append(f"species-{name}: bond {b.id} ({d.mol.atoms[b.a].element}–{d.mol.atoms[b.b].element}) "
                             f"shows {max(shown, 0.0):.2f} of its {length:.2f} pt between the labels (a stub; "
-                            "try orientation: {rotate: ...} or a molfile)")
+                            "try orientation: {rotate: ...}, long_bonds: auto or 1.5, or a molfile)")
         for b, i in d.bonds_through_own_h():
             a, o = d.mol.atoms[i], d.mol.atoms[b.other(i)]
             problems.append(f"species-{name}: bond {b.id} ({a.element}–{o.element}) leaves atom:{a.id} through its own "

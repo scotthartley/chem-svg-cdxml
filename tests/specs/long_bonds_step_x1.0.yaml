@@ -1,0 +1,22 @@
+# Long bonds in a curved-arrow step and a plain scheme step (feature-matrix.md: long_bonds): the crowded Pd
+# bonds of a spectator complex drawn one step long, every bond off Pd alike, on both sides of the arrow;
+# the copper complex of the second row (auto: Cu–N 0.17) too.
+preset: acs1996
+species:
+  oh: {smiles: "[OH-:1]"}
+  mebr: {smiles: "[CH3:2][Br:3]"}
+  pd: {smiles: "Cl[Pd](Cl)(<-P(C)(C)C)<-P(C)(C)C", abbreviate: [PMe3], long_bonds: 1.25}
+  meoh: {smiles: "[CH3:2][OH:1]"}
+  br: {smiles: "[Br-:3]"}
+  cu: {smiles: "[NH3:5]->[Cu+2:4](<-[NH3:6])<-[NH3:7]", align: false}
+  cu4: {smiles: "[NH3:5]->[Cu+2:4](<-[NH3:6])(<-[NH3:7])<-[NH3:8]", bracket: {charge: "2+"}, align: false}
+steps:
+  - from: [oh, mebr, pd]
+    to: [meoh, br, pd]
+    arrows:
+      - {type: two_electron, from: "lp(1)", to: "between(1,2)"}
+      - {type: two_electron, from: "bond(2-3)", to: "atom(3)"}
+  - from: [cu]
+    new_row: true
+    to: [cu4]
+    above: NH3

@@ -2142,8 +2142,9 @@ every preset (`exempt`).
 - Layout: the first ring group (else the first group) straight up from its metal. A metal with one η group
   has its other bonds (legs) under it: three legs as PIANO_STOOL for a ring, at 210°, 300° (wedge), 345°
   (hash) when a leg carries a label (the measured 315° crowds L / CO; the user, 2026-12-11); any other count
-  spread evenly over the lower half (225° and 315° for two). Legs are `leg_length` 1.25 x the bond length
-  (the user, 2026-12-12: the reference's crowd their labels; backlog C14 asks for this generally).
+  spread evenly over the lower half (225° and 315° for two). Legs are a bond length; crowded ones are stretched
+  by §25's rule like any bond (2026-12-16; until then `haptic.leg_length` 1.25 on every leg, the user's choice
+  of 2026-12-12: the reference's crowd their labels).
 - Occlusion (the user, 2026-12-11): a ring above its metal has the η line behind it, cut by the ellipse's
   front arc and the front bold and wedge bonds (each grown by the §14.2 clearance; oblique ends). A ring below
   its metal has the line in front, cutting the ring's back bonds and leaving a gap in the ellipse's back
@@ -2193,8 +2194,8 @@ the bond length, the same in every preset (`exempt`).
 | Tetrahedral | 90°, 210°, 285° (wedge), 345° (hash): Pd(PPh₃)₄ and Ni(CO)₄ alike | placement | `SLOTS` |
 | Trigonal bipyramidal | 90°, 270° (axial); 180°, 330° (wedge), 30° (hash) | placement | `SLOTS` |
 | Octahedral | 90°, 270° (axial); 210°, 330° (wedges), 30°, 150° (hashes): Mo(CO)₆, both Co(NH₃)₄Cl₂ and both stereo Ru(bpy)₃ alike | placement | `SLOTS` |
-| Ligand bond, flat shapes (T, square planar) | 1.000 x the bond length (three) | placement | `flat_length` 1.0 |
-| Ligand bond, wedged shapes | 1.250 x the bond length (four): F1's `haptic.leg_length` | placement | `stereo_length` 1.25 |
+| Ligand bond, flat shapes (T, square planar) | 1.000 x the bond length (three) | placement | a bond length; §25 stretches crowded ones |
+| Ligand bond, wedged shapes | 1.250 x the bond length (four), stretched by hand (the user, 2026-12-16), not ChemDraw's template | placement | a bond length; §25's rule gives 1.25 on all four by itself |
 | Rigid chelate (bpy) | each bpy over two adjacent slots 60° apart, Ru–N 2.0 x the bond length: Ru and the two N an equilateral triangle, the N–C–C–N edges a hexagon's. Flat Ru(bpy)₃: the same six directions, no marks. Δ and Λ differ only in which slots each bpy joins (30°+90°, 150°+210°, 270°+330° vs 330°+30°, 90°+150°, 210°+270°) | exact (rings), placement (slots) | — |
 | Flexible chelate (dppe) | hand-placed: P–C–C–P three edges of a regular hexagon (bond length 1.0), Pd on its mirror line 0.862 x the bond length below the P's, Pd–P 1.32, bite 98.4°; the two Cl at 240° and 300° (60° apart), 1.0 | placement | — |
 
@@ -2360,3 +2361,22 @@ value below is a rule on `lengths.*`, the same in every preset.
   SMILES keeps its bonds); else the bold edge is drawn single.
 - Drawing: a marked ring's bonds are §21's mitered strips; its double bonds keep their second line (the bold
   double's as above).
+
+## 25. Longer bonds in crowded structures (backlog C14, the user, 2026-12-16; no ChemDraw reference)
+
+ChemDraw draws every bond its template length, however little of it shows between two labels. Ours stretches a
+crowded bond in steps, a deliberate departure from the template, so the bar is set below every bond ChemDraw
+itself draws in the examples.
+
+| Item | Value | Status | Implemented as |
+|---|---|---|---|
+| Crowded | both ends labeled, visible line (length less both clips, §2.1) under 0.18 x its length | user choice: the examples' lowest organic bond is nitro N–O at 0.194 (m4_nitration); crowded metal bonds 0.03–0.18 (Mo–CO 0.026, Pd–PPh₃ 0.086, Cu–NH₃ 0.165, Pd–Cl 0.170); Pd–PPh₃ in a line (0.21) and arene Cr–CO (0.184) stay | `long_bonds.below` 0.18 |
+| Steps | 1 + k x 0.25, at most 1.5 | user choice | `long_bonds.step`, `long_bonds.max` |
+| What grows | every bond off the crowded bond's hub (its end with more bonds; both on a tie): acyclic bonds along their direction, the far side moving out; a ring system through the hub scaled about its centroid, what hangs off it carried along | user choice (a metal's ligands stay even; a chelate keeps its shape) | `stretch.stretch` |
+| Never scaled | ring systems with an atom of a chair, a bicyclic cage, an η group or an atropisomer's perspective ring; `bond_lengths` and transition-state bonds | — | `stretch._templated` |
+| Order | auto rotation first (its own grid turns: 30° steps, quarter turns for a metal cross) when that clears every crowded bond; a species aligned to another keeps its alignment and is stretched | user choice: keep the template's lengths when a normal orientation can | `chem._rotation_without_stubs`, `stretch.long_bonds` |
+| Spec | `long_bonds: auto` (default), `off`, or a factor (that step on every bond between two labels) | — | `Species.long_bonds` |
+
+Check: coord_geom_x1.0's hand-stretched wedged complexes (1.250, §22) come out 1.25 by this rule alone. CDXML: the
+document's BondLength is unchanged; a stretched bond is its coordinates only (gate phase 22 for a re-save).
+

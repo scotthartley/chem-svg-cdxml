@@ -39,8 +39,8 @@ atoms' maps in the shape's slot order (directions on the page):
 | `octahedral` | up, down (axial), front left, front right (wedges), back right, back left (hashes): trans pairs 1 and 2, 3 and 5, 4 and 6 |
 
 - Every atom bonded to the metal must be listed. Square pyramidal and seesaw are not drawn yet.
-- Ligand bonds are 1.0 bond length in the flat shapes (linear, T, square planar) and 1.25 in the
-  others; wedges and hashes are narrow at the metal. Bind a neutral donor with a dative bond
+- Ligand bonds are a bond length; crowded ones (most wedged shapes' labels) are drawn longer, every
+  bond off the metal alike (`long-bonds.md`). Wedges and hashes are narrow at the metal. Bind a neutral donor with a dative bond
   (`<-[NH3:4]`, `->[Pd]`).
 - A chelate (a ligand with two donors) takes two cis slots: rigid ones (bpy, phen) keep their
   ring's shape, flexible ones (dppe, en) are fitted between the slots. In a square-planar complex

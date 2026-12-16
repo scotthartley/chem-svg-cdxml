@@ -29,16 +29,6 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
   an atom (the charge digits' ranked spots). Would also carry atropisomers' Ra/Sa or P/M labels
   (release-1.1.md F5).
 - **C11. Foldamer templates** (design.md §10 "Later").
-- **C14. Longer bonds for crowded structures, of any kind** (user, 2026-12-14). At the ACS settings,
-  bonds between atoms with two-letter labels (Pd, PPh₃, CO, Cr) leave little line between the labels.
-  F1 lengthens only a haptic metal's other bonds (`haptic.leg_length` 1.25, user's choice 2026-12-12).
-  The user's view: this has little to do with metal complexes. It could be a general option, per
-  species or automatic, that lengthens a bond whose visible stretch between labels is short (validate.py
-  already flags stubs). Open: per bond or the whole species; how it affects the CDXML's BondLength;
-  whether `haptic.leg_length` then folds into it. F6's `coordination.stereo_length` (1.25) is a third case.
-  M5 r5 (2026-12-16): cymantrene's hashed Mn–CO leg shows two dashes between the labels. That is ChemDraw's
-  measured count for the visible length (style-spec.md §1, the hash count step), so the fix is the length, not a
-  minimum dash count (user: investigate; left to C14).
 - **C15. More coordination shapes** (user, 2026-12-14): square pyramidal, seesaw, and higher
   coordination numbers. F6 (release-1.1.md) covers linear, T, square planar, tetrahedral, trigonal
   bipyramidal and octahedral and refuses the rest; each needs a ChemDraw reference first.

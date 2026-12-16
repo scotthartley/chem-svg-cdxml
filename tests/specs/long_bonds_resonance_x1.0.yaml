@@ -1,0 +1,10 @@
+# Long bonds on resonance contributors (feature-matrix.md: long_bonds): an acetate on a Pd(PMe3) fragment, its
+# Pd bonds forced one step long on both contributors alike (a forced factor works on any contributor).
+preset: acs1996
+species:
+  a: {smiles: "C[P](C)(C)[Pd]O[C:2](=[O:3])[CH2-:1]", abbreviate: [PMe3], long_bonds: 1.25, show_carbons: [1]}
+  b: {smiles: "C[P](C)(C)[Pd]O[C:2]([O-:3])=[CH2:1]", abbreviate: [PMe3], long_bonds: 1.25, show_carbons: [1]}
+steps:
+  - resonance: [a, b]
+    arrows:
+      - [{type: two_electron, from: "lp(1)", to: "between(1,2)"}, {type: two_electron, from: "bond(2=3)", to: "atom(3)"}]

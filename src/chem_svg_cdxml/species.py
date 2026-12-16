@@ -15,7 +15,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-from . import abbrev, chem, colors, features, polymer_marks
+from . import abbrev, chem, colors, features, polymer_marks, stretch
 from . import ts as ts_mod
 from .draw_mol import Drawer, ion_spot, is_labeled, salt_blocked
 from .preset import load_preset
@@ -209,13 +209,26 @@ def with_carbons(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
     return chem.show_carbons(mol, spec.species[name].show_carbons)
 
 
-def _for_display(spec: Spec, name: str, mol: chem.Molecule, lewis: bool = False) -> chem.Molecule:
+def _for_display(spec: Spec, name: str, mol: chem.Molecule, lewis: bool = False, skip: tuple[str, ...] = ()
+                 ) -> chem.Molecule:
     """A built species decorated for drawing: DISPLAY_STEPS in order (a Lewis structure: only the
-    steps marked for Lewis structures)."""
-    for _, step, on_lewis in DISPLAY_STEPS:
-        if on_lewis or not lewis:
+    steps marked for Lewis structures), less the steps named in `skip`."""
+    for key, step, on_lewis in DISPLAY_STEPS:
+        if (on_lewis or not lewis) and key not in skip:
             mol = step(spec, name, mol)
     return mol
+
+
+def with_long_bonds(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
+    """The species' crowded bonds stretched (stretch.py, Species.long_bonds): not on a polymer or a
+    transition state, whose bonds are laid out by their own rules; bond_lengths bonds keep theirs."""
+    sp = spec.species[name]
+    if sp.long_bonds == "off" or sp.polymer is not None or sp.transition_state is not None:
+        return mol
+    by_map = {a.map: a.idx for a in mol.atoms if a.map}
+    named = [{by_map.get(int(x)) for x in str(k).split("-")} for k in sp.bond_lengths]
+    keep = {b.idx for b in mol.bonds if {b.a, b.b} in named}
+    return stretch.long_bonds(mol, load_preset(spec.preset), sp.long_bonds, keep)
 
 
 def with_bracket(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
@@ -299,11 +312,16 @@ def with_geometry(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
 
 def stub_counter(spec: Spec, name: str, preset, bond_length: float):
     """For chem's auto rotation (chem._rotation_without_stubs): mol (an RDKit mol laid out and
-    turned) -> how many of its bonds the species' drawing clips to a stub between two labels
-    (Drawer.stub_bonds), with its labels, charges and abbreviations as drawn."""
-    def count(mol: Chem.Mol) -> int:
+    turned) -> (how many of its bonds the species' drawing clips to a stub between two labels
+    (Drawer.stub_bonds), how many are crowded (stretch.crowded; 0 when long_bonds is off)), with its
+    labels, charges and abbreviations as drawn, before any stretch."""
+    lb = spec.species[name].long_bonds
+
+    def count(mol: Chem.Mol) -> tuple[int, int]:
         m = chem.Prepared(Chem.Mol(mol), name, bond_length, chem.layout_scale(mol, bond_length)).molecule()
-        return len(Drawer(_for_display(spec, name, m), preset).stub_bonds())
+        shown = _for_display(spec, name, m, skip=("long_bonds",))
+        d = Drawer(shown, preset)
+        return len(d.stub_bonds()), (0 if lb == "off" else len(stretch.crowded(shown, preset, d)))
     return count
 
 
@@ -514,6 +532,7 @@ DISPLAY_STEPS: list[tuple[str, Callable[[Spec, str, chem.Molecule], chem.Molecul
     ("triplet", with_spin, True),
     ("front", with_front, False),
     ("geometry", with_geometry, False),
+    ("long_bonds", with_long_bonds, False),
     ("salt", with_salt, False),
     ("transition_state", with_ts, False),
     ("highlight", with_highlight, True),

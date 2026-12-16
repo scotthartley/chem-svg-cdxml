@@ -262,7 +262,7 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, preset_haptic,
     d0 = sub(pts[stand[first]], pts[m0])
     turn = math.degrees(math.atan2(-d0[1], d0[0])) - 90.0
     pts = [rotate(p, -turn) for p in pts]
-    stereo = _piano_stools(core, groups, stand, pts, (preset_haptic.leg_length - 1.0) * L)
+    stereo = _piano_stools(core, groups, stand, pts)
     if not rings and rotate_deg not in (None, "auto"):
         pts = [rotate(p, float(rotate_deg)) for p in pts]
     if flip_h:
@@ -328,14 +328,13 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, preset_haptic,
     return depth
 
 
-def _piano_stools(core: Chem.Mol, groups, stand: list[int], pts: list[Point], stretch: float = 0.0
-                  ) -> dict[tuple[int, int], str]:
+def _piano_stools(core: Chem.Mol, groups, stand: list[int], pts: list[Point]) -> dict[tuple[int, int], str]:
     """Turn the other ligands (with their branches) of each metal with one η group to fixed directions
     under it (the group straight up), in place: a half-sandwich's three legs PIANO_STOOL's (PIANO_STOOL_LABELED
     when a leg carries a label), any other count
     spread evenly over the lower half (unmeasured: 225° and 315° for two). Returns the legs' marks
-    {(metal, neighbor): "wedge" | "hash"}. Each leg, with its branch, moves `stretch` farther out along the
-    leg (haptic.leg_length)."""
+    {(metal, neighbor): "wedge" | "hash"}. Legs are a bond length long; a crowded one is stretched later, as
+    any crowded bond (stretch.py)."""
     marks = {}
     stands = set(stand)
     for metal, atoms in groups:
@@ -353,9 +352,8 @@ def _piano_stools(core: Chem.Mol, groups, stand: list[int], pts: list[Point], st
         nbs.sort(key=lambda j: (math.degrees(math.atan2(-(pts[j][1] - P[1]), pts[j][0] - P[0])) - 90.0) % 360.0)
         for j, (ang, mark) in zip(nbs, want):
             cur = math.degrees(math.atan2(-(pts[j][1] - P[1]), pts[j][0] - P[0]))
-            out = (math.cos(math.radians(ang)) * stretch, -math.sin(math.radians(ang)) * stretch)
             for x in _branch(core, j, metal)[1:]:
-                pts[x] = add(rotate(pts[x], ang - cur, P), out)
+                pts[x] = rotate(pts[x], ang - cur, P)
             if mark:
                 marks[(metal, j)] = mark
     return marks

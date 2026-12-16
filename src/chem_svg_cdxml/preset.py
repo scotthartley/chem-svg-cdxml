@@ -231,14 +231,13 @@ class Haptic(_Section):
     arc_sweep: float  # ... its sweep, degrees
     arc_apex: float  # ... its apex beyond the central atom / bond length; the metal a bond length beyond the apex
     gap_per_margin: float  # an η² / η³ line's start beyond the C=C's line or the arc / margin_width
-    leg_length: float  # a haptic metal's other bonds (legs) / bond length
 
 
-class Coordination(_Section):
-    """Coordination geometry (style-spec.md §22; coord_geom_x1.0). Dimensionless: the same in every preset.
-    The slot directions are coord.SLOTS."""
-    flat_length: float  # a flat shape's (linear, T, square planar) ligand bonds / bond length
-    stereo_length: float  # a wedged shape's (tetrahedral, trigonal bipyramidal, octahedral) ligand bonds / bond length
+class LongBonds(_Section):
+    """Longer bonds in crowded structures (stretch.py; style-spec.md §25). Dimensionless: the same in every preset."""
+    step: float  # a stretched bond is 1 + k x step bond lengths, k = 1, 2, ...
+    max: float  # the longest stretch, x the bond's length
+    below: float  # crowded: a bond's visible line between its two labels under this x its length
 
 
 class BicyclicTemplate(_Section):
@@ -370,7 +369,7 @@ class Preset(_Section):
     polymer: Polymer
     ts: Ts
     haptic: Haptic
-    coordination: Coordination
+    long_bonds: LongBonds
     bicyclic: Bicyclic
     salt: Salt
     scheme: Scheme

@@ -1,0 +1,18 @@
+# M1 long bonds (backlog C14; style-spec.md §25): a bond between two labels that shows under 0.18 of its
+# length is crowded, and every bond off its hub (the end with more bonds) is drawn one step (1.25x) or
+# two (1.5x) longer; a chelate ring through the hub is scaled whole. Auto (the default) tries the
+# layout's grid turns first and takes the smallest step that clears; off keeps every bond a bond length.
+preset: acs1996
+species:
+  cu_auto: {smiles: "N->[Cu](<-N)(<-N)<-N", bracket: {charge: "2+"}}                   # Cu–N 0.17: all four 1.25x
+  cu_off:  {smiles: "N->[Cu](<-N)(<-N)<-N", bracket: {charge: "2+"}, long_bonds: off}  # as drawn before
+  dppe_pd:                                                                            # Pd–Cl 0.17: the chelate ring scaled with them
+    smiles: "c1ccc(cc1)[P:2]2(c3ccccc3)CC[P:3](c3ccccc3)(c3ccccc3)->[Pd:1]([Cl:4])([Cl:5])<-2"
+    abbreviate: [Ph]
+    orientation: {rotate: -45}
+    coordination: [{metal: 1, shape: square_planar, ligands: [2, 3, 5, 4]}]
+  cymantrene:                                                                         # a haptic metal's legs (Mn–CO 0.03): 1.5x
+    smiles: "[CH:1]1C=CC=C1.[*:41][Mn:11]([*:42])[*:43]"
+    haptic: [{metal: 11, ring: 1}]
+  zeise: {smiles: "[CH2:1]=[CH2:2].[Cl:22][Pt-:21]([Cl:23])[Cl:24]", haptic: [{metal: 21, atoms: [1, 2]}], bracket: true}
+labels: {41: CO, 42: CO, 43: CO}

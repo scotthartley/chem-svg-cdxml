@@ -31,6 +31,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `haptic` (η², η³, η⁵, η⁶) | ✓ m1_haptic | ✓ | ✗ (no electron bookkeeping through η bonds: draw it in a plain step) | ✗ (not a resonance contributor) | ✓ m6_tsuji_trost_cycle |
 | `aromatic_circles` | ✓ m1_aromatic | ✓ | ✗ (curved arrows move the double bonds a circle hides) | ✗ (contributors need their double bonds) | ✓ |
 | `coordination` (linear to octahedral, chelates) | ✓ m1_coordination | ✓ | ✓ | ✗ (a complex has its own layout) | ✓ |
+| `long_bonds` (automatic) | ✓ m1_long_bonds, m1_coordination, m1_haptic | ✓ | ✓ | ✓ | ✓ m6_heck_precat_cycle |
 | `flip_about` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `wedge_on` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
@@ -63,6 +64,7 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
   `align_to` or `triplet`; aligns to nothing (a product after it aligns to the species before it); a
   δ label and `charge_labels` or a formal charge not on the same atom.
 - `bracket`: not with `transition_state`, `polymer` or `salt`; not on a resonance contributor.
+- `long_bonds`: a forced number (1.25, 1.5) not with `lewis`, `polymer` or `transition_state` (auto leaves them alone).
 - `flip_about`: not with `lewis`, `chair` or `polymer`.
 - `wedge_on`: not with `lewis`.
 - `show_h`: not with `lewis` (it draws every H already), `polymer` (write the H in the unit's SMILES) or

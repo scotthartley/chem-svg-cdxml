@@ -424,8 +424,8 @@ def clip_distance_band(contours: list[list[Point]], direction: Point, band: floa
     element outline lying within ±band of the bond axis; a horizontal bond (HORIZONTAL_CLIP_DEG)
     counts the whole outline (T, A, –F: abbrev_x*, clearance_x*). The outline is shifted by
     `offset` (fitted). `direction` is the unit vector out of the label toward the bonded atom."""
-    if abs(direction[1]) < math.sin(math.radians(HORIZONTAL_CLIP_DEG)):
-        band = math.inf
+    if abs(direction[1]) < math.sin(math.radians(HORIZONTAL_CLIP_DEG)) - 1e-9:  # a bond at exactly 15° (a tetrahedral
+        band = math.inf  # slot) is not horizontal, whatever its last bit (coord_geom_x1.0's Ni hash)
     shifted = [[(x + offset[0], y + offset[1]) for x, y in c] for c in contours]
     return band_extent(shifted, direction, band) + per_margin * margin
 

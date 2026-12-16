@@ -167,17 +167,18 @@ def test_ferrocene_occlusion():
 # --------------------------------------------------------------------------- legs and labels
 
 
-@pytest.mark.parametrize("name, angles", [("cp_ml3", [210.0, 300.0, 345.0]), ("arene_cr", [210.0, 300.0, 345.0])])
-def test_labeled_piano_stool(name, angles):
-    """Labeled legs at 210°, 300° (wedge) and 345° (hash) (user, 2026-12-11), each leg_length x L long
-    (user, 2026-12-12)."""
+@pytest.mark.parametrize("name, angles, want", [("cp_ml3", [210.0, 300.0, 345.0], 1.25),
+                                               ("arene_cr", [210.0, 300.0, 345.0], 1.0)])
+def test_labeled_piano_stool(name, angles, want):
+    """Labeled legs at 210°, 300° (wedge) and 345° (hash) (user, 2026-12-11), each a bond length long, or
+    one long-bond step longer where their labels crowd them (stretch.py: Cp's CO legs, not the arene's)."""
     m, _, _ = _drawn(HAPTIC, name)
     M = _metal(m)
     P = m.atoms[M].p
     got = []
     for j, b in m.neighbors(M):
         v = sub(m.atoms[j].p, P)
-        assert length(v) == pytest.approx(HP.leg_length * L, abs=0.01)
+        assert length(v) == pytest.approx(want * L, abs=0.01)
         got.append(round(math.degrees(math.atan2(-v[1], v[0])) % 360, 1))
     assert sorted(got) == angles
 

@@ -30,7 +30,8 @@ Examples: `examples/m1/m1_haptic_x1.0.yaml`, `examples/m1/m1_aromatic_x1.0.yaml`
   in one group only.
 - **Layout (automatic):** the first ring (else the first group) straight up from its metal. A metal
   with one η group has its other ligands under it: three legs as a piano stool (one wedge, one
-  hash), two legs at 225° / 315°. `orientation.rotate` turns an η² / η³ complex, not one with a
+  hash), two legs at 225° / 315°. Legs are a bond length, longer where their labels crowd them
+  (`long-bonds.md`). `orientation.rotate` turns an η² / η³ complex, not one with a
   ring; `flip_h` / `flip_v` work.
 - The metal's charge is drawn as written (`[Pd+:11]`); the bound atoms' charges and radicals are
   not drawn (write the ligand as its neutral or ionic form, as you like: the formula check counts it

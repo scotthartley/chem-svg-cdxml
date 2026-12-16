@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Long bonds: a bond between two labels clipped to a short dash (Cu–NH₃, Pd–Cl, Mn–CO) is drawn 1.25× or 1.5×
+  long, with every bond off the same atom alike and a chelate ring scaled whole; a turn of the layout is tried
+  first. New species key `long_bonds: auto | off | 1.25 | 1.5`. Haptic legs and wedged coordination ligands
+  now use it (an uncrowded leg is a bond length; the dppe chelate and Cu(NH₃)₄ are drawn longer).
 - validate.py reports a curved arrow whose head touches a "+" (its stroke may still pass over one).
 - Abbreviations: a free phosphine (PPh₃, PCy₃, …) with `abbreviate: [PPh3]` is drawn as one label.
 - Polymers: a graft can end in an end group (`repeats: [{atoms, end}]`, e.g. –(CH₂CH₂O)ₘ–CH₃); a graft on a
