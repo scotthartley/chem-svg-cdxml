@@ -1690,3 +1690,13 @@ not the nested repeat asked for). 26 of 27 delivered as asked.
   toward the subscript isn't counted). The e2_chair "gap" is discarded: crossing the shared atom's
   ring bond is the intended E2 hook (user decision 2026-10-29, the same drawing as
   `m3_e2_chair`); mechanisms.md now says so.
+- **Triage with the user (same day):** fixed: graft on a methacrylate (RDKit returned the pinned
+  backbone turned; `chem._hold` fits it back), graft end groups (`end:`), a free PPh₃ label, an R/S and
+  E/Z readback in validate. Backlog: coordination with haptic (C17), captions (C18) and row labels
+  (C19), the short Mn–CO hash (C14: ChemDraw's measured dash count for the visible length; the leg is
+  what's short). Br·'s lone pairs differing step to step: a mechanisms.md line (`show_lone_pairs`).
+  Fishhooks meeting at a "+": they end past it, as decided 2026-12-10; validate now reports a head that
+  touches a "+" (a stroke may still pass over one). Rejected by the user after review: moving a Lewis
+  sign between turned pairs out past them (nitrate's O⁻; it also flipped ICl₄⁻'s sign to the left), so
+  the sign stays level with the pairs. Discarded: the TS δ− "touching" a dash (it clears it by ~2.5 pt,
+  the rule's 1 pt is met).

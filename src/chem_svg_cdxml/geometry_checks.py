@@ -13,7 +13,8 @@ segments), and these must hold:
 - the arrow does not cross or touch a bond, a label, a charge, another curved arrow, a
   reaction or resonance arrow (its real shaft and head, not its box, which is as tall as the
   head along the whole shaft), a bracket, conditions or a number. Plus signs are allowed:
-  mech_basic's 2e⁻ arrow passes over its '+'. The step right after a resonance bracket may
+  mech_basic's 2e⁻ arrow passes over its '+'; but its head must not touch a '+' (fishhooks meeting
+  past one end beside it: inbox 2026-12-16, M5 r5 radical bromination). The step right after a resonance bracket may
   cross that bracket (its arrows reach the last contributor from outside). An arrow to or from
   a reagent over the reaction arrow may cross that arrow: a target below the axis leaves no
   other route (user decision 2026-11-05), though the planner still avoids it when it can.
@@ -112,6 +113,11 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
         if a.square is not None and not a.shaped and (off := angle_deg(sub(a.c1, a.p0), a.square)) > TANGENT_OFF + 0.01:
             problems.append(f"{a.group.id} leaves its lone pair {off:.0f}° off square (at most {TANGENT_OFF:.0f}°): "
                             f"try tail_side or shape: tangent (overrides.arrows)")
+        if a.head:  # its stroke may pass over a '+' (mech_basic), its head may not touch one (inbox 2026-12-16)
+            ring = a.head + a.head[:1]
+            for n, box in enumerate(pluses, 1):
+                if any(segment_box_dist(p, q, box) < sw / 2 for p, q in zip(ring, ring[1:])):
+                    problems.append(f"{a.group.id} head touches plus-{n} (try the other bow:)")
         for el, box in scheme_boxes:
             if el.startswith(f"bracket-step-{a.step - 1}-"):
                 continue  # the step after a bracket reaches into it

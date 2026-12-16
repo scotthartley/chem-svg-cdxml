@@ -6,6 +6,7 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- validate.py reports a curved arrow whose head touches a "+" (its stroke may still pass over one).
 - Abbreviations: a free phosphine (PPh₃, PCy₃, …) with `abbreviate: [PPh3]` is drawn as one label.
 - Polymers: a graft can end in an end group (`repeats: [{atoms, end}]`, e.g. –(CH₂CH₂O)ₘ–CH₃); a graft on a
   methacrylate (a methyl beside it on the backbone atom) is no longer refused.

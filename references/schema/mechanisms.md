@@ -116,6 +116,6 @@ An override setting `approach` or `bulge` is kept as given. Try the other `bow` 
 - **Facing:** a reactant without `orientation` whose arrow atoms sit on the far side from their
   partner is mirrored to face it. Any `orientation` (even `{flip_h: false}`) turns this off.
 - **Checks** (`validate.py`): curved arrows crossing bonds, labels, charges, dots, other curved
-  arrows, reaction arrows, conditions or numbers (not plus signs); a curved arrow passing close to
+  arrows, reaction arrows, conditions or numbers (a stroke may pass over a plus sign, a head may not touch one); a curved arrow passing close to
   a reaction arrow (try the other `bow:`); heads and tails too close to a label; dots overlapping
   bonds, labels, charges or each other.
