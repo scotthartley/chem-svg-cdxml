@@ -1,4 +1,4 @@
-"""ACS molecule renderer: Molecule -> scene Group (design.md §3.3, references/style-spec.md).
+"""ACS molecule renderer: Molecule -> scene Group (design.md §3.3, docs/style-spec.md).
 
 Every rule cites its section of style-spec.md and the references it was measured on.
 Unmeasured choices say so in their docstrings (style-spec.md §6 Open).

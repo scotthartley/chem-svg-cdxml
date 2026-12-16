@@ -1,7 +1,7 @@
 # chem-svg-cdxml: development sessions
 
 `docs/design.md` is the design brief (README.md is the introduction for new users; code and
-references cite the brief as `design.md §n`). `references/style-spec.md` is the measured style spec. Where
+references cite the brief as `design.md §n`). `docs/style-spec.md` is the measured style spec. Where
 they disagree, `style-spec.md` (the ChemDraw references) wins. `docs/release-1.0.md` is the 1.0 release
 plan: what is done and what is left (Phase D). `docs/release-1.1.md` is the 1.1 plan; `docs/backlog.md`
 holds work not scheduled for a release.
@@ -27,7 +27,7 @@ holds work not scheduled for a release.
 ## Rules
 
 - **Numbers come from measurement only.** Every style number in `presets/` or
-  `references/style-spec.md` must trace to a file in `reference_renders/chemdraw/` plus a method in
+  `docs/style-spec.md` must trace to a file in `reference_renders/chemdraw/` plus a method in
   `scripts/measure_refs.py` (its methods live in `scripts/chemdraw_refs/`), or be marked `README, unmeasured` (the design brief's values) / `unmeasured`. Never fill a value
   from memory. If the references can't answer it, add it to the Open list and ask for a new
   reference.
@@ -43,7 +43,7 @@ holds work not scheduled for a release.
   defaults only.
 - **Triage `issues/inbox.md`** at the start of a session. Each item becomes one of:
   - a fix plus a regression test,
-  - a dated `references/lessons.md` entry,
+  - a dated `docs/lessons.md` entry,
   - discarded (say why).
 - **Before every commit,** run `uv run pytest`, `uv run python scripts/check_rasterizer.py`,
   and (from M1) the regression gallery.

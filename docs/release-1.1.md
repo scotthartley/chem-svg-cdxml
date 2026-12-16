@@ -219,7 +219,7 @@ spec for the cation:
 Done when the Tsuji–Trost cycle can be drawn with its η³ and η² species (a gallery case, approved).
 C3 (transition states in a cycle) is deferred, so the η³-allyl needs a drawing that isn't a
 transition state. The stub P–Pd bond the same
-cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (references/lessons.md).
+cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (docs/lessons.md).
 
 ## Done on dev-1.1 (not features)
 

@@ -231,7 +231,7 @@ Drawings that use them may then not match your style. To fix it, re-save the pro
    refuses it.
 3. Run `build` again with the same name and options (`--wrap-width`, `--default-head`, `--number-weight`,
    `--out-dir`), which overwrites the preset. Keep the new saved probe in place of the old one.
-See [`references/style-spec.md`](references/style-spec.md) §16, which also lists the checks for a new style after the build.
+See [`docs/style-spec.md`](docs/style-spec.md) §16, which also lists the checks for a new style after the build.
 
 ## Your own resources in a project
 
@@ -338,7 +338,7 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 | [`references/workflow.md`](references/workflow.md) | Worked example: from a request to a mechanism |
 | [`references/feature-matrix.md`](references/feature-matrix.md) | Which features work together, with an example of each |
 | [`references/extending.md`](references/extending.md) | Your own styles, groups, structures and scripts in a project folder |
-| [`references/style-spec.md`](references/style-spec.md) | The measured style (ChemDraw ACS Document 1996), with the ChemDraw reference behind each number |
+| [`docs/style-spec.md`](docs/style-spec.md) | The measured style (ChemDraw ACS Document 1996), with the ChemDraw reference behind each number |
 | [`docs/design.md`](docs/design.md) | Design brief: architecture, validation, milestones |
 | [`CHANGELOG.md`](CHANGELOG.md) | Changes in each release |
 | [`CLAUDE.md`](CLAUDE.md) | Rules for development sessions in this repository |

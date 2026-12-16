@@ -1,4 +1,4 @@
-"""Unit tests of the pure drawing rules in draw_mol (references/style-spec.md §1, §2)."""
+"""Unit tests of the pure drawing rules in draw_mol (docs/style-spec.md §1, §2)."""
 
 import math
 from pathlib import Path

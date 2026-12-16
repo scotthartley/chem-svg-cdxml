@@ -1,4 +1,4 @@
-"""Measure ChemDraw reference renders into numbers for references/style-spec.md.
+"""Measure ChemDraw reference renders into numbers for docs/style-spec.md.
 
 Atom positions, bond orders, stereo flags, and object types come from the
 .cdxml saved next to each export (exact, no clustering heuristics). Drawn

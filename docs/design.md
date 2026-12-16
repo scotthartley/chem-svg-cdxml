@@ -2,7 +2,7 @@
 
 The original design brief for development sessions (CLAUDE.md). New users: start with
 [README.md](../README.md). Section numbers (§) are cited throughout the code and
-`references/style-spec.md`; where this brief and `style-spec.md` disagree, `style-spec.md` wins.
+`docs/style-spec.md`; where this brief and `style-spec.md` disagree, `style-spec.md` wins.
 
 A Claude Code skill for producing chemical structures, reaction schemes, and arrow-pushing mechanisms in the style of ChemDraw's ACS Document 1996 setting as **SVG**, for direct use in vector editors (Inkscape; Affinity via `--affinity`) and documents.
 
@@ -12,7 +12,7 @@ Target usage: in any Claude Code session, the user asks in plain language, e.g.
 
 Claude writes a declarative scheme spec (YAML), runs the scripts in this repo to validate and render it, **looks at the rendered PNG**, iterates until it is right, and returns `.svg` + `.yaml` + `.cdxml` (+ `.png` preview).
 
-**Why SVG first.** Claude can rasterize SVG and inspect the result itself, which closes the visual feedback loop. CDXML output cannot be visually verified without ChemDraw. SVG is therefore what Claude checks, and it remains the primary output. A CDXML writer was added later from the same layout model (`references/style-spec.md` §13); it was checked through ChemDraw re-saves and aims for visual consistency, not ChemDraw's chemical reading of every label.
+**Why SVG first.** Claude can rasterize SVG and inspect the result itself, which closes the visual feedback loop. CDXML output cannot be visually verified without ChemDraw. SVG is therefore what Claude checks, and it remains the primary output. A CDXML writer was added later from the same layout model (`docs/style-spec.md` §13); it was checked through ChemDraw re-saves and aims for visual consistency, not ChemDraw's chemical reading of every label.
 
 Items marked **[VERIFY]** are assumptions that have not been confirmed and must be checked (against reference renders or by measurement) before code depends on them.
 
@@ -146,7 +146,7 @@ Every length and font size is multiplied by *k*, **except** parameters listed in
 
 ### 3.3 Rendering conventions the renderer must implement
 
-These are the rules ChemDraw normally applies. Several are **[VERIFY]**: measure them from `reference_renders/chemdraw/` and record the results in `references/style-spec.md`.
+These are the rules ChemDraw normally applies. Several are **[VERIFY]**: measure them from `reference_renders/chemdraw/` and record the results in `docs/style-spec.md`.
 
 **Bonds**
 - Single bonds: stroked line, `line_width`, butt caps.
@@ -175,7 +175,7 @@ These are the rules ChemDraw normally applies. Several are **[VERIFY]**: measure
 - Lone pairs: two dots placed in the largest angular gap around the atom, clear of the label. Radical: one dot.
 - Two-electron curved arrows: cubic Bézier, full arrowhead. One-electron: fishhook (half arrowhead).
 - The tail starts at the electrons (lone-pair dots or bond midpoint). The head ends at an atom (new lone pair or charge) or at the midpoint between two atoms (new bond), stopping short of labels.
-- Arrows bow away from the molecule's centroid unless the spec overrides. Every arrow is one cubic set by its ends and end directions (a C or an S); the planner prefers ChemDraw's arc and gives way to another curve only for a poor exit or a clash, by one cost (`references/style-spec.md` §4.2).
+- Arrows bow away from the molecule's centroid unless the spec overrides. Every arrow is one cubic set by its ends and end directions (a C or an S); the planner prefers ChemDraw's arc and gives way to another curve only for a poor exit or a clash, by one cost (`docs/style-spec.md` §4.2).
 
 ---
 
@@ -286,7 +286,7 @@ Run in order on every render. Failures return actionable messages; Claude fixes 
 5. **Visual inspection.**
    - Render the full PNG at ≥ 4× (≈ 300 px per inch of output at minimum).
    - Render automatic zoomed crops of every curved arrow and every labeled atom with charges or lone pairs.
-   - Claude reviews them against `references/style-spec.md` and adjusts `overrides` as needed.
+   - Claude reviews them against `docs/style-spec.md` and adjusts `overrides` as needed.
    - Cap at ~5 visual iterations per request; then deliver with a note of remaining issues.
 6. **Reference comparison** (development only). `scripts/compare` renders our output side by side with a ChemDraw reference PNG at the same scale, plus a difference overlay.
 
@@ -344,7 +344,7 @@ Each milestone ends with renders the user approves, which are added to `tests/ga
 
 | # | Scope | Acceptance |
 |---|---|---|
-| **M0** | Scaffold, `uv` env, presets, `SKILL.md`/`CLAUDE.md` stubs, font metrics, rasterizer choice. Measure the reference renders and record values in `references/style-spec.md`. RDKit-vs-custom renderer spike (§4.1). | Measured-conventions table with values in pt and the reference file each came from. Spike result documented with side-by-side images. |
+| **M0** | Scaffold, `uv` env, presets, `SKILL.md`/`CLAUDE.md` stubs, font metrics, rasterizer choice. Measure the reference renders and record values in `docs/style-spec.md`. RDKit-vs-custom renderer spike (§4.1). | Measured-conventions table with values in pt and the reference file each came from. Spike result documented with side-by-side images. |
 | **M1** | Single structures, all three presets. | M1 set renders with measured bond lengths, line widths, double-bond spacing, and label clearance matching references within 0.1 pt. Side-by-side comparisons approved. Opens cleanly in Affinity with editable text and named groups. |
 | **M2** | Linear schemes: arrows, conditions, plus signs, bold numbers, aligned orientation. | 3-step sequence in all presets, approved. |
 | **M3** | Mechanisms: lone pairs, radicals, two-electron and fishhook arrows; electron bookkeeping; geometric checks; zoomed-crop inspection. | SN2, E2, carbonyl addition, and radical bromination pass validation and visual review. Deliberately broken specs are caught. |
@@ -355,15 +355,15 @@ Each milestone ends with renders the user approves, which are added to `tests/ga
 Status: M0–M7 are done, released as 1.0.0 (2026-12-04; `CHANGELOG.md`). M5 was accepted on 2026-10-25: a use session turned the one-sentence
 nitration prompt (`examples/benchmarks/prompts.yaml`) into `examples/benchmarks/nitration_accepted.yaml`,
 approved without edits; fresh-agent trials of all six benchmark prompts are summarized in
-`references/lessons.md`.
+`docs/lessons.md`.
 
-Catalytic cycles (`cycle:`, `references/style-spec.md` §15, 2026-10-29): arc arrows measured on
+Catalytic cycles (`cycle:`, `docs/style-spec.md` §15, 2026-10-29): arc arrows measured on
 the user's arcs_x\* reference (§15.1); the circle layout, labels and tails are our own placement
 (§15.2), with the rules settled on a geometry spike (since retired). CDXML export of cycles
 (§15.3, `cdxml_gate.py --phase 6`): ChemDraw arc arrows, gate passed 2026-10-30. Gallery cases:
 the Suzuki and proline/enamine cycles, approved 2026-10-30.
 
-CDXML export (the "Later" backend, written by every `render.py` run, `references/style-spec.md` §13): phase 1,
+CDXML export (the "Later" backend, written by every `render.py` run, `docs/style-spec.md` §13): phase 1,
 M1 species, and phase 2, M2 schemes (arrows, conditions, plus signs, numbers, `<scheme><step>`,
 §13.1), both passed their ChemDraw gates on 2026-10-28. Phase 3, M3 mechanisms (curved arrows as
 `<curve>`, lone-pair and radical dots as symbols, §13.2), passed its gate the same day. Phase
@@ -375,7 +375,7 @@ fragments, ring NTs, text labels; §13.3), passed its gate on 2026-11-03. Phase
 charges_lewis_x\* reference), is implemented and passed its ChemDraw gate (2026-10-29; no 4b edit check, closed by the user). Known chemistry-only limits: a lone "+" text beside an atom becomes a charge (`InterpretChemically="no"` doesn't stop it), and ChemDraw drops the charge of an atom whose charge is text (2+, +3); the drawing is unchanged, since the CDXML is for appearance (style-spec.md §13.4).
 
 
-Chairs and crossings (2026-10-29, `references/style-spec.md` §14, from the user's chair_x\*
+Chairs and crossings (2026-10-29, `docs/style-spec.md` §14, from the user's chair_x\*
 reference): `chair: true` draws a single six-membered sp³ ring on ChemDraw's two chair templates,
 axial/equatorial from the SMILES stereo and the flip from A-values (`chair.py`); bonds that cross
 are drawn ChemDraw-style in every species, the front bond whole and the rear one cut with
@@ -384,7 +384,7 @@ oblique ends margin_width beyond it (`draw_mol.Drawer.crossings`). Both match Ch
 (`cdxml_gate.py --phase 5`) passed (re-saves of 2026-10-29; closed by the user 2026-11-05;
 details in style-spec.md §14.2). Not yet: fused chairs (decalins, steroids), boats.
 
-Polymers (2026-11-25, `references/style-spec.md` §17, from the user's polymer_x1.0 reference):
+Polymers (2026-11-25, `docs/style-spec.md` §17, from the user's polymer_x1.0 reference):
 `polymer:` species draw repeat units in square brackets with a subscript (homopolymers with bare
 ends or end groups, random copolymers with a slashed bond and a ratio, block copolymers), with
 the crossing bonds stretched where a bracket would crowd the unit (`polymer.py`); `chain_ends`
@@ -401,7 +401,7 @@ colour highlighting and transition states (style-spec.md §3.8, §18, §19), eac
 passed. Since then: salts (`salt:`), bracketed ions (`bracket:`, §20), `flip_about` / `wedge_on` /
 `show_h` and the presentation preset's probe re-saves. Phase D (2026-12-03 to 2026-12-04): the
 release candidate 1.0.0rc1, M5 round r4 and the install-path trials (chat, plugin, clone), their
-triage (`references/lessons.md`), and the full checks with every CDXML gate phase re-diffed.
+triage (`docs/lessons.md`), and the full checks with every CDXML gate phase re-diffed.
 ---
 
 ## 11. Sources

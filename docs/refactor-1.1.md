@@ -2,7 +2,7 @@
 
 ## Context
 
-The 12-09 refactor (six stages, `references/lessons.md` 2026-12-09) left the package clean. Since then
+The 12-09 refactor (six stages, `docs/lessons.md` 2026-12-09) left the package clean. Since then
 F1–F10 added haptic, coordination, bicyclic, atrop, chair_2, polymer_2, interacting cycles, branches and
 loops. Each feature was bolted on where it was needed, so:
 
@@ -150,7 +150,7 @@ FEATURES: list[Feature] = [...]    # chem._layout's current order: polymer, chai
   cycles, loop, ink, arrow_fit, derive). Add these and `features.py`. Add one paragraph on the feature table:
   how to add a species feature.
 - `references/extending.md`: only if it describes adding a feature.
-- `references/lessons.md`: a dated entry per stage (what was merged, what was kept and why).
+- `docs/lessons.md`: a dated entry per stage (what was merged, what was kept and why).
 - `docs/release-1.1.md` "Done on dev-1.1": a "pre-release consolidation" bullet.
 - No CHANGELOG line (nothing user-visible). The public API (`__all__`, `Figure.root`, `Figure.cdxml`) doesn't change.
 

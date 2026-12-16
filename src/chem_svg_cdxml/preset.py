@@ -1,4 +1,4 @@
-"""Typed access to presets/*.yaml (design.md §3, references/style-spec.md).
+"""Typed access to presets/*.yaml (design.md §3, docs/style-spec.md).
 
 Values are used as written; nothing is derived from `scale` here. The `exempt`,
 `nonlinear`, `assumed_exempt`, `approx` and `placement` lists document how each value

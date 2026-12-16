@@ -1,6 +1,6 @@
 # ACS Document 1996 with scaled Document Settings, x0.8. All lengths in pt.
 # Every value is measured from reference_renders/chemdraw/ by scripts/measure_refs.py;
-# see references/style-spec.md for method, ranges, and open items. The `placement:` keys are
+# see docs/style-spec.md for method, ranges, and open items. The `placement:` keys are
 # round defaults chosen from those measurements (user decision 2026-10-24).
 name: acs1996_x0.8
 scale: 0.8

@@ -22,4 +22,4 @@ reference exists and validates.
 A prompt whose answer is nearly a SKILL.md or schema example only tests copying (r2: synthesis,
 polymers, polymerization, suzuki_cycle). Write new prompts unlike every doc example.
 
-`build/` is not committed; summarize each round in `references/lessons.md`.
+`build/` is not committed; summarize each round in `docs/lessons.md`.
