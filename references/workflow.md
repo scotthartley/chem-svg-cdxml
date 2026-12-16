@@ -1,7 +1,8 @@
 # From a request to a mechanism (worked example)
 
 The procedure in SKILL.md "Mechanisms", applied to: *"Draw the full arrow-pushing mechanism for
-the nitration of benzene with HNO3 and H2SO4."* Commands are `uv run --project <repo> python
+the nitration of benzene with HNO3 and H2SO4."* Keys, endpoints and overrides:
+`references/schema/mechanisms.md`; resonance and rows: `references/schema/rows.md`. Commands are `uv run --project <repo> python
 <repo>/scripts/<script>`.
 
 ## Minimal spec (SN2)
@@ -121,9 +122,8 @@ that is expected.
 
 - **Changing the preset to make rows fit.** Rows wrap at 504 pt; a long mechanism takes three
   rows, and the products alone on the last row are fine.
-- **Brute-force override loops.** `render.py` prints each arrow's `bow`; try the other side
-  once, then `tail_side`, then turn a species. Past the retry budget (SKILL.md, Adjust), deliver
-  and report the arrow.
+- **Brute-force override loops.** Try the other `bow` once, then `tail_side`, then turn a
+  species. Past the retry budget (SKILL.md, Adjust), deliver and report the arrow.
 - **Unmapped atoms in a product that an arrow changed.** Map every atom an arrow touches, on
   both sides; the mismatch message lists the map numbers found on one side only.
 - **A carbanion or other carbon with lone pairs drawn without a label** (C≡N⁻): its dots sit
@@ -137,8 +137,7 @@ that is expected.
   `orientation` (even `{flip_h: false}`) turns the automatic mirror off.
 - **A product that disappears.** A product the next step doesn't take (water, HSO4⁻, AcOH)
   drawn and never used again leaves the reader looking for it, and the next step's curved
-  arrows have to reach across it. Omit it as SKILL.md "Mechanisms" step 5 says. A loss written
-  below ⇌ reads as the reverse direction.
+  arrows have to reach across it. Omit it as SKILL.md "Mechanisms" step 5 says.
 - **Pasting a suggestion that looks wrong.** The suggestions are what the arrows give. If
   they show odd charges (`[OH+:1]`, `[CH3-:2]`), the arrows are wrong, not the products: a
   new bond is `to: between(a,b)`, while `to: atom(b)` makes a lone pair on b.
