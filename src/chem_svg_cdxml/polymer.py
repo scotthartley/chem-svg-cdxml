@@ -291,7 +291,6 @@ def layout(mol: Chem.Mol) -> None:
     puts more pendant-bearing atoms on its lower vertices), the rest laid out by CoordGen round
     it; a backbone through a ring (poly(p-phenylene)) laid out freely. Then orient()."""
     from rdkit import Geometry
-    from rdkit.Chem import rdDepictor
 
     if any(a.HasProp(POLY_CHAIN) for a in mol.GetAtoms()):
         _crosslink_layout(mol)
@@ -312,13 +311,7 @@ def layout(mol: Chem.Mol) -> None:
     b = chem.STANDARD_BOND
     cmap = {i: Geometry.Point2D(k * b * math.cos(math.radians(30)), -b / 2 if (k + phase) % 2 == 0 else 0.0)
             for k, i in enumerate(path)}  # y up: the phase's vertices low
-    m = chem.dative_as_single(mol)
-    prefer = rdDepictor.GetPreferCoordGen()
-    rdDepictor.SetPreferCoordGen(False)  # RDKit's depictor holds a coordMap exactly, at 1.5 A bonds
-    try:
-        rdDepictor.Compute2DCoords(m, coordMap=cmap)
-    finally:
-        rdDepictor.SetPreferCoordGen(prefer)
+    m = chem.pinned_layout(chem.dative_as_single(mol), cmap)
     chem.take_conformer(mol, m)
     chem.chicken_feet(mol, fixed=frozenset(cmap))
     grafts = _graft_paths(mol, path)
@@ -625,7 +618,6 @@ def chain_layout(mol: Chem.Mol) -> bool:
     (failing that, the zigzag continues); the rest as _tree_layout.
     Returns False (layout untouched) for any other species or when the drawing would clash."""
     from rdkit import Geometry
-    from rdkit.Chem import rdDepictor
 
     ends = [a.GetIdx() for a in mol.GetAtoms() if a.HasProp(POLY_END) and a.GetProp(POLY_END) == "wavy"]
     if len(ends) != 1 or is_polymer(mol):
@@ -650,13 +642,7 @@ def chain_layout(mol: Chem.Mol) -> bool:
         pinned bond); the stretch moves the pinned atoms only, so the rings keep their shape."""
         run = b * math.cos(math.radians(30))
         cmap = {i: Geometry.Point2D(k * run, -b / 2 if (k + phase) % 2 == 0 else 0.0) for k, i in enumerate(path)}
-        m = chem.dative_as_single(mol)
-        prefer = rdDepictor.GetPreferCoordGen()
-        rdDepictor.SetPreferCoordGen(False)
-        try:
-            rdDepictor.Compute2DCoords(m, coordMap=cmap)
-        finally:
-            rdDepictor.SetPreferCoordGen(prefer)
+        m = chem.pinned_layout(chem.dative_as_single(mol), cmap)
         chem.take_conformer(mol, m)
         chem.chicken_feet(mol, fixed=frozenset(cmap))
         dx = math.sqrt((stretch * b) ** 2 - (b / 2) ** 2) - run

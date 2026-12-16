@@ -1540,3 +1540,19 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   ("C (map 3)", "atom 4") write other text than `atom_name` ("C:3"), and their messages reach
   validate output, so merging them would change it. `spec.py`'s map → atom dict (atoms, not
   indices) and `species.py`'s on a `Molecule` aren't the RDKit dict.
+- **Stage 2 (one pinned depiction, prop constants).** `chem.prefer_coordgen(flag)` sets RDKit's
+  CoordGen preference for a block and puts the old value back; `chem.pinned_layout(mol, coord_map)`
+  is a copy laid out by RDKit's own depictor with the coordMap held exactly. chair's version is now
+  `chair.pinned_pt_layout` (pt, y down → coordMap, then `chem.pinned_layout`), and polymer's two
+  inline copies call `chem.pinned_layout(chem.dative_as_single(mol), cmap)`. Golden stayed identical.
+- **A latent order dependence, now explicit.** `layout_2d` and `coordination._sub_layout` used to
+  switch CoordGen on for the rest of the process. `cdxml_writer.generated_nickname`'s
+  `Compute2DCoords` read that leftover flag, and the flag changes its result (tested on
+  `CC(C)(C)O[*:1]`), so a nickname template depended on whether a species had been laid out
+  earlier in the process. Now both functions restore the flag, and the nickname, like
+  `align_coords`' `GenerateDepictionMatching2DStructure` (no difference in a quick test), asks
+  for CoordGen itself: `with prefer_coordgen(True)`, which is what they got in practice.
+- `"_hapticMetal"`, `"_aromCircle"` and `"_coordShape"` are chem.py's `HAPTIC_METAL`,
+  `AROMATIC_CIRCLE` and `COORD_SHAPE`, in its prop block. haptic and coordination import them
+  from chem now (stage 1 gave both a top-level chem import, so chem can't import them back),
+  and coordination's `SHAPE` and haptic's `AROMATIC` are gone.

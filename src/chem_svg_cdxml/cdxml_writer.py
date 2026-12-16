@@ -164,7 +164,7 @@ from . import abbrev, colors, richtext
 from .arrows import ARROW_TYPES, NO_REACTION_MARKS, arc_step_arrow
 from .brackets import square_bracket
 from .abbrev import LabelInfo
-from .chem import Molecule, dative_as_single
+from .chem import Molecule, dative_as_single, prefer_coordgen
 from .decorations import DAGGER, BracketMarks, Decoration, ratio_line, subscript_line, subscript_runs
 from .draw_mol import Drawer, Drawing, label_info
 from .fontmetrics import load_face
@@ -324,7 +324,8 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
     from rdkit.Chem import rdDepictor
     m = Chem.MolFromSmiles(info.smiles)
     laid = dative_as_single(m)  # a donor label's [*:1]<-N (PhNH2 on Pd): CoordGen logs a dative bond
-    rdDepictor.Compute2DCoords(laid)
+    with prefer_coordgen(True):
+        rdDepictor.Compute2DCoords(laid)
     conf = laid.GetConformer()
     stars = sorted((a for a in m.GetAtoms() if a.GetAtomicNum() == 0), key=lambda a: a.GetAtomMapNum())
     if len(stars) != degree:

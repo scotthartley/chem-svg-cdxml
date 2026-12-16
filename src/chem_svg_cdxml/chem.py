@@ -41,6 +41,7 @@ import math
 import zlib
 import re
 import statistics
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -61,8 +62,11 @@ POLY_CHAIN = "_polyChain"  # atom (polymer.py): 1 on a crosslinked second chain 
 TS_PROP = "_tsBond"  # bond (ts.py): a transition-state bond, "partial" | "hbond"
 TRIPLET_PROP = "_triplet"  # atom: listed in its species' triplet (species parsing; nonbonding reads it)
 LEWIS_SHAPE_PROP = "lewis_shape"  # atom: a Lewis atom with 2 or more bonds (vsepr): its shape (lewis_layout)
-# haptic.py: HAPTIC_GROUP / HAPTIC_ORDER (atom: a bound ligand atom's group and place), HAPTIC_METAL (atom: its
-# groups), AROMATIC (bond: aromatic in the SMILES, for aromatic_circles); haptic.finish reads them
+HAPTIC_METAL = "_hapticMetal"  # atom (haptic.py): "k,k'" the haptic groups bound to this metal
+AROMATIC_CIRCLE = "_aromCircle"  # bond (haptic.py): in an aromatic ring of the SMILES (aromatic_circles)
+COORD_SHAPE = "_coordShape"  # atom (coordination.py): a metal's shape (a coordination.SLOTS key)
+# haptic.py's HAPTIC_GROUP / HAPTIC_ORDER (atom: a bound ligand atom's group and place) and HAPTIC_STEREO;
+# haptic.finish reads them with HAPTIC_METAL and AROMATIC_CIRCLE
 
 SANITIZE_OPS = Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_SETAROMATICITY
 # a dative bond (P->[Pd]) is drawn as a single bond; bond_order_sum gives its pair to the donor
@@ -603,22 +607,40 @@ def chicken_feet(mol: Chem.Mol, laid: Chem.Mol | None = None, fixed=frozenset())
                 conf.SetAtomPosition(j, (pts[j][0], -pts[j][1], 0.0))
 
 
+@contextmanager
+def prefer_coordgen(flag: bool):
+    """RDKit's Compute2DCoords with CoordGen (True) or its own depictor (False) inside the block; the
+    global setting comes back after. RDKit's own depictor holds a coordMap exactly."""
+    prev = rdDepictor.GetPreferCoordGen()
+    rdDepictor.SetPreferCoordGen(flag)
+    try:
+        yield
+    finally:
+        rdDepictor.SetPreferCoordGen(prev)
+
+
+def pinned_layout(mol: Chem.Mol, coord_map: dict[int, Geometry.Point2D]) -> Chem.Mol:
+    """A copy of mol laid out by RDKit's own depictor with the atoms of `coord_map` (RDKit units,
+    1.5 A bonds, y up) held exactly."""
+    m = Chem.Mol(mol)
+    with prefer_coordgen(False):
+        rdDepictor.Compute2DCoords(m, coordMap=coord_map)
+    return m
+
+
 def layout_2d(mol: Chem.Mol, chicken_foot: bool = True) -> None:
-    rdDepictor.SetPreferCoordGen(True)
-    m = dative_as_single(mol)
-    if m is mol and any(a.GetAtomicNum() in D_BLOCK for a in mol.GetAtoms()):
-        m = Chem.Mol(mol)  # _square_planar reads mol's stereo after laying out its copy
-    rdDepictor.Compute2DCoords(m)
-    if any(math.isnan(v) for p in m.GetConformer().GetPositions() for v in p):  # CoordGen leaves H-H unplaced
-        rdDepictor.SetPreferCoordGen(False)
-        try:
-            rdDepictor.Compute2DCoords(m)
-        finally:
-            rdDepictor.SetPreferCoordGen(True)
-    _square_planar(mol, m)
-    if chicken_foot:
-        chicken_feet(m)
-    take_conformer(mol, m)
+    with prefer_coordgen(True):
+        m = dative_as_single(mol)
+        if m is mol and any(a.GetAtomicNum() in D_BLOCK for a in mol.GetAtoms()):
+            m = Chem.Mol(mol)  # _square_planar reads mol's stereo after laying out its copy
+        rdDepictor.Compute2DCoords(m)
+        if any(math.isnan(v) for p in m.GetConformer().GetPositions() for v in p):  # CoordGen leaves H-H unplaced
+            with prefer_coordgen(False):
+                rdDepictor.Compute2DCoords(m)
+        _square_planar(mol, m)  # its ligand sub-layouts: CoordGen
+        if chicken_foot:
+            chicken_feet(m)
+        take_conformer(mol, m)
 
 
 def orient(mol: Chem.Mol, rotate_deg: float | str | None = None, flip_h: bool = False,
@@ -964,8 +986,8 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         bonds.append(Bond(b.GetIdx(), a, e, order, kind, b.IsInRing(), ts=b.GetProp(TS_PROP) if b.HasProp(TS_PROP) else None))
     rings = [list(r) for r in Chem.GetSymmSSSR(mol)]
     m = Molecule(name, atoms, bonds, rings)
-    if any(a.HasProp("_hapticMetal") or a.HasProp("_coordShape") for a in mol.GetAtoms()) or \
-            any(b.HasProp("_aromCircle") for b in mol.GetBonds()):  # haptic.py (coordination.py's wedges too)
+    if any(a.HasProp(HAPTIC_METAL) or a.HasProp(COORD_SHAPE) for a in mol.GetAtoms()) or \
+            any(b.HasProp(AROMATIC_CIRCLE) for b in mol.GetBonds()):  # haptic.py (coordination.py's wedges too)
         from . import haptic
         haptic.finish(mol, m)
     from . import atrop
@@ -1966,7 +1988,8 @@ def align_coords(mol: Chem.Mol, ref: Chem.Mol, pairs: list[tuple[int, int]], chi
     med = statistics.median(math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in ref.GetBonds())
     tmp = Chem.Mol(dative_as_single(ref))
     _scale_conformer(tmp, STANDARD_BOND / med)
-    rdDepictor.GenerateDepictionMatching2DStructure(m, tmp, list(pairs), -1, True)
+    with prefer_coordgen(True):  # as before 12-16, when layout_2d left CoordGen on for the process
+        rdDepictor.GenerateDepictionMatching2DStructure(m, tmp, list(pairs), -1, True)
     take_conformer(mol, m)
     _scale_conformer(mol, med / STANDARD_BOND)
     if chicken_foot:
@@ -2279,13 +2302,13 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         from . import polymer  # a chain end: drawn as a growing chain, aligned to nothing
         if polymer.chain_layout(mol):
             return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
-    if any(a.HasProp("_hapticMetal") for a in mol.GetAtoms()):  # a haptic complex (haptic.py): its own layout
+    if has_atom_prop(mol, HAPTIC_METAL):  # a haptic complex (haptic.py): its own layout
         from . import haptic
         if haptic_params is None:
             raise ValueError("a haptic complex needs the preset's haptic values (chem.prepare haptic_params)")
         z = haptic.layout(mol, rotate_deg, flip_h, flip_v, haptic_params, chicken_foot)
         return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, depth=z, haptic=True)
-    if any(a.HasProp("_coordShape") for a in mol.GetAtoms()):  # coordination.py: its own layout, aligned to nothing
+    if has_atom_prop(mol, COORD_SHAPE):  # coordination.py: its own layout, aligned to nothing
         from . import coordination
         if coord_params is None:
             raise ValueError("a coordination complex needs the preset's coordination values (chem.prepare coord_params)")

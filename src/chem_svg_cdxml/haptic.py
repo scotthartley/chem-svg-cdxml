@@ -33,12 +33,11 @@ from dataclasses import dataclass, field
 
 from rdkit import Chem
 
-from .chem import atom_name, has_atom_prop, idx_by_map
+from .chem import AROMATIC_CIRCLE, HAPTIC_METAL, atom_name, has_atom_prop, idx_by_map
 from .geometry import Point, add, dot, mul, perp, rotate, sub, unit
 
 HAPTIC_GROUP = "_hapticGroup"  # atom: the index of its haptic group (a bound ligand atom)
 HAPTIC_ORDER = "_hapticOrder"  # atom: its place in the group (ring or chain order)
-HAPTIC_METAL = "_hapticMetal"  # atom: "k,k'" the groups bound to this metal
 HAPTIC_STEREO = "_hapticStereo"  # bond: "wedge:i" | "hash:i", a piano-stool leg's mark, narrow at atom i (the metal)
 # A half-sandwich's other ligands (a piano stool), degrees counter-clockwise on screen from +x with the ring straight
 # up (haptic_x1.0: CpML3 and (η6-C6H6)M(CO)3 both 210, 315 wedged, 345 hashed). Other counts: spread evenly under the
@@ -48,7 +47,6 @@ PIANO_STOOL = {3: ((210.0, None), (315.0, "wedge"), (345.0, "hash"))}  # haptic_
 # ... when a leg carries a label (not a bare carbon): the wedge turned to 300°, so the labels at its end and
 # the hash's clear each other (measured 315° crowds L / CO; the user, 2026-12-11). A hand-placed default
 PIANO_STOOL_LABELED = {3: ((210.0, None), (300.0, "wedge"), (345.0, "hash"))}
-AROMATIC = "_aromCircle"  # bond: in an aromatic ring of the SMILES (aromatic_circles)
 STANDARD_BOND = 1.5  # chem.STANDARD_BOND (layout units)
 SNAP = 1e-6
 
@@ -160,12 +158,12 @@ def mark(mol: Chem.Mol, groups) -> None:
 
 
 def mark_aromatic(mol: Chem.Mol) -> None:
-    """Set AROMATIC on the bonds RDKit finds aromatic in the (kekulized) parsed mol."""
+    """Set AROMATIC_CIRCLE on the bonds RDKit finds aromatic in the (kekulized) parsed mol."""
     m = Chem.Mol(mol)
     Chem.SetAromaticity(m)
     for b in m.GetBonds():
         if b.GetIsAromatic():
-            mol.GetBondWithIdx(b.GetIdx()).SetBoolProp(AROMATIC, True)
+            mol.GetBondWithIdx(b.GetIdx()).SetBoolProp(AROMATIC_CIRCLE, True)
 
 
 def is_haptic(mol: Chem.Mol) -> bool:
@@ -437,7 +435,7 @@ def finish(rdmol: Chem.Mol, m) -> None:
             b = m.bonds[rb.GetIdx()]
             b.a, b.b = int(narrow), b.other(int(narrow))
             b.stereo = kind
-    arom = {b.GetIdx() for b in rdmol.GetBonds() if b.HasProp(AROMATIC)}
+    arom = {b.GetIdx() for b in rdmol.GetBonds() if b.HasProp(AROMATIC_CIRCLE)}
     if arom:
         haptic_rings = [set(g.atoms) for g in m.haptic if g.kind == "ring"]
         for ring in m.rings:

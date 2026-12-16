@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
-from .chair import CROWDED_LABELED_PER_BOND, CROWDED_PER_BOND, Placement, pinned_layout, second_shell
+from .chair import CROWDED_LABELED_PER_BOND, CROWDED_PER_BOND, Placement, pinned_pt_layout, second_shell
 from .geometry import Point, screen_dir, seg_point_dist, segments_cross, unit
 from .preset import Bicyclic, BicyclicTemplate
 
@@ -490,7 +490,7 @@ def layout(mol: Chem.Mol, params: Bicyclic, bond_length: float, view: str = "per
         pinned = Placement(list(pl.order), pl.mirror, 0, 1, pts=pl.pts)
         pref = sum(1 for i in hetero if pl.order.index(i) not in front_heads) if front_heads else 0
         for k, extra in enumerate(second_shell(mol, pinned, bond_length)):
-            m = pinned_layout(mol, {**pl.pts, **extra}, bond_length)
+            m = pinned_pt_layout(mol, {**pl.pts, **extra}, bond_length)
             crowd, cross = _score(m, cage)
             front = -sum(pl.depth.get(s, 0.0) for i in cage for s in _substituents(mol, cage, i)
                          if mol.GetAtomWithIdx(s).GetAtomicNum() > 1)

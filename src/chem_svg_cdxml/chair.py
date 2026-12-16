@@ -29,10 +29,9 @@ import math
 from dataclasses import dataclass, field
 
 from rdkit import Chem
-from rdkit.Chem import rdDepictor
 from rdkit.Geometry import Point2D
 
-from .chem import idx_by_map
+from .chem import idx_by_map, pinned_layout
 from .geometry import Point, seg_point_dist, segments_cross, unit
 from .preset import Chair
 
@@ -320,18 +319,10 @@ def second_shell(mol: Chem.Mol, pl: Placement, bond_length: float) -> list[dict[
     return out[:16]  # (2 choices per substituent; more than 4 such substituents: the first 16)
 
 
-def pinned_layout(mol: Chem.Mol, pts: dict[int, Point], bond_length: float) -> Chem.Mol:
-    """A copy of mol laid out by RDKit with `pts` (pt, y down) pinned (1.5 A per bond length, y up)."""
-    m = Chem.Mol(mol)
+def pinned_pt_layout(mol: Chem.Mol, pts: dict[int, Point], bond_length: float) -> Chem.Mol:
+    """chem.pinned_layout with `pts` in pt, y down (1.5 A per bond length, y up)."""
     k = 1.5 / bond_length
-    cm = {i: Point2D(p[0] * k, -p[1] * k) for i, p in pts.items()}
-    prefer = rdDepictor.GetPreferCoordGen()
-    rdDepictor.SetPreferCoordGen(False)  # RDKit's depictor holds coordMap atoms exactly
-    try:
-        rdDepictor.Compute2DCoords(m, coordMap=cm)
-    finally:
-        rdDepictor.SetPreferCoordGen(prefer)
-    return m
+    return pinned_layout(mol, {i: Point2D(p[0] * k, -p[1] * k) for i, p in pts.items()})
 
 
 def _score(mol: Chem.Mol, m: Chem.Mol, ring: list[int]) -> tuple[float, int]:
@@ -415,7 +406,7 @@ def choose(mol: Chem.Mol, c: Chair, choice: ChairChoice, bond_length: float) -> 
     scored = []
     for n, p in enumerate(cands):
         for k, extra in enumerate(second_shell(mol, p, bond_length)):
-            m = pinned_layout(mol, {**p.pts, **extra}, bond_length)
+            m = pinned_pt_layout(mol, {**p.pts, **extra}, bond_length)
             scored.append((key(p, m), n, k, p, m))
     _, _, _, p, m = min(scored, key=lambda t: t[:3])
     return p, m
@@ -736,7 +727,7 @@ def choose_from(mol: Chem.Mol, cands: list[Placement], bond_length: float, flip:
     scored = []
     for n, p in enumerate(cands):
         for k, extra in enumerate(second_shell(mol, p, bond_length)):
-            m = pinned_layout(mol, {**p.pts, **extra}, bond_length)
+            m = pinned_pt_layout(mol, {**p.pts, **extra}, bond_length)
             scored.append((key(p, m), n, k, p, m))
     _, _, _, p, m = min(scored, key=lambda t: t[:3])
     return p, m

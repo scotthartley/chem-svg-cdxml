@@ -35,11 +35,10 @@ import statistics
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
-from .chem import idx_by_map
+from .chem import COORD_SHAPE, HAPTIC_METAL, idx_by_map
 from .geometry import Point, add, mul, rotate, screen_dir
 from .haptic import HAPTIC_STEREO, rigid
 
-SHAPE = "_coordShape"  # metal atom: its shape (a SLOTS key)
 LIGANDS = "_coordLigands"  # metal atom: its donors' map numbers in slot order, "5,4,3" (an abbreviation keeps maps, not props)
 STANDARD_BOND = 1.5  # chem.STANDARD_BOND (layout units)
 CHELATE_RING = 6  # a chelate is laid out with its ring closed to this many atoms (bpy, dppe: a hexagon's edges)
@@ -70,7 +69,7 @@ SQUARE_OTHERS = 60.0
 
 
 def mark(mol: Chem.Mol, groups) -> None:
-    """Check the spec's coordination groups (spec.Coordination) on the parsed mol and set SHAPE and
+    """Check the spec's coordination groups (spec.Coordination) on the parsed mol and set COORD_SHAPE and
     LIGANDS on each metal."""
     from .chem import is_metal
     by_map = idx_by_map(mol)
@@ -83,7 +82,7 @@ def mark(mol: Chem.Mol, groups) -> None:
         ma = mol.GetAtomWithIdx(mi)
         if not is_metal(ma.GetAtomicNum()):
             raise ValueError(f"{where}: atom {g.metal} ({ma.GetSymbol()}) is not a metal")
-        if ma.HasProp("_hapticMetal"):
+        if ma.HasProp(HAPTIC_METAL):
             raise ValueError(f"{where}: the metal has a haptic ligand (its legs are laid out by haptic)")
         nbs = {n.GetIdx() for n in ma.GetNeighbors()}
         donors = [by_map[m] for m in g.ligands]
@@ -96,7 +95,7 @@ def mark(mol: Chem.Mol, groups) -> None:
             what = f"atom {a.GetAtomMapNum()}" if a.GetAtomMapNum() else f"an unmapped {a.GetSymbol()}"
             raise ValueError(f"{where}: the metal is also bonded to {what}; list every ligand ({len(nbs)} bonds, "
                              f"{g.shape} has {len(SLOTS[g.shape])} slots)")
-        ma.SetProp(SHAPE, g.shape)
+        ma.SetProp(COORD_SHAPE, g.shape)
         ma.SetProp(LIGANDS, ",".join(str(m) for m in g.ligands))
 
 
@@ -105,9 +104,9 @@ def groups_of(mol: Chem.Mol) -> list[tuple[int, str, list[int]]]:
     by_map = idx_by_map(mol)
     out = []
     for a in mol.GetAtoms():
-        if not a.HasProp(SHAPE):
+        if not a.HasProp(COORD_SHAPE):
             continue
-        shape = a.GetProp(SHAPE)
+        shape = a.GetProp(COORD_SHAPE)
         maps = [int(m) for m in a.GetProp(LIGANDS).split(",")]
         lost = [m for m in maps if m not in by_map]
         if lost:
@@ -121,7 +120,7 @@ def _sub_layout(mol: Chem.Mol, keep: list[int], extra_chain: tuple[int, int, int
     """CoordGen layout of the atoms `keep` of mol (its dative bonds as single), scaled to STANDARD_BOND
     per real bond. `extra_chain` (a, b, k): k dummy atoms joining a to b. Returns ({atom: point} for the
     kept atoms, the dummies' points)."""
-    from .chem import coords, dative_as_single
+    from .chem import coords, dative_as_single, prefer_coordgen
     m = Chem.RWMol(dative_as_single(Chem.Mol(mol)))
     keep_set = set(keep)
     for j in sorted(set(range(m.GetNumAtoms())) - keep_set, reverse=True):
@@ -139,8 +138,8 @@ def _sub_layout(mol: Chem.Mol, keep: list[int], extra_chain: tuple[int, int, int
         m.AddBond(prev, new_of[b], Chem.BondType.SINGLE)
     sub_mol = m.GetMol()
     sub_mol.UpdatePropertyCache(strict=False)
-    rdDepictor.SetPreferCoordGen(True)
-    rdDepictor.Compute2DCoords(sub_mol)
+    with prefer_coordgen(True):
+        rdDepictor.Compute2DCoords(sub_mol)
     pts = coords(sub_mol)
     real = [math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in sub_mol.GetBonds()
             if b.GetBeginAtomIdx() not in dummies and b.GetEndAtomIdx() not in dummies]
@@ -157,7 +156,7 @@ def _units(mol: Chem.Mol, metal: int, donors: list[int]) -> list[tuple[set[int],
             continue
         atoms = _without_metal(mol, d, metal)
         slots = [j for j, e in enumerate(donors) if e in atoms]
-        others = [a for a in atoms if mol.GetAtomWithIdx(a).HasProp(SHAPE)]
+        others = [a for a in atoms if mol.GetAtomWithIdx(a).HasProp(COORD_SHAPE)]
         if others:
             raise ValueError("coordination: a ligand bound to two metals is not drawn yet")
         if len(slots) > 2:
