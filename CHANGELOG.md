@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- validate.py prints a `stereo: <name>: C2 R, C3=C4 E` line per species with stereo (RDKit's CIP labels; `?` where
+  the SMILES leaves a centre unspecified), to check against the compound's name.
 - validate.py reports a bond that leaves an atom through its own label's H count (an en NH₂ whose N–C bond
   starts at the "H₂" in an octahedral complex).
 - Docs: which octahedral slots are trans; a transferred H's partial-bond line isn't turned horizontal; a

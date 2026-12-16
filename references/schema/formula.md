@@ -31,3 +31,13 @@ Example: `examples/m1/m1_salts_x1.0.yaml`.
 - **Generic atoms** (`*`, `[*:1]`, an atom drawn as a `labels:` text such as X or L) can't be
   counted: validate prints the formula of the rest plus the number of generic atoms, and `formula:`
   on such a species is an error.
+
+## Stereo readback
+
+A species with stereocentres or stereo double bonds also gets a `stereo:` info line: RDKit's CIP
+labels by atom id (the map number, else the 1-based atom index), e.g.
+`stereo: endo_norborneol: C2 R, C4 R, C7 S`, `stereo: but2ene: C2=C3 E`. Compare them with the
+descriptors of the compound named ((1*R*,2*S*,5*R*)-menthol); exo and endo show up as R / S of the
+substituted carbon. `?` marks a centre or double bond the SMILES leaves unspecified (write `@` /
+`@@`, `/` / `\`); a cage's bridgeheads fixed by the rings (norbornane) aren't listed. Lowercase
+`r` / `s` are pseudoasymmetric centres. Polymers get no line.

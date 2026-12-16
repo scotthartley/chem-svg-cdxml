@@ -12,7 +12,7 @@ here covers one feature and stands alone: read only the ones the drawing needs.
 | `species.md` | Every per-species key; species side by side; metal complexes (dative bonds, `@SP`); layout fixes; drawn conventions |
 | `salt.md` | Salts and solvates (amine·HCl) |
 | `bracket.md` | Bracketed ions ([NH4]⁺, [SO4]²⁻) |
-| `formula.md` | The molecular formula check |
+| `formula.md` | The molecular formula check; the R/S and E/Z readback |
 | `highlight.md` | Coloured atoms, bonds and curved arrows |
 | `transition-state.md` | [ ]‡ with partial bonds, hydrogen bonds, δ± |
 | `haptic.md` | η² … η⁶ complexes, aromatic circles |

@@ -37,6 +37,7 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
    RDKit chemistry, abbreviations, electron bookkeeping, overlaps, curved arrows crossing
    bonds or labels, dots on bonds, conditions wider than their arrow). Compare each printed
    `formula: <name>: …` with the compound named; to pin it, add `formula: C9H8O4` to the species.
+   Check `stereo: <name>: C2 R, …` against the name's descriptors (`?`: not set in the SMILES).
    A `warning: preset … is older` line: tell the user their style needs rebuilding (README).
 3. **Render:** `scripts/render.py spec.yaml --out DIR [--crops] [--maps]` writes `spec.svg`,
    `spec.png` (4 px/pt; `--px-per-pt 10` for close inspection) and `spec.cdxml`; `--crops` adds
@@ -67,7 +68,7 @@ shipped example spec, a good starting point). Which features combine, and which 
 | CH₃ labels, Kekulé form, molfile input, charges (circled, custom text), wedge placement, metal complexes | `show_carbons: terminal`, `kekule:`, `molfile:`, `charges: {circled: true}`, `charge_labels:`, `wedge_on:`, `show_h:` | `schema/species.md` |
 | Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | `schema/salt.md` |
 | Bracketed ion [NH4]⁺, [SO4]²⁻ (net charge at ']') | `bracket: true` \| `{charge: "3+", atom_charges: true}` | `schema/bracket.md` |
-| Formula check | `formula: C9H8O4` | `schema/formula.md` |
+| Formula and stereo check | `formula: C9H8O4` | `schema/formula.md` |
 | Coloured atoms, bonds, curved arrows | `highlight: {atoms: [1], bonds: ["1-2"], color: blue}`; arrow `color:` | `schema/highlight.md` |
 | Lewis structure (every atom labeled, VSEPR shapes) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` \| `{shapes: {1: bent}}` | `schema/lewis.md` |
 | Chair conformer (fused, spiro pair; boat) | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` \| `{boat: true}` | `schema/chair.md` |

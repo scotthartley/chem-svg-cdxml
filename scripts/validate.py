@@ -17,7 +17,9 @@ pointing to `salt:`.
 
 Each species' molecular formula (formula.py: the structure as drawn from its SMILES or molfile; a
 polymer's repeat unit) is printed as a `formula: <name>: C8H8O2` line, for comparing with the
-named compound. A species' `formula:` that the structure doesn't match is a problem.
+named compound. A species' `formula:` that the structure doesn't match is a problem. A species with
+stereocentres or stereo double bonds also gets a `stereo: <name>: C2 R, C5 S, C3=C4 E` line (RDKit's
+CIP labels; "?" for one the SMILES leaves unspecified).
 
 A deprecated key (spec.DEPRECATED_KEYS) is accepted as its new key and printed as a
 `deprecated: <old> → use <new>` line, whether or not the spec passes.
@@ -104,6 +106,83 @@ def _formula(spec: Spec, name: str, base_dir: Path):
         generic += g - (polymer_stars(m) if sp.polymer else 0)
         parts += [formulas.hill(c, q)] if sp.polymer else formulas.fragments(m, labels)
     return counts, charge, generic, parts
+
+
+def stereo_text(mol) -> str:
+    """RDKit's CIP labels of one parsed species, by atom id (the map number, else the 1-based index):
+    "C2 R, C5 S, C3=C4 E"; a stereocentre or double bond the SMILES leaves unspecified gets "?".
+    Empty without stereocentres."""
+    from rdkit import Chem
+    from rdkit.Chem import rdCIPLabeler
+
+    from chem_svg_cdxml.spec import atom_id
+    m = Chem.Mol(mol)
+    try:
+        rdCIPLabeler.AssignCIPLabels(m)
+    except (RuntimeError, ValueError):
+        return ""
+    name = lambda a: f"{a.GetSymbol()}{atom_id(a)}"  # noqa: E731
+
+    def could_be_labeled(i: int) -> bool:
+        """An unspecified centre that would get R or S if specified (not a symmetric bridgehead)."""
+        t = Chem.Mol(m)
+        t.GetAtomWithIdx(i).SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CW)
+        try:
+            rdCIPLabeler.AssignCIPLabels(t)
+        except (RuntimeError, ValueError):
+            return False
+        return t.GetAtomWithIdx(i).HasProp("_CIPCode")
+
+    out = []
+    for info in Chem.FindPotentialStereo(m):
+        if info.type == Chem.StereoType.Atom_Tetrahedral:
+            a = m.GetAtomWithIdx(info.centeredOn)
+            if a.HasProp("_CIPCode"):
+                out.append(f"{name(a)} {a.GetProp('_CIPCode')}")
+            elif could_be_labeled(a.GetIdx()):
+                out.append(f"{name(a)} ?")
+        elif info.type == Chem.StereoType.Bond_Double:
+            b = m.GetBondWithIdx(info.centeredOn)
+            if b.IsInRing():
+                continue  # a ring's double bond (cis in small rings)
+            code = b.GetProp("_CIPCode") if b.HasProp("_CIPCode") else "?"
+            out.append(f"{name(b.GetBeginAtom())}={name(b.GetEndAtom())} {code}")
+    if 2 <= sum(x.endswith(" ?") for x in out) <= MAX_UNSPECIFIED and _one_isomer(m):
+        out = [x for x in out if not x.endswith(" ?")]  # a cage's bridgeheads (norbornane): fixed by the rings
+    return ", ".join(out)
+
+
+MAX_UNSPECIFIED = 5  # stereo_text: enumerate a cage's unspecified centres only up to 2^5 isomers
+
+
+def _one_isomer(m) -> bool:
+    """Whether the unspecified stereo of m allows only one isomer that can be embedded in 3D
+    (norbornane's or tropane's bridgeheads), so its "?" marks are noise."""
+    from rdkit import Chem
+    from rdkit.Chem.EnumerateStereoisomers import EnumerateStereoisomers, StereoEnumerationOptions
+    opts = StereoEnumerationOptions(onlyUnassigned=True, tryEmbedding=True, unique=True)
+    try:
+        return len({Chem.MolToSmiles(x) for x in EnumerateStereoisomers(Chem.AddHs(m), options=opts)}) <= 1
+    except (RuntimeError, ValueError):
+        return False
+
+
+def stereo_lines(spec: Spec, base_dir: Path) -> list[str]:
+    """`stereo: <name>: C2 R, C5 S` per species (not its clones or polymers) with stereocentres or
+    stereo double bonds, for checking against the named compound ("?": not specified in the
+    SMILES). A species that doesn't parse gets none: checked() reports it."""
+    out = []
+    for name, sp in spec.species.items():
+        if "~" in name or sp.polymer is not None:
+            continue
+        try:
+            mols = formula_mols(sp, base_dir, name)
+        except (ValueError, FileNotFoundError, RuntimeError):
+            continue
+        text = stereo_text(mols[0])
+        if text:
+            out.append(f"stereo: {name}: {text}")
+    return out
 
 
 def formula_lines(spec: Spec, base_dir: Path) -> list[str]:
@@ -274,7 +353,7 @@ def main(argv=None) -> int:
             spec = None
         for msg in stale_presets(spec) + deprecations(p) + problems:
             print(f"  {msg}")
-        for line in formula_lines(spec, p.parent) if spec is not None else []:
+        for line in (formula_lines(spec, p.parent) + stereo_lines(spec, p.parent)) if spec is not None else []:
             print(f"  {line}")
         if not problems:
             for msg in notes(spec, p.parent):
