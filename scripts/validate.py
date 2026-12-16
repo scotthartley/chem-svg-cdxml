@@ -36,12 +36,9 @@ import yaml
 from pydantic import ValidationError
 
 from chem_svg_cdxml import formula as formulas
-from chem_svg_cdxml.cycles import build_cycles, single
 from chem_svg_cdxml.electrons import StepCheck, check_spec
-from chem_svg_cdxml.geometry_checks import check_cycles, check_mechanism, check_scheme
-from chem_svg_cdxml.label_checks import check_labels, check_lewis, check_line_end_dots
-from chem_svg_cdxml.layout import SchemeLayout, build_scheme
-from chem_svg_cdxml.placed import m1_drawers
+from chem_svg_cdxml.figure import figure_kind, layout_figure
+from chem_svg_cdxml.layout import SchemeLayout
 from chem_svg_cdxml.preset import load_preset, stale_warning
 from chem_svg_cdxml.spec import ResonanceStep, Spec, formula_mols, load_spec, parse_species, polymer_stars, upgrade_keys
 
@@ -70,26 +67,26 @@ def checked_layout(path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout
 
 
 def _checked_layout(spec: Spec, path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout | None]:
-    if spec.cycle is not None or spec.cycles is not None:
+    """Electron checks (a scheme's), then the figure (figure.layout_figure) and its geometry problems.
+    An error while laying out is a "chemistry/layout:" problem, or "chemistry:" for M1 species
+    (nothing but the structures to lay out)."""
+    kind = figure_kind(spec)
+    checks, electrons = [], []
+    if kind == "scheme":
         try:
-            lays = (single if spec.cycle is not None else build_cycles)(spec, path.parent, path.stem)
-        except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
-            return [f"chemistry/layout: {e}"], [], None
-        return [f"geometry: {p}" for p in check_cycles(lays)], [], None
-    try:
-        if not spec.steps:
-            return [f"geometry: {p}" for d in m1_drawers(spec, path.parent)
-                    for p in check_labels(d.mol.name, d.draw(d.mol.name), d.mol, d) + check_lewis(d.mol.name, d)
-                    + check_line_end_dots(d.mol.name, d)], [], None
-        checks = check_spec(spec, path.parent)
+            checks = check_spec(spec, path.parent)
+        except _ERRORS as e:
+            return [f"chemistry: {e}"], [], None
         electrons = [f"electrons: {p}" for c in checks for p in c.problems]
-    except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
-        return [f"chemistry: {e}"], [], None
     try:
-        lay = build_scheme(spec, path.parent, path.stem)
-    except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
-        return electrons + [f"chemistry/layout: {e}"], checks, None
-    return electrons + [f"geometry: {p}" for p in check_scheme(lay) + check_mechanism(lay)], checks, lay
+        fig = layout_figure(spec, path)
+        problems = fig.problems()
+    except _ERRORS as e:
+        return electrons + [f"{'chemistry' if kind == 'species' else 'chemistry/layout'}: {e}"], checks, None
+    return electrons + [f"geometry: {p}" for p in problems], checks, fig.scheme
+
+
+_ERRORS = (ValueError, NotImplementedError, RuntimeError, FileNotFoundError)
 
 
 def _formula(spec: Spec, name: str, base_dir: Path):

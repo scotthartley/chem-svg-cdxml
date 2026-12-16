@@ -1567,3 +1567,16 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   `cycle <name>` otherwise (the same text as before), and `cycles_records` gives the same records
   (a single cycle's `species` / `numbers` are the cycle's own). render.py's two report blocks and
   validate's two branches are one each. Golden stayed identical.
+- **Stage 4 (Figure as the only dispatcher).** `figure.figure_kind(spec)` is the one place that
+  decides the kind, and `figure.KINDS` holds one `Kind` per kind: build, root, species, CDXML
+  records, geometry problems, crop boxes and render.py's report lines. `Figure` has `layout`,
+  `records`, `problems`, `crop_boxes` and `report`; `layout_figure(spec, path)` lays out a spec
+  that is already loaded (validate.py loads it first, to report schema errors). render.py's crop
+  helpers moved to the new `crop_boxes.py`; its report lines come from `Figure.report` in the old
+  order (a scheme's curved arrows, then chairs; for cycles, chairs, then cycles and meshes).
+  validate's `_checked_layout` keeps its order and prefixes (electrons, then `chemistry/layout:`,
+  or `chemistry:` for M1 species), but M1 now goes through `m1_placed` and checks each placed
+  group instead of a fresh `Drawer.draw`: golden shows the same validate output. The layout's
+  geometry checks are now inside the same `try` as the layout, so a check that raises is a problem
+  line, not a traceback. Golden stayed identical, and render.py's stderr, SVG, PNG and crops
+  matched the previous commit on 15 specs (cycles, interacting cycles, schemes, M1, chairs, a loop).
