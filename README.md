@@ -32,7 +32,10 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   (NH₂·HCl, HCl·H₂N). It is display only: the SMILES stays the free base.
 - **Chairs:** a cyclohexane, pyranose or piperidine ring drawn as a chair, with axial and
   equatorial groups from the SMILES stereo and the bulkier groups equatorial; where bonds
-  cross, the rear one gets a gap, as in ChemDraw.
+  cross, the rear one gets a gap, as in ChemDraw. Fused pairs (cis- and trans-decalin) and spiro
+  pairs are drawn as two chairs, and a ring can be drawn as a boat.
+- **Bridged bicyclic cages:** norbornanes, bicyclo[2.2.2]octanes, [3.2.1] and [3.3.1] cages
+  (tropanes, camphor, quinuclidine) drawn in perspective automatically, with the SMILES stereo.
 
   ![Chair conformers: cis-4-tert-butylcyclohexanol, menthol, β-D-glucopyranose and axial methylcyclohexane](docs/images/chairs.png)
 - **Lewis structures** of small acyclic molecules: every atom labeled, all lone pairs drawn,
@@ -61,14 +64,17 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   with reagents and products entering and leaving on tails, step labels and center text.
   Two-step cycles (such as fueled activation and deactivation) work too, the start can sit at any
   clock position, and one position can hold several species joined by "+" (in a row at 12 or
-  6 o'clock, a column at 3 or 9).
+  6 o'clock, a column at 3 or 9). Off-cycle branches (precatalyst activation, resting states,
+  deactivation) leave or join the circle on straight arrows, and two or more interacting cycles
+  (Sonogashira's Pd and Cu, dual photoredox catalysis) touch where one step is shared.
 
   ![Suzuki coupling as a catalytic cycle: oxidative addition, transmetalation and reductive elimination around Pd(0)](docs/images/suzuki_cycle.png)
 - **Polymers:** repeat units in brackets with a subscript (n, x, 10, n−1), end groups or bare
   chain ends, random copolymers (slashed bond, ratio) and block copolymers (with bracketless
   linking units between blocks, as in a RAFT adduct), repeats nested inside a unit, grafts and
-  crosslinked chains (with ChemDraw's round brackets for the inner repeats), wavy chain ends, and
-  "n monomer" coefficients in schemes; exported to ChemDraw as bracketed groups.
+  crosslinked chains (with ChemDraw's round brackets for the inner repeats), wavy chain ends,
+  "n monomer" coefficients in schemes, and propagation loops (the small circular arrow on Pn•
+  marked + M, *k*<sub>p</sub>); exported to ChemDraw as bracketed groups.
 - **Four styles:** ACS Document 1996 at 100 %, 80 % and 60 %, and a presentation style for
   slides (thicker lines, 18 pt labels, rows wrapped at 900 pt). Bond lengths, line widths,
   double-bond spacing and label clearance are measured from ChemDraw files.
@@ -278,7 +284,9 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
   only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs`; `orientation.rotate`
   a multiple of 90. No rings, no more than seven electron domains.
 - `chair`: not as a resonance contributor. SMILES only; not with `lewis`, `molfile` or
-  `orientation`. No fused or spiro rings (decalins, steroids), no sp² ring atoms, no boats.
+  `orientation`. One ring, or a fused or spiro pair (six with six, or a spiro five); no hydrindanes,
+  bridged rings or three fused rings, no sp² ring atoms. `boat` not with `flip`, `axial`, `equatorial`
+  or `rings`.
 - `bicyclic` (bridged cages, automatic): only [2.2.1], [2.2.2], [3.2.1] and [3.3.1] cages (others, and
   polycycles such as morphine: a molfile); not with `orientation.rotate` or `flip_v`. `flat` only for
   [2.2.1] and [2.2.2], without substituents on the bridge inside the hexagon.

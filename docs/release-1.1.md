@@ -17,7 +17,7 @@ writer emits it; the user re-saves the probe in each style, which measures those
 as a CDXML check. A feature that only scales with the bond length or line width needs a derivation
 rule in `derive.py` instead (§16 "Sources").
 
-## Features (user, 2026-12-09; F5–F8 added 2026-12-11)
+## Features (user, 2026-12-09; F5–F8 added 2026-12-11, F9–F10 2026-12-15)
 
 | # | Feature | Reference needed | Notes |
 |---|---|---|---|
@@ -248,5 +248,7 @@ All drawn 2026-12-11 in one ChemDraw session, ACS Document 1996 (×1.0), in
 - F8, `chair_2_x1.0`: trans- and cis-decalin, a steroid A/B pair, a spiro chair, a boat.
 
 Order after F1 (2026-12-14): F6, then F2 (uses F6's geometry), F8 and F3 (templates and front
-bonds), F5 and F4, F7 last (it records the specimens the others add to the probe). The probe
-re-saves come once the new specimens are in the probe, one per style.
+bonds), F5 and F4, then F7 (it records the specimens the others add to the probe). F9 and F10,
+added 2026-12-15 after F7, came last; they need no reference. No feature added a probe specimen
+(F10's `loop.*` keys come from `derive.py`'s placement rule), so the probe stays at version 2 and
+no probe re-saves are needed for 1.1 (F7 status).
