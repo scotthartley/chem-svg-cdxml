@@ -1,4 +1,4 @@
-"""A spec's species prepared for drawing: laid out (chem.prepare / from_smiles / from_molfile),
+"""A spec's species prepared for drawing: laid out (chem.prepare; Lewis structures: chem.from_smiles),
 aligned to the species they are drawn from, then decorated for display by DISPLAY_STEPS
 (labels, charges, triplet, front bonds, bond lengths and polymer brackets, salt, transition state,
 highlight, bracket). spec.py holds the schema and parses each species (spec.parse_species);
@@ -20,7 +20,7 @@ from . import ts as ts_mod
 from .draw_mol import Drawer, ion_spot, is_labeled, salt_blocked
 from .preset import load_preset
 from .spec import (PRIME, Orientation, ResonanceStep, Spec, Species, atom_id, charge_text, highlight_colors,
-                   parse_species, parsed_species, resolve_molfile)
+                   parse_species, parsed_species)
 
 
 def check_maps(spec: Spec, base_dir: Path) -> None:
@@ -307,6 +307,17 @@ def stub_counter(spec: Spec, name: str, preset, bond_length: float):
     return count
 
 
+def _layout_options(spec: Spec, name: str, preset, flip_h: bool) -> chem.LayoutOptions:
+    """chem.prepare's options for species `name` (M1 and schemes alike); `flip_h` as its orientation
+    asks, or mirrored (_faces_away)."""
+    sp = spec.species[name]
+    o = sp.orientation or Orientation()
+    return chem.LayoutOptions(rotate=o.rotate, flip_h=flip_h, flip_v=o.flip_v, chicken_foot=sp.chicken_foot,
+                              stubs=stub_counter(spec, name, preset, preset.lengths.bond_length),
+                              registry=spec.registry, abbreviate=sp.abbreviate, preset=preset, chair=chair_spec(sp),
+                              bicyclic=features.bicyclic_view(sp))
+
+
 def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
     """M1: every species laid out on its own."""
     preset = load_preset(spec.preset)
@@ -324,38 +335,13 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
                 raise ValueError(f"species {name}: {e}") from None
             out.append(_for_display(spec, name, mol, lewis=True))
             continue
-        if sp.polymer is not None or sp.transition_state is not None or sp.haptic or sp.aromatic_circles or sp.coordination or sp.axial or (
-                sp.chain_ends and sp.smiles is not None and sp.chair is None):
-            mol, _ = parse_species(sp, base_dir, name)  # chain ends marked on the parsed atoms
-            try:
-                opts = chem.LayoutOptions(rotate="auto" if o.rotate is None else o.rotate, flip_h=o.flip_h,
-                                          flip_v=o.flip_v, chicken_foot=sp.chicken_foot,
-                                          stubs=stub_counter(spec, name, preset, bl), registry=spec.registry,
-                                          abbreviate=sp.abbreviate, preset=preset)
-                mol = chem.prepare(mol, name, bl, opts, flips=sp.map_pairs("flip_about"),
-                                   wedge_on=sp.map_pairs("wedge_on")).molecule()
-            except ValueError as e:
-                raise ValueError(f"species {name}: {e}") from None
-        elif sp.smiles is not None:
-            rot = "auto" if o.rotate is None else o.rotate
-            try:
-                mol = chem.from_smiles(sp.smiles, name, bl, sp.kekule, rot, o.flip_h, o.flip_v, sp.abbreviate,
-                                       chair=chair_spec(sp), registry=spec.registry,
-                                       chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                       wedge_on=sp.map_pairs("wedge_on"), show_h=sp.show_h,
-                                       stubs=stub_counter(spec, name, preset, bl),
-                                       bicyclic=features.bicyclic_view(sp), preset=preset)
-            except ValueError as e:
-                raise ValueError(f"species {name}: {e}") from None
-        else:
-            rot = 0.0 if o.rotate is None else o.rotate
-            try:
-                mol = chem.from_molfile(resolve_molfile(sp.molfile, base_dir), name, bl, sp.kekule,
-                                        rot, o.flip_h, o.flip_v, sp.abbreviate, registry=spec.registry,
-                                        flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"),
-                                        show_h=sp.show_h)
-            except ValueError as e:
-                raise ValueError(f"species {name}: {e}") from None
+        mol, from_file = parse_species(sp, base_dir, name)
+        try:
+            opts = _layout_options(spec, name, preset, o.flip_h)
+            mol = chem.prepare(mol, name, bl, opts, from_file=from_file, flips=sp.map_pairs("flip_about"),
+                               wedge_on=sp.map_pairs("wedge_on")).molecule()
+        except ValueError as e:
+            raise ValueError(f"species {name}: {e}") from None
         out.append(_for_display(spec, name, mol))
     check_maps(spec, base_dir)
     return out
@@ -423,12 +409,8 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
         o = sp.orientation or Orientation()
 
         def build(flip_h: bool) -> chem.Prepared:
-            opts = chem.LayoutOptions(rotate=o.rotate, flip_h=flip_h, flip_v=o.flip_v, chicken_foot=sp.chicken_foot,
-                                      stubs=stub_counter(spec, name, preset, bl), registry=spec.registry,
-                                      abbreviate=sp.abbreviate, preset=preset, chair=chair_spec(sp),
-                                      bicyclic=features.bicyclic_view(sp))
-            return chem.prepare(Chem.Mol(mol), name, bl, opts, from_file=from_file, refs=cands,
-                                flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"))
+            return chem.prepare(Chem.Mol(mol), name, bl, _layout_options(spec, name, preset, flip_h),
+                                from_file=from_file, refs=cands, flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"))
         try:
             built[name] = build(o.flip_h)
             if (not cands and sp.orientation is None and not from_file and sp.chair is None

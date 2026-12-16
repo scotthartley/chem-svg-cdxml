@@ -1397,11 +1397,6 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
     `wedge_on`: (center, neighbor) atom maps for the wedges (_wedge_on). `show_h`: atom ids whose
     H's are drawn (show_hs). `stubs`: see _rotation_without_stubs. `bicyclic`: a bridged bicyclic
     cage is drawn on its template in this view (bicyclic.py). `preset`: for chair and bicyclic, their templates."""
-    if chair is not None:
-        p = prepare(show_hs(parse_smiles(smiles, kekule), show_h), name, bond_length,
-                    LayoutOptions(abbreviate=abbreviate, registry=registry, preset=preset, chair=chair),
-                    flips=flips, wedge_on=wedge_on)
-        return p.molecule()
     if lewis is not None:
         mol = Chem.AddHs(parse_smiles(smiles, hypervalent=True))
         Chem.RemoveStereochemistry(mol)
@@ -1417,19 +1412,10 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                 if ox:
                     a.charge_label = f"{abs(ox) if abs(ox) > 1 else ''}{'+' if ox > 0 else '-'}"
         return m
-    mol = condense(show_hs(parse_smiles(smiles, kekule), show_h), abbreviate, name, registry)
-    from . import features
-    cage = features.bicyclic_layout(mol, name, bond_length,
-                                    LayoutOptions(rotate=rotate_deg, flip_h=flip_h, flip_v=flip_v, preset=preset,
-                                                  bicyclic=bicyclic))
-    if cage is not None:
-        apply_flips(cage.mol, flips)
-        cage.wedge_on = list(wedge_on)
-        return cage.molecule()
-    layout_2d(mol, chicken_foot)
-    orient(mol, rotate_deg, flip_h, flip_v, stubs)
-    apply_flips(mol, flips)
-    return to_molecule(mol, name, bond_length, wedge_on=list(wedge_on))
+    opts = LayoutOptions(rotate=rotate_deg, flip_h=flip_h, flip_v=flip_v, chicken_foot=chicken_foot, stubs=stubs,
+                         registry=registry, abbreviate=abbreviate, preset=preset, chair=chair, bicyclic=bicyclic)
+    return prepare(show_hs(parse_smiles(smiles, kekule), show_h), name, bond_length, opts, flips=flips,
+                   wedge_on=wedge_on).molecule()
 
 
 @dataclass
@@ -1464,11 +1450,11 @@ def from_molfile(path_or_text: str | Path, name: str, bond_length: float, kekule
                  rotate_deg: float | str | None = None, flip_h: bool = False, flip_v: bool = False,
                  abbreviate: list[str] | None = None, registry: abbrev.Registry | None = None,
                  flips=(), wedge_on=(), show_h=()) -> Molecule:
+    """A molfile species on its own layout, oriented as asked (prepare, from_file)."""
     text = Path(path_or_text).read_text() if isinstance(path_or_text, Path) else path_or_text
-    mol = condense(show_hs(parse_molfile(text, kekule), show_h), abbreviate, name, registry)
-    _orient_molfile(mol, rotate_deg, flip_h, flip_v)
-    apply_flips(mol, flips)
-    return to_molecule(mol, name, bond_length, wedge_on=list(wedge_on))
+    opts = LayoutOptions(rotate=rotate_deg, flip_h=flip_h, flip_v=flip_v, abbreviate=abbreviate, registry=registry)
+    return prepare(show_hs(parse_molfile(text, kekule), show_h), name, bond_length, opts, from_file=True, flips=flips,
+                   wedge_on=wedge_on).molecule()
 
 
 # --------------------------------------------------------------------------- Lewis layout

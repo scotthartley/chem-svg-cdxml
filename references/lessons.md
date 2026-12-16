@@ -1625,3 +1625,17 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
 - **A test-only difference:** test_bicyclic's `BicyclicSpec(P)` passed no chair templates, so a
   cage's chair ring took none. With `preset=` it gets the preset's, as every spec always did.
   The tests pass unchanged.
+
+## 2026-12-16 (pre-1.1 consolidation, docs/refactor-1.1.md: stage 8)
+
+- **Stage 8a (one species path).** `species.molecules` (M1) lays out every non-Lewis species with
+  `parse_species` + `chem.prepare`, as `scheme_prepared` does (no refs); both take their options from
+  one `species._layout_options`. The M1 branch on features (polymer, TS, haptic, coordination, atrop,
+  chain ends) and the separate SMILES and molfile branches are gone. `orientation.rotate` passes
+  through as given: `_layout` already reads None as "auto" for a SMILES and as 0 for a molfile, and
+  every feature layout reads None as "auto". `chem.from_smiles` / `from_molfile` stay (placed.py's loop,
+  compare.py, many tests) as thin wrappers over `prepare`; Lewis stays in `from_smiles`, a different
+  layout. Golden stayed identical, so nothing in the M1 branch differed from prepare after all
+  (parse_species's triplet and chain-end marks included: a plain SMILES has neither). species.py's
+  remaining feature tests are `with_geometry`'s ts and polymer finishes, `_past_ts` and
+  `_for_display`'s bridged-atom hint, which read the spec rather than choose a layout.
