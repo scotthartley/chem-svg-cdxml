@@ -158,9 +158,10 @@ MAX_UNSPECIFIED = 5  # stereo_text: enumerate a cage's unspecified centres only 
 def _one_isomer(m) -> bool:
     """Whether the unspecified stereo of m allows only one isomer that can be embedded in 3D
     (norbornane's or tropane's bridgeheads), so its "?" marks are noise."""
-    from rdkit import Chem
+    from rdkit import Chem, rdBase
     from rdkit.Chem.EnumerateStereoisomers import EnumerateStereoisomers, StereoEnumerationOptions
     opts = StereoEnumerationOptions(onlyUnassigned=True, tryEmbedding=True, unique=True)
+    _quiet = rdBase.BlockLogs()  # noqa: F841 (the embedding's UFFTYPER warnings on '*' atoms)
     try:
         return len({Chem.MolToSmiles(x) for x in EnumerateStereoisomers(Chem.AddHs(m), options=opts)}) <= 1
     except (RuntimeError, ValueError):
