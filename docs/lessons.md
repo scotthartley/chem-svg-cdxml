@@ -1649,3 +1649,36 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   it uses. Callers: features (layout, chain_layout), species and ts (finish, stretch_bond),
   decorations (BracketPair, PolymerMarks), the polymer tests and style-spec's code pointers.
   Golden stayed identical.
+
+## 2026-12-16 (M5: round r5, on the split docs)
+
+The 21 r4 prompts plus six trial-only prompts for features added since r4 (bicyclic, atrop,
+coordination, haptic, cycle_branch, comb_polymer; `build/m5_trials/r5/new_prompts.yaml`, no reference
+specs yet), on a frozen a7575b5: the first round on `references/schema/`. Validate runs / renders
+(r4 → r5): synthesis 2/2 → 1/1, SN2 3/2 → 1/1, E2 2/2 → 2/2, carbonyl 4/2 → 2/1, radical 4/4 → 2/2,
+nitration 1/1 → 2/2, lewis 1/1 → 1/1, chair 3/3 → 1/1, suzuki_cycle 1/1 → 2/2, polymers 1/1 → 1/1,
+protection 2/1 → 1/1, polymerization 1/1 → 1/1, acetate_resonance 2/2 → 2/2, metf_sn2 2/2 → 1/1,
+e2_chair 3/1 → 3/2, retro_salt 1/1 → 1/1, no_reaction 4/3 → 1/1, ts_proton 4/4 → 3/4, heck_cycle
+2/2 → 1/1, imidazole_cycle 2/2 → 1/1, inversion 2/2 → 1/1. Totals 47/40 → 31/30. New: bicyclic 1/2,
+atrop 1/1, haptic 2/2, cycle_branch 2/2, coordination 7/6, comb_polymer ~17/3 (a text-label fallback,
+not the nested repeat asked for). 26 of 27 delivered as asked.
+
+- **Navigation worked:** every agent went SKILL.md → the feature's file (one to five files, mostly
+  one or two); none read `src/` or `docs/`, none grepped a large file. No validator message came from
+  misreading a key. Copying still inflates synthesis, sn2, polymers, polymerization, chair and
+  nitration (agents say so).
+- **Doc gaps the round found** (to fix): octahedral slots don't say which are trans
+  (coordination.md); `@SP` cis/trans is only in species.md, not pointed to from cycles.md; salt.md
+  doesn't say to prefer the salt at the protonated site (retro_salt chose the whole-structure form);
+  `orientation` on an added reactant over the arrow; `show_carbons: terminal` for small hydrocarbons
+  (ethene drawn as a bare "="); a later step's added reactant drawn over the arrow is in rows.md only;
+  a text item beside a species in `in:`; `bracket` with `haptic`; transition-state.md's "the line is
+  horizontal" holds for the SN2-type carbon, not a transferred H (ts_proton tilted 27°): check.
+- **Checker gaps:** en N–C bonds through an NH₂ label's H₂ (coordination) and the E2 chair arrow
+  crossing a ring bond (e2_chair) pass `validate.py`.
+- **Feature gaps:** captions on side-by-side species (atrop: "(Ra)", "(Sa)") and row labels
+  (radical: "Initiation"); `coordination` with `haptic` (Zeise's anion square planar); a graft on a
+  methacrylate ester refused, and a graft can't end in OMe (comb_polymer); a free PPh₃ (not on a metal)
+  can't be abbreviated; no R/S or exo/endo readback in `validate.py` (inversion, bicyclic checked with
+  RDKit themselves).
+- Inbox items (`build/m5_trials/r5/repo/issues/inbox.md`, eight) await triage with the user.
