@@ -2,7 +2,7 @@
 
 Which species features work in which contexts. A feature that isn't allowed raises a schema
 error that names it: it never draws something wrong without telling you. Keys and details:
-`references/scheme-schema.md`.
+`references/schema/`.
 
 **✓** = covered by an example or gallery case (named: `examples/mN/<name>_x1.0.yaml`, or a
 `tests/specs/` spec). **✗** = refused with an error. Every cell is one or the other (closed

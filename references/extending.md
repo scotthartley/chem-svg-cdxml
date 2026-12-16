@@ -63,7 +63,7 @@ abbreviations: ../groups.yaml                     # one file
 abbreviations: [../groups.yaml, {Xy: {kind: text}}]  # files and inline entries, merged in order
 ```
 
-Each file has the same shape as the inline block (scheme-schema.md, `abbreviations`):
+Each file has the same shape as the inline block (`references/schema/schemes.md`, Abbreviations):
 
 ```yaml
 OCy:  {smiles: "*OC1CCCCC1"}
@@ -83,7 +83,7 @@ species:
 
 Molfiles resolve against the spec's folder first, then the repo. The layout is kept and scaled to
 the preset's bond length; wedges and atom aliases naming abbreviations are kept
-(scheme-schema.md, `molfile`).
+(`references/schema/species.md`, `molfile`).
 
 ## Scripts
 

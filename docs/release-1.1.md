@@ -86,7 +86,7 @@ enclosing hull, not an ellipse, as the user suggested); a cycle whose tails can'
 arrows. Both examples and the 8 changed single-cycle gallery renders approved.
 
 Documented and held (2026-12-14): both examples are gallery cases (PNG and CDXML snapshot, the renders
-approved above); style-spec.md §15.4; scheme-schema.md "Interacting cycles"; the feature matrix (the
+approved above); style-spec.md §15.4; schema/cycles.md "Interacting cycles"; the feature matrix (the
 Cycle column covers `cycles:`; its exclusions); a SKILL.md row; `tests/test_cycles.py`,
 `tests/broken/cycles_*.yaml` (every refusal) and the `^` tests in `tests/test_richtext.py`. CDXML gate
 phase 16 passed (re-saves 2026-12-14; style-spec.md §15.4): arcs and `^` runs kept. Two left-hand labels

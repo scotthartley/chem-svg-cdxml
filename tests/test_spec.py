@@ -1,4 +1,4 @@
-"""Scheme spec validation (spec.py, references/scheme-schema.md)."""
+"""Scheme spec validation (spec.py, references/schema/)."""
 
 import pytest
 from pydantic import ValidationError

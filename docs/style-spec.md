@@ -467,7 +467,7 @@ half head within 0.1 pt at all three presets, and arrows_large_x1.0's forward an
 
 ### 3.7 Salts and solvates (no reference: unmeasured; user decisions 2026-12-01)
 
-A species' `salt:` (scheme-schema.md, inbox 2026-12-01) draws the salt or solvate after a middle dot.
+A species' `salt:` (references/schema/salt.md, inbox 2026-12-01) draws the salt or solvate after a middle dot.
 There is no ChemDraw reference: every row is our rule (Open 38).
 
 | Item | Rule | Class |
@@ -1873,7 +1873,7 @@ block's right crossing bond 4.37 x long (drawn by hand past the graft). Subscrip
 ']', 1.7–2.3 below: by eye; ours label_dx / label_drop); the graft's m 2.36 in from its lower bar's right end, 6.89
 below it.
 
-**Layout** (`polymer_layout.py`, `polymer_marks.py`, spec `repeats` / `crosslink`, scheme-schema.md):
+**Layout** (`polymer_layout.py`, `polymer_marks.py`, spec `repeats` / `crosslink`, references/schema/polymer.md):
 - A **nested repeat** (on its unit's backbone) keeps the zigzag; its two crossing bonds are stretched to
   `crossing_stretch` with their rise kept, its bars `gap_x` beyond its ink, reaching `round_reach` (round) or
   `gap_above` / `gap_below` (square) past the ink and the crossing points; the atom outside each crossing bond keeps

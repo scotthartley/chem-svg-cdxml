@@ -40,6 +40,9 @@ chem-svg-cdxml/
 ├── docs/design.md           # This file (design brief)
 ├── docs/release-1.0.md      # The 1.0 release plan (phases A–D)
 ├── docs/release-1.1.md      # The 1.1 plan; docs/backlog.md: work not scheduled for a release
+├── docs/style-spec.md       # Numeric style spec + drawing conventions (measured)
+├── docs/lessons.md          # Curated, dated lessons (dev sessions only)
+├── docs/renderer-spike.md   # M0 spike result (§4.1)
 ├── pyproject.toml / uv.lock # Pinned environment
 ├── fonts/                   # Metric font(s) for label measurement (see §4.3)
 ├── presets/
@@ -47,13 +50,10 @@ chem-svg-cdxml/
 │   ├── cdxml/               # CDXML header and nickname templates per preset
 │   └── probe/               # The style probe for new presets
 ├── references/
-│   ├── style-spec.md        # Numeric style spec + drawing conventions
-│   ├── scheme-schema.md     # Authoritative YAML schema with examples
+│   ├── schema/              # Authoritative YAML schema, one file per feature (index.md first)
 │   ├── workflow.md          # Worked example: request to mechanism
 │   ├── feature-matrix.md    # Which features work in which contexts (✓ / ✗)
-│   ├── extending.md         # Project-side styles, groups, molfiles, scripts
-│   ├── renderer-spike.md    # M0 spike result (§4.1)
-│   └── lessons.md           # Curated, dated lessons (dev sessions only)
+│   └── extending.md         # Project-side styles, groups, molfiles, scripts
 ├── reference_renders/       # local only (gitignored)
 │   └── chemdraw/            # User-supplied ChemDraw SVG/PDF exports (visual ground truth)
 ├── src/chem_svg_cdxml/
@@ -225,7 +225,7 @@ Label layout and clearance require real glyph metrics.
 
 ## 5. Scheme spec (YAML) — sketch
 
-The authoritative schema lives in `references/scheme-schema.md`. Key ideas:
+The authoritative schema lives in `references/schema/`. Key ideas:
 
 - **Atom maps** (`[C:3]`) give atoms stable identities across the whole scheme, and arrows reference them. Map numbers are global within a scheme.
 - Hydrogens or other atoms involved in arrows must be explicit and mapped.

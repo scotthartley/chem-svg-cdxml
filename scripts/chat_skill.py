@@ -50,9 +50,9 @@ NAME = "chem-svg-cdxml"
 REPO = "scotthartley/chem-svg-cdxml"                # GitHub owner/name: plugin.json, README stub
 PLUGIN_BRANCH = "plugin"                            # where release.yml commits the plugin build
 
-KEEP_PREFIXES = ("src/chem_svg_cdxml/", "presets/", "fonts/", "examples/")
+KEEP_PREFIXES = ("src/chem_svg_cdxml/", "presets/", "fonts/", "examples/", "references/schema/")
 KEEP_FILES = {"LICENSE", "scripts/validate.py", "scripts/render.py",
-              "references/scheme-schema.md", "references/feature-matrix.md", "references/workflow.md"}
+              "references/feature-matrix.md", "references/workflow.md"}
 SKIP_PREFIXES = ("presets/probe/",)
 SKIP_FILES = {"examples/benchmarks/prompts.yaml"}   # benchmark prompts, not a spec
 DEV_ONLY_DEPENDENCIES = {"pypdfium2"}               # scripts/chemdraw_refs only

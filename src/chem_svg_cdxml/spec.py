@@ -1,4 +1,4 @@
-"""Scheme spec: YAML validated with pydantic (references/scheme-schema.md).
+"""Scheme spec: YAML validated with pydantic (references/schema/).
 
     preset: acs1996                      # or acs1996_x0.8, acs1996_x0.6, any in presets/, or a .yaml path
                                          # (relative to the spec; references/extending.md)
@@ -250,7 +250,7 @@ class Orientation(BaseModel):
 class LewisOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # shared: each bond as 1-3 shared pairs; formal_charge: each bond's electrons split between its
-    # atoms; oxidation_state: all to the more electronegative atom (references/scheme-schema.md)
+    # atoms; oxidation_state: all to the more electronegative atom (references/schema/lewis.md)
     electrons: Literal["shared", "formal_charge", "oxidation_state"] = "shared"
     # dots: shared pairs as dots; lines: bond lines between the labels (shared only)
     bonds: Literal["dots", "lines"] = "dots"
@@ -1323,7 +1323,7 @@ class CycleBranch(BaseModel):
 
 
 class Cycle(BaseModel):
-    """A catalytic cycle (references/scheme-schema.md, style-spec.md §15): species on a circle,
+    """A catalytic cycle (references/schema/cycles.md, style-spec.md §15): species on a circle,
     `start` at 12 o'clock (or `start_at`), the steps in order round it, the last back to the first."""
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     start: str | None = None  # default: the first step's `from` (a species of it, when that is a list)
@@ -1400,7 +1400,7 @@ class NamedCycle(Cycle):
 
 
 class CycleLink(BaseModel):
-    """A link between two of `cycles:` (references/scheme-schema.md, "Interacting cycles"):
+    """A link between two of `cycles:` (references/schema/cycles.md, "Interacting cycles"):
     `mesh: [a, b]`, each a species on a circle standing for the step that leaves it. The two steps
     are one event (transmetalation, SET); their arcs touch (cycles turning opposite ways run
     alongside like gears, the same way antiparallel). A species made in one cycle and used in
@@ -1446,7 +1446,7 @@ def kept_products(src: list[str], prev: list[str]) -> int:
 
 SCHEMA_VERSION = 1  # the spec schema this version reads: a spec's optional top-level `schema:` (missing: 1)
 
-# Deprecated spec keys (references/scheme-schema.md, Compatibility): old dotted path -> new dotted
+# Deprecated spec keys (references/schema/index.md, Compatibility): old dotted path -> new dotted
 # path with the same parent, `*` for every entry of a mapping or list ("species.*.old_key" ->
 # "species.*.new_key"). A spec with an old key still validates, rewritten to the new key, and
 # validate.py prints `deprecated: <old> → use <new>`. Keys are removed only in schema 2. Empty:

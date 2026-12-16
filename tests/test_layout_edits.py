@@ -1,4 +1,4 @@
-"""Per-species layout edits (references/scheme-schema.md): `flip_about` mirrors one side of an
+"""Per-species layout edits (references/schema/species.md): `flip_about` mirrors one side of an
 acyclic bond, `wedge_on` picks the bond that carries a stereocenter's wedge or hash. Both act on
 the RDKit mol before to_molecule (chem.prepare / from_smiles / from_molfile)."""
 

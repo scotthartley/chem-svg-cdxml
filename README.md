@@ -190,7 +190,7 @@ Claude saves the files in your project folder. To change a drawing, ask for the 
 ("flip the benzene ring", "turn the ester side chain over", "put the wedge on the ring bond",
 "use the 80 % size", "make it fit 3.25 in"); Claude edits
 the `.yaml` spec and re-renders, so keep the `.yaml` next to the `.svg`. The spec format is
-documented in [`references/scheme-schema.md`](references/scheme-schema.md) if you want to
+documented in [`references/schema/`](references/schema/index.md), one file per feature, if you want to
 write or edit specs yourself; `examples/` has a spec for every kind of drawing.
 
 When something goes wrong, Claude appends a note to `issues/inbox.md` in the repository
@@ -273,7 +273,7 @@ waits for 2.0, and the old key first keeps working with a `deprecated:` warning 
 validator), and it won't change a default that moves a drawing without saying so in
 [`CHANGELOG.md`](CHANGELOG.md). A spec may say which format it was written for with `schema: 1`
 at the top; a newer version than the skill knows is an error that says to upgrade. The full rule
-is at the top of [`references/scheme-schema.md`](references/scheme-schema.md).
+is in [`references/schema/index.md`](references/schema/index.md).
 
 ## Limits
 
@@ -334,7 +334,7 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 | File | Contents |
 |---|---|
 | [`SKILL.md`](SKILL.md) | What Claude reads when it uses the skill |
-| [`references/scheme-schema.md`](references/scheme-schema.md) | The YAML spec format |
+| [`references/schema/`](references/schema/index.md) | The YAML spec format, one file per feature |
 | [`references/workflow.md`](references/workflow.md) | Worked example: from a request to a mechanism |
 | [`references/feature-matrix.md`](references/feature-matrix.md) | Which features work together, with an example of each |
 | [`references/extending.md`](references/extending.md) | Your own styles, groups, structures and scripts in a project folder |

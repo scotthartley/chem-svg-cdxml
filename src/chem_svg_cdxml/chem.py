@@ -1498,7 +1498,7 @@ def lewis_domains(a: Chem.Atom) -> tuple[int, int]:
 
 def lewis_shape_fits(shape: str, bonds: int, free: int) -> bool:
     """Whether `shape` can be drawn for an atom with `bonds` bonds and `free` free domains
-    (references/scheme-schema.md, Lewis shapes)."""
+    (references/schema/lewis.md, Shapes)."""
     return {"linear": bonds == 2 and free <= 2,
             "bent": bonds == 2 and free <= 2,
             "trigonal": (bonds == 3 and free <= 1) or (bonds == 2 and free == 1),

@@ -1,4 +1,4 @@
-"""The spec's `schema:` version and deprecated keys (spec.py; references/scheme-schema.md, Compatibility)."""
+"""The spec's `schema:` version and deprecated keys (spec.py; references/schema/index.md, Compatibility)."""
 
 from pathlib import Path
 
