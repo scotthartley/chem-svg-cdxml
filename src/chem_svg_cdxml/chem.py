@@ -287,7 +287,7 @@ def sanitize(mol: Chem.Mol, kekule: list[str] | None, hypervalent: bool = False)
     if kekule:
         ring_atoms = {i for b in aromatic for i in (mol.GetBondWithIdx(b).GetBeginAtomIdx(), mol.GetBondWithIdx(b).GetEndAtomIdx())}
         h_before = {i: _h_rad(mol.GetAtomWithIdx(i)) for i in ring_atoms}
-        by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+        by_map = idx_by_map(mol)
         for i in aromatic:
             mol.GetBondWithIdx(i).SetBondType(Chem.BondType.SINGLE)
         for pair in kekule:
@@ -636,6 +636,21 @@ def orient(mol: Chem.Mol, rotate_deg: float | str | None = None, flip_h: bool = 
     if flip_v:
         pts = [(x, -y) for x, y in pts]
     set_coords(mol, pts)
+
+
+def idx_by_map(mol: Chem.Mol) -> dict[int, int]:
+    """Atom map number -> atom index, for the mapped atoms."""
+    return {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+
+
+def atom_name(a: Chem.Atom) -> str:
+    """An atom in a message: "C:3" by its map number, else "C (atom 4)" (1-based, SMILES order)."""
+    return f"{a.GetSymbol()}:{a.GetAtomMapNum()}" if a.GetAtomMapNum() else f"{a.GetSymbol()} (atom {a.GetIdx() + 1})"
+
+
+def has_atom_prop(mol: Chem.Mol, prop: str) -> bool:
+    """Whether any atom carries `prop` (a feature's parse-time mark)."""
+    return any(a.HasProp(prop) for a in mol.GetAtoms())
 
 
 def _idx_by_map(mol: Chem.Mol, mp: int) -> int:
@@ -1840,8 +1855,8 @@ def _correspondence(ref: Chem.Mol, mol: Chem.Mol) -> list[tuple[int, int]]:
     norcarane's C–C and its unmapped CH2s count), or the map pairs alone if that MCS leaves a map
     out. Else the maximum common substructure (same elements and abbreviations, same bond orders
     with aromatic rings matched as aromatic, complete rings only). Fewer than 3 atoms: none."""
-    maps_r = {a.GetAtomMapNum(): a.GetIdx() for a in ref.GetAtoms() if a.GetAtomMapNum()}
-    maps_m = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    maps_r = idx_by_map(ref)
+    maps_m = idx_by_map(mol)
     common = sorted(maps_r.keys() & maps_m.keys())
     r, m = _mcs_copy(ref), _mcs_copy(mol)
     if len(common) >= 2:

@@ -35,7 +35,8 @@ import statistics
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
-from .geometry import Point, add, mul, rotate
+from .chem import idx_by_map
+from .geometry import Point, add, mul, rotate, screen_dir
 from .haptic import HAPTIC_STEREO, rigid
 
 SHAPE = "_coordShape"  # metal atom: its shape (a SLOTS key)
@@ -72,7 +73,7 @@ def mark(mol: Chem.Mol, groups) -> None:
     """Check the spec's coordination groups (spec.Coordination) on the parsed mol and set SHAPE and
     LIGANDS on each metal."""
     from .chem import is_metal
-    by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    by_map = idx_by_map(mol)
     for g in groups:
         where = f"coordination ({g.shape}, metal {g.metal})"
         for m in [g.metal, *g.ligands]:
@@ -101,7 +102,7 @@ def mark(mol: Chem.Mol, groups) -> None:
 
 def groups_of(mol: Chem.Mol) -> list[tuple[int, str, list[int]]]:
     """(metal, shape, donors in slot order) per coordination metal of a marked mol."""
-    by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    by_map = idx_by_map(mol)
     out = []
     for a in mol.GetAtoms():
         if not a.HasProp(SHAPE):
@@ -113,11 +114,6 @@ def groups_of(mol: Chem.Mol) -> list[tuple[int, str, list[int]]]:
             raise ValueError(f"coordination ({shape}): ligand {lost[0]} is gone after abbreviations")
         out.append((a.GetIdx(), shape, [by_map[m] for m in maps]))
     return out
-
-
-def _unit(deg: float) -> Point:
-    """The screen direction (y down) of `deg` counter-clockwise from +x."""
-    return (math.cos(math.radians(deg)), -math.sin(math.radians(deg)))
 
 
 def _sub_layout(mol: Chem.Mol, keep: list[int], extra_chain: tuple[int, int, int] | None = None
@@ -188,7 +184,7 @@ def _mono(mol: Chem.Mol, metal: int, donor: int, atoms: set[int], ang: float, le
           ) -> list[dict[int, Point]]:
     """A monodentate ligand on its slot: as laid out, and mirrored about the slot."""
     pts, _ = _sub_layout(mol, sorted(atoms | {metal}))
-    u = _unit(ang)
+    u = screen_dir(ang)
     D = mul(u, length)
     out = []
     for mirror in (False, True):
@@ -210,7 +206,7 @@ def _chelate(mol: Chem.Mol, metal: int, d1: int, d2: int, atoms: set[int], a1: f
     pts, dummies = _sub_layout(mol, sorted(atoms), (d1, d2, max(1, CHELATE_RING - b)))
     d = math.dist(pts[d1], pts[d2])
     r = d / (2.0 * math.sin(math.radians(theta) / 2.0))
-    t1, t2 = mul(_unit(a1), r), mul(_unit(a2), r)
+    t1, t2 = mul(screen_dir(a1), r), mul(screen_dir(a2), r)
     best = None
     for mirror in (False, True):
         moved = rigid([pts[i] for i in sorted(atoms)] + dummies, pts[d1], pts[d2], t1, t2, mirror)

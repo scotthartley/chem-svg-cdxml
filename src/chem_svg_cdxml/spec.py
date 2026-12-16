@@ -499,6 +499,11 @@ class Bracket(BaseModel):
         return v.replace("-", "−")
 
 
+def map_pairs(items) -> list[tuple[int, int]]:
+    """'m-n' strings (bonds, flip_about, wedge_on, partial bonds) as (m, n) atom-map pairs."""
+    return [tuple(int(x) for x in str(p).split("-")) for p in items]
+
+
 class Highlight(BaseModel):
     """One colour's highlighted atoms and bonds (style-spec.md §18). An atom is coloured whole: its
     label with its H's, its charge sign and its dots; a bond with all its lines (a wedge, a hash).
@@ -529,7 +534,7 @@ class Highlight(BaseModel):
         return self
 
     def pairs(self) -> list[tuple[int, int]]:
-        return [tuple(int(x) for x in str(p).split("-")) for p in self.bonds]
+        return map_pairs(self.bonds)
 
 
 def _highlights(v):
@@ -589,7 +594,7 @@ class TransitionState(BaseModel):
         return out
 
     def pairs(self, key: str) -> list[tuple[int, int]]:
-        return [tuple(int(x) for x in str(p).split("-")) for p in getattr(self, key)]
+        return map_pairs(getattr(self, key))
 
 
 class Loop(BaseModel):
@@ -937,7 +942,7 @@ class Species(BaseModel):
 
     def map_pairs(self, key: str) -> list[tuple[int, int]]:
         """flip_about / wedge_on as (m, n) atom-map pairs."""
-        return [tuple(int(x) for x in str(p).split("-")) for p in getattr(self, key)]
+        return map_pairs(getattr(self, key))
 
     @model_validator(mode="after")
     def _lewis(self):

@@ -95,7 +95,7 @@ def _piece(smiles: str, n_stars: int, what: str, repeats=()) -> tuple[Chem.Mol, 
 def _repeat_atoms(mol: Chem.Mol, maps: list[int], stars: list[int], what: str) -> tuple[set[int], list[tuple[int, int]]]:
     """A repeat inside a unit: its mapped atoms and every branch off them that holds no `*` and doesn't come back to
     them (a pendant phenyl); and the bonds leaving it, (inside atom, outside atom)."""
-    by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    by_map = chem.idx_by_map(mol)
     missing = [m for m in maps if m not in by_map]
     if missing:
         raise ValueError(f"polymer {what}: repeat {maps}: no atom has map number {missing[0]}")
@@ -182,8 +182,8 @@ def _crosslink(rw: Chem.RWMol, p, chain: int, rep: int) -> None:
     bond between the map numbers p.crosslink.bond. A link atom's spare valence pays for the bond: a radical
     left by its bracket atom ([CH:9] on a chain), else one of its written H."""
     other = assemble(p.crosslink.polymer, chain + 1, rep)
-    mine = {a.GetAtomMapNum(): a.GetIdx() for a in rw.GetAtoms() if a.GetAtomMapNum()}
-    theirs = {a.GetAtomMapNum(): a.GetIdx() for a in other.GetAtoms() if a.GetAtomMapNum()}
+    mine = chem.idx_by_map(rw)
+    theirs = chem.idx_by_map(other)
     twice = sorted(set(mine) & set(theirs))
     if twice:
         raise ValueError(f"polymer: crosslink: map number {twice[0]} is used in both chains; atom maps must be unique")

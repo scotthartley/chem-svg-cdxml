@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 
 from rdkit import Chem
 
+from .chem import atom_name, has_atom_prop, idx_by_map
 from .geometry import Point, add, dot, mul, perp, rotate, sub, unit
 
 HAPTIC_GROUP = "_hapticGroup"  # atom: the index of its haptic group (a bound ligand atom)
@@ -74,10 +75,6 @@ class Circles:
 # --------------------------------------------------------------------------- parsing
 
 
-def _name(a: Chem.Atom) -> str:
-    return f"{a.GetSymbol()}:{a.GetAtomMapNum()}" if a.GetAtomMapNum() else f"{a.GetSymbol()} (atom {a.GetIdx() + 1})"
-
-
 def _chain(mol: Chem.Mol, idx: list[int]) -> list[int] | None:
     """The atoms in bond order (a path or, when closed, a ring), or None when they aren't one."""
     s = set(idx)
@@ -100,7 +97,7 @@ def mark(mol: Chem.Mol, groups) -> None:
     """Check the spec's haptic groups (spec.Haptic: metal and atom maps) on the parsed mol and set
     HAPTIC_GROUP / HAPTIC_ORDER on the bound atoms and HAPTIC_METAL on the metals."""
     from .chem import is_metal
-    by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    by_map = idx_by_map(mol)
     frag = {}
     for k, f in enumerate(Chem.GetMolFrags(mol)):
         for i in f:
@@ -116,7 +113,7 @@ def mark(mol: Chem.Mol, groups) -> None:
         mi = by_map[h.metal]
         ma = mol.GetAtomWithIdx(mi)
         if not is_metal(ma.GetAtomicNum()):
-            raise ValueError(f"{where}: atom {_name(ma)} is not a metal")
+            raise ValueError(f"{where}: atom {atom_name(ma)} is not a metal")
         if h.ring is not None:
             rs = [r for r in mol.GetRingInfo().AtomRings() if by_map[h.ring] in r and len(r) in (5, 6)]
             if not rs:
@@ -172,7 +169,7 @@ def mark_aromatic(mol: Chem.Mol) -> None:
 
 
 def is_haptic(mol: Chem.Mol) -> bool:
-    return any(a.HasProp(HAPTIC_METAL) for a in mol.GetAtoms())
+    return has_atom_prop(mol, HAPTIC_METAL)
 
 
 def groups_of(mol: Chem.Mol) -> list[tuple[int, list[int]]]:

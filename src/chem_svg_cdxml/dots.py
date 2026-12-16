@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from .chem import ELECTRONEGATIVITY, Bond, lewis_shape_domains
-from .geometry import Point, add, angle_deg, angular_gaps, dot, mul, perp, ray_box_exit, seg_point_dist, sub, unit
+from .geometry import Point, add, angle_deg, angular_gaps, dot, mul, perp, point_box_dist, ray_box_exit, seg_point_dist, sub, unit
 
 if TYPE_CHECKING:
     from .draw_mol import Frame
@@ -176,12 +176,9 @@ class DotPlacement:
         h = lp.dot_spacing / 2 if kind == "pair" else 0.0
         along = perp(d)
 
-        def box_dist(q: Point) -> float:
-            return math.hypot(max(x0 - q[0], 0.0, q[0] - x1), max(y0 - q[1], 0.0, q[1] - y1))
-
         def near(t: float) -> float:  # nondecreasing in t: the box is convex and holds the start
             m = (cx + d[0] * t, cy + d[1] * t)
-            return min(box_dist(add(m, mul(along, s * h))) for s in (1, -1))
+            return min(point_box_dist(add(m, mul(along, s * h)), (x0, y0, x1, y1)) for s in (1, -1))
         lo, hi = 0.0, math.hypot(x1 - x0, y1 - y0) + off + h + 1.0
         for _ in range(60):
             mid = (lo + hi) / 2

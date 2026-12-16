@@ -28,7 +28,7 @@ from pathlib import Path as FsPath
 
 from . import richtext
 from .cycle import CycleLayout, build_cycle, drawers
-from .geometry import Point, add, arc_point, box_gap, mul
+from .geometry import Point, add, arc_point, box_gap, mul, screen_dir_rad
 from .ink import Ink, ink_of
 from .placed import Placed
 from .preset import Preset, load_preset
@@ -71,10 +71,6 @@ class CyclesLayout:
 def _step_index(cyc: NamedCycle, name: str) -> int:
     """The 0-based step (from the cycle's start) that leaves species `name`."""
     return next(k for k, st in enumerate(cyc.ordered_steps()) if name in st.sources)
-
-
-def _unit(a: float) -> Point:
-    return (math.cos(a), -math.sin(a))
 
 
 def _arc_mid(lay: CycleLayout, k: int) -> float:
@@ -146,7 +142,7 @@ def _place(spec: Spec, base_dir: FsPath, name: str, preset: Preset, placed: dict
                 continue
             m = _arc_mid(parent, _step_index(by_name[pname], ends[pname]))
             child = build(by_name[cname], (_step_index(by_name[cname], cstep), m + math.pi))
-            u = _unit(m)
+            u = screen_dir_rad(m)
             child.translate(*add(parent.origin, mul(u, parent.radius + child.radius + c.mesh_gap)))
             crowded += [(cname, o) for o, lay in lays.items() if _crowds(child, lay, c.clear)]
             lays[cname] = child

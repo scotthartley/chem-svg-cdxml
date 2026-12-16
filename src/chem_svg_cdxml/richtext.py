@@ -224,6 +224,26 @@ def line_pitch(upper: Line, lower: Line, size: float, preset: Preset) -> float:
 _NUMBER = re.compile(r"[−-]?\d+(?:[.,]\d+)?")
 
 
+def stacked_lines(texts: list[str], preset: Preset, src: str) -> list[Line]:
+    """Conditions lines stacked (line_pitch), each centered on x = 0 by its advance, as a scheme's
+    (a cycle branch's conditions, a loop's text)."""
+    size = preset.text.caption_size
+    lines: list[Line] = []
+    base = 0.0
+    for t in texts:
+        ln = layout_line(t, 0.0, 0.0, size, preset, src)
+        if lines:
+            base += line_pitch(lines[-1], ln, size, preset)
+        ln.shift(-ln.advance / 2, base)
+        lines.append(ln)
+    return lines
+
+
+def lines_box(lines: list[Line]) -> tuple:
+    """The union of the lines' ink boxes."""
+    return union_box([ln.ink() for ln in lines])
+
+
 def break_points(s: str) -> list[tuple[int, bool]]:
     """Where markup string `s` may break: (index of the space, strong). Strong after ", " or "; ";
     weak at other spaces. Never inside `*…*` (an italic run), inside parentheses or brackets

@@ -1523,3 +1523,20 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
 - **Align the frames before judging an overlay.** ChemDraw's SVG page has its own margin (photoredox:
   2, 1 pt from ours); unaligned, every text looked moved. Rewritten `<t p>` values (Ru(bpy)₃: 0.78) can
   leave the drawn text where it was.
+
+## 2026-12-16 (pre-1.1 consolidation, docs/refactor-1.1.md: stages 1–2)
+
+- **Stage 1 (shared helpers).** Golden (`pre-cleanup`, 871 files) stayed identical. Merged, each
+  the same operation for operation: `richtext.stacked_lines` / `lines_box` (cycle's and loop's
+  conditions blocks), `geometry.unit` (bicyclic's and chair's `_unit`: both `hypot` then divide),
+  `geometry.unit_vec` (moved from cycle), `geometry.screen_dir(deg)` (bicyclic `_dir`,
+  coordination `_unit`) and `screen_dir_rad(a)` (cycles `_unit`), `chem.idx_by_map(mol)` (twelve
+  inline dicts and ts `_by_map`), `chem.atom_name` (haptic's and ts's `_name`),
+  `chem.has_atom_prop` (under `atrop.has_axes` / `haptic.is_haptic`), `geometry.point_box_dist`
+  (charges' two `box_dist` closures and dots' one: the same `max(x0 - x, 0, x - x1)` rule) and
+  `spec.map_pairs` (Highlight, TransitionState and Species pairs).
+- **Kept:** `arc_point` is `center + r·screen_dir_rad`, but its `0 + 1·cos` form isn't worth a
+  rewrite. `chem._atom_name` (Lewis: "C (map 3)", "atom 4 in the SMILES") and `chair._name`
+  ("C (map 3)", "atom 4") write other text than `atom_name` ("C:3"), and their messages reach
+  validate output, so merging them would change it. `spec.py`'s map → atom dict (atoms, not
+  indices) and `species.py`'s on a `Molecule` aren't the RDKit dict.

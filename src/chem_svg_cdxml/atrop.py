@@ -23,6 +23,8 @@ import math
 from rdkit import Chem
 from rdkit.Chem import rdCIPLabeler, rdDepictor
 
+from .chem import has_atom_prop, idx_by_map
+
 AXIS = "_atropAxis"  # on axis atom a: JSON {k, b (full idx), config P|M, ortho syn|anti}
 AXIS_B = "_atropAxisB"  # on axis atom b: k
 FULL = "_atropMol"  # on axis atom a: the whole parsed molecule (binary, hex)
@@ -36,7 +38,7 @@ PARALLEL_DEG = 10.0  # a marked edge is within this of parallel to the axis
 def mark(mol: Chem.Mol, axes, user_kekule: bool = False, smiles: str | None = None) -> None:
     """Check the spec's `axial` entries (spec.Axial) on the parsed mol and tag it (module docstring). `smiles`:
     the species' SMILES, whose aromatic (lowercase) atoms are the ones a Kekulé form may be chosen for."""
-    by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    by_map = idx_by_map(mol)
     if smiles is not None:
         params = Chem.SmilesParserParams()
         params.removeHs, params.sanitize = False, False
@@ -89,7 +91,7 @@ def axes(mol: Chem.Mol) -> list[tuple[int, int, dict]]:
 
 
 def has_axes(mol: Chem.Mol) -> bool:
-    return any(a.HasProp(AXIS) for a in mol.GetAtoms())
+    return has_atom_prop(mol, AXIS)
 
 
 def _full(mol: Chem.Mol, a: int) -> Chem.Mol:

@@ -41,6 +41,22 @@ def unit(a):
     return (a[0] / n, a[1] / n)
 
 
+def unit_vec(a, b):
+    """The unit vector from a to b ((1, 0) when they coincide)."""
+    L = math.dist(a, b)
+    return ((b[0] - a[0]) / L, (b[1] - a[1]) / L) if L else (1.0, 0.0)
+
+
+def screen_dir_rad(a):
+    """The screen direction (y down) of angle `a` (radians, counter-clockwise from +x)."""
+    return (math.cos(a), -math.sin(a))
+
+
+def screen_dir(deg):
+    """The screen direction (y down) of `deg` degrees counter-clockwise from +x."""
+    return (math.cos(math.radians(deg)), -math.sin(math.radians(deg)))
+
+
 def perp(a):
     """a rotated +90° in the y-down frame: (x, y) -> (-y, x)."""
     return (-a[1], a[0])

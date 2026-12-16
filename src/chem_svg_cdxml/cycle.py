@@ -62,7 +62,7 @@ from pathlib import Path as FsPath
 from . import richtext
 from .arrows import arc_arrow, arc_step_arrow, head_room, shaft_offset, step_arrow
 from .ink import Ink, beyond, ink_of
-from .geometry import Point, add, arc_point, arc_segments, box_gap, cubic_point, mul, point_box_dist, union_box
+from .geometry import Point, add, arc_point, arc_segments, box_gap, cubic_point, mul, point_box_dist, union_box, unit_vec
 from .loop import side_facing
 from .placed import Placed, add_loop, number_line, place
 from .preset import Preset, load_preset
@@ -852,24 +852,6 @@ _BRANCH_TURNS = (0.0, 15.0, -15.0, 30.0, -30.0)  # degrees off the radial, tried
 _BRANCH_LONGER = (0.0, 8.0, 16.0)  # pt added to every arrow, after the turns
 
 
-def _block(texts: list[str], preset: Preset, src: str) -> list[richtext.Line]:
-    """Conditions lines stacked (line_pitch), each centered on x = 0 by its advance, as a scheme's."""
-    size = preset.text.caption_size
-    lines: list[richtext.Line] = []
-    base = 0.0
-    for t in texts:
-        ln = richtext.layout_line(t, 0.0, 0.0, size, preset, src)
-        if lines:
-            base += richtext.line_pitch(lines[-1], ln, size, preset)
-        ln.shift(-ln.advance / 2, base)
-        lines.append(ln)
-    return lines
-
-
-def _lines_box(lines: list[richtext.Line]) -> tuple:
-    return union_box([ln.ink() for ln in lines])
-
-
 def _place_branch(spec: Spec, out: CycleLayout, placed: dict[str, Placed], numbers: dict, b: int,
                   br: CycleBranch, hulls: list[Ink], others: list, inks_of: dict) -> BranchLayout:
     """Branch b (module docstring). `hulls`: each circle position's ink hull, placed; `others`: the
@@ -912,8 +894,8 @@ def _place_branch(spec: Spec, out: CycleLayout, placed: dict[str, Placed], numbe
         Group("", pl[1]).translate(dx, dy)
         pl[3] = to
 
-    conds = [(_block(st.above_lines, preset, f"{out.ids}-branch:{b}:{i}"),
-              _block(st.below_lines, preset, f"{out.ids}-branch:{b}:{i}")) for i, st in steps]
+    conds = [(richtext.stacked_lines(st.above_lines, preset, f"{out.ids}-branch:{b}:{i}"),
+              richtext.stacked_lines(st.below_lines, preset, f"{out.ids}-branch:{b}:{i}")) for i, st in steps]
     arcs_ink = ink_of([a.group for a in out.arcs])
     other_inks = [inks_of.get(j) or Ink.of_box(bx) for j, bx in enumerate(others)]
 
@@ -929,7 +911,7 @@ def _place_branch(spec: Spec, out: CycleLayout, placed: dict[str, Placed], numbe
             t0 = beyond(before_hull, origin, u, c.clear)
             S = add(origin, mul(u, t0))
             ext = max([abs(u[0]) * (bx[2] - bx[0]) + abs(u[1]) * (bx[3] - bx[1])
-                       for bx in (_lines_box(ls) for ls in (above, below) if ls)], default=0.0)
+                       for bx in (richtext.lines_box(ls) for ls in (above, below) if ls)], default=0.0)
             L = max(preset.scheme.arrow_min_length, ext + 2 * preset.scheme.conditions_pad
                     + head_room(st.arrow_type, preset, spec.arrow_head)) + longer
             E = add(S, mul(u, L))
@@ -950,7 +932,7 @@ def _place_branch(spec: Spec, out: CycleLayout, placed: dict[str, Placed], numbe
                     continue
                 if swap[j] and not (above and below):
                     nv = (-nv[0], -nv[1])
-                bx = _lines_box(lines)
+                bx = richtext.lines_box(lines)
                 _move_box_beyond(lambda dx, dy, ls=lines: [ln.shift(dx, dy) for ln in ls], bx, M, nv, gap)
             g = Group(f"{out.ids}-branch-{b}-{i}", [g] + [r for ln in above + below for r in ln.runs])
             lays.append(BranchStepLayout(i, st.arrow_type, tail, head, g, st.sources, st.targets, above, below))
@@ -986,11 +968,6 @@ def _place_branch(spec: Spec, out: CycleLayout, placed: dict[str, Placed], numbe
     for p in items:
         out.species[p.name] = p
     return BranchLayout(b, side, math.degrees(phi), sorted(lays, key=lambda st: st.i), items, clash)
-
-
-def unit_vec(a: Point, b: Point) -> Point:
-    L = math.dist(a, b)
-    return ((b[0] - a[0]) / L, (b[1] - a[1]) / L) if L else (1.0, 0.0)
 
 
 def _branch_clash(lays: list[BranchStepLayout], places: list, hulls: list[Ink], k_end: int, arcs_ink: Ink,

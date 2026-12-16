@@ -35,14 +35,6 @@ HALF = {1: 0.5, 2: 1.5}  # a partial bond's share of its atoms' valence, by its 
 OTHERS_DEG = {1: ([90.0],), 2: ([90.0, -90.0],), 3: ([90.0, -60.0, -120.0], [-90.0, 60.0, 120.0])}
 
 
-def _name(a: Chem.Atom) -> str:
-    return f"{a.GetSymbol()}:{a.GetAtomMapNum()}" if a.GetAtomMapNum() else f"{a.GetSymbol()} (atom {a.GetIdx() + 1})"
-
-
-def _by_map(mol: Chem.Mol) -> dict[int, int]:
-    return {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
-
-
 def _bond(mol: Chem.Mol, by_map: dict[int, int], pair: tuple[int, int], key: str) -> Chem.Bond:
     m, n = pair
     for x in (m, n):
@@ -66,7 +58,7 @@ def parse(smiles: str, partial: list[tuple[int, int]], hbond: list[tuple[int, in
     mol = Chem.MolFromSmiles(smiles, params)
     if mol is None:
         raise ValueError(f"RDKit could not parse SMILES {smiles!r}")
-    by_map = _by_map(mol)
+    by_map = chem.idx_by_map(mol)
     kinds: dict[int, str] = {}
     for key, pairs in (("partial", partial), ("hbond", hbond)):
         for pr in pairs:
@@ -103,7 +95,7 @@ def parse(smiles: str, partial: list[tuple[int, int]], hbond: list[tuple[int, in
         h = a.GetNumExplicitHs()
         top = max(vals or [0]) + abs(a.GetFormalCharge())
         if vals and used + h > top + 1e-9:
-            raise ValueError(f"transition_state: atom {_name(a)} has {used + h:g} bonds counting partial bonds as "
+            raise ValueError(f"transition_state: atom {chem.atom_name(a)} has {used + h:g} bonds counting partial bonds as "
                              f"half their order and hydrogen bonds as none; {a.GetSymbol()} takes at most {top}")
         h_count[i] = h
     # the chemistry: TS bonds out (partial doubles single), the rest sanitized as usual

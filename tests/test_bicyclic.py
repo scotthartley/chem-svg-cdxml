@@ -14,7 +14,7 @@ from rdkit import Chem
 
 from chem_svg_cdxml import bicyclic, chem
 from chem_svg_cdxml.draw_mol import Drawer
-from chem_svg_cdxml.geometry import segments_cross
+from chem_svg_cdxml.geometry import screen_dir, segments_cross
 from chem_svg_cdxml.preset import load_preset
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates" / "bicyclic"
@@ -98,7 +98,7 @@ def test_exo_endo_from_the_smiles_stereo():
                 return (sum(math.dist(q, pl.pts[k]) for k in x) / len(x) - sum(math.dist(q, pl.pts[k]) for k in y) / len(y))
             ends = []
             for dd in (mid + P.geminal_deg / 2, mid - P.geminal_deg / 2):
-                u = bicyclic._dir(dd)
+                u = screen_dir(dd)
                 ends.append((pl.pts[1][0] + u[0] * BL, pl.pts[1][1] + u[1] * BL))
             toward_y = max(ends, key=lean)
             assert (math.dist(pl.pts[0], toward_y) < 0.01) == (kind == "exo"), (kind, pl.order)

@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 
 from .fontmetrics import FontFace
-from .geometry import (Point, add, angle_deg, angular_gaps, mul, ray_box_exit, seg_point_dist, segment_box_dist,
+from .geometry import (Point, add, angle_deg, angular_gaps, mul, point_box_dist, ray_box_exit, seg_point_dist, segment_box_dist,
                        segment_distance, sub, unit)
 from .scene import Circle, Polyline, TextRun
 
@@ -374,17 +374,12 @@ class ChargePlacement:
                 ctr = ((x0 + x1) / 2, (y0 + y1) / 2)
                 d = self._charge_gap_direction(i) if d is None else d
                 want = math.hypot(abs(c.labeled_offset_x) + ex, abs(c.labeled_offset_y) + ey)
-
-                def box_dist(q: Point) -> float:
-                    return math.hypot(max(x0 - q[0], 0.0, q[0] - x1), max(y0 - q[1], 0.0, q[1] - y1))
                 t = ray_box_exit(ctr, d, (x0, y0, x1, y1))
-                while box_dist(add(ctr, mul(d, t))) < want - 1e-9:
+                while point_box_dist(add(ctr, mul(d, t)), (x0, y0, x1, y1)) < want - 1e-9:
                     t += 0.01
                 return (d, add(ctr, mul(d, t)))
             def ink_gap(q: Point) -> float:  # the sign's ink at center q to the element ink box
-                def box_dist(r: Point) -> float:
-                    return math.hypot(max(x0 - r[0], 0.0, r[0] - x1), max(y0 - r[1], 0.0, r[1] - y1))
-                return min(box_dist(add(s0, mul(sub(s1, s0), k / 10))) - hw
+                return min(point_box_dist(add(s0, mul(sub(s1, s0), k / 10)), (x0, y0, x1, y1)) - hw
                            for s0, s1, hw in sign.clash_segments(q) for k in range(11))
 
             def off_lattice(d: Point) -> tuple[Point, Point]:

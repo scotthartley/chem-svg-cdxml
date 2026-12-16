@@ -80,10 +80,10 @@ def draw_loop(name: str, species: Group, text: list[str], side: str, clockwise: 
     gh = math.radians(360.0 - lp.sweep) / 2
     a0, a1 = (a_in - gh, a_in - 2 * math.pi + gh) if clockwise else (a_in + gh, a_in + 2 * math.pi - gh)
     g = Group(f"loop-{name}", [arc_arrow(C, r, a0, a1, preset, f"loop-{name}", variant)])
-    lines = _block(text, preset, f"loop:{name}")
+    lines = richtext.stacked_lines(text, preset, f"loop:{name}")
     reach = r + w / 2  # how far beyond C the stack has reached along d
     if lines:
-        box = richtext_box(lines)
+        box = richtext.lines_box(lines)
         support = abs(d[0]) * (box[2] - box[0]) / 2 + abs(d[1]) * (box[3] - box[1]) / 2
         far = add(C, mul(d, reach + lp.text_gap + support))
         dx, dy = far[0] - (box[0] + box[2]) / 2, far[1] - (box[1] + box[3]) / 2
@@ -106,19 +106,3 @@ def draw_loop(name: str, species: Group, text: list[str], side: str, clockwise: 
     return LoopRecord(C, r, a0, a1, g, lines, variant, placed)
 
 
-def _block(texts: list[str], preset: Preset, src: str) -> list[richtext.Line]:
-    size = preset.text.caption_size
-    out: list[richtext.Line] = []
-    base = 0.0
-    for t in texts:
-        ln = richtext.layout_line(t, 0.0, 0.0, size, preset, src)
-        if out:
-            base += richtext.line_pitch(out[-1], ln, size, preset)
-        ln.shift(-ln.advance / 2, base)
-        out.append(ln)
-    return out
-
-
-def richtext_box(lines: list[richtext.Line]) -> tuple:
-    from .geometry import union_box
-    return union_box([ln.ink() for ln in lines])

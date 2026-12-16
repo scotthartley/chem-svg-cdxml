@@ -43,7 +43,7 @@ from rdkit import Chem
 from rdkit.Chem import AllChem
 
 from .chair import CROWDED_LABELED_PER_BOND, CROWDED_PER_BOND, Placement, pinned_layout, second_shell
-from .geometry import Point, seg_point_dist, segments_cross
+from .geometry import Point, screen_dir, seg_point_dist, segments_cross, unit
 from .preset import Bicyclic, BicyclicTemplate
 
 PAIR_DIR = "_cagePairDir"  # atom prop: a bridgehead heteroatom's lone pair, deg ccw from +x (y up), along the cage axis
@@ -224,11 +224,6 @@ def _fit(xyz, order: list[int], verts: list[Point]):
 # --------------------------------------------------------------------------- placements
 
 
-def _unit(v: Point) -> Point:
-    d = math.hypot(*v)
-    return (v[0] / d, v[1] / d)
-
-
 def _deg_diff(a: float, b: float) -> float:
     return abs((a - b + 180) % 360 - 180)
 
@@ -236,7 +231,7 @@ def _deg_diff(a: float, b: float) -> float:
 def _bisector(p: Point, nbrs: list[Point]) -> float:
     """Degrees (ccw from +x, y up) of the line away from a cage atom's cage neighbours (pt, y down),
     snapped to SNAP_DEG unless that comes within SNAP_DEG of a cage bond."""
-    us = [_unit((q[0] - p[0], p[1] - q[1])) for q in nbrs]  # y up
+    us = [unit((q[0] - p[0], p[1] - q[1])) for q in nbrs]  # y up
     s = (-sum(u[0] for u in us), -sum(u[1] for u in us))
     if math.hypot(*s) < 1e-6:
         s = (-us[0][1], us[0][0])
@@ -250,11 +245,6 @@ def _snapped(raw: float, p: Point, nbrs: list[Point]) -> float:
     if min(_deg_diff(snapped, b) for b in bonds) < SNAP_DEG - 1e-6:
         return raw
     return snapped
-
-
-def _dir(deg: float) -> Point:
-    """Unit vector (pt, y down) of a direction in degrees ccw from +x, y up."""
-    return (math.cos(math.radians(deg)), -math.sin(math.radians(deg)))
 
 
 def _substituents(mol: Chem.Mol, cage: set[int], i: int) -> list[int]:
@@ -411,7 +401,7 @@ def _place_substituents(mol, c: Cage, pl: CagePlacement, params: Bicyclic, bond_
                             - np.mean([np.linalg.norm(q - np.array(xyz[k])) for k in y]))
 
                 def lean2(d):
-                    u = _dir(d)
+                    u = screen_dir(d)
                     q = (pl.pts[i][0] + u[0] * bond_length, pl.pts[i][1] + u[1] * bond_length)
                     return (np.mean([math.dist(q, pl.pts[k]) for k in x]) - np.mean([math.dist(q, pl.pts[k]) for k in y]))
                 order = sorted(p3, key=lambda t: lean3(p3[t]))
@@ -424,7 +414,7 @@ def _place_substituents(mol, c: Cage, pl: CagePlacement, params: Bicyclic, bond_
             else:
                 dirs = dict(zip(subs, slots))
         for s, d in dirs.items():
-            u = _dir(d)
+            u = screen_dir(d)
             pl.pts[s] = (pl.pts[i][0] + u[0] * bond_length, pl.pts[i][1] + u[1] * bond_length)
 
 

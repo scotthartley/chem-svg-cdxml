@@ -32,7 +32,8 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor
 from rdkit.Geometry import Point2D
 
-from .geometry import Point, seg_point_dist, segments_cross
+from .chem import idx_by_map
+from .geometry import Point, seg_point_dist, segments_cross, unit
 from .preset import Chair
 
 # Conformational free energies (kcal/mol) for an axial substituent on cyclohexane: chemistry
@@ -436,17 +437,12 @@ class Frame:
     up: list[bool]
 
 
-def _unit(v: Point) -> Point:
-    n = math.hypot(*v)
-    return (v[0] / n, v[1] / n)
-
-
 def chair_frame(c: Chair) -> Frame:
     """The unflipped template (the flipped one is its mirror: `moved(f, mirror=True)`)."""
     tv, up, eq = template(c, False)
     eq_ring = []
     for k in range(6):
-        cands = [_unit((tv[(j + 1) % 6][0] - tv[j][0], tv[(j + 1) % 6][1] - tv[j][1])) for j in range(6)
+        cands = [unit((tv[(j + 1) % 6][0] - tv[j][0], tv[(j + 1) % 6][1] - tv[j][1])) for j in range(6)
                  if k not in (j, (j + 1) % 6)]
         cands += [(-u[0], -u[1]) for u in cands]
         eq_ring.append(max(cands, key=lambda u: u[0] * eq[k][0] + u[1] * eq[k][1]))
@@ -515,8 +511,8 @@ def spiro_pentagon(s: Point, ax_end: Point, eq_end: Point) -> tuple[Point, Point
     Returns (the atom bonded to ax_end, the atom bonded to eq_end)."""
     bl = math.dist(s, ax_end)
     m = ((ax_end[0] + eq_end[0]) / 2, (ax_end[1] + eq_end[1]) / 2)
-    e = _unit((eq_end[0] - ax_end[0], eq_end[1] - ax_end[1]))
-    out = _unit((m[0] - s[0], m[1] - s[1]))
+    e = unit((eq_end[0] - ax_end[0], eq_end[1] - ax_end[1]))
+    out = unit((m[0] - s[0], m[1] - s[1]))
     half = math.dist(ax_end, eq_end) / 2
     h = math.sqrt(max(0.0, bl * bl - (half - bl / 2) ** 2))
     p = (m[0] - e[0] * bl / 2 + out[0] * h, m[1] - e[1] * bl / 2 + out[1] * h)
@@ -605,7 +601,7 @@ def _calibrated_sigma(mol: Chem.Mol, host: list[int], second: list[int], g: Fram
             x = n.GetIdx()
             if x not in host or x in second or fc2.get(x) is None:
                 continue
-            d = _unit((pts[x][0] - pts[i][0], pts[x][1] - pts[i][1]))
+            d = unit((pts[x][0] - pts[i][0], pts[x][1] - pts[i][1]))
             ax_like = abs(d[0] * g.axial[v][0] + d[1] * g.axial[v][1]) > \
                 abs(d[0] * g.eq_ring[v][0] + d[1] * g.eq_ring[v][1])
             votes.add(fc2[x] if ax_like == g.up[v] else -fc2[x])
@@ -829,7 +825,7 @@ def layout(mol: Chem.Mol, c: Chair, bond_length: float, ring: list[int] | None =
     `ring`, `axial`, `equatorial`, `start`: atom-map numbers (ring: its six atoms, needed when
     there is more than one six-membered ring). A fused or spiro pair of rings (§14.3) is drawn
     whole: found by itself, or named by `rings` (two lists of atom maps). `boat`: the ring as a boat."""
-    by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    by_map = idx_by_map(mol)
 
     def idx(maps, what):
         missing = [m for m in maps if m not in by_map]
