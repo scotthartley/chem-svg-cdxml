@@ -1,0 +1,8 @@
+# The README's chair image (scripts/readme_images.py). β-D-glucopyranose was replaced by a 5α A/B steroid
+# fragment (2026-12-16): ACS label crowding on its adjacent OHs is ChemDraw's too, but a poor showcase.
+preset: acs1996
+species:
+  cis_4_tert_butylcyclohexanol: {smiles: "CC(C)(C)[C@H]1CC[C@@H](O)CC1", chair: true}
+  menthol: {smiles: "CC(C)[C@@H]1CC[C@@H](C)C[C@H]1O", chair: true}
+  a_b_steroid: {smiles: "C[C@]12CC[C@H](O)C[C@@H]1CCCC2", chair: true}
+  methylcyclohexane_axial: {smiles: "C[CH:1]1CCCCC1", chair: {flip: true}}

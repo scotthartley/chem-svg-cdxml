@@ -37,7 +37,7 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
 - **Bridged bicyclic cages:** norbornanes, bicyclo[2.2.2]octanes, [3.2.1] and [3.3.1] cages
   (tropanes, camphor, quinuclidine) drawn in perspective automatically, with the SMILES stereo.
 
-  ![Chair conformers: cis-4-tert-butylcyclohexanol, menthol, β-D-glucopyranose and axial methylcyclohexane](docs/images/chairs.png)
+  ![Chair conformers: cis-4-tert-butylcyclohexanol, menthol, a 5α steroid A/B ring pair and axial methylcyclohexane](docs/images/chairs.png)
 - **Lewis structures** of small acyclic molecules: every atom labeled, all lone pairs drawn,
   and bonds as lines, as shared dot pairs, or as electrons assigned to atoms by formal charge or
   oxidation state. Each center takes its VSEPR shape (linear, trigonal, bent, square planar,
