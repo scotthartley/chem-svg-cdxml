@@ -15,6 +15,11 @@ PRESET = load_preset("acs1996")
 BL = PRESET.lengths.bond_length
 
 
+def _opts(**kw) -> chem.LayoutOptions:
+    """A chair's layout options (chem.prepare), its templates from PRESET."""
+    return chem.LayoutOptions(preset=PRESET, chair=chem.ChairSpec(**kw))
+
+
 def _faces_3d(smi):
     """Substituent faces from an ETKDG embedding: the side of the ring's normal (oriented so the
     ring order runs counterclockwise seen from it) relative to the geminal partner."""
@@ -53,7 +58,7 @@ def test_faces_match_a_3d_embedding(smi):
 
 def _axial(smi, **kw):
     """Map numbers of the substituents drawn axial."""
-    p = chem.prepare(chem.parse_smiles(smi), "t", BL, chair=chem.ChairSpec(PRESET.chair, **kw))
+    p = chem.prepare(chem.parse_smiles(smi), "t", BL, opts=_opts(**kw))
     mol = p.molecule()
     ring = set(p.geometric_stereo)
     out = set()
@@ -100,7 +105,7 @@ def test_geminal_pair_one_axial_one_equatorial():
 
 
 def test_chair_geometry_is_the_template():
-    p = chem.prepare(chem.parse_smiles("C1CCCCC1"), "t", BL, chair=chem.ChairSpec(PRESET.chair))
+    p = chem.prepare(chem.parse_smiles("C1CCCCC1"), "t", BL, opts=_opts())
     mol = p.molecule()
     pts = [mol.atoms[i].p for i in p.geometric_stereo]
     lengths = sorted(round(math.dist(a, b), 2) for a, b in zip(pts, pts[1:] + pts[:1]))
@@ -122,7 +127,7 @@ def test_flipped_chair_is_the_exact_mirror(name):
 
 
 def test_depth_follows_the_ring_atom():
-    p = chem.prepare(chem.parse_smiles("[CH3:1][CH2:2]C1CCCCC1"), "t", BL, chair=chem.ChairSpec(PRESET.chair))
+    p = chem.prepare(chem.parse_smiles("[CH3:1][CH2:2]C1CCCCC1"), "t", BL, opts=_opts())
     mol = p.molecule()
     ring_atom = next(j for j, _ in mol.neighbors(mol.by_id("2").idx) if j in p.geometric_stereo)
     assert mol.by_id("1").z == mol.by_id("2").z == mol.atoms[ring_atom].z == mol.atoms[ring_atom].y
@@ -136,7 +141,7 @@ def test_wrong_rings_are_refused():
                            (fused, [1, 2, 3, 4, 5, 6], "fused or spiro pair"),
                            ("C1CCCC1", None, "no six-membered ring")):
         with pytest.raises(ValueError, match=msg):
-            chem.prepare(chem.parse_smiles(smi), "t", BL, chair=chem.ChairSpec(PRESET.chair, ring=ring))
+            chem.prepare(chem.parse_smiles(smi), "t", BL, opts=_opts(ring=ring))
 
 
 # --------------------------------------------------------------------------- crossings

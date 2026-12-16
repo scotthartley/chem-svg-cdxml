@@ -15,7 +15,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-from . import abbrev, chem, colors, polymer
+from . import abbrev, chem, colors, features, polymer
 from . import ts as ts_mod
 from .draw_mol import Drawer, ion_spot, is_labeled, salt_blocked
 from .preset import load_preset
@@ -328,21 +328,23 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
                 sp.chain_ends and sp.smiles is not None and sp.chair is None):
             mol, _ = parse_species(sp, base_dir, name)  # chain ends marked on the parsed atoms
             try:
-                mol = chem.prepare(mol, name, bl, sp.abbreviate, False, "auto" if o.rotate is None else o.rotate,
-                                   o.flip_h, o.flip_v, registry=spec.registry, chicken_foot=sp.chicken_foot,
-                                   flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"),
-                                   stubs=stub_counter(spec, name, preset, bl), haptic_params=preset.haptic,
-                                   coord_params=preset.coordination).molecule()
+                opts = chem.LayoutOptions(rotate="auto" if o.rotate is None else o.rotate, flip_h=o.flip_h,
+                                          flip_v=o.flip_v, chicken_foot=sp.chicken_foot,
+                                          stubs=stub_counter(spec, name, preset, bl), registry=spec.registry,
+                                          abbreviate=sp.abbreviate, preset=preset)
+                mol = chem.prepare(mol, name, bl, opts, flips=sp.map_pairs("flip_about"),
+                                   wedge_on=sp.map_pairs("wedge_on")).molecule()
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         elif sp.smiles is not None:
             rot = "auto" if o.rotate is None else o.rotate
             try:
                 mol = chem.from_smiles(sp.smiles, name, bl, sp.kekule, rot, o.flip_h, o.flip_v, sp.abbreviate,
-                                       chair=chair_spec(sp, preset), registry=spec.registry,
+                                       chair=chair_spec(sp), registry=spec.registry,
                                        chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
                                        wedge_on=sp.map_pairs("wedge_on"), show_h=sp.show_h,
-                                       stubs=stub_counter(spec, name, preset, bl), bicyclic=bicyclic_spec(sp, preset))
+                                       stubs=stub_counter(spec, name, preset, bl),
+                                       bicyclic=features.bicyclic_view(sp), preset=preset)
             except ValueError as e:
                 raise ValueError(f"species {name}: {e}") from None
         else:
@@ -357,12 +359,6 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
         out.append(_for_display(spec, name, mol))
     check_maps(spec, base_dir)
     return out
-
-
-def own_layout(sp: Species) -> bool:
-    """Is the species laid out on its own, aligned to nothing (chem.Prepared.own_layout): a transition
-    state, a haptic or a coordination complex."""
-    return sp.transition_state is not None or bool(sp.haptic) or bool(sp.coordination)
 
 
 def reference_for(spec: Spec, name: str) -> str | None:
@@ -385,7 +381,7 @@ def reference_for(spec: Spec, name: str) -> str | None:
             if name in st.resonance[1:]:
                 return st.resonance[st.resonance.index(name) - 1]
         elif name in st.drawn_products:
-            if own_layout(sp):
+            if features.own_layout(sp):
                 return None
             # past a transition state: the species before it (reactants -> [TS] -> products)
             return "|".join(dict.fromkeys(_past_ts(spec, st.sources))) or None
@@ -427,16 +423,16 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
         o = sp.orientation or Orientation()
 
         def build(flip_h: bool) -> chem.Prepared:
-            return chem.prepare(Chem.Mol(mol), name, bl, sp.abbreviate, from_file, o.rotate, flip_h, o.flip_v, cands,
-                                chair=chair_spec(sp, preset), registry=spec.registry,
-                                chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                wedge_on=sp.map_pairs("wedge_on"), stubs=stub_counter(spec, name, preset, bl),
-                                haptic_params=preset.haptic, coord_params=preset.coordination,
-                                bicyclic=bicyclic_spec(sp, preset))
+            opts = chem.LayoutOptions(rotate=o.rotate, flip_h=flip_h, flip_v=o.flip_v, chicken_foot=sp.chicken_foot,
+                                      stubs=stub_counter(spec, name, preset, bl), registry=spec.registry,
+                                      abbreviate=sp.abbreviate, preset=preset, chair=chair_spec(sp),
+                                      bicyclic=features.bicyclic_view(sp))
+            return chem.prepare(Chem.Mol(mol), name, bl, opts, from_file=from_file, refs=cands,
+                                flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"))
         try:
             built[name] = build(o.flip_h)
             if (not cands and sp.orientation is None and not from_file and sp.chair is None
-                    and not own_layout(sp) and built[name].geometric_stereo is None
+                    and not features.own_layout(sp) and built[name].geometric_stereo is None
                     and _faces_away(spec, name, built[name], base_dir)):
                 built[name] = build(True)
         except ValueError as e:
@@ -494,18 +490,11 @@ def scheme_molecules(spec: Spec, base_dir: Path) -> dict[str, chem.Molecule]:
     return {n: _for_display(spec, n, p.molecule()) for n, p in scheme_prepared(spec, base_dir).items()}
 
 
-def bicyclic_spec(sp: Species, preset) -> chem.BicyclicSpec | None:
-    """The species' cage layout (bicyclic.py), or None: `bicyclic: false`, or a Lewis structure."""
-    if sp.bicyclic is False or sp.lewis_mode:
-        return None
-    return chem.BicyclicSpec(preset.bicyclic, sp.bicyclic, preset.chair)
-
-
-def chair_spec(sp: Species, preset) -> chem.ChairSpec | None:
+def chair_spec(sp: Species) -> chem.ChairSpec | None:
     c = sp.chair
     if c is None:
         return None
-    return chem.ChairSpec(preset.chair, c.ring, True if c.flip else None, c.axial, c.equatorial, c.start,
+    return chem.ChairSpec(c.ring, True if c.flip else None, c.axial, c.equatorial, c.start,
                           c.rings, c.boat)
 
 

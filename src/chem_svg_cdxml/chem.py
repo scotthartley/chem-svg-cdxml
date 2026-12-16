@@ -986,13 +986,10 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         bonds.append(Bond(b.GetIdx(), a, e, order, kind, b.IsInRing(), ts=b.GetProp(TS_PROP) if b.HasProp(TS_PROP) else None))
     rings = [list(r) for r in Chem.GetSymmSSSR(mol)]
     m = Molecule(name, atoms, bonds, rings)
-    if any(a.HasProp(HAPTIC_METAL) or a.HasProp(COORD_SHAPE) for a in mol.GetAtoms()) or \
-            any(b.HasProp(AROMATIC_CIRCLE) for b in mol.GetBonds()):  # haptic.py (coordination.py's wedges too)
-        from . import haptic
-        haptic.finish(mol, m)
-    from . import atrop
-    if atrop.has_axes(mol):
-        atrop.finish(mol, m)
+    from . import features
+    for f in features.FEATURES:  # each feature's marks drawn from its props (haptic, atrop)
+        if f.finish is not None:
+            f.finish(mol, m)
     return m
 
 
@@ -1391,7 +1388,7 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                 chair: ChairSpec | None = None, registry: abbrev.Registry | None = None,
                 chicken_foot: bool = True, lewis_geometry: str = "vsepr",
                 lewis_shapes: dict[int, str] | None = None, flips=(), wedge_on=(), show_h=(), stubs=None,
-                bicyclic: BicyclicSpec | None = None) -> Molecule:
+                bicyclic: str | None = None, preset=None) -> Molecule:
     """`lewis` (a LEWIS_MODES value): a Lewis structure with every H an atom and every atom
     labeled, laid out by lewis_layout with `bond_length` as the bond length (lewis.bond_length),
     `lewis_geometry` (vsepr | lattice) and `lewis_shapes` (atom map -> shape);
@@ -1399,9 +1396,10 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
     `chicken_foot` false skips chicken_feet. `flips`: (m, n) atom maps for flip_about, in order;
     `wedge_on`: (center, neighbor) atom maps for the wedges (_wedge_on). `show_h`: atom ids whose
     H's are drawn (show_hs). `stubs`: see _rotation_without_stubs. `bicyclic`: a bridged bicyclic
-    cage is drawn on its template (bicyclic.py)."""
+    cage is drawn on its template in this view (bicyclic.py). `preset`: for chair and bicyclic, their templates."""
     if chair is not None:
-        p = prepare(show_hs(parse_smiles(smiles, kekule), show_h), name, bond_length, abbreviate, chair=chair, registry=registry,
+        p = prepare(show_hs(parse_smiles(smiles, kekule), show_h), name, bond_length,
+                    LayoutOptions(abbreviate=abbreviate, registry=registry, preset=preset, chair=chair),
                     flips=flips, wedge_on=wedge_on)
         return p.molecule()
     if lewis is not None:
@@ -1420,7 +1418,10 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
                     a.charge_label = f"{abs(ox) if abs(ox) > 1 else ''}{'+' if ox > 0 else '-'}"
         return m
     mol = condense(show_hs(parse_smiles(smiles, kekule), show_h), abbreviate, name, registry)
-    cage = _bicyclic(mol, name, bond_length, bicyclic, rotate_deg, flip_h, flip_v)
+    from . import features
+    cage = features.bicyclic_layout(mol, name, bond_length,
+                                    LayoutOptions(rotate=rotate_deg, flip_h=flip_h, flip_v=flip_v, preset=preset,
+                                                  bicyclic=bicyclic))
     if cage is not None:
         apply_flips(cage.mol, flips)
         cage.wedge_on = list(wedge_on)
@@ -1432,46 +1433,8 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
 
 
 @dataclass
-class BicyclicSpec:
-    """A species' bridged bicyclic layout (bicyclic.layout): the preset's templates and the view."""
-    params: object  # preset.Bicyclic
-    view: str = "perspective"
-    chair: object = None  # preset.Chair: substituents on a cage's chair ring take its axial / equatorial bonds
-
-
-def _bicyclic(mol: Chem.Mol, name: str, bond_length: float, spec: BicyclicSpec | None, rotate_deg, flip_h: bool,
-              flip_v: bool, refs: list[Prepared] | None = None) -> Prepared | None:
-    """mol drawn on its cage's template (bicyclic.py), or None (no templated cage, or `spec` None:
-    bicyclic: false). Of `refs`, the cage species sharing the most atoms with it (correspondence):
-    its placement is kept."""
-    if spec is None:
-        return None
-    from . import bicyclic
-    want, want_mirror, best = None, None, 0
-    for ref in refs or []:
-        if ref.cage_placed is None:
-            continue
-        pairs = correspondence(ref.mol, mol)
-        hit = {j: ref.cage_placed.index(i) for i, j in pairs if i in ref.cage_placed}
-        if len(hit) > best:
-            want, want_mirror, best = hit, ref.cage_mirror, len(hit)
-    got = bicyclic.layout(mol, spec.params, bond_length, spec.view, flip_h, want, want_mirror, spec.chair)
-    if got is None:
-        return None
-    if rotate_deg not in (None, "auto", 0, 0.0) or flip_v:
-        raise ValueError("a bridged bicyclic is drawn on its template (bicyclic.py): rotate and flip_v don't "
-                         "apply (flip_h draws the template's mirror image); bicyclic: false lays it out flat with RDKit")
-    m, z, c = got
-    return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z,
-                    geometric_stereo=bicyclic.flat_atoms(m, c, spec.view),
-                    chair_summary=f"{c.name()} cage, {spec.view} view", cage=c.name(),
-                    cage_placed=c.placed, cage_mirror=c.mirror)
-
-
-@dataclass
 class ChairSpec:
-    """A chair species (chair.layout): the preset's templates and the spec's options (atom maps)."""
-    templates: object  # preset.Chair
+    """A chair species' options (chair.layout; atom maps). The templates are the preset's chair section."""
     ring: list[int] | None = None
     flip: bool | None = None
     axial: list[int] = field(default_factory=list)
@@ -1479,6 +1442,22 @@ class ChairSpec:
     start: int | None = None
     rings: list[list[int]] | None = None
     boat: bool = False
+
+
+@dataclass
+class LayoutOptions:
+    """How prepare lays a species out. A feature's layout (features.py) reads its preset section
+    from `preset` (haptic, coordination, chair, bicyclic)."""
+    rotate: float | str | None = None  # degrees, "auto", or None: auto (SMILES) / as drawn (molfile)
+    flip_h: bool = False
+    flip_v: bool = False
+    chicken_foot: bool = True  # false skips chicken_feet (the spec's per-species override)
+    stubs: object = None  # see _rotation_without_stubs: mol -> stub bonds its drawing clips
+    registry: abbrev.Registry | None = None
+    abbreviate: list[str] | None = None
+    preset: object = None  # preset.Preset
+    chair: ChairSpec | None = None  # drawn as a chair (chair.py)
+    bicyclic: str | None = None  # a bridged bicyclic cage's view on its template (bicyclic.py); None: laid out flat
 
 
 def from_molfile(path_or_text: str | Path, name: str, bond_length: float, kekule: list[str] | None = None,
@@ -2248,20 +2227,12 @@ def orient_to(mol: Chem.Mol, ref: Chem.Mol, pairs: list[tuple[int, int]], relayo
     set_coords(mol, [rotate(p, r) for p in pts])
 
 
-def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] | None = None,
-            from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
-            flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
-            registry: abbrev.Registry | None = None, chicken_foot: bool = True, flips=(),
-            wedge_on=(), stubs=None, haptic_params=None, coord_params=None,
-            bicyclic: BicyclicSpec | None = None) -> Prepared:
+def prepare(mol: Chem.Mol, name: str, bond_length: float, opts: LayoutOptions | None = None, *,
+            from_file: bool = False, refs: list[Prepared] | None = None, flips=(), wedge_on=()) -> Prepared:
     """_layout, then the species' local edits on the final layout: `flips` ((m, n) atom maps,
     flip_about in order; a product aligned to this species takes the flipped coordinates) and
-    `wedge_on` ((center, neighbor) atom maps, kept for to_molecule). `stubs`: see
-    _rotation_without_stubs (an auto rotation, own or orient_to's, avoids stub bonds). `haptic_params`: the
-    preset's haptic section, for a haptic complex (haptic.layout); `coord_params` its coordination section
-    (coordination.layout)."""
-    p = _layout(mol, name, bond_length, abbreviate, from_file, rotate_deg, flip_h, flip_v, refs, chair,
-                registry, chicken_foot, stubs, haptic_params, coord_params, bicyclic)
+    `wedge_on` ((center, neighbor) atom maps, kept for to_molecule)."""
+    p = _layout(mol, name, bond_length, opts or LayoutOptions(), from_file, refs)
     apply_flips(p.mol, flips)
     p.wedge_on = list(wedge_on)
     if p.wedge_on:  # its errors now, where the caller names the species
@@ -2269,12 +2240,14 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
     return p
 
 
-def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] | None = None,
-            from_file: bool = False, rotate_deg: float | str | None = None, flip_h: bool = False,
-            flip_v: bool = False, refs: list[Prepared] | None = None, chair: ChairSpec | None = None,
-            registry: abbrev.Registry | None = None, chicken_foot: bool = True, stubs=None,
-            haptic_params=None, coord_params=None, bicyclic: BicyclicSpec | None = None) -> Prepared:
-    """Condense abbreviations, then lay out against the best of `refs`: the one whose stable
+def _layout(mol: Chem.Mol, name: str, bond_length: float, opts: LayoutOptions, from_file: bool = False,
+            refs: list[Prepared] | None = None) -> Prepared:
+    """Condense abbreviations, then the first species feature (features.FEATURES, in order) whose
+    layout takes it: a polymer, a chain end, a haptic or coordination complex, a transition state,
+    a chair, a bridged bicyclic cage. Each has its own layout and aligns to nothing (nothing aligns
+    to a chair or cage either: its pseudo-3D coordinates would bend a flat drawing).
+
+    Otherwise lay out against the best of `refs`: the one whose stable
     core (stable_core) is largest, then with the most matched atoms. Pin mode: with a core of at
     least 3 atoms, those atoms keep the reference's coordinates (align_coords), first the core of the
     match grown across bonds whose order changed (order_change_extension), then the core with the
@@ -2288,46 +2261,17 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
     two labels (`stubs`) gives way to orient mode when that draws none (inbox 2026-12-07: the
     Tsuji–Trost σ-allyl cation pinned to the square-planar Pd(II) left a P–Pd stub). Otherwise orient mode (orient_to): the species' own layout, turned the way the
     matched atoms point in the reference; nothing pinned. No reference: its own layout (SMILES:
-    CoordGen + orientation, default auto; molfile: its own layout, oriented as asked). A `chair`
-    species is laid out by chair.layout and aligns to nothing; nothing aligns to a chair either
-    (its pseudo-3D coordinates would bend a flat drawing). `chicken_foot` false skips
-    chicken_feet (the spec's per-species override)."""
-    mol = condense(mol, abbreviate, name, registry)
-    if mol.GetNumAtoms() and mol.GetAtomWithIdx(0).HasProp(POLY_SEG):  # a polymer: its own backbone layout, aligned to nothing
-        from . import polymer
-        polymer.layout(mol)
-        return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
-    if chair is None and rotate_deg in (None, "auto") and not (flip_h or flip_v) \
-            and any(a.HasProp(POLY_END) for a in mol.GetAtoms()):
-        from . import polymer  # a chain end: drawn as a growing chain, aligned to nothing
-        if polymer.chain_layout(mol):
-            return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
-    if has_atom_prop(mol, HAPTIC_METAL):  # a haptic complex (haptic.py): its own layout
-        from . import haptic
-        if haptic_params is None:
-            raise ValueError("a haptic complex needs the preset's haptic values (chem.prepare haptic_params)")
-        z = haptic.layout(mol, rotate_deg, flip_h, flip_v, haptic_params, chicken_foot)
-        return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, depth=z, own_layout=True)
-    if has_atom_prop(mol, COORD_SHAPE):  # coordination.py: its own layout, aligned to nothing
-        from . import coordination
-        if coord_params is None:
-            raise ValueError("a coordination complex needs the preset's coordination values (chem.prepare coord_params)")
-        coordination.layout(mol, rotate_deg, flip_h, flip_v, coord_params, chicken_foot)
-        return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, own_layout=True)
-    if any(b.HasProp(TS_PROP) for b in mol.GetBonds()):  # a transition state: its own layout, aligned to nothing
-        layout_2d(mol, chicken_foot)  # ts.finish straightens it in pt (species.with_geometry)
-        orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)
-        return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), own_layout=True)
-    if chair is not None:
-        from . import chair as chair_mod
-        m, z, pl = chair_mod.layout(mol, chair.templates, bond_length, chair.ring, chair.flip,
-                                    chair.axial, chair.equatorial, chair.start, chair.rings, chair.boat)
-        return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z, geometric_stereo=pl.atoms,
-                        chair_summary=chair_mod.summary(mol, pl))
-    if not from_file:  # a bridged bicyclic: its template (bicyclic.py), aligned to nothing
-        cage = _bicyclic(mol, name, bond_length, bicyclic, rotate_deg, flip_h, flip_v, refs)
-        if cage is not None:
-            return cage
+    CoordGen, a feature's relayout (atrop), then the orientation, default auto; molfile: its own
+    layout, oriented as asked)."""
+    from . import features
+    mol = condense(mol, opts.abbreviate, name, opts.registry)
+    for f in features.FEATURES:
+        if f.layout is not None:
+            p = f.layout(mol, name, bond_length, opts, from_file, refs)
+            if p is not None:
+                p.own_layout = f.own_layout
+                return p
+    chicken_foot, stubs = opts.chicken_foot, opts.stubs
     best = None
     for ref in refs or []:
         if ref.geometric_stereo is not None or ref.own_layout:  # a chair or cage, or its own layout
@@ -2367,14 +2311,15 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         if stubby is not None and stubs(Chem.Mol(mol)):
             return stubby  # turning it doesn't clear the stub either: keep the pinned atoms
         return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), ref.name)
+    rotate_deg = opts.rotate
     if from_file:
-        _orient_molfile(mol, rotate_deg or 0.0, flip_h, flip_v)
+        _orient_molfile(mol, rotate_deg or 0.0, opts.flip_h, opts.flip_v)
     else:
         layout_2d(mol, chicken_foot)
-        from . import atrop
-        if atrop.has_axes(mol) and atrop.layout(mol) and rotate_deg in (None, "auto"):
-            rotate_deg = 0.0  # the axis stays vertical (style-spec.md §24)
-        orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v, stubs)
+        for f in features.FEATURES:  # a feature's own changes to the CoordGen layout (atrop: the axis)
+            if f.relayout is not None and f.relayout(mol) and rotate_deg in (None, "auto"):
+                rotate_deg = 0.0  # it keeps the layout's turn (atrop: the axis stays vertical, style-spec.md §24)
+        orient(mol, "auto" if rotate_deg is None else rotate_deg, opts.flip_h, opts.flip_v, stubs)
     return Prepared(mol, name, bond_length, layout_scale(mol, bond_length))
 
 

@@ -1,5 +1,5 @@
 """The species-feature table (features.py): the parse order and the resonance refusals keep the
-order the code had before the table (pre-1.1 consolidation, docs/refactor-1.1.md stage 6)."""
+order the code had before the table (pre-1.1 consolidation, docs/refactor-1.1.md stages 6–7)."""
 
 import pytest
 
@@ -32,3 +32,11 @@ def test_marks_follow_the_table():
     marks = [f.name for f in features.FEATURES if f.mark is not None]
     assert marks == ["haptic", "aromatic_circles", "coordination", "atrop"]
     assert [f.name for f in features.FEATURES if f.source is not None] == ["polymer", "transition_state"]
+
+
+def test_layouts_follow_chem_layouts_old_order():
+    """chem._layout's branches before the table: the first that takes the mol wins."""
+    assert [f.name for f in features.FEATURES if f.layout is not None] == [
+        "polymer", "chain_end", "haptic", "coordination", "transition_state", "chair", "bicyclic"]
+    assert {f.name for f in features.FEATURES if f.own_layout} == {"haptic", "coordination", "transition_state"}
+    assert [f.name for f in features.FEATURES if f.finish is not None] == ["haptic", "atrop"]

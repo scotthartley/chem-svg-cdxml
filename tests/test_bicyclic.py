@@ -152,7 +152,7 @@ def test_flat_view_refusals():
 
 def test_flat_norbornane_bridge_is_wedged():
     """Flat norbornane (bicyclic_x1.0 fragment 8): both bridge bonds wedges, narrow at the bridgeheads."""
-    m = chem.from_smiles("C1CC2CCC1C2", "n", BL, bicyclic=chem.BicyclicSpec(P, "flat"))
+    m = chem.from_smiles("C1CC2CCC1C2", "n", BL, bicyclic="flat", preset=PRESET)
     wedges = [b for b in m.bonds if b.stereo == "wedge"]
     assert len(wedges) == 2
     bridge = {i for b in wedges for i in (b.a, b.b)} - {b.a for b in wedges}
@@ -162,14 +162,14 @@ def test_flat_norbornane_bridge_is_wedged():
 def test_bicyclic_false_keeps_rdkit():
     m = chem.from_smiles("C1CC2CCC1C2", "n", BL)
     assert m.cage is None
-    m = chem.from_smiles("C1CC2CCC1C2", "n", BL, bicyclic=chem.BicyclicSpec(P))
+    m = chem.from_smiles("C1CC2CCC1C2", "n", BL, bicyclic="perspective", preset=PRESET)
     assert m.cage == "bicyclo[2.2.1]"
 
 
 def test_label_hides_the_bond_behind_it():
     """Quinuclidine: the rear bond passing under the N (bicyclic_x1.0 draws it through) stops at the
     N's clip on both sides (draw_mol.label_cut)."""
-    m = chem.from_smiles("C1CN2CCC1CC2", "q", BL, bicyclic=chem.BicyclicSpec(P))
+    m = chem.from_smiles("C1CN2CCC1CC2", "q", BL, bicyclic="perspective", preset=PRESET)
     d = Drawer(m, PRESET)
     geoms = {b.idx: d.bond_geometry(b) for b in m.bonds}
     d.apply_crossings(geoms)

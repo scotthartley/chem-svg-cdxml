@@ -1609,3 +1609,19 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   table's. Some species carry two of them (coordination with aromatic_circles, chair with bracket,
   polymer with loop), and the first refusal is the message. chain_ends stay marked after the
   triplets, outside the mark loop, as before. `tests/test_features.py` pins both orders.
+- **Stage 7 (feature table: layout).** `chem.LayoutOptions` (rotate, flips, chicken_foot, stubs,
+  registry, abbreviate, preset, chair, bicyclic) replaces `prepare` / `_layout`'s positional
+  parameters and the per-feature `haptic_params`, `coord_params`, `ChairSpec.templates` and
+  `BicyclicSpec`: a feature reads its section from `preset`, and `ChairSpec` holds the spec's
+  options only; `bicyclic` is the view or None. `prepare(mol, name, bond_length, opts, *, from_file,
+  refs, flips, wedge_on)`. `_layout`'s seven feature branches moved to features.py verbatim as each
+  `Feature.layout` (the first that returns a Prepared wins; `_layout` sets its `own_layout` from
+  the table), `chem._bicyclic` is `features.bicyclic_layout`, atrop's turn on the default layout
+  is `Feature.relayout`, and `to_molecule`'s haptic and atrop finishes are `Feature.finish`.
+  `species.own_layout` is `features.own_layout` (the table's flag); `species.bicyclic_spec` is
+  `features.bicyclic_view`. Golden stayed identical. chem._layout has no feature test left; species.py
+  keeps eight (`with_geometry`'s ts and polymer finishes, which the plan leaves where they are, and
+  M1's path test, which stage 8 removes).
+- **A test-only difference:** test_bicyclic's `BicyclicSpec(P)` passed no chair templates, so a
+  cage's chair ring took none. With `preset=` it gets the preset's, as every spec always did.
+  The tests pass unchanged.

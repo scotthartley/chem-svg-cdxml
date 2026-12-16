@@ -19,6 +19,11 @@ from chem_svg_cdxml.preset import load_preset
 
 PRESET = load_preset("acs1996")
 BL = PRESET.lengths.bond_length
+
+
+def _opts(**kw) -> chem.LayoutOptions:
+    """A chair's layout options (chem.prepare), its templates from PRESET."""
+    return chem.LayoutOptions(preset=PRESET, chair=chem.ChairSpec(**kw))
 REF = Path(__file__).resolve().parents[1] / "reference_renders" / "chemdraw" / "chair_2_x1.0.cdxml"
 
 TRANS = "C1CC[C@H]2CCCC[C@@H]2C1"
@@ -28,7 +33,7 @@ SPIRO6 = "C1CCC2(CC1)CCCCC2"
 
 
 def _prep(smi, **kw):
-    p = chem.prepare(chem.parse_smiles(smi), "t", BL, chair=chem.ChairSpec(PRESET.chair, **kw))
+    p = chem.prepare(chem.parse_smiles(smi), "t", BL, opts=_opts(**kw))
     return p, p.molecule()
 
 
