@@ -1,0 +1,9 @@
+# expect: species-trans: bond 8 (N–C) leaves atom:6 through its own label's H
+# trans-[CoCl2(en)2]+ with en on the left and right slot pairs: the right en's N–CH2 bonds start at
+# the "H2" of the NH2 labels, and validate said OK (inbox 2026-12-16, M5 r5 coordination).
+preset: acs1996
+species:
+  trans:
+    smiles: "[Co+:1]13([Cl:2])([Cl:3])(<-[NH2:4]CC[NH2:5]->1)<-[NH2:6]CC[NH2:7]->3"
+    coordination: [{metal: 1, shape: octahedral, ligands: [2, 3, 4, 6, 7, 5]}]
+    bracket: true

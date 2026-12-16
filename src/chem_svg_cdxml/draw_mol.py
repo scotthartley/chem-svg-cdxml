@@ -712,6 +712,30 @@ class Drawer(ChargePlacement, DotPlacement):
                 out.append((b, shown, length))
         return out
 
+    def bonds_through_own_h(self) -> list[tuple[Bond, int]]:
+        """(bond, atom) of each bond that leaves a labeled atom through its own H count (an en NH₂
+        whose N–C bond starts at the "H₂", inbox 2026-12-16): the atom-to-atom segment meets the
+        box of the label's H part, beside the element symbol (label_checks.check_labels). Only
+        left / right labels of plain atoms with H; a vertical H (nh_x*) sits off the bonds."""
+        out = []
+        tol = self.preset.lengths.line_width / 2
+        for i, lab in self.labels.items():
+            a = self.mol.atoms[i]
+            if a.abbrev is not None or not lab.num_h or lab.h_side not in ("left", "right"):
+                continue
+            ex0, _, ex1, _ = lab.elem_ink_box()
+            hboxes = []  # each run's ink beyond the element symbol: the H, then its subscript
+            for r in lab.runs:
+                bb = r.bbox()
+                if bb:
+                    hb = (max(bb[0], ex1 + tol), bb[1], bb[2], bb[3]) if lab.h_side == "right" else (bb[0], bb[1], min(bb[2], ex0 - tol), bb[3])
+                    if hb[2] > hb[0]:
+                        hboxes.append(hb)
+            for j, b in self.mol.neighbors(i):
+                if any(segment_box_dist(a.p, self.mol.atoms[j].p, hb) == 0.0 for hb in hboxes):  # enters it, not grazing
+                    out.append((b, i))
+        return out
+
     def substituents(self, b: Bond, i: int, fr: Frame, plain_only: bool = False) -> list[tuple[int, float]]:
         """(side, angle φ) of atom i's other bonds: side is the sign of v in fr; φ is the angle
         between the bond (from i toward the other end) and the substituent. `plain_only`

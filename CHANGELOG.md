@@ -6,6 +6,11 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- validate.py reports a bond that leaves an atom through its own label's H count (an en NH₂ whose N–C bond
+  starts at the "H₂" in an octahedral complex).
+- Docs: which octahedral slots are trans; a transferred H's partial-bond line isn't turned horizontal; a
+  later mechanism step's added reactants need no `over:` and keep their own `orientation`; `show_carbons` for
+  ethene; `show_lone_pairs` across resonance contributors; `bracket` with `haptic` and `coordination`.
 - Conditions and labels: `_{…}` subscripts several characters (`*k*_{act}`); `_x` still takes one.
 - Docs reorganized for use sessions: the spec schema is split into `references/schema/`, one file per feature
   (`scheme-schema.md` is gone), and SKILL.md names the file for each feature. The development docs

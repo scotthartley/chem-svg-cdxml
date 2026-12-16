@@ -37,7 +37,8 @@ LABEL_TOL = 0.05  # pt; boxes that only touch, or a bond end grazing a label, do
 
 def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None) -> list[str]:
     """Labels of one drawn species that overlap another atom's label, or a bond not on their atom;
-    with its Drawer, also bonds clipped to a stub between their labels (Drawer.stub_bonds) and charges whose ink runs into a label (another atom's, or the H run of
+    with its Drawer, also bonds clipped to a stub between their labels (Drawer.stub_bonds), bonds that
+    leave an atom through its own H count (Drawer.bonds_through_own_h) and charges whose ink runs into a label (another atom's, or the H run of
     their own) or another atom's bond (Drawer.charge_ink_gap)."""
     pt = species_parts(group)
     problems = []
@@ -46,6 +47,10 @@ def check_labels(name: str, group: Group, mol: Molecule, d: Drawer | None = None
             problems.append(f"species-{name}: bond {b.id} ({d.mol.atoms[b.a].element}–{d.mol.atoms[b.b].element}) "
                             f"shows {max(shown, 0.0):.2f} of its {length:.2f} pt between the labels (a stub; "
                             "try orientation: {rotate: ...} or a molfile)")
+        for b, i in d.bonds_through_own_h():
+            a, o = d.mol.atoms[i], d.mol.atoms[b.other(i)]
+            problems.append(f"species-{name}: bond {b.id} ({a.element}–{o.element}) leaves atom:{a.id} through its own "
+                            f"label's H (try orientation: {{rotate: ...}}, or another slot or layout)")
         for a in mol.atoms:
             sign = d.charge_sign(a.idx)
             if sign is not None and d.charge_ink_gap(a.idx, sign, d.charge_center(a.idx)) < -LABEL_TOL:

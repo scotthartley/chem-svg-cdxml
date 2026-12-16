@@ -1682,3 +1682,11 @@ not the nested repeat asked for). 26 of 27 delivered as asked.
   can't be abbreviated; no R/S or exo/endo readback in `validate.py` (inversion, bicyclic checked with
   RDKit themselves).
 - Inbox items (`build/m5_trials/r5/repo/issues/inbox.md`, eight) await triage with the user.
+- **Fixed (same day):** the doc gaps above (salt.md now names the plain ·HCl as the usual drug-salt form;
+  cycles.md already pointed to species.md for `@SP`, now says what it sets). transition-state.md was
+  wrong: only a center with other bonds is turned horizontal (`ts.finish`); a transferred H keeps
+  RDKit's direction. The en check: `validate.py` now reports a bond that leaves an atom through its own
+  label's H (`tests/broken/bond_through_own_h.yaml`; per text run, so a bond passing under the H
+  toward the subscript isn't counted). The e2_chair "gap" is discarded: crossing the shared atom's
+  ring bond is the intended E2 hook (user decision 2026-10-29, the same drawing as
+  `m3_e2_chair`); mechanisms.md now says so.
