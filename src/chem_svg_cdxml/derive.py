@@ -33,7 +33,7 @@ FRESH_SIGN_BOX, RESTYLED_SIGN_BOX = 0.75, 0.075
 
 # dimensionless placement defaults: not scaled
 UNSCALED_PLACEMENT = ("curved_arrow.curvature", "curved_arrow.loop_curvature", "cycle.tail_join_in", "cycle.tail_join_out",
-                      "cycle.tail_turn", "polymer.slash_angle")
+                      "cycle.tail_turn", "polymer.slash_angle", "loop.sweep")
 
 # carried over unchanged, unmeasured: dimensionless, or constant in pt at every ACS scale
 COPIED_PREFIXES = ("ratios.", "haptic.", "coordination.", "bicyclic.")

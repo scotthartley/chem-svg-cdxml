@@ -8,13 +8,14 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import richtext
+from . import chem, richtext
 from .chem import Molecule
 from .draw_mol import Drawer
 from .geometry import Point
+from .loop import LoopRecord, draw_loop
 from .preset import Preset, load_preset
 from .row import face_plus_width
-from .scene import Group
+from .scene import Circle, Group
 from .spec import Spec
 from .species import molecules
 
@@ -27,12 +28,39 @@ class Placed:
     ring_centers: list[Point]
     offset: Point = (0.0, 0.0)  # added to mol atom coordinates by the layout
     drawer: Drawer | None = None  # labels and dots, in mol coordinates
+    loop: LoopRecord | None = None  # its propagation loop (loop.py), drawn in its group
 
     def translate(self, dx: float, dy: float) -> None:
-        """Move the group and the records (ring centers, offset) together."""
+        """Move the group and the records (ring centers, offset, loop) together."""
         self.group.translate(dx, dy)
         self.ring_centers = [(x + dx, y + dy) for x, y in self.ring_centers]
         self.offset = (self.offset[0] + dx, self.offset[1] + dy)
+        if self.loop is not None:
+            self.loop.translate(dx, dy)
+
+
+def add_loop(p: Placed, spec: Spec, preset: Preset, side: str | None = None) -> None:
+    """Draw the species' `loop` (if it has one, and not yet) beside it: on its own `side`, else
+    `side`, else top (loop.draw_loop)."""
+    sp = spec.species.get(p.name)
+    lp = sp.loop if sp is not None else None
+    if lp is None or p.loop is not None:
+        return
+    anchor = None
+    if sum(1 for a in p.mol.atoms if a.radicals) == 1:  # the loop is the radical's: over its dot
+        dots = [leaf.center for g in p.group.children if isinstance(g, Group) and g.id.endswith("-radicals")
+                for leaf in g.leaves() if isinstance(leaf, Circle)]
+        if dots:
+            anchor = (sum(x for x, _ in dots) / len(dots), sum(y for _, y in dots) / len(dots))
+    monomer = None
+    if lp.smiles is not None:
+        try:
+            mol = chem.from_smiles(lp.smiles, f"{p.name}-loop", preset.lengths.bond_length, registry=spec.registry)
+        except ValueError as e:
+            raise ValueError(f"species {p.name}: loop smiles: {e}") from None
+        monomer = (mol, Drawer(mol, preset))
+    p.loop = draw_loop(p.name, p.group, lp.lines, lp.side or side or "top", lp.direction == "clockwise", preset,
+                       spec.arrow_head, anchor, monomer)
 
 
 def ring_centers(mol: Molecule) -> list[Point]:
@@ -76,6 +104,7 @@ def m1_placed(spec: Spec, base_dir: Path) -> list[Placed]:
     out, x = [], 0.0
     for (name, sp), mol in zip(spec.species.items(), molecules(spec, base_dir)):
         p = place(name, mol, preset, sp.show_lone_pairs)
+        add_loop(p, spec, preset)
         x0, _, x1, _ = p.group.bbox()
         ys = [a.y for a in mol.atoms]
         p.translate(x - x0, -(min(ys) + max(ys)) / 2)

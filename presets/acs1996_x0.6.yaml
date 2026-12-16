@@ -142,6 +142,10 @@ placement:
   - cycle.label_clear
   - cycle.label_pair_clear
   - cycle.mesh_gap
+  - loop.radius
+  - loop.sweep                      # degrees, the same at every preset
+  - loop.gap
+  - loop.text_gap
   - polymer.min_gap_x
   - polymer.gap_x
   - polymer.gap_above
@@ -414,6 +418,12 @@ cycle:                              # catalytic cycles (style-spec.md §15.2); n
   label_clear: 2.5                    # unmeasured placement default (user decision 2026-10-29, x1.0 x k, rounded): step label ink <-> species ink, other labels, the center text (the radius grows to keep it)
   label_pair_clear: 6.0               # unmeasured placement default (user decision 2026-10-30: one caption em): step label ink <-> another step label (the radius grows to keep it)
   mesh_gap: 0.0                       # unmeasured placement default (user decision 2026-12-14: the meshed arcs touch, so each cycle's species reads as a reagent of the other): between two meshed cycles' circles where their linked arcs face each other
+
+loop:                               # propagation loop beside a species (style-spec.md §15.6); no reference: ChemDraw has no loop object
+  radius: 4.5                        # acs1996 x 0.6 on the 0.5 pt grid (placement default, unmeasured)
+  sweep: 300.0                      # acs1996's: dimensionless
+  gap: 2.0                           # acs1996 x 0.6 on the 0.5 pt grid (placement default, unmeasured)
+  text_gap: 1.0                      # acs1996 x 0.6 on the 0.5 pt grid (placement default, unmeasured)
 
 chair:                              # chair_x0.6 (measure_refs.py --chair); ChemDraw Conformers templates, exact; style-spec.md §14.1
   vertices: [[0, 0], [-4.32, 7.49], [3.99, 5.11], [12.33, 7.49], [16.66, 0], [8.35, 2.38]]  # fragment 1 (chair): vertex offsets from vertex 1, pt, y down; the flipped chair is its exact mirror (ChemDraw's own flipped template, fragment 2, is not: its middle vertices sit 0.19 pt from the mirror; not used, §14.1)

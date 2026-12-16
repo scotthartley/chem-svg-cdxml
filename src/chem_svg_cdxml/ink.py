@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .geometry import Point, cubic_point
+from .geometry import Point, add, cubic_point, mul
 from .scene import Circle, Group, Path, Polygon, Polyline, TextRun
 
 
@@ -168,3 +168,23 @@ def ink_of(items) -> Ink:
             leaf(x)
     return Ink(np.array(segs, dtype=float).reshape(-1, 5), np.array(discs, dtype=float).reshape(-1, 3),
                np.array(boxes, dtype=float).reshape(-1, 4))
+
+
+def beyond(ink: Ink, origin: Point, u: Point, clear: float) -> float:
+    """How far from `origin` along the unit `u` a point first lies `clear` from the convex `ink`
+    on the way out (the last crossing: scanned in from past its far side every 0.5 pt, then
+    bisected). A cycle branch's arrow ends, a loop's circle (cycle._place_branch, loop.draw_loop)."""
+    pts = ink.points(2.0)
+    far = max(((q[0] - origin[0]) * u[0] + (q[1] - origin[1]) * u[1] for q in pts), default=0.0) + clear
+    t = max(far, 0.0)
+    if ink.dist(add(origin, mul(u, t))) < clear:  # can't happen past the far side; be safe
+        return t
+    while t > 0.0 and ink.dist(add(origin, mul(u, t - 0.5))) >= clear:
+        t -= 0.5
+    lo, hi = max(t - 0.5, 0.0), t
+    if ink.dist(add(origin, mul(u, lo))) >= clear:
+        return lo
+    for _ in range(24):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if ink.dist(add(origin, mul(u, mid))) < clear else (lo, mid)
+    return hi

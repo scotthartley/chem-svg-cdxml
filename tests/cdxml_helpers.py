@@ -575,7 +575,9 @@ def check_scheme_round_trip(spec: str) -> None:
     got = dict(zip(frags, (Chem.MolToSmiles(m) for m in Chem.MolsFromCDXML(text))))
     s = load_spec(path)
     drawn = [n for st in s.steps for n in (st.resonance if isinstance(st, ResonanceStep) else st.sources + st.drawn_products)]
-    assert sorted(got.values()) == sorted(smiles[n] for n in dict.fromkeys(drawn))
+    monomers = [Chem.MolToSmiles(Chem.MolFromSmiles(sp.loop.smiles)) for sp in s.species.values()
+                if sp.loop is not None and sp.loop.smiles is not None]  # a loop's monomer: its own fragment
+    assert sorted(got.values()) == sorted([smiles[n] for n in dict.fromkeys(drawn)] + monomers)
     want_steps = []  # (reactants, products, above) per <step>: a resonance step has one per ↔
     for i, st in enumerate(s.steps, 1):
         if isinstance(st, ResonanceStep):

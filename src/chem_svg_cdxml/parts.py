@@ -52,6 +52,8 @@ def species_parts(group: Group, mol: Molecule | None = None, offset: Point = (0.
         if not isinstance(g, Group):
             continue
         kind = g.id.rsplit("-", 1)[-1]  # bonds | labels | charges | pairs (-lone-pairs) | radicals
+        if g.id.startswith("loop-"):  # a propagation loop (loop.py): no part of the structure
+            continue
         for leaf in g.leaves():
             if isinstance(leaf, Polyline):
                 segs = [(a, b, leaf.width / 2, leaf.source) for a, b in segments(leaf.points, leaf.closed)]

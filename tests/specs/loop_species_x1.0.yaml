@@ -1,0 +1,4 @@
+# A propagation loop on a single species (style-spec.md §15.6): on the right, counterclockwise.
+preset: acs1996
+species:
+  radical: {smiles: "[*:1]C[CH]c1ccccc1", chain_ends: [1], loop: {text: "+ M", side: right, direction: counterclockwise}}

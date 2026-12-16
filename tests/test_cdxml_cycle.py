@@ -203,7 +203,12 @@ def test_cycle_steps_and_captions(spec):
     steps = s.cycle.ordered_steps()
     (scheme,) = root.iter("scheme")
     cdx_steps = scheme.findall("step")
-    assert len(cdx_steps) == len(steps)
+    branch = [st for br in s.cycle.branches for st in br.steps]  # after the arcs (style-spec.md §15.5)
+    assert len(cdx_steps) == len(steps) + len(branch)
+    for st, el in zip(branch, cdx_steps[len(steps):]):
+        (line,) = el.get("ReactionStepArrows").split()
+        assert graphics[line].get("GraphicType") == "Line"
+    cdx_steps = cdx_steps[:len(steps)]
     names = list(build_cycle(s, (mr.REPO / spec).parent).species)
     for st, el in zip(steps, cdx_steps):
         arcs = el.get("ReactionStepArrows").split()
@@ -218,6 +223,7 @@ def test_cycle_steps_and_captions(spec):
     want += [txt for st in steps for side in (st.in_, st.out) for txt, _ in tail_items(side) if txt]
     want += [s.cycle.center] if s.cycle.center else []
     want += [str(v) for v in (s.numbers or {}).values()]
+    want += [t for st in branch for t in st.above_lines + st.below_lines]
     want += ["+"] * sum(len(p) - 1 for p in s.cycle.positions)  # between the species of one position
     want += ["+"] * sum(1 for st in steps for t in (*st.in_, *st.out) if t.species and t.text)  # structure + text tails
     want += [t for sp in s.species.values() for t in sp.charge_labels.values()]  # free <t> (cdxml_writer)
@@ -239,7 +245,8 @@ def _comparable(m: Chem.Mol, plain_bonds: bool) -> str:
     for a in m.GetAtoms():  # @SP is in the drawing's geometry; RDKit reads no square-planar stereo
         if a.GetChiralTag() == Chem.ChiralType.CHI_SQUAREPLANAR:
             a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-    if plain_bonds:
+    if plain_bonds:  # RDKit's CDXML reader drops a drawn H atom node (H–Pd): compare without them
+        m = Chem.RWMol(Chem.RemoveHs(m, sanitize=False))
         for a in m.GetAtoms():
             a.SetNumExplicitHs(0)
             a.SetNoImplicit(True)

@@ -29,6 +29,8 @@ rule in `derive.py` instead (§16 "Sources").
 | F6 | **Coordination geometry** (was C1) | Probably ChemDraw drawings of T-shaped, square-planar, tetrahedral, trigonal-bipyramidal and octahedral complexes (wedges for the out-of-plane ligands) | Inbox 2026-12-07: three-coordinate Pd is drawn trigonal (120°), where the session wanted a T (90°, by hand-written molfile). The donor-label valence error and the stub bonds on three-coordinate Pd were fixed 2026-12-09. Geometry templates go with F1 and F2 |
 | F7 | **Probe version in generated presets** (was C5) | None | The open half of release-1.0.md "After 1.0", users' own styles: record the probe's version in each preset `new_preset.py` writes, and warn when a preset predates a specimen, naming the keys carried over from acs1996 rather than measured (including a specimen whose key already exists: a change of rule, not a new key). README: how to re-save the probe |
 | F8 | **Fused and spiro chairs, and boats** (was C6) | A chair_x* follow-up: trans- and cis-decalin, a steroid A/B ring pair, a spiro chair, a boat cyclohexane | Lifts a standing refusal. Templates and front bonds as for chair_x* (style-spec.md §14.1) |
+| F9 | **Off-cycle branches** (precatalyst activation, resting states, deactivation) | None: straight arrows, heads and conditions are measured (§3, §13.1); positions hand-placed like tails (§15.2) | User 2026-12-15: straight and radial (on the line from the circle's center through the species), a chain of steps; `cycle.branches: [{steps, angle}]` |
+| F10 | **Propagation loop** (RAFT: the self-loop on Pn• marked + M, kp) | None (user 2026-12-15): §15.1's arc arrow at any sweep; radius, gap and text offsets hand-placed | A species key `loop: {text, side, direction}`; gate item: ChemDraw keeping an `<arrow>` AngularSize above 270 (fallback 270) |
 
 ### F1 status
 
@@ -178,6 +180,27 @@ keys it carries over (bicyclic, coordination, haptic, ts.dash_length; added by h
 a rebuild from its probe (with `--wrap-width 900`) would move a few probe values by up to 0.005 pt, so it was not
 rebuilt). README "Adding a style" (re-saving the probe), references/extending.md, style-spec.md §16 "Probe versions",
 CHANGELOG; `tests/test_probe_version.py`. **F7 done 2026-12-15.**
+
+### F9 and F10 status
+
+Started 2026-12-15 (plan: user decisions 2026-12-15, above). Code: `cycle._place_branch` (BranchLayout on
+CycleLayout; tails keep their places; a crowded branch turns ±15°, ±30°, then lengthens its arrows, else a
+`validate.py` problem), `cdxml_writer` (slanted `<arrow>`s, a `<step>` each in the cycle's `<scheme>`), the spec's
+`CycleBranch` / `BranchStep` and their refusals; `loop.py` (`Placed.loop`, drawn in the species' group so every
+layout sees its ink; over the radical when there is one), preset keys `loop.radius` / `sweep` / `gap` /
+`text_gap` (x1.0 placement defaults, the others by `derive.py`'s placement rule, `loop.sweep` unscaled).
+style-spec.md §15.5, §15.6; schema rows; feature-matrix rows; README Limits; SKILL.md rows; CHANGELOG.
+Examples `examples/m6/m6_heck_precat_cycle_x1.0.yaml`, `examples/m7/m7_raft_main_x1.0.yaml`; context specs
+`tests/specs/cycles_branch_x1.0.yaml`, `loop_cycle_x1.0.yaml`, `loop_species_x1.0.yaml`; `tests/test_cycle_branches.py`,
+`tests/test_loop.py`, `tests/broken/cycle_branch_*.yaml`, `cycles_branch_mesh.yaml`, `loop_*.yaml`. golden.py
+--compare against the baseline before the work: no existing output changed.
+
+Gallery: m6_heck_precat_cycle_x1.0 and m7_raft_main_x1.0 approved by the user (2026-12-15), the RAFT
+example on one row with the monomer drawn (`loop.smiles`) and each radical centered on the row without its
+loop (`row.anchor_y`). Gate phase 21 passed (re-saves 2026-12-15, `cdxml_gate.py --phase 21 --diff`): the loop's `<arrow>` keeps
+AngularSize ±300 (no 270° fallback needed); branch arrows kept to 0.08 pt, their BoundingBox now the drawn
+ink box (within 0.33 pt of ChemDraw's); ChemDraw re-derives a large cycle's steps (as phases 6, 16) and adds
+a step per loop (monomer → species). Details in style-spec.md §15.5, §15.6.
 
 ### F1 notes: the use case (inbox 2026-12-07, moved here 2026-12-09)
 

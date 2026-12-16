@@ -305,6 +305,14 @@ class Cycle(_Section):
     mesh_gap: float  # between two meshed circles (`cycles:` links), at their facing arcs
 
 
+class Loop(_Section):
+    """The propagation loop beside a species (style-spec.md §15.6): unmeasured defaults, pt unless noted."""
+    radius: float  # its circle's
+    sweep: float  # degrees the arc turns (the rest is its opening, facing the species)
+    gap: float  # the species' ink hull -> the circle's ink
+    text_gap: float  # the circle's ink -> its text's ink box
+
+
 class Chair(_Section):
     """ChemDraw's chair template (style-spec.md §14.1). The flipped chair is its exact mirror: its
     vertex k mirrors vertex (4 - k) mod 6 of `vertices` (0-based). ChemDraw's own flipped template
@@ -367,6 +375,7 @@ class Preset(_Section):
     salt: Salt
     scheme: Scheme
     cycle: Cycle
+    loop: Loop
     chair: Chair
     cdxml: Cdxml
 

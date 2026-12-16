@@ -1,0 +1,7 @@
+# expect: with a loop can't be a resonance contributor
+preset: acs1996
+species:
+  a: {smiles: "C=C[CH2]", loop: {text: M}}
+  b: {smiles: "[CH2]C=C"}
+steps:
+  - {resonance: [a, b]}

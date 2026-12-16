@@ -63,7 +63,7 @@ from .dots import SIDES, DotSet
 from .geometry import Point, add, dot, shift_box, sub, union_box, unit
 from .mechanism import AtomRef, MechArrow, plan_step
 from .parts import Parts, arrow_parts, species_parts
-from .placed import Placed, number_line, place
+from .placed import Placed, add_loop, number_line, place
 from .preset import Preset, load_preset
 from . import row as row_rules
 from .row import axis_dy, center_under, face_plus_width, number_baseline
@@ -556,6 +556,7 @@ def build_scheme(spec: Spec, base_dir: Path, name: str = "scheme") -> SchemeLayo
     tails = tail_directions(spec, mols)
     for n, mol in mols.items():
         out.species[n] = place(n, mol, preset, show[n], tails[n])
+        add_loop(out.species[n], spec, preset)
 
     # pass 1 measures the units on unbroken rows; pass 2 places them on the wrapped rows
     width = spec.layout.width or s.wrap_width

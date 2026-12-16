@@ -34,9 +34,22 @@ arrows are measured (arrows.arc_arrow, §15.1).
   larger radius, other turns and nearby joins (_TRIES), in that order; if none is clear it keeps the default and is reported
   (TailLayout.clash; validate.py).
 
+- Branches (style-spec.md §15.5; ours, unmeasured): a chain of straight steps on the ray from the
+  circle's center through one position (or along `angle`), entering the cycle (arrows pointing in)
+  or leaving it. Each arrow starts `clear` beyond the ink hull before it along the ray and is
+  scheme.arrow_min_length long, or what its conditions need (their extent along the ray, plus
+  conditions_pad at each end and the heads' room); the next position's ink hull sits `clear` beyond
+  its far end. Conditions are horizontal, beside the arrow's middle (the scheme's: tail -> notch,
+  an equilibrium's whole length), tail_text_gap from the shaft's ink: `above` on the side facing
+  up (on a vertical ray, the right), `below` opposite; a lone `above` or `below` that crowds
+  something takes the other side. Placed after the tails: a branch that crowds a position, a label,
+  a tail or the circle's arrows tries ±15° and ±30° off the radial (not with `angle`), then arrows
+  8 and 16 pt longer; still crowded, it keeps the radial and is reported (BranchLayout.clash).
+
 Groups: species-<name>, numbers (number-<name>), cycle-arc-<n> (n from the start species round), cycle-plus-<i>,
 cycle-in-<n>-<i> / cycle-out-<n>-<i> (the tail, then its text runs or its species group),
-cycle-label-<n>, cycle-center.
+cycle-label-<n>, cycle-center, cycle-branch-<b>-<i> (branch b's step i in spec order: its arrow, then
+its conditions' runs).
 """
 
 from __future__ import annotations
@@ -47,14 +60,15 @@ from dataclasses import dataclass, field
 from pathlib import Path as FsPath
 
 from . import richtext
-from .arrows import arc_arrow, arc_step_arrow
-from .ink import Ink, ink_of
+from .arrows import arc_arrow, arc_step_arrow, head_room, shaft_offset, step_arrow
+from .ink import Ink, beyond, ink_of
 from .geometry import Point, add, arc_point, arc_segments, box_gap, cubic_point, mul, point_box_dist, union_box
-from .placed import Placed, number_line, place
+from .loop import side_facing
+from .placed import Placed, add_loop, number_line, place
 from .preset import Preset, load_preset
 from .row import axis_dy, center_under, number_baseline, plus
 from .scene import Group, Path, TextRun
-from .spec import Cycle, CycleStep, Spec
+from .spec import Cycle, CycleBranch, CycleStep, Spec
 from .species import scheme_molecules
 
 CENTER = (0.0, 0.0)
@@ -113,6 +127,40 @@ class TailLayout:
 
 
 @dataclass
+class BranchStepLayout:
+    i: int  # 1-based, in the branch's spec order
+    kind: str
+    tail: Point
+    head: Point
+    group: Group  # cycle-branch-<b>-<i>: the arrow, then its conditions' runs
+    sources: list[str]
+    targets: list[str]
+    above: list[richtext.Line] = field(default_factory=list)
+    below: list[richtext.Line] = field(default_factory=list)
+
+    def translate(self, dx: float, dy: float) -> None:
+        self.group.translate(dx, dy)
+        self.tail, self.head = add(self.tail, (dx, dy)), add(self.head, (dx, dy))
+
+
+@dataclass
+class BranchLayout:
+    index: int  # 1-based, in spec order
+    side: str  # "in" (enters the cycle) | "out"
+    angle: float  # the ray's direction, degrees counter-clockwise on screen from +x
+    steps: list[BranchStepLayout]
+    items: list[Placed]  # its species off the circle
+    clash: str | None = None  # what it still crowds (None: clear)
+
+    def translate(self, dx: float, dy: float) -> None:
+        """Move its arrows, conditions and species (their numbers and '+' move with the cycle's)."""
+        for st in self.steps:
+            st.translate(dx, dy)
+        for p in self.items:
+            p.translate(dx, dy)
+
+
+@dataclass
 class CycleLayout:
     root: Group
     preset: Preset
@@ -123,6 +171,7 @@ class CycleLayout:
     theta: dict[str, float] = field(default_factory=dict)
     arcs: list[ArcLayout] = field(default_factory=list)
     tails: list[TailLayout] = field(default_factory=list)
+    branches: list[BranchLayout] = field(default_factory=list)
     labels: dict[int, richtext.Line] = field(default_factory=dict)  # step -> its label
     numbers: dict[str, richtext.Line] = field(default_factory=dict)
     center_text: richtext.Line | None = None
@@ -144,6 +193,8 @@ class CycleLayout:
             a.translate(dx, dy)
         for t in self.tails:
             t.translate(dx, dy)
+        for b in self.branches:
+            b.translate(dx, dy)
         runs = [r for ln in [*self.labels.values(), *self.numbers.values(), self.center_text] if ln for r in ln.runs]
         runs += [r for r in self.pluses if not any(r is q for q in tail_pluses)]
         Group("", runs).translate(dx, dy)
@@ -504,6 +555,11 @@ def _build_cycle(spec: Spec, name: str, cyc: Cycle | None, placed: dict[str, Pla
     numbers: dict[str, richtext.Line | None] = {}
     pluses: dict[int, list[TextRun]] = {}
     halves, inks = [], []
+    for k, names in enumerate(positions):  # loops (style-spec.md §15.6): away from the center, at the equal-box angles
+        for n in names:
+            add_loop(placed[n], spec, preset, side_facing(theta0 + sign * 2 * math.pi * k / len(positions)))
+    for n in cyc.tail_species + cyc.branch_species:
+        add_loop(placed[n], spec, preset)
     for k, names in enumerate(positions):  # each position's box (ink, numbers, '+') centered on the origin
         if len(names) == 1:
             p = placed[names[0]]
@@ -627,6 +683,20 @@ def _build_cycle(spec: Spec, name: str, cyc: Cycle | None, placed: dict[str, Pla
                 obstacles.append(lay.group.ink_bbox())
                 out.tails.append(lay)
                 out.root.children.append(lay.group)
+
+    for b, br in enumerate(cyc.branches, 1):
+        lay = _place_branch(spec, out, placed, numbers, b, br, hulls, obstacles[len(boxes):],
+                            {j - len(boxes): i for j, i in inks_of.items()})
+        out.branches.append(lay)
+        for st in lay.steps:
+            inks_of[len(obstacles)] = ink_of([st.group])
+            obstacles.append(st.group.ink_bbox())
+            out.root.children.append(st.group)
+        for p in lay.items:
+            ink = ink_of([p.group] + _runs(numbers.get(p.name)))
+            inks_of[len(obstacles)] = ink
+            obstacles.append(union_box([p.group.ink_bbox()] + [r.bbox() for r in _runs(numbers.get(p.name))]))
+            out.root.children.append(p.group)
 
     if any(numbers.values()):
         out.numbers = {n: ln for n, ln in numbers.items() if ln is not None}
@@ -773,4 +843,181 @@ def _join_clash(join: float, side: str, siblings: list[TailLayout], a0: float, a
             return f"it joins downstream of leaving tail {t.index}"
         if side == "out" and t.side == "in" and frac(join) < frac(t.join):
             return f"it joins upstream of entering tail {t.index}"
+    return None
+
+
+# --------------------------------------------------------------------------- branches
+
+_BRANCH_TURNS = (0.0, 15.0, -15.0, 30.0, -30.0)  # degrees off the radial, tried in order
+_BRANCH_LONGER = (0.0, 8.0, 16.0)  # pt added to every arrow, after the turns
+
+
+def _block(texts: list[str], preset: Preset, src: str) -> list[richtext.Line]:
+    """Conditions lines stacked (line_pitch), each centered on x = 0 by its advance, as a scheme's."""
+    size = preset.text.caption_size
+    lines: list[richtext.Line] = []
+    base = 0.0
+    for t in texts:
+        ln = richtext.layout_line(t, 0.0, 0.0, size, preset, src)
+        if lines:
+            base += richtext.line_pitch(lines[-1], ln, size, preset)
+        ln.shift(-ln.advance / 2, base)
+        lines.append(ln)
+    return lines
+
+
+def _lines_box(lines: list[richtext.Line]) -> tuple:
+    return union_box([ln.ink() for ln in lines])
+
+
+def _place_branch(spec: Spec, out: CycleLayout, placed: dict[str, Placed], numbers: dict, b: int,
+                  br: CycleBranch, hulls: list[Ink], others: list, inks_of: dict) -> BranchLayout:
+    """Branch b (module docstring). `hulls`: each circle position's ink hull, placed; `others`: the
+    boxes of the labels, the center text and the tails (indexed as `inks_of`, their ink)."""
+    preset, c = out.preset, out.preset.cycle
+    cyc = out.cycle
+    side, chain = br.ends(cyc.members)
+    end = br.positions[0 if side == "out" else -1][0]
+    k_end = next(k for k, names in enumerate(cyc.positions) if end in names)
+    theta = out.theta[end]
+    P = arc_point(CENTER, out.radius, theta)
+    steps = list(enumerate(br.steps, 1))
+    steps = steps if side == "out" else steps[::-1]  # from the circle outward
+
+    # each chain position in its own frame, its box centered on the origin
+    places = []  # (names, pluses, hull relative to its center, current center)
+    for names in chain:
+        if len(names) == 1:
+            p = placed[names[0]]
+            numbers[names[0]] = _number(spec, p, preset)
+            runs, bx = [], union_box([p.group.ink_bbox()] + [r.bbox() for r in _runs(numbers[names[0]])])
+        else:
+            runs, bx = _position(spec, names, placed, numbers, preset, False, len(out.pluses) + 1)
+        dx, dy = -(bx[0] + bx[2]) / 2, -(bx[1] + bx[3]) / 2
+        for n in names:
+            placed[n].translate(dx, dy)
+            Group("", _runs(numbers[n])).translate(dx, dy)
+        Group("", runs).translate(dx, dy)
+        for r in runs:
+            out.pluses.append(r)
+            out.root.children.append(Group(f"{out.ids}-plus-{len(out.pluses)}", [r]))
+        hull = ink_of([placed[n].group for n in names] + [r for n in names for r in _runs(numbers[n])] + runs).hull()
+        places.append([names, runs, hull, (0.0, 0.0)])
+
+    def move(pl, to: Point) -> None:
+        dx, dy = to[0] - pl[3][0], to[1] - pl[3][1]
+        for n in pl[0]:
+            placed[n].translate(dx, dy)
+            Group("", _runs(numbers[n])).translate(dx, dy)
+        Group("", pl[1]).translate(dx, dy)
+        pl[3] = to
+
+    conds = [(_block(st.above_lines, preset, f"{out.ids}-branch:{b}:{i}"),
+              _block(st.below_lines, preset, f"{out.ids}-branch:{b}:{i}")) for i, st in steps]
+    arcs_ink = ink_of([a.group for a in out.arcs])
+    other_inks = [inks_of.get(j) or Ink.of_box(bx) for j, bx in enumerate(others)]
+
+    def attempt(phi: float, longer: float, swap: list[bool]):
+        """Lay the branch along direction phi (radians); (step layouts, clash)."""
+        u = (math.cos(phi), -math.sin(phi))
+        left = (u[1], -u[0])  # left of travel outward, on screen
+        n_up = (1.0, 0.0) if abs(left[1]) < 1e-9 else left if left[1] < 0 else (-left[0], -left[1])
+        before_hull, before_c = hulls[k_end], (0.0, 0.0)
+        origin = P
+        lays = []
+        for j, ((i, st), (above, below), pl) in enumerate(zip(steps, conds, places)):
+            t0 = beyond(before_hull, origin, u, c.clear)
+            S = add(origin, mul(u, t0))
+            ext = max([abs(u[0]) * (bx[2] - bx[0]) + abs(u[1]) * (bx[3] - bx[1])
+                       for bx in (_lines_box(ls) for ls in (above, below) if ls)], default=0.0)
+            L = max(preset.scheme.arrow_min_length, ext + 2 * preset.scheme.conditions_pad
+                    + head_room(st.arrow_type, preset, spec.arrow_head)) + longer
+            E = add(S, mul(u, L))
+            # the next position: its hull `clear` beyond E (its center on the ray)
+            back = (-u[0], -u[1])
+            t1 = beyond(pl[2], (0.0, 0.0), back, c.clear)  # center -> E along -u, from the hull's side
+            move(pl, add(E, mul(u, t1)))
+            tail, head = (S, E) if side == "out" else (E, S)
+            g = step_arrow(st.arrow_type, tail, head, preset, f"{out.ids}-branch-{b}-{i}", spec.arrow_head)
+            # conditions beside the middle (tail -> notch; an equilibrium's whole length)
+            d = unit_vec(tail, head)
+            notch = head if st.arrow_type.startswith("equilibrium") else \
+                add(head, mul(d, -preset.head(spec.arrow_head).head_inset))
+            M = mul(add(tail, notch), 0.5)
+            gap = c.tail_text_gap + preset.arrow.shaft_width / 2 + shaft_offset(st.arrow_type, preset, spec.arrow_head)
+            for lines, nv in ((above, n_up), (below, (-n_up[0], -n_up[1]))):
+                if not lines:
+                    continue
+                if swap[j] and not (above and below):
+                    nv = (-nv[0], -nv[1])
+                bx = _lines_box(lines)
+                _move_box_beyond(lambda dx, dy, ls=lines: [ln.shift(dx, dy) for ln in ls], bx, M, nv, gap)
+            g = Group(f"{out.ids}-branch-{b}-{i}", [g] + [r for ln in above + below for r in ln.runs])
+            lays.append(BranchStepLayout(i, st.arrow_type, tail, head, g, st.sources, st.targets, above, below))
+            origin, before_hull = pl[3], pl[2].shifted(*pl[3])
+        return lays, _branch_clash(sorted(lays, key=lambda st: st.i), places, hulls, k_end, arcs_ink, other_inks, c, side)
+
+    radial = math.radians(br.angle) if br.angle is not None else theta
+    turns = (0.0,) if br.angle is not None else _BRANCH_TURNS
+    first = None
+    for longer in _BRANCH_LONGER:
+        for turn in turns:
+            phi = radial + math.radians(turn)
+            swap = [False] * len(steps)
+            lays, clash = attempt(phi, longer, swap)
+            lone = [bool(a) != bool(bl) for a, bl in conds]
+            if clash is not None and any(lone):  # a lone above / below takes the other side
+                l2, c2 = attempt(phi, longer, lone)
+                if c2 is None:
+                    lays, clash, swap = l2, c2, lone
+                else:
+                    lays, clash = attempt(phi, longer, swap)
+            if first is None:
+                first = (phi, longer, list(swap), clash)
+            if clash is None:
+                break
+        else:
+            continue
+        break
+    else:
+        phi, longer, swap, clash = first
+        lays, clash = attempt(phi, longer, swap)
+    items = [placed[n] for pl in places for n in pl[0]]
+    for p in items:
+        out.species[p.name] = p
+    return BranchLayout(b, side, math.degrees(phi), sorted(lays, key=lambda st: st.i), items, clash)
+
+
+def unit_vec(a: Point, b: Point) -> Point:
+    L = math.dist(a, b)
+    return ((b[0] - a[0]) / L, (b[1] - a[1]) / L) if L else (1.0, 0.0)
+
+
+def _branch_clash(lays: list[BranchStepLayout], places: list, hulls: list[Ink], k_end: int, arcs_ink: Ink,
+                  others: list[Ink], c, side: str) -> str | None:
+    """What a branch crowds: its species (ink hulls), arrows and conditions within `clear` of a circle
+    position's hull (its own end's: arrows and conditions only past the first arrow's start, which
+    sits `clear` from it) or the circle's arrows, or within label_clear of a label, the center text,
+    a tail or an earlier branch; and its own conditions within label_clear of its species."""
+    tol = 0.05
+    mine = [("its species", pl[2].shifted(*pl[3])) for pl in places]
+    arrows = [(f"its step {st.i} arrow", ink_of([st.group.children[0]])) for st in lays]
+    texts = [(f"its step {st.i} conditions", ink_of([r for ln in st.above + st.below for r in ln.runs]))
+             for st in lays if st.above or st.below]
+    first = arrows[0][0] if side == "out" else arrows[-1][0]  # the arrow at the circle: `clear` from its end by construction
+    for what, ink in mine + arrows + texts:
+        for k, h in enumerate(hulls):
+            if k == k_end and what == first:
+                continue
+            if ink.gap(h) < c.clear - tol:
+                return f"{what} is too close to a species on the circle"
+        if ink.gap(arcs_ink) < c.clear - tol:
+            return f"{what} is too close to the circle's arrows"
+        for o in others:
+            if ink.gap(o) < c.label_clear - tol:
+                return f"{what} is too close to a label, a tail or another branch"
+    for what, ink in texts:
+        for _, h in mine:
+            if ink.gap(h) < c.label_clear - tol:
+                return f"{what} is too close to its species"
     return None

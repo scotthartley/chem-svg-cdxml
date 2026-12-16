@@ -83,12 +83,14 @@ def _arc_mid(lay: CycleLayout, k: int) -> float:
 
 
 def _boxes(lay: CycleLayout) -> list[tuple]:
-    """Ink boxes of what a cycle draws outside its circle: species, numbers, '+' signs and tails
-    (the step labels and center text sit inside it, where the other cycle can't meet them)."""
+    """Ink boxes of what a cycle draws outside its circle: species, numbers, '+' signs, tails and
+    branches (the step labels and center text sit inside it, where the other cycle can't meet them)."""
     out = [p.group.ink_bbox() for n, p in lay.species.items() if n in lay.theta]
     out += [ln.ink() for ln in lay.numbers.values()]
     out += [r.bbox() for r in lay.pluses]
     out += [t.group.ink_bbox() for t in lay.tails]
+    out += [st.group.ink_bbox() for b in lay.branches for st in b.steps]
+    out += [p.group.ink_bbox() for b in lay.branches for p in b.items]
     return out
 
 
@@ -114,7 +116,8 @@ def _crowds(a: CycleLayout, b: CycleLayout, clear: float) -> bool:
 def _ink(lay: CycleLayout) -> Ink:
     """The ink of what _boxes covers."""
     return ink_of([p.group for n, p in lay.species.items() if n in lay.theta]
-                  + [r for ln in lay.numbers.values() for r in ln.runs] + lay.pluses + [t.group for t in lay.tails])
+                  + [r for ln in lay.numbers.values() for r in ln.runs] + lay.pluses + [t.group for t in lay.tails]
+                  + [st.group for b in lay.branches for st in b.steps] + [p.group for b in lay.branches for p in b.items])
 
 
 def _place(spec: Spec, base_dir: FsPath, name: str, preset: Preset, placed: dict, by_name: dict, meshes: list,

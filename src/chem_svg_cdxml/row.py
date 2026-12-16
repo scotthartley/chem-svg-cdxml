@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING
 
 from . import richtext
 from .preset import Preset
-from .scene import TextRun
+from .geometry import union_box
+from .scene import Group, TextRun
 
 if TYPE_CHECKING:
     from .placed import Placed
@@ -30,14 +31,16 @@ def anchor_y(p: Placed, use_rings: bool) -> float:
     """The y a species is centered on. A lone label (one atom, no bonds: H2O, Br-, HO-) uses the middle of its
     cap height above the label baseline, so subscripts and charges don't move it and neighbouring labels share
     a baseline; anything else its ink center, or with use_rings the ring center nearest it, unless the rings
-    straddle it (RING_STRADDLE)."""
+    straddle it (RING_STRADDLE). A loop's ink (loop.py) is left out."""
     if len(p.mol.atoms) == 1 and not p.mol.bonds:
         runs = [r for r in p.group.leaves() if isinstance(r, TextRun) and r.source == "atom:1"]
         if runs:
             main = max(runs, key=lambda r: r.size)  # the label's own letters, not its subscripts or digits
             cap = main.face.ink_bounds("H", main.size)
             return main.y - (cap[1] + cap[3]) / 2
-    b = p.group.ink_bbox()
+    # the structure's own ink: a propagation loop (and its monomer) sits over the species but doesn't move it
+    # off the row's line (user decision 2026-12-15: Pn• lines up with the dormant chain)
+    b = union_box([g.ink_bbox() for g in p.group.children if not (isinstance(g, Group) and g.id.startswith("loop-"))])
     cy = (b[1] + b[3]) / 2
     if use_rings and p.ring_centers:
         ys = [c[1] - cy for c in p.ring_centers]

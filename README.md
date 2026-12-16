@@ -305,12 +305,15 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 - `axial`: atropisomers, SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic`,
   `aromatic_circles` or `coordination`. Each axis a single bond between two aryl ring atoms whose ortho atoms
   differ (no 2,6-dimethylphenyl), with a six-membered ring edge to mark.
+- `loop`: a propagation loop, not on a mechanism step's species (curved arrows) or as a resonance contributor.
 - `kekule`: the pairs must give every aromatic ring its double bonds.
 - `formula`: not on a species with generic atoms (X, R, `*`) or on a random or block copolymer.
 - `flip_about`: not with `lewis`, `chair` or `polymer`.
 - `wedge_on`: not with `lewis`.
 - `show_h`: not with `lewis`, `polymer` or `molfile`.
 - `cycle`: at least 2 steps.
+- `branches`: a cycle's off-cycle chains, not in a mechanism (no curved arrows on a branch step) and no `retro`
+  arrow; exactly one end on the circle (one species), and on a meshed species of `cycles:` only with an `angle`.
 - `cycles`: interacting cycles, at least 2, without `start_at`; each species on one circle; the meshes join
   every cycle in a chain or tree, one mesh per step.
 - Not yet supported: explicit CH₂/CH labels on internal carbons and condensed labels that aren't

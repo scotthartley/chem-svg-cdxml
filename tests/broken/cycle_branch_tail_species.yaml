@@ -1,0 +1,13 @@
+# expect: is a tail species
+preset: acs1996
+species:
+  cat: {smiles: "[Pd]"}
+  int: {smiles: "Br[Pd]"}
+  pre: {smiles: "CC(=O)O[Pd]OC(C)=O"}
+cycle:
+  steps:
+    - {from: cat, to: int, in: {species: pre}}
+    - {from: int, to: cat}
+  branches:
+    - steps:
+        - {from: pre, to: cat}

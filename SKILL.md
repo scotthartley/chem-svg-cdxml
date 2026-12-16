@@ -75,12 +75,13 @@ Which features combine (and which raise an error), with a working example spec f
 | Atropisomer (BINOL, BINAP, biaryls: Ra / Sa) | `axial: [{axis: "1-2", config: Ra}]` (axis atoms' maps; `ortho: anti`) | Single species (`axial`) |
 | Chair conformer (fused, spiro pair; boat) | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` \| `{boat: true}` | Chairs |
 | Polymer, copolymer; nested repeat, graft, crosslink | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio, crosslink}`; a unit's `repeats: [{atoms: [1, 2]}]` | Polymers |
-| Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |
+| Monomer coefficient (n styrene →); propagation loop on Pn• | `coefficients: {styrene: n}` on the step; `loop: {text: [M, "*k*_p"]}` (or `smiles:` for the monomer drawn) on the species | Polymers; Single species |
 | Bracketed ion [NH4]⁺, [SO4]²⁻ (net charge at ']') | `bracket: true` \| `{charge: "3+", atom_charges: true}` | Single species (`bracket`) |
 | η², η³, η⁵, η⁶ complexes (ferrocene, allyl Pd); aromatic circles | `haptic: [{metal: 11, atoms: [1, 2]}]` \| `[{metal: 11, ring: 1}]`; `aromatic_circles: true` | Single species (`haptic`) |
 | Coordination geometry (square planar, tetrahedral, octahedral; cis / trans, Δ / Λ) | `coordination: [{metal: 1, shape: octahedral, ligands: [2, 3, 4, 5, 6, 7]}]` (slot order) | Single species (`coordination`) |
 | Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | Single species (`transition_state`) |
 | Catalytic cycle | `cycle:` in place of `steps:` | Catalytic cycles |
+| Precatalyst / off-cycle branch | `cycle.branches: [{steps: [{from, to, above}]}]` | Catalytic cycles |
 | Interacting cycles (Sonogashira Pd + Cu, photoredox) | `cycles: [{name, steps}, ...]` + `links: [{mesh: [a, b]}]` | Interacting cycles |
 | Coloured atoms, bonds, curved arrows | `highlight: {atoms: [1], bonds: ["1-2"], color: blue}`; arrow `color:` | Single species (`highlight`) |
 | Curved arrows | `arrows:` on a step | Mechanisms (and below) |

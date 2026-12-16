@@ -1,0 +1,30 @@
+# Interacting cycles with off-cycle branches (style-spec.md §15.5): a precatalyst entering the Pd
+# cycle at a species that isn't meshed, and an off-cycle copper acetylide aggregate leaving the Cu
+# cycle on a meshed species, swung off the radial by its `angle`.
+preset: acs1996
+species:
+  a1: {smiles: "[Pd]"}
+  a2: {smiles: "Br[Pd]c1ccccc1"}
+  b1: {smiles: "Br[Cu]"}
+  b2: {smiles: "C(#C[Cu])c1ccccc1"}
+  pre: {smiles: "Cl[Pd]Cl"}
+  agg: {smiles: "C(#C[Cu])c1ccccc1.C(#C[Cu])c1ccccc1"}
+numbers: {pre: 1}
+cycles:
+  - name: pd
+    steps:
+      - {from: a1, to: a2, in: PhBr}
+      - {from: a2, to: a1}
+    branches:
+      - steps:
+          - {from: pre, to: a1, above: "−2 Cl−"}
+  - name: cu
+    steps:
+      - {from: b1, to: b2}
+      - {from: b2, to: b1}
+    branches:
+      - angle: 270
+        steps:
+          - {from: b2, to: agg, arrow_type: equilibrium}
+links:
+  - {mesh: [a2, b2]}

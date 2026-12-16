@@ -286,6 +286,9 @@ cycle:
 | `cycle.steps[].arrow_type` | as `steps[].arrow_type`, but not `retro` or `no_reaction`(`_hash`) | `equilibrium` and the unbalanced forms draw ChemDraw's arc equilibrium arrow (style-spec.md §15.1); tails join the outer shaft. |
 | `cycle.start` / `start_at` / `direction` / `center` | name / `top` \| `left` \| `bottom` \| `right` \| degrees / `clockwise` \| `counterclockwise` / text | See the example. `start` may be any species of a list position. Steps are numbered from `start` round (groups `cycle-arc-<n>`; the '+' signs `cycle-plus-<i>`). |
 | `numbers` | as for schemes | Bold, under each cycle species; counted in its box on the circle. |
+| `cycle.branches` | list of `{steps, angle}` | Off-cycle chains of straight steps (style-spec.md §15.5): a precatalyst activated into the cycle, a resting state or deactivation leaving it. Example: `examples/m6/m6_heck_precat_cycle_x1.0.yaml`. |
+| `cycle.branches[].steps` | list of ≥ 1 `{from, to, above, below, arrow_type}` | One chain (each `to` the next `from`) with exactly one end on the circle, one species: the last `to` for a branch entering the cycle, the first `from` for one leaving it. The chain's other species are drawn off the circle, once (not on a circle, not tail species, not in another branch); a list puts several in a row with "+". `above` / `below` as a scheme step's (text or a list of lines), beside the arrow; `arrow_type` forward, equilibrium (and its unbalanced forms) or no_reaction(_hash), not retro. No curved arrows, labels or tails. |
+| `cycle.branches[].angle` | degrees | The chain's direction, counter-clockwise from 3 o'clock, in place of the radial (the line from the circle's center through the species). Needed on a meshed species of `cycles:` (its radial points at the partner); useful when two branches meet one species. |
 
 Every species is aligned to the one before it round the circle (`align: false` or `align_to`
 to change that). Metal complexes: bind a neutral ligand by a dative bond (`P(C)(C)C->[Pd]`,
@@ -318,8 +321,13 @@ chord; tails as small arcs tangent to the circle from outside. A tail that would
 something tries other shapes, never moving the species; one still crowded is a `validate.py`
 problem. The `.cdxml` has every arrow and tail as a ChemDraw arc arrow and one `<scheme>` with a
 `<step>` per arrow (style-spec.md §15.3).
+Branches (style-spec.md §15.5) lie on the ray from the circle's center through their species,
+each arrow `cycle.clear` from the species' ink at both ends, conditions horizontal beside it (on a
+horizontal ray, above and below as in a scheme). A branch that crowds a species, label, tail or the
+arrows turns up to 30° off the radial, then lengthens its arrows; still crowded is a `validate.py`
+problem (give it an `angle`). In the `.cdxml` each branch arrow is a straight arrow with a `<step>`.
 Groups: `species-<name>`, `numbers`, `cycle-arc-<n>`, `cycle-in-<n>-<i>`, `cycle-out-<n>-<i>`,
-`cycle-label-<n>`, `cycle-center`.
+`cycle-label-<n>`, `cycle-center`, `cycle-branch-<b>-<i>` (branch b's step i: arrow and conditions).
 
 ### Interacting cycles (`cycles:` and `links:`)
 
@@ -360,6 +368,8 @@ arrange: row                       # the first meshed pair side by side (row, de
   other: give it two names with one SMILES (`malonyl`, `malonyl2`). There are no arrows between
   the cycles other than the touching arcs.
 - `numbers` and `labels` are shared by all the cycles.
+- Each cycle may have `branches`; one on a meshed species needs an `angle` (its radial points at
+  the partner cycle). Example: `tests/specs/cycles_branch_x1.0.yaml`.
 - When the two cycles' species or tails crowd each other near the touching arcs, the arrows of
   both grow (the circles do not move apart); still crowded is a `validate.py` problem.
 - A charge on a whole text label goes after it with `^`: `Ru(bpy)3^2+`, `*Ru(bpy)3^2+` written
@@ -401,6 +411,7 @@ species:
 | `species.<name>.bicyclic` | `perspective` (default) \| `flat` \| `false` | A bridged bicyclic cage on ChemDraw's template (below): in perspective, flat ([2.2.1] and [2.2.2] only: the two longest bridges a hexagon), or `false` for RDKit's layout. SMILES only. |
 | `species.<name>.front` | list of `"m-n"` (atom ids of a bond: map number, else 1-based index, so a molfile's own atom numbers work) | Where two bonds cross at equal depth, draw these whole and cut the other (default: the later bond in the SMILES or molfile). Naming one also tells `validate.py` the crossings are meant (a bridge drawn in perspective); its crossing message names the bonds' atoms. A chair sets its own front/back from depth. |
 | `species.<name>.polymer` | `{units, start, end, kind, label, ratio, crosslink}` | A polymer in repeat-unit brackets, in place of `smiles` / `molfile` (below); repeats nested in a unit, grafts and a crosslinked second chain too. |
+| `species.<name>.loop` | `{text, smiles, side, direction}` | A propagation loop beside the species (style-spec.md §15.6): a small circular arrow for a step that gives the species back (Pn• + M → Pn+1•, RAFT), its `text` (richtext, a line or a list: `["M", "*k*_p"]`) outside it; `smiles` draws the monomer as a structure beyond the text, in place of "M" (`{smiles: "C=CC(=O)OC", text: "*k*_p"}`; in the CDXML its own fragment, not in a step). Over the radical when the species has one radical atom. `side` top (default; on a cycle's circle, the side facing away from the center), bottom, left, right; `direction` clockwise (default) or counterclockwise. Its ink counts as the species' (row heights, cycle boxes), but the structure, not the loop, is centered on the row. Not on a resonance contributor or a mechanism step's species. Example: `examples/m7/m7_raft_main_x1.0.yaml`. |
 | `species.<name>.chain_ends` | list of atom-map numbers | Draw these `[*:k]` atoms (one bond each) as wavy chain ends: a squiggle across the bond's end (style-spec.md §17). Electron bookkeeping treats `*` as R. |
 | `species.<name>.bond_lengths` | map `"m-n"` → factor | Make that acyclic bond factor x the bond length (0.5–5), along its own direction; the side with fewer atoms moves. On a polymer, a bond between units (or to an end group) keeps its rise instead and the units stay level: the way to lengthen a random copolymer's slashed bond (`polymer` has no key for it). A ring bond is an error. |
 | `species.<name>.flip_about` | list of `"m-n"` (atom maps) | Mirror the side of acyclic bond m–n with fewer atoms (n's on a tie) across the line through m and n: a terminal ring or side chain turned over (`["5-6"]`). Lengths and the angles at m and n are kept; applied in list order, after alignment, and a product aligned to this species takes the flipped positions. Wedges are worked out again, so the stereo stays right. A ring bond, a missing map or unbonded atoms are errors. Not with `lewis`, `chair` or `polymer`. |

@@ -6,6 +6,16 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Propagation loops: `loop: {text: ["M", "*k*_p"]}` on a species draws the small circular arrow of a step that gives
+  it back (a RAFT or radical chain's Pn• + M → Pn+1•), over its radical, with its text outside (`smiles:` draws the monomer's structure there in place of "M"); `side` and
+  `direction` place and turn it. Its ink counts as the species', so rows and cycles make room for it. In the CDXML it
+  is an arc arrow with a caption. New example m7_raft_main (the RAFT main equilibrium).
+- Off-cycle branches: `cycle.branches` draws a chain of straight steps off a catalytic cycle, on the line from the
+  circle's center through one species: a precatalyst activated into the cycle (Pd(OAc)2 → Pd(0)L2, arrows pointing
+  in) or a resting state or deactivation leaving it (arrows pointing out), with conditions beside each arrow. `angle`
+  swings a branch off the radial; a crowded branch turns up to 30° or lengthens its arrows by itself, and is reported
+  if it still crowds. In the CDXML each branch arrow is a straight arrow with its own step. New example
+  m6_heck_precat_cycle.
 - Your own styles: `new_preset.py build` records the style probe's version in the preset (`probe_version`). When a
   later release adds a probe specimen that measures a value your preset carried over from ACS, rendering and
   validating with it print a warning naming those values; README "Adding a style" says how to re-save the probe

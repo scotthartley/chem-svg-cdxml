@@ -36,6 +36,8 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `wedge_on` | ✓ tests/test_layout_edits (penicillin) | ✓ tests/test_layout_edits (the mechanism's step) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) | ✓ tests/test_layout_edits (in context) |
 | `arrow_type: equilibrium` | n/a | ✓ m2_equilibrium | ✓ m3_proton_transfer, m4_perkin | ✗ (↔ only) | ✓ m6_enamine_cycle |
 | `arrow_type: retro` / `no_reaction` / `no_reaction_hash` | n/a | ✓ m2_retro | ✗ (no curved arrows on ⇒ or a failed step) | ✗ (↔ only) | ✗ (no arc form) |
+| `loop` (propagation loop) | ✓ tests/specs/loop_species (right, counterclockwise) | ✓ m7_raft_main | ✗ (the loop stands for steps curved arrows would draw) | ✗ (a contributor is no species of its own) | ✓ tests/specs/loop_cycle (a tail species) |
+| cycle `branches` (off-cycle chains) | n/a | n/a | ✗ (no curved arrows on a branch step) | n/a | ✓ m6_heck_precat_cycle (entry chain, equilibrium exit at an `angle`), tests/specs/cycles_branch (`cycles:`) |
 
 Interacting cycles (`cycles:`) are the Cycle column: each cycle is laid out as a single one, so a
 feature works there as it does in a `cycle:` (covered: m6_sonogashira_cycles: `labels`, `@SP`

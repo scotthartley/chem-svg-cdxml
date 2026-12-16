@@ -167,7 +167,13 @@ def check_cycle(lay: CycleLayout) -> list[str]:
     out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol, pl.drawer)]
     return out + [f"cycle step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
                   f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}"
-                  for t in lay.tails if t.clash]
+                  for t in lay.tails if t.clash] + _branch_problems(lay, "cycle")
+
+
+def _branch_problems(lay: CycleLayout, what: str) -> list[str]:
+    """A branch still crowded after its turns and longer arrows (cycle._place_branch)."""
+    return [f"{what} branch {b.index}: {b.clash}; give it an `angle` (degrees, as start_at) where there is room, "
+            "or shorten its conditions" for b in lay.branches if b.clash]
 
 
 _BOOST_NOTE = "grown as far as they go"
@@ -180,6 +186,7 @@ def check_cycles(lay: CyclesLayout) -> list[str]:
     for name, cyc in lay.cycles.items():
         out += [f"cycle {name} step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
                 f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}" for t in cyc.tails if t.clash]
+        out += _branch_problems(cyc, f"cycle {name}")
     out += [f"cycles {a} and {b} still crowd each other with arrows {_BOOST_NOTE}; draw fewer or smaller "
             "species next to the meshed steps" for a, b in lay.crowded]
     return out

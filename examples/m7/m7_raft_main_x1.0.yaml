@@ -1,0 +1,17 @@
+# M7: the RAFT main equilibrium (style-spec.md §15.6): a propagating poly(methyl acrylate) radical Pn•
+# adds to the dithiobenzoate end of a dormant chain; the intermediate radical fragments to give the
+# other chain's radical Pm•. Each propagating radical carries the propagation loop (monomer, kp), the
+# small circular arrow of a step that gives the radical back one unit longer; the monomer (methyl
+# acrylate) is drawn as a structure (loop.smiles). Wavy chain ends
+# (chain_ends) stand for the polymer chains.
+preset: acs1996
+layout: {width: 800}   # one row (the default width wraps it onto two)
+species:
+  pn:       {smiles: "[*:1]C[CH]C(=O)OC", chain_ends: [1], loop: {smiles: "C=CC(=O)OC", text: "*k*_p"}}
+  raft:     {smiles: "S=C(c1ccccc1)SC(C(=O)OC)C[*:2]", chain_ends: [2]}
+  adduct:   {smiles: "[*:1]CC(C(=O)OC)S[C](c1ccccc1)SC(C(=O)OC)C[*:2]", chain_ends: [1, 2]}
+  dormant:  {smiles: "[*:1]CC(C(=O)OC)SC(=S)c1ccccc1", chain_ends: [1]}
+  pm:       {smiles: "[*:2]C[CH]C(=O)OC", chain_ends: [2], loop: {smiles: "C=CC(=O)OC", text: "*k*_p"}}
+steps:
+  - {from: [pn, raft], to: adduct, arrow_type: equilibrium}
+  - {from: adduct, to: [dormant, pm], arrow_type: equilibrium}

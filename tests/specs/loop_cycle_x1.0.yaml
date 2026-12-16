@@ -1,0 +1,14 @@
+# A propagation loop in a catalytic cycle (style-spec.md §15.6): ATRP's activation / deactivation as a
+# cycle, the propagating radical with its loop (default side: away from the circle's center).
+preset: acs1996
+species:
+  cu1:     {smiles: "[Cu+]"}
+  cu2:     {smiles: "Br[Cu+]"}
+  dormant: {smiles: "[*:1]CC(Br)C(=O)OC", chain_ends: [1]}
+  radical: {smiles: "[*:1]C[CH]C(=O)OC", chain_ends: [1], loop: {text: ["M", "*k*_p"]}}
+cycle:
+  start: cu1
+  start_at: left
+  steps:
+    - {from: cu1, to: cu2, in: {species: dormant}, out: {species: radical}}
+    - {from: cu2, to: cu1}

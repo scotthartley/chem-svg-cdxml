@@ -592,6 +592,30 @@ class TransitionState(BaseModel):
         return [tuple(int(x) for x in str(p).split("-")) for p in getattr(self, key)]
 
 
+class Loop(BaseModel):
+    """A propagation loop beside the species (loop.py, style-spec.md §15.6): a small circular arrow
+    for a step that gives the species back (Pn• + M → Pn+1•), its `text` (richtext, one line or a
+    list: "+ M", k_p) outside it. `side`: where it sits (default: top; in a cycle, the side facing
+    away from the circle's center). `smiles`: the monomer drawn as a structure beyond the text, in
+    place of "M"."""
+    model_config = ConfigDict(extra="forbid")
+    text: str | list[str] = Field(default_factory=list)
+    smiles: str | None = None
+    side: Literal["top", "bottom", "left", "right"] | None = None
+    direction: Literal["clockwise", "counterclockwise"] = "clockwise"
+
+    @property
+    def lines(self) -> list[str]:
+        return [self.text] if isinstance(self.text, str) else list(self.text)
+
+    @model_validator(mode="after")
+    def _lines(self):
+        blank = [k for k, t in enumerate(self.lines, 1) if not t.strip()]
+        if blank:
+            raise ValueError(f"loop text: line {blank[0]} is empty; leave it out")
+        return self
+
+
 class Haptic(BaseModel):
     """A metal bound to several atoms of one ligand at once (haptic.py, style-spec.md §21): η² (a bonded
     pair: an alkene), η³ (a chain of three: an allyl) or η⁵ / η⁶ (a whole ring: Cp, an arene). The ligand
@@ -736,6 +760,7 @@ class Species(BaseModel):
     # η² / η³ / η⁵ / η⁶ ligands on a metal (haptic.py, style-spec.md §21): [{metal: 11, atoms: [1, 2, 3, 4, 5]}]
     haptic: list[Haptic] = Field(default_factory=list)
     aromatic_circles: bool = False  # aromatic rings drawn as a circle in single bonds (style-spec.md §21)
+    loop: Loop | None = None  # a propagation loop beside the species (style-spec.md §15.6)
 
     @model_validator(mode="after")
     def _haptic(self):
@@ -1184,6 +1209,117 @@ class CycleStep(BaseModel):
         return [self.to] if isinstance(self.to, str) else list(self.to)
 
 
+class BranchStep(BaseModel):
+    """One straight step of an off-cycle branch: `from` / `to` (a species, or a list drawn as a
+    scheme row with "+" between), conditions beside its arrow."""
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    from_: str | list[str] = Field(alias="from")
+    to: str | list[str]
+    above: Names | None = None
+    below: Names | None = None
+    arrow_type: ArrowType = "forward"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_cycle_keys(cls, data):
+        if isinstance(data, dict):
+            if "arrows" in data:
+                raise ValueError("a branch step has no curved arrows (draw a mechanism as a scheme)")
+            bad = [k for k in ("label", "in", "out") if k in data]
+            if bad:
+                raise ValueError(f"{'/'.join(bad)}: a branch step's text goes above / below its arrow, and its "
+                                 "species are in its from / to (tails are for steps on the circle)")
+        return data
+
+    @field_validator("arrow_type")
+    @classmethod
+    def _straight(cls, v):
+        if v == "retro":
+            raise ValueError("arrow_type retro is for retrosynthesis schemes; a branch step is a reaction "
+                             "(forward, equilibrium, no_reaction)")
+        return v
+
+    @field_validator("from_", "to")
+    @classmethod
+    def _not_empty(cls, v):
+        if isinstance(v, list) and not v:
+            raise ValueError("a branch step's from / to names at least one species")
+        return v
+
+    @model_validator(mode="after")
+    def _lines(self):
+        for key in ("above", "below"):
+            blank = [k for k, t in enumerate(_names(getattr(self, key)), 1) if not t.strip()]
+            if blank:
+                raise ValueError(f"{key}: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
+        return self
+
+    @property
+    def sources(self) -> list[str]:
+        return [self.from_] if isinstance(self.from_, str) else list(self.from_)
+
+    @property
+    def targets(self) -> list[str]:
+        return [self.to] if isinstance(self.to, str) else list(self.to)
+
+    @property
+    def above_lines(self) -> list[str]:
+        return _names(self.above)
+
+    @property
+    def below_lines(self) -> list[str]:
+        return _names(self.below)
+
+
+class CycleBranch(BaseModel):
+    """An off-cycle branch (style-spec.md §15.5): a chain of straight steps on the line from the
+    circle's centre through one species, entering the cycle (the last `to` is on the circle: a
+    precatalyst activated) or leaving it (the first `from` is: a resting state, deactivation).
+    `angle`: the line's direction (degrees counter-clockwise from 3 o'clock) in place of the radial."""
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    steps: list[BranchStep] = Field(min_length=1)
+    angle: float | None = None
+
+    @model_validator(mode="after")
+    def _chain(self):
+        for k, (a, b) in enumerate(zip(self.steps, self.steps[1:]), 1):
+            if a.targets != b.sources:
+                raise ValueError(f"branch step {k}: `to` {a.to!r} must be the `from` of step {k + 1} ({b.from_!r}); "
+                                 "a branch is one chain of steps")
+        return self
+
+    @property
+    def positions(self) -> list[list[str]]:
+        """Every place along the chain, from the first `from` to the last `to`."""
+        return [st.sources for st in self.steps] + [self.steps[-1].targets]
+
+    def ends(self, members: list[str]) -> tuple[str, list[list[str]]]:
+        """("in" | "out", the chain's places off the circle, from the circle outward), given the
+        circle's species. Raises when the chain doesn't have exactly one end (one species) on it."""
+        pos = self.positions
+        on = [k for k, p in enumerate(pos) if any(n in members for n in p)]
+        first, last = pos[0], pos[-1]
+        if not on:
+            raise ValueError("branch: neither end is a species on the circle; a branch enters the cycle (its last "
+                             "`to` is on the circle) or leaves it (its first `from` is)")
+        if on == [0, len(pos) - 1]:
+            raise ValueError("branch: both ends are on the circle; a branch has one end on it (a step between two "
+                             "species on the circle is a cycle step)")
+        if any(k not in (0, len(pos) - 1) for k in on):
+            raise ValueError(f"branch: {', '.join(n for k in on for n in pos[k] if n in members)} is on the circle "
+                             "partway along the chain; only one end of a branch is on it")
+        end = pos[on[0]]
+        if len(end) != 1:
+            raise ValueError(f"branch: its end on the circle is one species, not a list ({end})")
+        if on[0] == 0:
+            return "out", pos[1:]
+        return "in", pos[-2::-1]
+
+    @property
+    def species(self) -> list[str]:
+        return [n for p in self.positions for n in p]
+
+
 class Cycle(BaseModel):
     """A catalytic cycle (references/scheme-schema.md, style-spec.md §15): species on a circle,
     `start` at 12 o'clock (or `start_at`), the steps in order round it, the last back to the first."""
@@ -1194,6 +1330,7 @@ class Cycle(BaseModel):
     stack: Literal["auto", "row", "column"] = "auto"  # list positions: auto = column near 3/9 o'clock, else row
     center: str | None = None  # text in the middle
     steps: list[CycleStep] = Field(min_length=2)
+    branches: list[CycleBranch] = Field(default_factory=list)  # off-cycle chains (style-spec.md §15.5)
 
     def ordered_steps(self) -> list[CycleStep]:
         """The steps from `start` on (step k leaves positions[k])."""
@@ -1218,6 +1355,17 @@ class Cycle(BaseModel):
     @property
     def tail_species(self) -> list[str]:
         return [t.species for st in self.steps for t in st.in_ + st.out if t.species]
+
+    @property
+    def branch_species(self) -> list[str]:
+        """The species of the branches off the circle, branch by branch from the circle outward."""
+        out = []
+        for b in self.branches:
+            try:
+                out += [n for p in b.ends(self.members)[1] for n in p]
+            except ValueError:
+                out += [n for n in b.species if n not in self.members]
+        return out
 
     @model_validator(mode="after")
     def _closed(self):
@@ -1560,6 +1708,9 @@ class Spec(BaseModel):
                         raise ValueError(f"step {i}: chair species {n!r} can't be a resonance contributor: contributors "
                                          "are aligned to each other, and a chair aligns to nothing (draw the "
                                          "contributors without chair)")
+                    if sp.loop is not None:
+                        raise ValueError(f"step {i}: species {n!r} with a loop can't be a resonance contributor "
+                                         "(a contributor is no species of its own; draw the loop in a reaction step)")
                     if sp.polymer is not None:
                         raise ValueError(f"step {i}: polymer species {n!r} can't be a resonance contributor: contributors "
                                          "are aligned to each other, and a polymer aligns to nothing (this may come "
@@ -1573,6 +1724,11 @@ class Spec(BaseModel):
                     [occurrence(n, True) for n in st.resonance[1:]]
                 prev, prev_ids = written, st.products
                 continue
+            if st.arrows:
+                looped = [n for n in st.sources + st.products if n in self.species and self.species[n].loop is not None]
+                if looped:
+                    raise ValueError(f"step {i}: {', '.join(looped)} has a loop; a mechanism step's species can't (the "
+                                     "loop stands for steps the curved arrows would draw; leave loop out)")
             if st.new_row and not st.sources:
                 raise ValueError(f"step {i}: a step with new_row needs `from` (it starts a new sequence)")
             src = st.sources or prev
@@ -1708,7 +1864,18 @@ class Spec(BaseModel):
             groups = [sorted(c.name for c in cyc if root(c.name) == r) for r in apart]
             raise ValueError(f"cycles: the meshes leave {' and '.join('/'.join(g) for g in groups)} apart; "
                              "every cycle meshes with another")
-        unused = sorted(names - set(members) - set(tails))
+        meshed = {n for ln in meshes for n in ln.mesh}
+        for c in cyc:
+            for b, br in enumerate(c.branches, 1):
+                end = br.positions[0 if br.ends(c.members)[0] == "out" else -1][0]
+                if end in meshed and br.angle is None:
+                    raise ValueError(f"cycle {c.name} branch {b}: {end!r} is meshed; the line from its circle's "
+                                     "centre through it points at the partner cycle: give the branch an `angle`")
+        branch = [n for c in cyc for n in c.branch_species]
+        dup = sorted({n for n in branch if branch.count(n) > 1})
+        if dup:
+            raise ValueError(f"cycles: branch species {', '.join(dup)} used twice; each is drawn once")
+        unused = sorted(names - set(members) - set(tails) - set(branch))
         if unused:
             raise ValueError(f"species not used in the cycles: {', '.join(unused)}")
         return self
@@ -1736,7 +1903,26 @@ class Spec(BaseModel):
         dup = sorted({n for n in tails if tails.count(n) > 1})
         if dup:
             raise ValueError(f"{what}: tail species {', '.join(dup)} used twice; each is drawn once")
-        left = sorted(names - set(c.members) - set(tails))
+        circles = {n for cy in self.all_cycles for n in cy.members}
+        for b, br in enumerate(c.branches, 1):
+            try:
+                _, chain = br.ends(c.members)
+            except ValueError as e:
+                raise ValueError(f"{what} {e}".replace("branch:", f"branch {b}:", 1)) from None
+            for n in br.species:
+                if n not in names and n not in circles:
+                    raise ValueError(f"{what} branch {b}: unknown species {n!r}")
+            for n in (n for p in chain for n in p):
+                if n in circles:
+                    raise ValueError(f"{what} branch {b}: {n!r} is on a circle; a branch's other species are drawn "
+                                     "off it (give it its own name)")
+                if n in tails:
+                    raise ValueError(f"{what} branch {b}: {n!r} is a tail species; each species is drawn once "
+                                     "(give it its own name)")
+        dup = sorted({n for n in c.branch_species if c.branch_species.count(n) > 1})
+        if dup:
+            raise ValueError(f"{what}: branch species {', '.join(dup)} used twice; each is drawn once")
+        left = sorted(names - set(c.members) - set(tails) - set(c.branch_species))
         if unused and left:
             raise ValueError(f"species not used in the cycle: {', '.join(left)}")
         return self
@@ -1751,7 +1937,7 @@ class Spec(BaseModel):
         """Species in drawing order, left to right and row by row (a cycle: round the circle from
         its start, then the tails' species)."""
         if self.all_cycles:
-            return [n for c in self.all_cycles for n in c.members + c.tail_species]
+            return [n for c in self.all_cycles for n in c.members + c.tail_species + c.branch_species]
         if not self.steps:
             return list(self.species)
         out: list[str] = []

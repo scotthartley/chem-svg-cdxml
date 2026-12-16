@@ -1602,6 +1602,68 @@ the photoredox entry dropped its `reversed:`.
 Held by `tests/test_cycles.py` (touching circles, the meshed arcs' middles on the line of centers,
 both turning senses, `arrange`, ids) and `tests/broken/cycles_*.yaml` (the refusals).
 
+### 15.5 Off-cycle branches (ours, unmeasured; `cycle._place_branch`; release-1.1.md F9)
+
+No reference: the arrows, heads and conditions are §3's and §13.1's straight ones at any angle;
+the positions are placement defaults, like the tails' (§15.2). User decisions 2026-12-15: a branch
+is straight and radial, and a chain of steps (precatalyst → intermediate → active catalyst).
+
+| Rule | Key (x1.0) |
+|---|---|
+| A branch has one end on the circle: entering (its last `to` is a circle species: arrows point in) or leaving (its first `from` is: arrows point out). Its other places lie on the ray from the circle's center through that species' position, or along `angle` (degrees counter-clockwise from 3 o'clock) | — |
+| Each arrow starts `clear` beyond the ink hull before it along the ray (the circle position's hull: species, numbers, '+'), and the next place's ink hull (box centered on the ray) sits `clear` beyond its far end | `cycle.clear` 9.0 |
+| Arrow length: `arrow_min_length`, or what its conditions need: the widest block's extent along the ray (\|uₓ\| w + \|u_y\| h) + `conditions_pad` each end + the heads' room (§3.6: one `head_inset`, two on an equilibrium) | `scheme.arrow_min_length` 40.0, `scheme.conditions_pad` |
+| Conditions horizontal, stacked at `line_pitch`, centered beside the arrow's middle (tail → notch; an equilibrium's whole length), their ink box `tail_text_gap` from the shaft's ink (an equilibrium's or no-reaction arrow's outer edge, as §3.6 / §3.8). `above` goes on the side facing up (on a vertical ray, the right), `below` opposite; on a horizontal ray this is a scheme step's look | `cycle.tail_text_gap` 2.5 |
+| A place with several species (a list) is a scheme row with '+' (as §15.2's rows), with its numbers on one baseline | `scheme.plus_gap` |
+| Placed after the tails, which keep their places. A branch is crowded when its species, arrows or conditions come within `clear` of a circle position's ink hull or the circle's arrows, or within `label_clear` of a step label, the center text, a tail or an earlier branch (its own conditions within `label_clear` of its species, too). Then a lone `above` / `below` takes the other side; then the ray turns +15°, −15°, +30°, −30° off the radial (not with `angle`); then every arrow grows 8 and 16 pt. Still crowded: the radial, reported by `validate.py` | `cycle.label_clear` 4.0 |
+| Interacting cycles (§15.4): a branch is part of its cycle's ink when meshed cycles are checked for crowding. On a meshed species the radial points at the partner cycle, so a branch there needs `angle` (refused without) | — |
+
+CDXML: each branch arrow is a straight `<arrow>` with its legacy `<graphic GraphicType="Line">`
+(§13.1's head attributes; at a slant, the `<arrow>` BoundingBox is the drawn arrow's ink box, as
+ChemDraw's re-saves store it: gate phase 21, within 0.33 pt), its conditions a centered caption per
+side, and a `<step>` in the cycle's `<scheme>` (reactants its `from`, products its `to`, the captions
+above / below). Gate phase 21 (re-saves 2026-12-15): ChemDraw kept every branch arrow (Head3D /
+Tail3D within 0.08 pt). When the file holds only branch steps beside a cycle (cycles_branch_x1.0) it
+keeps them as written; on a larger cycle (m6_heck_precat_cycle_x1.0) it re-derives the steps from
+the geometry and regroups them, as for phases 6 and 16 (§15.3), and reads formula-like captions
+(PPh3, PhBr) and the number "I" as fragments.
+Branch steps get no electron or closure check (no curved arrows; a cycle's arcs get none either).
+
+Held by `tests/test_cycle_branches.py` (entry and exit, the radial and `angle`, arrow ends `clear`
+from the hulls, lengths from the conditions, the conditions' sides, ids, the CDXML steps,
+interacting cycles, a crowded branch reported) and `tests/broken/cycle_branch_*.yaml`,
+`cycles_branch_mesh.yaml` (the refusals).
+
+### 15.6 Propagation loop (ours, unmeasured; `loop.py`, presets' `loop:` keys; release-1.1.md F10)
+
+No reference (user decision 2026-12-15): ChemDraw has no loop object. The arrow is §15.1's arc
+arrow (the circle from its center, radius and sweep; the measured head on the chord, both
+directions); size and offsets are hand-placed defaults on the 0.5 pt grid, picked for the first
+gallery render and pending the user's review of m7_raft_main (the other presets: x k on the grid by
+`derive.py`'s placement rule, `loop.sweep` copied).
+
+| Rule | Key (x1.0) |
+|---|---|
+| A species' `loop` draws a circular arc arrow beside it, on `side` (top, bottom, left, right; default top; on a cycle's circle, the side whose normal is nearest the outward direction at the position's equal-box angle, before a mesh turns the cycle) | — |
+| Its circle's center lies on the side's normal through the radical dot (a species with exactly one radical atom: the loop is that radical's), else through the ink-box center, its circle (plus half a shaft) `gap` from the species' ink hull | `loop.radius` 7.5, `loop.gap` 3.0 |
+| The arc sweeps `sweep` degrees, its opening centered on the direction back to the species, clockwise on screen by default (`direction: counterclockwise`) | `loop.sweep` 300 |
+| Text lines (richtext, caption size, stacked at `line_pitch`, centered) beyond the circle on the same side, their ink box `text_gap` from the circle's ink | `loop.text_gap` 2.0 |
+| `smiles`: the monomer's structure (bond length as the species), centered on the same line beyond the text, its ink box `text_gap` from the text's (or the circle's) | `loop.text_gap` 2.0 |
+| The loop is the last child of the species' group (`loop-<name>`): every layout measures the species with it (scheme rows and arrow gaps, cycle boxes, tails, branches, clash checks); the label checks skip it. Centering on a row's axis (`row.anchor_y`) leaves it out: the structure lines up with its neighbours and the loop rises above the row (user decision 2026-12-15) | — |
+| Refused on a resonance contributor and on a mechanism step's species (curved arrows) | — |
+
+CDXML: the arc is §15.3's arc arrow (`<arrow>` with `AngularSize` ±300, `Head3D` / `Tail3D` /
+`Center3D` on the drawn circle; the legacy `<graphic>`'s AngularSize is 360, past ChemDraw's
+270° arc tool), the text a centered caption per line. Gate phase 21 (re-saves 2026-12-15): ChemDraw
+keeps the `<arrow>` AngularSize ±300 and draws the 300° loop (the legacy `<graphic>` drops to 270,
+which it ignores beside the `<arrow>`), so `loop.sweep` stays 300. A `smiles` monomer is its own
+`<fragment>`. The loop is in no `<step>`; ChemDraw's re-save adds one per loop (the monomer the
+reactant, the species beside it the product: m7_raft_main_x1.0, two extra steps), harmless.
+
+Held by `tests/test_loop.py` (over the radical, the gap to the hull, the opening facing the species,
+both directions, the text gap, the ink joined to the species, translation, the CDXML arc and
+captions in a scheme, a cycle and a single species) and `tests/broken/loop_*.yaml`.
+
 ## 16. New style presets (`scripts/new_preset.py`)
 
 A style beyond the ACS presets comes from one ChemDraw file, the **style probe** (`presets/probe/style_probe.yaml`), not a

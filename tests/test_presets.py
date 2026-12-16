@@ -12,7 +12,7 @@ from chem_svg_cdxml.preset import available, load_preset
 PRESETS = Path(__file__).resolve().parents[1] / "presets"
 # dimensionless placement defaults (control offset / chord): the same in every preset
 RATIO_PLACEMENT = ("curved_arrow.curvature", "curved_arrow.loop_curvature", "cycle.tail_join_in", "cycle.tail_join_out",
-                   "cycle.tail_turn", "polymer.slash_angle")  # dimensionless: the same at every preset
+                   "cycle.tail_turn", "polymer.slash_angle", "loop.sweep")  # dimensionless: the same at every preset
 
 
 def _flat(d, prefix=""):

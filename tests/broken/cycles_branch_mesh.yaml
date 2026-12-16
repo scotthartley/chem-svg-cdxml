@@ -1,0 +1,22 @@
+# expect: is meshed; the line from its circle's centre through it points at the partner cycle
+preset: acs1996
+species:
+  a1: {smiles: "[Pd]"}
+  a2: {smiles: "Br[Pd]"}
+  b1: {smiles: "[Cu]"}
+  b2: {smiles: "Br[Cu]"}
+  pre: {smiles: "CC(=O)O[Pd]OC(C)=O"}
+cycles:
+  - name: pd
+    steps:
+      - {from: a1, to: a2}
+      - {from: a2, to: a1}
+    branches:
+      - steps:
+          - {from: pre, to: a2}
+  - name: cu
+    steps:
+      - {from: b1, to: b2}
+      - {from: b2, to: b1}
+links:
+  - {mesh: [a2, b1]}

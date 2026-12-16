@@ -1,0 +1,4 @@
+# expect: loop text: line 1 is empty
+preset: acs1996
+species:
+  r: {smiles: "C[CH2]", loop: {text: " "}}

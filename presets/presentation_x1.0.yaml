@@ -50,6 +50,10 @@ placement:
   - cycle.label_clear
   - cycle.label_pair_clear
   - cycle.mesh_gap
+  - loop.radius
+  - loop.sweep                      # degrees, the same at every preset
+  - loop.gap
+  - loop.text_gap
   - polymer.min_gap_x
   - polymer.gap_x
   - polymer.gap_above
@@ -143,6 +147,10 @@ derived:
   - lengths.label_outline_offset_y
   - lewis.bond_length
   - lone_pair.gap
+  - loop.gap
+  - loop.radius
+  - loop.sweep
+  - loop.text_gap
   - no_reaction.cross_width
   - no_reaction.hash_width
   - no_reaction.marks.large.mark_size
@@ -440,6 +448,11 @@ cycle:
   label_pair_clear: 19.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   mesh_gap: 0.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 
+loop:
+  radius: 15.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  sweep: 300.0  # derived: derived from acs1996 (dimensionless placement default), unmeasured
+  gap: 6.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  text_gap: 4.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 chair:
   vertices: [[0.0, 0.0], [-14.18, 24.55], [13.09, 16.75], [40.5, 24.55], [54.69, 0.0], [27.42, 7.8]]  # derived: derived from acs1996 x 1.969 (a template, exact in the bond length), unmeasured
   axial_up: [true, false, true, false, true, false]  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured

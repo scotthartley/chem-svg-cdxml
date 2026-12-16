@@ -235,6 +235,15 @@ of four attachments. By hand in ChemDraw, besides the re-saves (CDXML and SVG): 
 brackets as our SVG (arc, bulge, size), keep the nesting and the four-bracket group, and show each subscript (m on
 the graft at its lower bracket's right end)? --diff reports phase 2's items and the bracket objects as phase 7, with
 each group's nesting.
+Phase 21 (--phase 21, style-spec.md §15.5, §15.6; files in build/cdxml_gate/phase21/): render.py's CDXML output
+for m6_heck_precat_cycle_x1.0 (a precatalyst chain entering the cycle, a resting-state equilibrium leaving it at
+150°), cycles_branch_x1.0 (branches on interacting cycles, one straight down), m7_raft_main_x1.0 (propagation
+loops in a scheme) and loop_species_x1.0 / loop_cycle_x1.0 (a loop on a single species, counterclockwise, and on a
+cycle's tail species). Branch arrows are straight <arrow>s at any angle (GraphicType Line), each with a <step> in
+the cycle's <scheme>; loops are arc <arrow>s with AngularSize ±300 (the legacy <graphic> 360). By hand in
+ChemDraw, besides the re-saves (CDXML and SVG): does ChemDraw keep the slanted arrows and their heads, and an arc
+<arrow> past 270° (else loop.sweep falls back to 270), drawn as our SVG? --diff reports phase 2's items (arrows,
+arcs, captions).
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -306,7 +315,10 @@ PHASE18_REFS = ["bicyclic_x1.0"]
 PHASE18_SPECS = ["examples/m1/m1_bicyclic_x1.0.yaml"]
 PHASE19_SPECS = ["examples/m1/m1_atrop_x1.0.yaml", "tests/specs/atrop_step_x1.0.yaml"]
 PHASE20_SPECS = ["examples/m7/m7_polymers_2_x1.0.yaml", "tests/specs/polymer_2_step_x1.0.yaml"]
-PHASES = {"20": ([], PHASE20_SPECS), "19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE21_SPECS = ["examples/m6/m6_heck_precat_cycle_x1.0.yaml", "tests/specs/cycles_branch_x1.0.yaml",
+                 "examples/m7/m7_raft_main_x1.0.yaml", "tests/specs/loop_species_x1.0.yaml",
+                 "tests/specs/loop_cycle_x1.0.yaml"]
+PHASES = {"21": ([], PHASE21_SPECS), "20": ([], PHASE20_SPECS), "19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1452,12 +1464,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "
                          "10: retrosynthetic and no-reaction arrows; 11: transition states; 12: bracketed ions; "
-                         "13-19: see the module docstring; 20: polymers with several segments")
+                         "13-19: see the module docstring; 20: polymers with several segments; "
+                         "21: cycle branches and propagation loops")
     args = ap.parse_args(argv)
     if args.lewis_draft:
         for p in lewis_draft():

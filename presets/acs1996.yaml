@@ -142,6 +142,10 @@ placement:
   - cycle.label_clear
   - cycle.label_pair_clear
   - cycle.mesh_gap
+  - loop.radius
+  - loop.sweep                      # degrees, the same at every preset
+  - loop.gap
+  - loop.text_gap
   - polymer.min_gap_x
   - polymer.gap_x
   - polymer.gap_above
@@ -391,6 +395,12 @@ cycle:                              # catalytic cycles (style-spec.md §15.2); n
   label_clear: 4.0                    # unmeasured placement default (user decision 2026-10-29, cycle spike): step label ink <-> species ink, other labels, the center text (the radius grows to keep it)
   label_pair_clear: 10.0              # unmeasured placement default (user decision 2026-10-30: one caption em; 4.0 read as one line): step label ink <-> another step label (the radius grows to keep it)
   mesh_gap: 0.0                       # unmeasured placement default (user decision 2026-12-14: the meshed arcs touch, so each cycle's species reads as a reagent of the other): between two meshed cycles' circles where their linked arcs face each other
+
+loop:                               # propagation loop beside a species (style-spec.md §15.6); no reference: ChemDraw has no loop object
+  radius: 7.5                        # unmeasured placement default (2026-12-15, user-approved on m7_raft_main): the loop's circle; about half a bond length
+  sweep: 300.0                      # unmeasured placement default (2026-12-15, pending review): degrees the arc turns, its 60° opening facing the species; dimensionless, the same at every preset
+  gap: 3.0                           # unmeasured placement default (2026-12-15, pending review): the species' ink hull -> the circle's ink
+  text_gap: 2.0                      # unmeasured placement default (2026-12-15, pending review): the circle's ink -> its text's ink box, on the far side
 
 chair:                              # chair_x1.0 (measure_refs.py --chair); ChemDraw Conformers templates, exact; style-spec.md §14.1
   vertices: [[0, 0], [-7.2, 12.47], [6.65, 8.51], [20.57, 12.47], [27.78, 0], [13.93, 3.96]]  # fragment 1 (chair): vertex offsets from vertex 1, pt, y down; the flipped chair is its exact mirror (ChemDraw's own flipped template, fragment 2, is not: its middle vertices sit 0.31 pt from the mirror; not used, §14.1)

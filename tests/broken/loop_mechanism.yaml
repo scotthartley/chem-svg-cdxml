@@ -1,0 +1,13 @@
+# expect: has a loop; a mechanism step's species can't
+preset: acs1996
+species:
+  chain:   {smiles: "[*:1][CH2:2][CH:3]c1ccccc1", chain_ends: [1], loop: {text: M}}
+  styrene: {smiles: "[CH2:4]=[CH:5]c1ccccc1"}
+  longer:  {smiles: "[*:1][CH2:2][CH:3](c1ccccc1)[CH2:4][CH:5]c1ccccc1", chain_ends: [1]}
+steps:
+  - from: [chain, styrene]
+    to: longer
+    arrows:
+      - {type: fishhook, from: "electron(3)", to: "between(3,4)"}
+      - {type: fishhook, from: "bond(4=5)", to: "between(3,4)"}
+      - {type: fishhook, from: "bond(4=5)", to: "atom(5)"}

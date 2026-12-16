@@ -203,6 +203,7 @@ class CdxArrow:
     head: Point
     kind: str = "forward"  # forward | equilibrium | equilibrium_products | equilibrium_reactants | resonance | retro | no_reaction(_hash)
     variant: str | None = None  # arrow.heads variant; None: the preset's default_head
+    ink: tuple | None = None  # a slanted arrow's drawn ink box (its BoundingBox; arrow_box)
 
 
 @dataclass
@@ -1020,9 +1021,17 @@ class _Writer:
         return attrs
 
     def arrow_box(self, a: CdxArrow, attrs: dict, tail3d: Point, head3d: Point) -> tuple:
-        """<arrow> BoundingBox of a horizontal arrow (module docstring)."""
+        """<arrow> BoundingBox of a horizontal arrow (module docstring). A slanted one (a cycle
+        branch, style-spec.md §15.5): its drawn ink box, as ChemDraw's re-saves store it (gate phase 21:
+        within 0.5 pt); without one, the horizontal box turned onto it, boxed."""
+        if a.ink is not None and abs(a.head[1] - a.tail[1]) > 1e-6:
+            return a.ink
         if abs(a.head[1] - a.tail[1]) > 1e-6:
-            raise CdxmlUnsupported("CDXML arrow boxes are measured for horizontal arrows only")
+            L, u = math.dist(a.tail, a.head), unit(sub(a.head, a.tail))
+            flat = CdxArrow((0.0, 0.0), (L, 0.0), a.kind, a.variant)
+            x0, y0, x1, y1 = self.arrow_box(flat, attrs, *self.arrow_ends(flat))
+            pts_ = [add(a.tail, add(mul(u, x), mul((-u[1], u[0]), y))) for x in (x0, x1) for y in (y0, y1)]
+            return (min(p[0] for p in pts_), min(p[1] for p in pts_), max(p[0] for p in pts_), max(p[1] for p in pts_))
         y, mpad = a.tail[1], self.preset.cdxml.mark_box_pad
         x0, x1 = min(a.tail[0], a.head[0]), max(a.tail[0], a.head[0])
         if a.kind == "retro":  # the arms' reach across, the tip padded more (arrows_retro_x1.0, §3.8)
@@ -1047,7 +1056,8 @@ class _Writer:
         id, arrow id, box, arrow element)."""
         attrs = self.arrow_attrs(a)
         tail3d, head3d = (add(p, off) for p in self.arrow_ends(a))
-        a = CdxArrow(add(a.tail, off), add(a.head, off), a.kind, a.variant)
+        ink = None if a.ink is None else (a.ink[0] + off[0], a.ink[1] + off[1], a.ink[2] + off[0], a.ink[3] + off[1])
+        a = CdxArrow(add(a.tail, off), add(a.head, off), a.kind, a.variant, ink)
         box = self.arrow_box(a, attrs, tail3d, head3d)
         c = mul(add(head3d, tail3d), 0.5)
         d = sub(head3d, tail3d)
@@ -1436,7 +1446,17 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
 def species_records(placed: list[Placed], svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
     """The CdxScheme of laid-out species (each Placed's molecule, Drawer and offset), in the frame
     of the SVG that to_svg wrote with `svg_offset`."""
-    return CdxScheme([(p.mol, p.drawer, add(p.offset, svg_offset)) for p in placed], offset=svg_offset)
+    out = CdxScheme([(p.mol, p.drawer, add(p.offset, svg_offset)) for p in placed], offset=svg_offset)
+    for p in placed:  # a propagation loop: an arc arrow (§15.3) and a centered caption (style-spec.md §15.6)
+        lp = p.loop
+        if lp is not None:
+            out.arcs.append(CdxArc(lp.center, lp.r, lp.a0, lp.a1, "forward", lp.variant, lp.group.children[0].ink_bbox()))
+            if lp.lines:
+                out.texts.append(CdxText(list(lp.lines), "Center"))
+            if lp.monomer is not None:  # after every species, so step indices stay the species'
+                m, d, o = lp.monomer
+                out.species.append((m, d, add(o, svg_offset)))
+    return out
 
 
 def _plus_text(run: TextRun) -> CdxText:
@@ -1539,6 +1559,18 @@ def _cycle_into(out: CdxScheme, names: list[str], cyc: CycleLayout, spec: Spec) 
         if arc.kind == "equilibrium_reactants":  # Head3D at the start: ChemDraw reads the step backwards
             src, dst = dst, src
         out.schemes[-1].append(CdxStep(src, dst, None, above, arcs=main))
+    for br in cyc.branches:  # straight arrows, a <step> each in the cycle's <scheme> (style-spec.md §15.5)
+        for st in br.steps:
+            out.arrows.append(CdxArrow(st.tail, st.head, st.kind, spec.arrow_head, st.group.children[0].ink_bbox()))
+            sides = []
+            for lines in (st.above, st.below):
+                if lines:
+                    out.texts.append(CdxText(list(lines), "Center"))
+                sides.append([len(out.texts) - 1] if lines else [])
+            src, dst = [names.index(n) for n in st.sources], [names.index(n) for n in st.targets]
+            if st.kind == "equilibrium_reactants":
+                src, dst = dst, src
+            out.schemes[-1].append(CdxStep(src, dst, len(out.arrows) - 1, *sides))
     if cyc.center_text is not None:
         out.texts.append(CdxText([cyc.center_text]))
 
