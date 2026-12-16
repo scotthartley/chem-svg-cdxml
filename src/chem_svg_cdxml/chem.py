@@ -1088,11 +1088,11 @@ def _alias_label(a: Chem.Atom, reg: abbrev.Registry | None = None) -> tuple[bool
                              f"{a.GetTotalNumHs(includeNeighbors=False)} H")
         if a.GetDegree() > 1:
             raise ValueError(f"atom {a.GetIdx() + 1}: alias {alias!r} on a carbon with {a.GetDegree()} bonds: "
-                             "ChemDraw's CH2 / CH labels on internal carbons are not measured (style-spec.md Open 8), "
+                             "ChemDraw's CH2 / CH labels on internal carbons are not measured, "
                              "so they aren't drawn; remove the alias (the carbon is drawn as a vertex)")
         return True, None
     raise ValueError(f"atom {a.GetIdx() + 1}: alias {alias!r} is a nickname or condensed label we don't "
-                     f"draw; define it under the spec's `abbreviations:` (style-spec.md §3.5)")
+                     f"draw; define it under the spec's `abbreviations:` (references/schema/schemes.md)")
 
 
 def composed_info(key: str, element: str, degree: int, n_h: int | None = None,
@@ -1154,7 +1154,7 @@ def show_carbons(m: Molecule, which: str | list[str | int] | None) -> Molecule:
         inner = sorted(a.id for a in m.atoms if a.id in ids and m.degree(a.idx) > 1)
         if inner:
             raise ValueError(f"show_carbons: carbon {', '.join(inner)} in {m.name} is not terminal; ChemDraw's "
-                             "CH2 / CH labels on internal carbons are not measured (style-spec.md Open 8), so they "
+                             "CH2 / CH labels on internal carbons are not measured, so they "
                              "aren't drawn: list terminal carbons only, or use show_carbons: terminal")
     for a in m.atoms:
         if a.element == "C" and m.degree(a.idx) <= 1 and (which == "terminal" or a.id in ids):
@@ -1188,7 +1188,7 @@ def condense(mol: Chem.Mol, labels: list[str] | None, name: str = "",
     text = [lab for lab in labels if reg.get(lab) is not None and reg.get(lab).kind == "text"]
     if text:
         raise ValueError(f"{name}: abbreviate {', '.join(text)}: a text label has no structure to collapse; "
-                         "draw it on a stand-in atom with `labels:` (style-spec.md §3.5)")
+                         "draw it on a stand-in atom with `labels:` (references/schema/schemes.md)")
     found = _find_groups(mol, labels, reg)
     missing = [lab for lab in labels if lab not in {sg.GetProp("LABEL") for sg in found}]
     retry = {lab: _formula_groups(lab, reg) for lab in missing}

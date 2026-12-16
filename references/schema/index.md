@@ -29,7 +29,7 @@ Which features combine, with a shipped example of each: `references/feature-matr
 
 This is schema 1, read by every chem-svg-cdxml 1.x. A spec that validates on 1.0 validates on
 every 1.x and draws the same, except for style values corrected against a ChemDraw measurement
-(noted in `CHANGELOG.md`). 1.x may add keys and add errors for combinations that drew wrongly; it
+(noted in the changelog). 1.x may add keys and add errors for combinations that drew wrongly; it
 won't rename or remove a key.
 
 | Key | Type | Meaning |

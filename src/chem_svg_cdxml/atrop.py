@@ -416,7 +416,7 @@ def finish(mol: Chem.Mol, m) -> None:
                 done += 1
         if not done:
             raise ValueError(f"axial {info['name']}: neither half has a six-membered ring edge parallel to the axis "
-                             "to mark (style-spec.md §24)")
+                             "to mark")
         m.atrop.append({"axis": (a, b), "config": info["config"], "name": info["name"]})
     if bold and not any(at.HasProp(USER_KEKULE) for at in mol.GetAtoms()):
         _kekule_for(mol, m, bold)

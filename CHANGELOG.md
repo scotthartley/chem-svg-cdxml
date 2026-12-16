@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Docs reorganized for use sessions: the spec schema is split into `references/schema/`, one file per feature
+  (`scheme-schema.md` is gone), and SKILL.md names the file for each feature. The development docs
+  (`style-spec.md`, `lessons.md`, `renderer-spike.md`) moved to `docs/`; error messages no longer cite them.
 - A species with `align_to:` a transition state takes its own `orientation:`, as with `align_to:` a haptic or
   coordination complex: nothing aligns to these. It used to be refused as "aligned to" the transition state.
 - Propagation loops: `loop: {text: ["M", "*k*_p"]}` on a species draws the small circular arrow of a step that gives

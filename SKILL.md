@@ -12,7 +12,7 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
 ## Workflow
 
 1. **Write a spec** (YAML). The core is below; for each feature the request needs, read its file
-   in `references/schema/` first (table under "Features"). Steps, arrows, conditions: `schemes.md`.
+   in `references/schema/` first (table under "Features"). Steps, arrows, conditions: `schema/schemes.md`.
    ```yaml
    preset: acs1996          # or acs1996_x0.8, acs1996_x0.6, or any in presets/
    species:
