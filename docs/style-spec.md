@@ -2378,5 +2378,13 @@ itself draws in the examples.
 | Spec | `long_bonds: auto` (default), `off`, or a factor (that step on every bond between two labels) | — | `Species.long_bonds` |
 
 Check: coord_geom_x1.0's hand-stretched wedged complexes (1.250, §22) come out 1.25 by this rule alone. CDXML: the
-document's BondLength is unchanged; a stretched bond is its coordinates only (gate phase 22 for a re-save).
+document's BondLength is unchanged; a stretched bond is its coordinates only.
+
+Gate (`cdxml_gate.py --phase 22`; re-saves 2026-12-16 in `reference_renders/resaves/phase22/`): ChemDraw keeps
+every stretched bond, each node where we put it (to 0.01), and the stretched hashed Mn–CO leg's two marks, as
+ours. The rest changes as in earlier gates: Cp bonds lose Order 1.5, crossings get CrossingBonds, metal charges
+move into the labels, an NH₃ caption becomes a formula fragment (§21.1, §22.1). Two display differences are not
+from the stretch: ChemDraw centres bare ethylene's C=C in Zeise's salt (no DoublePosition), so its lower line
+meets the η² line; and it draws the dppe Pd–Cl at 240° up under the P of Pd, longer than our clip (2.58 pt
+ours vs about 5 in coord_geom_x1.0 at 1.0). Both are open.
 
