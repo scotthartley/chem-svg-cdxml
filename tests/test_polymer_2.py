@@ -258,3 +258,37 @@ def test_cdxml_groups():
     assert all(b[1] == b[3] for b in graft_bars)  # horizontal
     crossing = [a.find("crossingbond").get("BondID") for a in tops[4].findall("bracketattachment")]
     assert len(set(crossing)) == 4
+
+
+POEGMA = "*CC(C)(*)C(=O)O[CH2:1][CH2:2][O:3]"
+
+
+def test_graft_on_a_methacrylate():
+    """A methyl on the stem and a carbonyl on the graft's first atom (POEGMA, inbox 2026-12-16): RDKit's pinned
+    layout came back turned, and the graft ran into the chain end (chem._hold fits it back)."""
+    m = _one({"polymer": {"units": [{"smiles": POEGMA + "*", "repeats": [{"atoms": [1, 2, 3]}]}]}})
+    (rp,) = m.polymer.repeats
+    assert rp.graft
+    stem_y = min(a.y for a in m.atoms if a.seg == 1 and a.element == "C" and m.degree(a.idx) == 4)
+    assert all(m.atoms[i].y > stem_y for i in rp.atoms)  # hung below the backbone
+
+
+def test_graft_end_group():
+    """`end:` (inbox 2026-12-16): the end group's first atom after the bracket, its terminal carbon labeled (a bare
+    line end would read as the free '*')."""
+    m = _one({"polymer": {"units": [{"smiles": POEGMA + "[CH3:4]", "repeats": [{"atoms": [1, 2, 3], "end": 4}]}]}})
+    (rp,) = m.polymer.repeats
+    me = next(a for a in m.atoms if a.map == 4)
+    assert me.idx not in rp.atoms and me.show_label and not me.end
+    assert not any(a.end == "dangling" for i in rp.atoms for a in [m.atoms[w] for w, _ in m.neighbors(i)])
+    m = _one({"abbreviate": ["OMe"], "polymer": {"units": [
+        {"smiles": POEGMA + "[CH2:5][CH2:6]OC", "repeats": [{"atoms": [1, 2, 3], "end": 5}]}]}})
+    assert any(a.abbrev == "OMe" for a in m.atoms)
+
+
+@pytest.mark.parametrize("r, msg", [({"atoms": [1, 2, 3], "end": 2}, "end 2 must be an atom outside the repeat"),
+                                    ({"atoms": [1, 2], "end": 4}, "end 4 must be an atom outside the repeat, bonded"),
+                                    ({"atoms": [1, 2, 3], "end": 9}, "no atom has map number 9")])
+def test_graft_end_refusals(r, msg):
+    with pytest.raises(ValueError, match=msg):
+        polymer.assemble(Polymer.model_validate({"units": [{"smiles": POEGMA + "[CH3:4]", "repeats": [r]}]}))

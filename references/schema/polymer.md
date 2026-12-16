@@ -63,6 +63,11 @@ species:
       units:
         - {smiles: "*CC(*)c1ccccc1", label: x}
         - {smiles: "*CC(*)[CH:4](c1ccccc1)[CH2:5]*", label: y, repeats: [{atoms: [4, 5]}]}
+  poegma:                                  # a PEG graft ending in CH3 (end: the end group's first atom)
+    polymer:
+      units:
+        - smiles: "*CC(C)(*)C(=O)O[CH2:1][CH2:2][O:3][CH3:4]"
+          repeats: [{atoms: [1, 2, 3], end: 4}]
   crosslinked:                             # two styrene / DVB chains joined through the ring
     polymer:
       kind: random
@@ -72,9 +77,9 @@ species:
         bond: [8, 9]
 ```
 
-Example: `examples/m7/m7_polymers_2_x1.0.yaml`.
+Examples: `examples/m7/m7_polymers_2_x1.0.yaml`, `examples/m7/m7_graft_end_x1.0.yaml` (graft end groups).
 
-- `repeats` (on a unit): `[{atoms, label, shape}]`, a repeat inside the unit with its own brackets
+- `repeats` (on a unit): `[{atoms, label, shape, end}]`, a repeat inside the unit with its own brackets
   and subscript (default `m`). `atoms`: map numbers in the unit's SMILES; branches off them that
   hold no `*` and don't come back to them belong to the repeat too (the graft's phenyl above needn't
   be mapped). Exactly two bonds must leave it. `shape`: `round` (default, parentheses) or `square`.
@@ -83,8 +88,11 @@ Example: `examples/m7/m7_polymers_2_x1.0.yaml`.
   - Off the backbone it is a **graft**: drawn straight down from its backbone atom as a zigzag, its
     brackets across the branch, its subscript at the lower bracket's right end. Its free end is a
     further `*` in the unit, bonded to the repeat: a unit's first two `*` are its head and tail, any
-    further `*` a graft's free end. The backbone atom carries the graft and at most one other side
-    group. Not on a backbone through a ring.
+    further `*` a graft's free end. Or an end group: `end` is the map number of its first atom
+    (bonded to the repeat), and that atom's branch is drawn after the bracket; its terminal carbons
+    are labeled (H₃C), since a bare line end reads as a free end. For OMe, end on the C after the
+    repeat's O, or let `abbreviate: [OMe]` take an end group's O–CH₃. The backbone atom carries the
+    graft and at most one other side group (a methacrylate's methyl). Not on a backbone through a ring.
   - A unit with repeats can't be `bracket: false`; repeats can't share atoms.
 - `crosslink: {polymer, bond}`: a second chain (a `polymer` of kind `homo` or `random`, with its own
   units, ends, label and ratio, no crosslink of its own) drawn below the first, joined by one bond

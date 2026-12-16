@@ -318,10 +318,13 @@ class PolymerRepeat(BaseModel):
     atoms by map number in the unit's SMILES; branches off them that hold no `*` and don't lead back to the
     chain belong to it too (a phenyl needn't be mapped). Exactly two bonds leave it, its crossing bonds. On
     the unit's backbone it is nested (-[...(OCH2CH2)m...]n-); on a branch it is a graft, drawn down from the
-    backbone with its brackets across the branch, its free end a further `*` in the unit. `shape`: round
-    (parentheses, the reference's) or square."""
+    backbone with its brackets across the branch, its free end a further `*` in the unit, or with `end` an
+    end group: `end` is the map number of its first atom, bonded to the repeat, and that atom's branch is
+    drawn after the bracket (-(CH2CH2O)m-CH3; inbox 2026-12-16). `shape`: round (parentheses, the
+    reference's) or square."""
     model_config = ConfigDict(extra="forbid")
     atoms: list[int] = Field(min_length=1)
+    end: int | None = None
     label: int | str = "m"
     shape: Literal["round", "square"] = "round"
 

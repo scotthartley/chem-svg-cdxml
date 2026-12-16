@@ -32,7 +32,7 @@ def _piece(smiles: str, n_stars: int, what: str, repeats=()) -> tuple[Chem.Mol, 
     except ValueError as e:
         raise ValueError(f"polymer {what}: {e}") from None
     stars = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0 and not a.GetAtomMapNum()]
-    reps = [_repeat_atoms(mol, r.atoms, stars, what) for r in repeats]
+    reps = [_repeat_atoms(mol, r.atoms, stars, what, r.end) for r in repeats]
     inside = set().union(*(r[0] for r in reps)) if reps else set()
     ends = stars[n_stars:]
     if len(stars) < n_stars or (len(stars) > n_stars and not repeats):
@@ -56,19 +56,25 @@ def _piece(smiles: str, n_stars: int, what: str, repeats=()) -> tuple[Chem.Mol, 
     return mol, stars[:n_stars], reps
 
 
-def _repeat_atoms(mol: Chem.Mol, maps: list[int], stars: list[int], what: str) -> tuple[set[int], list[tuple[int, int]]]:
+def _repeat_atoms(mol: Chem.Mol, maps: list[int], stars: list[int], what: str,
+                  end: int | None = None) -> tuple[set[int], list[tuple[int, int]]]:
     """A repeat inside a unit: its mapped atoms and every branch off them that holds no `*` and doesn't come back to
-    them (a pendant phenyl); and the bonds leaving it, (inside atom, outside atom)."""
+    them (a pendant phenyl), except the branch at the end group's first atom `end` (a map number); and the bonds
+    leaving it, (inside atom, outside atom)."""
     by_map = chem.idx_by_map(mol)
-    missing = [m for m in maps if m not in by_map]
+    missing = [m for m in maps + ([end] if end is not None else []) if m not in by_map]
     if missing:
         raise ValueError(f"polymer {what}: repeat {maps}: no atom has map number {missing[0]}")
     core = {by_map[m] for m in maps}
+    end_idx = by_map[end] if end is not None else None
+    if end is not None and (end_idx in core or not any(nb.GetIdx() in core for nb in mol.GetAtomWithIdx(end_idx).GetNeighbors())):
+        raise ValueError(f"polymer {what}: repeat {maps}: end {end} must be an atom outside the repeat, bonded to it "
+                         "(the end group's first atom)")
     atoms = set(core)
     for i in core:
         for nb in mol.GetAtomWithIdx(i).GetNeighbors():
             w = nb.GetIdx()
-            if w in atoms:
+            if w in atoms or w == end_idx:
                 continue
             side = set(branch(mol, w, i))
             if not side & set(stars) and not side & core:
@@ -89,6 +95,16 @@ def assemble(p, chain: int = 0, first_rep: int = 1) -> Chem.Mol:
         pieces.append((m, None, s, 0, []))
     for k, u in enumerate(p.units, 1):
         m, (h, t), reps = _piece(u.smiles, 2, f"unit {k}", u.repeats)
+        for r in u.repeats:
+            if r.end is not None:  # a graft's end group: its first atom (PolymerRepeat.end)
+                e = chem.idx_by_map(m)[r.end]
+                m.GetAtomWithIdx(e).SetBoolProp(chem.POLY_GEND, True)
+                inside = next(nb.GetIdx() for nb in m.GetAtomWithIdx(e).GetNeighbors()
+                              if nb.GetAtomMapNum() in r.atoms)
+                for i in branch(m, e, inside):  # its terminal carbons labeled: a bare line end reads as a free '*'
+                    a = m.GetAtomWithIdx(i)
+                    if a.GetAtomicNum() == 6 and a.GetDegree() == 1:
+                        a.SetBoolProp(chem.POLY_GEND_C, True)
         pieces.append((m, h, t, k, reps))
     if p.end:
         m, (s,), _ = _piece(p.end, 1, "end")

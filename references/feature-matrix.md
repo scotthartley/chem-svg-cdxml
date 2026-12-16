@@ -18,7 +18,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `bicyclic` (bridged cages, automatic) | ✓ m1_bicyclic (perspective, flat) | ✓ | ✓ | ✓ | ✓ |
 | `axial` (atropisomers) | ✓ m1_atrop (BINOL, BINAP, a phosphoric acid, two axes) | ✓ | ✓ | ✓ | ✓ |
 | `polymer` | ✓ m7_polymers, m7_raft | ✓ m7_scheme; m2_rows (`new_row`) | ✗ (`chain_ends` on a SMILES species instead: ✓ m7_propagation) | ✗ (a polymer aligns to nothing) | ✓ m6_atrp_cycle |
-| `polymer` `repeats` (nested, graft), `crosslink` | ✓ m7_polymers_2 (nested PEG, graft, crosslinked chains) | ✓ | ✗ (as `polymer`) | ✗ (as `polymer`) | ✓ |
+| `polymer` `repeats` (nested, graft), `crosslink` | ✓ m7_polymers_2 (nested PEG, graft, crosslinked chains), m7_graft_end | ✓ | ✗ (as `polymer`) | ✗ (as `polymer`) | ✓ |
 | `kekule` | ✓ m1_kekule | ✓ m2_rows | ✓ | ✓ m4_carbene | ✓ m6_dmap_cycle |
 | `molfile` | ✓ | ✓ | ✓ m3_bf3 | ✓ m3_bf3 | ✓ m6_sensitizer_cycle |
 | `triplet` / carbenes | ✓ m1_carbenes | ✓ m4_carbene | ✓ m4_carbene | ✓ m4_carbene | ✓ m6_sensitizer_cycle (tail) |

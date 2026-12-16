@@ -57,6 +57,9 @@ from .geometry import Point, add, angle_diff, direction_deg, point_in_polygon, r
 ABBREV_PROP = "_abbrevInfo"  # atom: a collapsed dummy atom's abbrev.LabelInfo (JSON)
 POLY_SEG = "_polySeg"  # atom (polymer.py): its segment (0 start side, k unit k, n + 1 end side)
 POLY_END = "_polyEnd"  # atom (polymer.py): a '*' drawn as a chain end, "dangling" or "wavy"
+POLY_GEND = "_polyGraftEnd"  # atom (polymer.py): the first atom of a graft's end group (PolymerRepeat.end)
+POLY_GEND_C = "_polyGraftEndC"  # atom (polymer.py): a terminal carbon of a graft's end group, labeled (CH3): a bare
+# line end there would read as the graft's free '*' end
 POLY_REP = "_polyRep"  # atom (polymer.py): the repeat inside a unit it belongs to (1, 2, ... across the polymer)
 POLY_CHAIN = "_polyChain"  # atom (polymer.py): 1 on a crosslinked second chain (none: the first)
 TS_PROP = "_tsBond"  # bond (ts.py): a transition-state bond, "partial" | "hbond"
@@ -625,7 +628,39 @@ def pinned_layout(mol: Chem.Mol, coord_map: dict[int, Geometry.Point2D]) -> Chem
     m = Chem.Mol(mol)
     with prefer_coordgen(False):
         rdDepictor.Compute2DCoords(m, coordMap=coord_map)
+    _hold(m, coord_map)
     return m
+
+
+def _hold(m: Chem.Mol, coord_map: dict[int, Geometry.Point2D]) -> None:
+    """RDKit sometimes returns coordMap's atoms in their shape but turned (a methacrylate's backbone
+    with its ester graft came back near vertical: inbox 2026-12-16, M5 r5 comb_polymer). Fit the
+    whole layout back onto them: the best rotation (or mirror image) and translation."""
+    conf = m.GetConformer()
+    ids = list(coord_map)
+    got = [complex(conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y) for i in ids]
+    want = [complex(coord_map[i].x, coord_map[i].y) for i in ids]
+    if len(ids) < 2 or max(abs(g - w) for g, w in zip(got, want)) < 1e-3:
+        return
+    cg, cw = sum(got) / len(got), sum(want) / len(want)
+    best = None
+    for mirror in (False, True):
+        g = [(z - cg).conjugate() if mirror else z - cg for z in got]
+        r = sum((w0 - cw) * z.conjugate() for w0, z in zip(want, g))
+        if abs(r) < 1e-12:
+            continue
+        r /= abs(r)  # unit rotation
+        err = sum(abs(r * z + cw - w0) for z, w0 in zip(g, want))
+        if best is None or err < best[0]:
+            best = (err, mirror, r)
+    if best is None:
+        return
+    _, mirror, r = best
+    for k in range(m.GetNumAtoms()):
+        p = conf.GetAtomPosition(k)
+        z = complex(p.x, p.y) - cg
+        z = r * (z.conjugate() if mirror else z) + cw
+        conf.SetAtomPosition(k, (z.real, z.imag, 0.0))
 
 
 def layout_2d(mol: Chem.Mol, chicken_foot: bool = True) -> None:
@@ -949,6 +984,7 @@ def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | Non
         i = a.GetIdx()
         mp = a.GetAtomMapNum() or None
         show, key = _alias_label(a)
+        show = show or a.HasProp(POLY_GEND_C)
         info = label_info(a) if key else None
         element = info.element if info and a.GetAtomicNum() == 0 else a.GetSymbol()
         if info is not None and info.kind == "text":  # no chemistry: drawn on its stand-in, which keeps its element

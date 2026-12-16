@@ -139,10 +139,10 @@ def _graft_paths(mol: Chem.Mol, path: list[int]) -> list[list[int]]:
         if atoms & on:
             continue
         ends = [nb.GetIdx() for i in atoms for nb in mol.GetAtomWithIdx(i).GetNeighbors()
-                if nb.GetIdx() not in atoms and nb.HasProp(POLY_END)]
+                if nb.GetIdx() not in atoms and (nb.HasProp(POLY_END) or nb.HasProp(chem.POLY_GEND))]
         if not ends:
             raise ValueError("polymer: a repeat off the backbone is a graft and needs a free end: a further '*' "
-                             "bonded to the repeat")
+                             "bonded to the repeat, or an end group (`end:`)")
         # breadth first from the free end to the backbone
         prev, queue = {ends[0]: None}, [ends[0]]
         stem = None
@@ -332,6 +332,9 @@ def _tree_layout(mol: Chem.Mol, path: list[int], phase: int, end_pendant: bool =
                 if g[j] in pos:
                     raise _Clash
                 pos[g[j]] = at(pos[g[j - 1]], out + (turn if j % 2 else -turn))
+            if free(g[-1]):  # an end group beyond its first atom (PolymerRepeat.end): continue the zigzag
+                a_in = ang(pos[g[-2]], pos[g[-1]])
+                grow(g[-1], free(g[-1]), a_in, 1 if (len(g) - 1) % 2 else -1)
             for j in range(1, len(g) - 1):
                 nbs = sorted(free(g[j]), key=lambda x: -size(x, g[j]))
                 if len(nbs) > 2:
