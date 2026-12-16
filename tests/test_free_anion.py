@@ -126,3 +126,23 @@ def test_generated_free_nickname_puts_the_group_on_minus_x():
     s = next(n for n in nodes if n.get("Element") == "16")
     x, y = (float(v) for v in s.get("p").split())
     assert x < -14 and abs(y) < 0.01
+
+
+@pytest.mark.parametrize("smiles, key", [("P(c1ccccc1)(c1ccccc1)c1ccccc1", "PPh3"), ("P(C1CCCCC1)(C1CCCCC1)C1CCCCC1", "PCy3")])
+def test_free_neutral_ligand_is_one_label_read_forward(smiles, key):
+    """A free PPh3 (inbox 2026-12-16, M5 r5 cycle_branch: drawn as a full structure beside Pd(PPh3)2): one
+    label when that label is asked for, read P first; its CDXML is the free label's form."""
+    m = chem.from_smiles(smiles, "x", P.lengths.bond_length, abbreviate=[key])
+    (a,) = m.atoms
+    assert not m.bonds and a.abbrev == key and a.element == "P" and a.charge == 0
+    lab = Drawer(m, P).labels[a.idx]
+    assert lab.h_side == "right" and "".join(r.text for r in lab.runs).startswith("P")
+    t = generated_nickname(a.abbrev_info, 0, P.lengths.bond_length)
+    assert t is not None
+
+
+def test_group_abbreviation_alone_does_not_merge_a_whole_molecule():
+    """abbreviate: [Ph] on diphenyl ether keeps O with two Ph labels (no OPh2): only a label asked for
+    is made whole."""
+    m = chem.from_smiles("O(c1ccccc1)c1ccccc1", "x", P.lengths.bond_length, abbreviate=["Ph"])
+    assert sorted(a.abbrev or a.element for a in m.atoms) == ["O", "Ph", "Ph"]

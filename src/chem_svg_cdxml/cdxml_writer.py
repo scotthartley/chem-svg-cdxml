@@ -332,8 +332,10 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
         raise CdxmlUnsupported(f"abbreviation {info.key}: {len(stars)} connection(s) for {degree} bond(s)")
     if degree:
         attach = stars[0].GetNeighbors()[0].GetIdx()
-    else:  # a free anion (TfO-): the charged heteroatom
+    else:  # a free anion (TfO-): the charged heteroatom; a free neutral label (PPh3): its heteroatom
         heads = [a.GetIdx() for a in m.GetAtoms() if a.GetSymbol() == info.element and a.GetFormalCharge()]
+        if not heads and not any(a.GetFormalCharge() for a in m.GetAtoms()):
+            heads = [a.GetIdx() for a in m.GetAtoms() if a.GetSymbol() == info.element]
         if len(heads) != 1:
             raise CdxmlUnsupported(f"abbreviation {info.key}: no single charged {info.element} to attach at")
         attach = heads[0]
@@ -346,6 +348,8 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
     if degree <= 1:  # turn so the connection point (a free anion: its group, TfO-) is on -x
         sx, sy = xy[stars[0].GetIdx() if degree else m.GetAtomWithIdx(attach).GetNeighbors()[0].GetIdx()]
         ang = math.pi - math.atan2(sy, sx)
+        if not degree and not m.GetAtomWithIdx(attach).GetFormalCharge():  # PPh3 reads forward: a group on +x
+            ang = -math.atan2(sy, sx)
         c, s = math.cos(ang), math.sin(ang)
         xy = {i: (x * c - y * s, x * s + y * c) for i, (x, y) in xy.items()}
     reach = bond_length - ECP_INSET
@@ -581,7 +585,7 @@ class _Writer:
                                              "NodeType": "Unspecified", "NeedsClean": "yes"})
             return self.label(n, lab, abbrev.plain(info.markup("left")), off, markup=info.markup("left"))
         tpl = self.nickname_template(mol, a, info)
-        if not mol.degree(a.idx):  # a free anion (TfO-): ChemDraw's form (free_label)
+        if not mol.degree(a.idx):  # a free anion (TfO-) or a free PPh3: ChemDraw's form (free_label)
             shown = info.markup(lab.h_side)
             lab, attrs["p"] = free_label(lab, off, y)
             n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType")})

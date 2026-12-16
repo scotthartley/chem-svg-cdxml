@@ -6,6 +6,7 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Abbreviations: a free phosphine (PPh₃, PCy₃, …) with `abbreviate: [PPh3]` is drawn as one label.
 - Polymers: a graft can end in an end group (`repeats: [{atoms, end}]`, e.g. –(CH₂CH₂O)ₘ–CH₃); a graft on a
   methacrylate (a methyl beside it on the backbone atom) is no longer refused.
 - validate.py prints a `stereo: <name>: C2 R, C3=C4 E` line per species with stereo (RDKit's CIP labels; `?` where

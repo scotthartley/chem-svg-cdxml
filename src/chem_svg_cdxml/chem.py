@@ -1232,7 +1232,7 @@ def condense(mol: Chem.Mol, labels: list[str] | None, name: str = "",
         labels = [lab for lab in labels if lab not in missing] + sorted({g for gs in retry.values() for g in gs})
         found = _find_groups(mol, labels, reg)
         if set(labels) <= {sg.GetProp("LABEL") for sg in found}:
-            out = compose(_collapse(mol, found, reg), reg)
+            out = compose(_collapse(mol, found, reg), reg, whole=set(missing))
             if set(missing) <= {a.GetProp("atomLabel") for a in out.GetAtoms() if a.HasProp("atomLabel")}:
                 return out
     if missing:
@@ -1320,12 +1320,14 @@ def _free_anion(a: Chem.Atom) -> bool:
             and not a.GetTotalNumHs() and a.GetDegree() == 1)
 
 
-def compose(mol: Chem.Mol, reg: abbrev.Registry | None = None) -> Chem.Mol:
+def compose(mol: Chem.Mol, reg: abbrev.Registry | None = None, whole: set[str] = frozenset()) -> Chem.Mol:
     """§3.5 composition: a heteroatom (_composable) bonded to collapsed groups (registry kind
     group) and to one or two other atoms (the skeleton) becomes one labeled atom: element, H count,
     then the groups (abbrev.compose: NHBoc, OTBS, SnBu3, P(t-Bu)3, ring NTs). Its LabelInfo holds
     the merged atoms as SMILES with [*:k] for its k-th skeleton bond, by neighbor index. A free
-    anion (_free_anion: O- with one group, no skeleton) becomes one charged label too (TfO-)."""
+    anion (_free_anion: O- with one group, no skeleton) becomes one charged label too (TfO-). A molecule
+    that is all one formula label asked for (`whole`: a free PPh3, inbox 2026-12-16, M5 r5 cycle_branch)
+    becomes that label, with no bonds."""
     reg = reg or abbrev.default()
 
     def group_key(n: Chem.Atom) -> str | None:
@@ -1343,7 +1345,10 @@ def compose(mol: Chem.Mol, reg: abbrev.Registry | None = None) -> Chem.Mol:
         nbs = sorted(a.GetNeighbors(), key=lambda n: n.GetIdx())
         groups = [n for n in nbs if group_key(n)]
         skeleton = [n for n in nbs if not group_key(n)]
-        if not groups or not (1 <= len(skeleton) <= COMPOSE_MAX_SKELETON or free and not skeleton and len(groups) == 1):
+        alone = not skeleton and groups and abbrev.compose(a.GetSymbol(), a.GetTotalNumHs(includeNeighbors=False),
+                                                           [group_key(g) for g in groups], reg) in whole
+        if not groups or not (1 <= len(skeleton) <= COMPOSE_MAX_SKELETON or free and not skeleton and len(groups) == 1
+                              or alone):
             continue
         if any(mol.GetBondBetweenAtoms(a.GetIdx(), g.GetIdx()).GetBondType() != Chem.BondType.SINGLE for g in groups):
             continue

@@ -153,7 +153,8 @@ def ion_spot(mol: Molecule, i: int, want: float, bl: float) -> Point | None:
 
 def h_side(mol: Molecule, i: int) -> str:
     """H goes opposite the mean bond direction in x; right on a tie (§2, H₂N vs NH₂), but left on
-    a lone O (H₂O, LONE_H_LEFT) and a free anion's composed label (TfO⁻); "top" or "bottom" for an NH whose two bonds leave it open
+    a lone O (H₂O, LONE_H_LEFT) and a free anion's composed label (TfO⁻; a neutral one reads
+    forward, PPh₃); "top" or "bottom" for an NH whose two bonds leave it open
     upward or downward (vertical_h, nh_x*). A tie is
     within H_SIDE_TIE. A bare symbol of two or more letters (bare_symbol) with two or more bonds
     is never right-justified: ChemDraw keeps its first letter on the atom, Left, even with both
@@ -167,7 +168,7 @@ def h_side(mol: Molecule, i: int) -> str:
         return "right"  # Ru with bonds at 0° and 90°: first letter on the atom, Left (centered_label_probe)
     if not mol.neighbors(i) and a.element in LONE_H_LEFT:
         return "left"  # H2O
-    if not mol.neighbors(i) and a.abbrev is not None and label_info(a).kind == "composed":
+    if not mol.neighbors(i) and a.abbrev is not None and label_info(a).kind == "composed" and a.charge:
         return "left"  # a free anion (TfO⁻, AcO⁻): right-justified (user rule, unmeasured; style-spec.md §3.5)
     vertical = vertical_h(mol, i)
     if vertical:
