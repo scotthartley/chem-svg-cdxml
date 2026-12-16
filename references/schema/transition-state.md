@@ -33,8 +33,9 @@ Examples: `examples/m2/m2_ts_sn2_x1.0.yaml`, `examples/m2/m2_ts_e2_x1.0.yaml`,
 - **Layout:** an atom with two partial single or hydrogen bonds (the SN2 carbon, a transferred H)
   has them in a straight line, its other bonds at 90° (one), ±90° (two) or 90° / −60° / −120°
   (three; the wedge and hash take the lower two); partial single and hydrogen bonds are 1.5 × the
-  bond length. Without `orientation`, the SN2-type center's line is horizontal with the first
-  partial neighbour on the left. A TS aligns to nothing; the product after it aligns to the species
+  bond length. Without `orientation`, the first center with other bonds (the SN2 carbon) has its
+  line horizontal, the first partial neighbour on the left; a transferred H (no other bonds) keeps
+  the layout's direction: turn the species with `orientation.rotate` if it should be horizontal. A TS aligns to nothing; the product after it aligns to the species
   before it.
 - δ labels sit where a charge would (top right first). Not on an atom with a formal charge or a
   `charge_labels` text.

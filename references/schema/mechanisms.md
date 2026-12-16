@@ -108,7 +108,9 @@ An override setting `approach` or `bulge` is kept as given. Try the other `bow` 
   little as possible. A two-electron `between` across species points at the atom that isn't the
   source; a fishhook `between` points at the midpoint, where the bond forms. A C–H → C–C arrow
   forming a π bond (E2, a σ complex's deprotonation) passes *through* the target bond and curls
-  back onto it: that is the intended drawing, accepted by the validator.
+  back onto it: that is the intended drawing, accepted by the validator. On a chair or another ring
+  it may also cross the shared atom's ring bond that lies between the two bonds (the E2 in
+  `examples/m3/m3_e2_chair_x1.0.yaml`): also intended, and not reported.
 - **Facing:** a reactant without `orientation` whose arrow atoms sit on the far side from their
   partner is mirrored to face it. Any `orientation` (even `{flip_h: false}`) turns this off.
 - **Checks** (`validate.py`): curved arrows crossing bonds, labels, charges, dots, other curved

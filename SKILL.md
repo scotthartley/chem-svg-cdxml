@@ -94,9 +94,10 @@ bookkeeping and overrides: `references/schema/mechanisms.md`.
 4. Write rough products, run `validate.py --suggest`, and paste the `suggested:` lines. Every
    step's arrows must turn its reactants into its products exactly (charges, radicals, bond
    orders, H moved); the validator's message names the arrow and the atom.
-5. **Account for every product:** an acid/base that only moves a proton goes `over:` the arrow
-   (its conjugate and the one regenerated last are `omit:`ted, without text); omit other products
-   the next step doesn't use, noting a loss that matters on the arrow (`above: "−H2O"`; never a
+5. **Account for every product:** a later step's added reactants sit over its arrow by themselves;
+   on the first or a `new_row` step, an acid/base that only moves a proton goes `over:` (its
+   conjugate and the one regenerated last are `omit:`ted, without text); omit other products the
+   next step doesn't use, noting a loss that matters on the arrow (`above: "−H2O"`; never a
    loss below ⇌). Why: `references/workflow.md` ("A product that disappears").
 6. Render with `--maps` (map numbers beside the atoms, preview only): it shows which end of
    each species faces its partner.

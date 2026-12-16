@@ -33,7 +33,9 @@ Examples: `examples/m4/m4_nitration_x1.0.yaml`, `examples/m4/m4_resonance_x1.0.y
 Contributors keep the first one's atom maps, connectivity (bonds ignoring order, H counts) and
 total charge; each arrow list must turn contributor k into k + 1. They are aligned to the first
 (orient only it). The brackets enclose every contributor's ink, its dots and curved arrows
-included; the next step's curved arrows may reach into the bracket.
+included; the next step's curved arrows may reach into the bracket. Each contributor draws only the
+lone pairs its arrows need: to show the same pairs on every contributor (both O
+of acetate), give each one `show_lone_pairs` with the same maps.
 
 Not a resonance contributor (schema errors): a species with `lewis`, `chair`, `polymer`,
 `transition_state`, `bracket`, `haptic`, `aromatic_circles`, `coordination` or `loop`. No equilibrium arrow in a
@@ -44,7 +46,9 @@ resonance step (↔ only). Draw a chain as a SMILES species with `chain_ends` (`
 In a step with curved arrows, the reactants it adds (`from` names after the kept products, e.g.
 the base HSO₄⁻), or its `over` names, are drawn above its arrow, not as "+ X", side by side with
 "+" between them; the arrow lengthens to fit them, and conditions above the arrow stack above
-them. Steps without curved arrows keep "+ X". Omitted products are never drawn (nor their "+").
+them. Steps without curved arrows keep "+ X". Omitted products are never drawn (nor their "+"). A
+later step's added reactants need no `over:`. An added reactant keeps its own `orientation`: turn
+it to bring its reacting atom toward the arrow's target (`orientation: {rotate: 180}` on HSO₄⁻).
 
 ## Rows
 

@@ -21,6 +21,6 @@ Examples: `examples/m1/m1_bracket_charge_x1.0.yaml`, `examples/m1/m1_bracket_lew
   `charge_labels` texts are still drawn.
 - The charge is drawn as an atom's would be (bar signs, "2−", ⊕ when the species circles its
   charges and the charge is ±1).
-- Works with `lewis`, `chair`, `highlight` and abbreviations, and in schemes, mechanisms and cycles.
+- Works with `lewis`, `chair`, `highlight`, `haptic`, `coordination` and abbreviations, and in schemes, mechanisms and cycles.
 - Not with `transition_state`, `polymer` or `salt`, nor on a resonance contributor (it already sits
   in the resonance brackets).

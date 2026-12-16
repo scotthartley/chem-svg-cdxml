@@ -29,4 +29,6 @@ Examples: `examples/m1/m1_salts_x1.0.yaml`, `examples/m2/m2_salt_x1.0.yaml`.
     formula and bookkeeping are unchanged; ChemDraw reads the CDXML as the salt.
   - Any other salt goes beside the whole structure, on that atom's side and on its baseline
     ("HCl·" at the left when the N is on the left), so it still marks the protonated site.
+- A drug salt drawn as a target or product (procaine·HCl) is usually the plain `salt: HCl` after
+  the structure; use `atom` when the protonated site matters.
 - Not with `lewis`, `chair` or `polymer`. The formula check doesn't count the salt (`formula.md`).

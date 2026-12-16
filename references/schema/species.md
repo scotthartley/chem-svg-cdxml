@@ -96,7 +96,8 @@ systems: `bicyclic.md`.
 
 - **Labels:** heteroatoms and explicit H atoms are labeled; carbons are not, except isolated ones
   and those chosen with `show_carbons` or a molfile alias. The H count goes on the side away from
-  the bonds (H₂N– vs –NH₂); a shown CH₃ that would run into another label or bond is set the other
+  the bonds (H₂N– vs –NH₂). A small hydrocarbon with no labels (ethene, ethane) is a bare line: give
+  it `show_carbons: terminal` (H₂C=CH₂). A shown CH₃ that would run into another label or bond is set the other
   way (H₃C), and `validate` reports a label that still overlaps.
 - **Charges:** ±1 is drawn as a bar sign, in a ring with `charges.circled`; ±2 or more as digits
   then the sign ("2+", "2−"). On a labeled atom the sign sits upper right, or above if the H is on

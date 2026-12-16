@@ -36,7 +36,7 @@ atoms' maps in the shape's slot order (directions on the page):
 | `square_planar` | left, up, right, down (1 and 3 trans, 2 and 4 trans) |
 | `tetrahedral` | up, left, front (wedge), back (hash) |
 | `trigonal_bipyramidal` | up, down (axial), left, front (wedge), back (hash) |
-| `octahedral` | up, down (axial), front left, front right (wedges), back right, back left (hashes) |
+| `octahedral` | up, down (axial), front left, front right (wedges), back right, back left (hashes): trans pairs 1 and 2, 3 and 5, 4 and 6 |
 
 - Every atom bonded to the metal must be listed. Square pyramidal and seesaw are not drawn yet.
 - Ligand bonds are 1.0 bond length in the flat shapes (linear, T, square planar) and 1.25 in the

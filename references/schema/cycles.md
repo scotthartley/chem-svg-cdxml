@@ -1,8 +1,8 @@
 # Catalytic cycles
 
 Species on a circle joined by arc arrows, with entering and leaving tails, step labels inside,
-off-cycle branches, and cycles that mesh at a shared event. Metal complexes (dative bonds, `@SP`):
-`species.md`.
+off-cycle branches, and cycles that mesh at a shared event. Metal complexes (dative bonds, cis / trans
+with `@SP`): `species.md`; every ligand placed in a named shape: `coordination.md`.
 
 ```yaml
 species:
@@ -31,7 +31,7 @@ Examples: `examples/m6/m6_suzuki_cycle_x1.0.yaml`, `examples/m6/m6_enamine_cycle
 | `cycle.steps` | list of ≥ 2 | Each `to` is the next step's `from`, and the last `to` is the first `from`. Each species appears once round the circle (a second copy needs its own name). Two steps: an activation / deactivation pair, species at 12 and 6 o'clock. |
 | `cycle.steps[].from` / `to` | name, or a list of names | A list puts those species at one place on the circle with "+" between (`from: [acid1, acid2]`; the matching `to` repeats the list in the same order): a row at 12 or 6 o'clock, a column at 3 or 9 (`cycle.stack: auto`; `row` or `column` sets every list position). Only species that all come back round the cycle share a position: a substrate that is used up enters on an `in: {species: ...}` tail, as products leave on `out:`. Example: `examples/m6/m6_anhydride_cycle_x1.0.yaml`. |
 | `cycle.steps[].label` | text | Drawn inside the circle by the step's arrow (richtext). The radius grows until every label clears the species, the other labels and the center text. |
-| `cycle.steps[].in` / `out` | text, `{text: ...}`, `{species: name}`, or a list of them | Entering tails join the arc in its first half; leaving tails branch off in its second half and end in a head. Consecutive texts on one side share one tail ("PhCHO, H+"); each species gets its own tail and is drawn as a structure. `{species: carbene, text: N2}` draws both on one tail: the structure, "+" and the text (`examples/m6/m6_sensitizer_cycle_x1.0.yaml`). A tail species must not be one of the cycle's species. |
+| `cycle.steps[].in` / `out` | text, `{text: ...}`, `{species: name}`, or a list of them | Entering tails join the arc in its first half; leaving tails branch off in its second half and end in a head. Consecutive texts on one side share one tail ("PhCHO, H+"); each species gets its own tail and is drawn as a structure. `{species: carbene, text: N2}` draws both on one tail: the structure, "+" and the text (`examples/m6/m6_sensitizer_cycle_x1.0.yaml`). A tail species must not be one of the cycle's species. In a list, a text beside a species gets a tail of its own (`in: [{species: arbr}, base]`: two tails). |
 | `cycle.steps[].arrow_type` | `forward` (default) \| `equilibrium` \| `equilibrium_products` \| `equilibrium_reactants` | Equilibria draw ChemDraw's arc equilibrium arrow; tails join the outer shaft. No `retro` or `no_reaction` in a cycle. |
 | `cycle.start` / `start_at` / `direction` / `center` | name / `top` \| `left` \| `bottom` \| `right` \| degrees / `clockwise` \| `counterclockwise` / text | See the example. `start` may be any species of a list position. Steps are numbered from `start` round. |
 | `numbers` | as for schemes | Bold, under each cycle species. |
