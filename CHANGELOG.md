@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- A species with `align_to:` a transition state takes its own `orientation:`, as with `align_to:` a haptic or
+  coordination complex: nothing aligns to these. It used to be refused as "aligned to" the transition state.
 - Propagation loops: `loop: {text: ["M", "*k*_p"]}` on a species draws the small circular arrow of a step that gives
   it back (a RAFT or radical chain's Pn• + M → Pn+1•), over its radical, with its text outside (`smiles:` draws the monomer's structure there in place of "M"); `side` and
   `direction` place and turn it. Its ink counts as the species', so rows and cycles make room for it. In the CDXML it

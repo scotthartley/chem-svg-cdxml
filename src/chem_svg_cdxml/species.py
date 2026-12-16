@@ -359,6 +359,12 @@ def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
     return out
 
 
+def own_layout(sp: Species) -> bool:
+    """Is the species laid out on its own, aligned to nothing (chem.Prepared.own_layout): a transition
+    state, a haptic or a coordination complex."""
+    return sp.transition_state is not None or bool(sp.haptic) or bool(sp.coordination)
+
+
 def reference_for(spec: Spec, name: str) -> str | None:
     """The species `name` takes its orientation from: align_to, else the step source it shares
     the most atoms with (chem.prepare picks among the sources), else none (its own layout)."""
@@ -379,7 +385,7 @@ def reference_for(spec: Spec, name: str) -> str | None:
             if name in st.resonance[1:]:
                 return st.resonance[st.resonance.index(name) - 1]
         elif name in st.drawn_products:
-            if sp.transition_state is not None or sp.haptic or sp.coordination:  # a TS, haptic or coordination complex aligns to nothing
+            if own_layout(sp):
                 return None
             # past a transition state: the species before it (reactants -> [TS] -> products)
             return "|".join(dict.fromkeys(_past_ts(spec, st.sources))) or None
@@ -410,9 +416,9 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
         mol, from_file = parse_species(sp, base_dir, name)
         ref = reference_for(spec, name) if not from_file or sp.align_to else None  # molfiles keep their layout
         cands = [built[r] for r in (ref.split("|") if ref else []) if r in built]
-        if ref and cands and all(c.haptic for c in cands):  # nothing aligns to a haptic complex (haptic.py)
+        if ref and cands and all(c.own_layout for c in cands):  # nothing aligns to these (chem.Prepared.own_layout)
             ref, cands = None, []
-        cands = [c for c in cands if not c.haptic]
+        cands = [c for c in cands if not c.own_layout]
         if ref and not cands:
             raise ValueError(f"{name}: align_to {ref!r} must be drawn before it")
         if cands and sp.orientation is not None:
@@ -430,7 +436,7 @@ def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
         try:
             built[name] = build(o.flip_h)
             if (not cands and sp.orientation is None and not from_file and sp.chair is None
-                    and sp.transition_state is None and not sp.haptic and not sp.coordination and built[name].chair_ring is None
+                    and not own_layout(sp) and built[name].geometric_stereo is None
                     and _faces_away(spec, name, built[name], base_dir)):
                 built[name] = build(True)
         except ValueError as e:

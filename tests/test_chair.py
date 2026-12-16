@@ -55,7 +55,7 @@ def _axial(smi, **kw):
     """Map numbers of the substituents drawn axial."""
     p = chem.prepare(chem.parse_smiles(smi), "t", BL, chair=chem.ChairSpec(PRESET.chair, **kw))
     mol = p.molecule()
-    ring = set(p.chair_ring)
+    ring = set(p.geometric_stereo)
     out = set()
     for a in mol.atoms:
         if a.idx in ring or not a.map:
@@ -102,7 +102,7 @@ def test_geminal_pair_one_axial_one_equatorial():
 def test_chair_geometry_is_the_template():
     p = chem.prepare(chem.parse_smiles("C1CCCCC1"), "t", BL, chair=chem.ChairSpec(PRESET.chair))
     mol = p.molecule()
-    pts = [mol.atoms[i].p for i in p.chair_ring]
+    pts = [mol.atoms[i].p for i in p.geometric_stereo]
     lengths = sorted(round(math.dist(a, b), 2) for a, b in zip(pts, pts[1:] + pts[:1]))
     ref = [tuple(v) for v in PRESET.chair.vertices]
     want = sorted(round(math.dist(a, b), 2) for a, b in zip(ref, ref[1:] + ref[:1]))
@@ -124,7 +124,7 @@ def test_flipped_chair_is_the_exact_mirror(name):
 def test_depth_follows_the_ring_atom():
     p = chem.prepare(chem.parse_smiles("[CH3:1][CH2:2]C1CCCCC1"), "t", BL, chair=chem.ChairSpec(PRESET.chair))
     mol = p.molecule()
-    ring_atom = next(j for j, _ in mol.neighbors(mol.by_id("2").idx) if j in p.chair_ring)
+    ring_atom = next(j for j, _ in mol.neighbors(mol.by_id("2").idx) if j in p.geometric_stereo)
     assert mol.by_id("1").z == mol.by_id("2").z == mol.atoms[ring_atom].z == mol.atoms[ring_atom].y
     assert not any(b.stereo for b in mol.bonds)
 

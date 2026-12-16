@@ -35,7 +35,7 @@ def _prep(smi, **kw):
 def _axial(smi, **kw):
     """Indices of the substituents drawn axial (vertical bonds off the ring)."""
     p, mol = _prep(smi, **kw)
-    ring = set(p.chair_ring)
+    ring = set(p.geometric_stereo)
     return {a.idx for a in mol.atoms if a.idx not in ring
             for j, _ in mol.neighbors(a.idx) if j in ring and abs(mol.atoms[j].p[0] - a.p[0]) < 0.05}
 
@@ -156,7 +156,7 @@ def test_trans_fusion_is_never_diaxial():
 def test_rings_option_names_the_pair():
     smi = "[CH2:1]1[CH2:2][CH2:3][C@H:4]2[CH2:7][CH2:8][CH2:9][CH2:10][C@@H:5]2[CH2:6]1"
     p, _ = _prep(smi, rings=[[1, 2, 3, 4, 5, 6], [4, 7, 8, 9, 10, 5]])
-    assert len(p.chair_ring) == 10
+    assert len(p.geometric_stereo) == 10
 
 
 @pytest.mark.skipif(not REF.exists(), reason="ChemDraw references (reference_renders/) are local only")

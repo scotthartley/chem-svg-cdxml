@@ -25,7 +25,7 @@ One session per group, each ending with a commit per stage; a session starts wit
 stages of docs/refactor-1.1.md" and marks its stages done here.
 
 - [x] Session 1: stages 1–2 (tier 1), 2026-12-16 (lessons.md 2026-12-16)
-- [ ] Session 2: stages 3–5 (tier 2)
+- [x] Session 2: stages 3–5 (tier 2), 2026-12-16 (lessons.md 2026-12-16, stages 3–5)
 - [ ] Session 3: stages 6–7 (tier 3: feature table, parse, layout)
 - [ ] Session 4: stage 8 (one species path, polymer split), then the docs commit
 

@@ -149,6 +149,19 @@ def test_product_after_ts_aligns_to_the_reactant():
     assert reference_for(spec, "methanol") == "hydroxide|mebr"
 
 
+def test_align_to_a_ts_leaves_the_species_its_own_layout(tmp_path):
+    """Nothing aligns to a transition state (chem.Prepared.own_layout, as a haptic complex): a species
+    with align_to the TS is laid out on its own, so its orientation applies (pre-1.1 consolidation
+    stage 5; before, it was refused as 'aligned to ts')."""
+    text = E2.read_text().replace('ethene:    {smiles: "C=C"}',
+                                  'ethene:    {smiles: "[CH2:3]=[CH2:4]", align_to: ts, orientation: {rotate: 30}}')
+    path = tmp_path / "e2_align_ts.yaml"
+    path.write_text(text)
+    mols = scheme_molecules(load_spec(path), tmp_path)
+    a, b = mols["ethene"].atoms
+    assert math.degrees(math.atan2(-(b.y - a.y), b.x - a.x)) % 180 == pytest.approx(30, abs=0.5)
+
+
 def test_cdxml_writes_chemdraws_objects():
     root = etree.fromstring(spec_cdxml(E2, warn=lambda m: None).encode(), PARSER)
     bonds = [(b.get("Order"), b.get("Display"), b.get("Display2")) for b in root.iter("b")

@@ -934,15 +934,15 @@ def atom_ids(mol: Chem.Mol) -> list[str]:
 
 
 def to_molecule(mol: Chem.Mol, name: str, bond_length: float, scale: float | None = None,
-                depth: dict[int, float] | None = None, flat: set[int] | None = None,
+                depth: dict[int, float] | None = None, geometric_stereo: set[int] | None = None,
                 wedge_on: list[tuple[int, int]] | None = None) -> Molecule:
     """`scale` (pt per layout unit) defaults to layout_scale(); aligned species pass their
     reference's, so shared atoms land on the same pt coordinates. `depth`: atom idx -> Atom.z
-    (chairs). `flat`: atoms whose stereo the drawing already shows (a chair's ring): no wedge
-    starts there. `wedge_on`: (center, neighbor) atom maps whose bond carries the center's mark."""
+    (chairs). `geometric_stereo`: atoms whose stereo the drawn geometry already shows (a chair's
+    ring, a cage's flat atoms): no wedge starts there. `wedge_on`: (center, neighbor) atom maps whose bond carries the center's mark."""
     k = layout_scale(mol, bond_length) if scale is None else scale
     pts = [(x * k, y * k) for x, y in coords(mol)]
-    stereo = _stereo(mol, wedge_on, flat or ())
+    stereo = _stereo(mol, wedge_on, geometric_stereo or ())
     ids = atom_ids(mol)
     atoms = []
     for a in mol.GetAtoms():
@@ -1463,7 +1463,7 @@ def _bicyclic(mol: Chem.Mol, name: str, bond_length: float, spec: BicyclicSpec |
                          "apply (flip_h draws the template's mirror image); bicyclic: false lays it out flat with RDKit")
     m, z, c = got
     return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z,
-                    chair_ring=bicyclic.flat_atoms(m, c, spec.view),
+                    geometric_stereo=bicyclic.flat_atoms(m, c, spec.view),
                     chair_summary=f"{c.name()} cage, {spec.view} view", cage=c.name(),
                     cage_placed=c.placed, cage_mirror=c.mirror)
 
@@ -1793,18 +1793,18 @@ class Prepared:
     aligned_to: str | None = None
     matched: list[tuple[int, int]] = field(default_factory=list)  # (reference idx, idx)
     depth: dict[int, float] | None = None  # chairs: atom idx -> Atom.z
-    chair_ring: list[int] | None = None  # chairs: the ring, whose stereo the geometry shows
+    geometric_stereo: list[int] | None = None  # atoms whose stereo the drawn geometry shows: a chair's ring, a cage's flat atoms
     chair_summary: str | None = None  # chairs: chair.summary (axial / equatorial substituents)
     cage: str | None = None  # a bridged bicyclic drawn on its template (bicyclic.py): its name
     cage_placed: list[int] | None = None  # ... its atoms in template vertex order (a product keeps them)
     cage_mirror: bool = False  # ... on the template's mirror image
     wedge_on: list[tuple[int, int]] = field(default_factory=list)  # (center, neighbor) atom maps (_wedge_on)
-    ts: bool = False  # a transition state (ts.py): nothing aligns to it
-    haptic: bool = False  # a haptic (haptic.py) or coordination (coordination.py) complex: its own layout, aligned to nothing; nothing aligns to it
+    own_layout: bool = False  # its own layout, aligned to nothing; nothing aligns to it: a haptic (haptic.py) or
+    # coordination (coordination.py) complex, a transition state (ts.py)
 
     def molecule(self) -> Molecule:
         m = to_molecule(self.mol, self.name, self.bond_length, self.scale, self.depth,
-                        set(self.chair_ring or ()), self.wedge_on)
+                        set(self.geometric_stereo or ()), self.wedge_on)
         m.chair_summary = self.chair_summary
         m.cage = self.cage
         return m
@@ -2265,7 +2265,7 @@ def prepare(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
     apply_flips(p.mol, flips)
     p.wedge_on = list(wedge_on)
     if p.wedge_on:  # its errors now, where the caller names the species
-        _stereo(Chem.Mol(p.mol), p.wedge_on, set(p.chair_ring or ()))
+        _stereo(Chem.Mol(p.mol), p.wedge_on, set(p.geometric_stereo or ()))
     return p
 
 
@@ -2307,22 +2307,22 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
         if haptic_params is None:
             raise ValueError("a haptic complex needs the preset's haptic values (chem.prepare haptic_params)")
         z = haptic.layout(mol, rotate_deg, flip_h, flip_v, haptic_params, chicken_foot)
-        return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, depth=z, haptic=True)
+        return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, depth=z, own_layout=True)
     if has_atom_prop(mol, COORD_SHAPE):  # coordination.py: its own layout, aligned to nothing
         from . import coordination
         if coord_params is None:
             raise ValueError("a coordination complex needs the preset's coordination values (chem.prepare coord_params)")
         coordination.layout(mol, rotate_deg, flip_h, flip_v, coord_params, chicken_foot)
-        return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, haptic=True)
+        return Prepared(mol, name, bond_length, bond_length / STANDARD_BOND, own_layout=True)
     if any(b.HasProp(TS_PROP) for b in mol.GetBonds()):  # a transition state: its own layout, aligned to nothing
         layout_2d(mol, chicken_foot)  # ts.finish straightens it in pt (species.with_geometry)
         orient(mol, "auto" if rotate_deg is None else rotate_deg, flip_h, flip_v)
-        return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), ts=True)
+        return Prepared(mol, name, bond_length, layout_scale(mol, bond_length), own_layout=True)
     if chair is not None:
         from . import chair as chair_mod
         m, z, pl = chair_mod.layout(mol, chair.templates, bond_length, chair.ring, chair.flip,
                                     chair.axial, chair.equatorial, chair.start, chair.rings, chair.boat)
-        return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z, chair_ring=pl.atoms,
+        return Prepared(m, name, bond_length, bond_length / STANDARD_BOND, depth=z, geometric_stereo=pl.atoms,
                         chair_summary=chair_mod.summary(mol, pl))
     if not from_file:  # a bridged bicyclic: its template (bicyclic.py), aligned to nothing
         cage = _bicyclic(mol, name, bond_length, bicyclic, rotate_deg, flip_h, flip_v, refs)
@@ -2330,7 +2330,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, abbreviate: list[str] 
             return cage
     best = None
     for ref in refs or []:
-        if ref.chair_ring is not None or ref.ts or ref.haptic:
+        if ref.geometric_stereo is not None or ref.own_layout:  # a chair or cage, or its own layout
             continue
         pairs = correspondence(ref.mol, mol)
         if not pairs:

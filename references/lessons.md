@@ -1580,3 +1580,17 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   geometry checks are now inside the same `try` as the layout, so a check that raises is a problem
   line, not a traceback. Golden stayed identical, and render.py's stderr, SVG, PNG and crops
   matched the previous commit on 15 specs (cycles, interacting cycles, schemes, M1, chairs, a loop).
+- **Stage 5 (Prepared flags named for what they mean).** `Prepared.haptic` and `Prepared.ts` are
+  one `own_layout` (haptic, coordination, transition state: its own layout, aligned to nothing,
+  nothing aligns to it), and `Prepared.chair_ring` is `geometric_stereo` (a chair's ring, a cage's
+  flat atoms), as is `to_molecule`'s `flat` parameter (`_stereo` keeps `flat`). species.py's three
+  `sp.transition_state is not None or sp.haptic or sp.coordination` tests are one
+  `species.own_layout(sp)`. Chairs and cages stay out of `own_layout`: `scheme_prepared` keeps a chair
+  among a product's candidates (no `_faces_away` flip, an `orientation` refused), and folding them in
+  would change that.
+- **One behaviour change, kept.** Folding `ts` in reaches `scheme_prepared`, which used to filter
+  only haptic candidates. A species with `align_to:` a transition state and an `orientation` was
+  refused ("aligned to ts", though `_layout` never aligned to it); now it is laid out on its own and
+  oriented, as `align_to:` a haptic complex already was. Without an orientation its drawing is the
+  same (checked on an E2 variant). No example or test spec uses it (golden identical);
+  `test_ts.py::test_align_to_a_ts_leaves_the_species_its_own_layout`, CHANGELOG line.
