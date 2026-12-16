@@ -51,6 +51,11 @@ holds work not scheduled for a release.
 - **CHANGELOG.md:** every user-visible change adds a line under `## Unreleased`. A release renames
   that section to `## <version> (<YYYY-MM-DD>)` and starts a new empty `## Unreleased` above it.
 - **Keep SKILL.md under ~150 lines.** Push detail into `references/`.
+- **Shipped docs** (SKILL.md, `references/`) are for use sessions: no `style-spec.md` or `tests/` citations,
+  module names or CDXML encodings (`tests/test_docs_links.py`). A new feature gets a `references/schema/<feature>.md`
+  (keys, a minimal example, rules, a shipped `examples/` spec), a SKILL.md Features row, and a feature-matrix row:
+  try it in each context, then cover the combination with an example or gallery case (✓) or refuse it with a
+  schema error (✗). No cell stays untried.
 - **One rasterizer:** resvg via `chem_svg_cdxml.preview.rasterize`, with explicit font files only.
   Text metrics come from `chem_svg_cdxml.fontmetrics`, which applies the same pair kerning as resvg.
 
