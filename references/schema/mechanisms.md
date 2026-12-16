@@ -95,7 +95,9 @@ An override setting `approach` or `bulge` is kept as given. Try the other `bow` 
 ## Drawing (automatic)
 
 - **Dots:** lone pairs are drawn on lp tails, on arrow targets (the atoms in `atom(n)` and
-  `between(a,b)`), on atoms that gain a pair (Br⁻ after SN2), and on `show_lone_pairs`. The pair an
+  `between(a,b)`), on atoms that gain a pair (Br⁻ after SN2), and on `show_lone_pairs`. So one
+  species can look different from step to step (Br· with its pairs as a reactant, bare as a
+  product): give it `show_lone_pairs` wherever it appears for one look. The pair an
   arrow leaves faces the arrow's target; arrows work around the other pairs. Radicals are always
   drawn. A carbanion or other carbon with lone pairs needs a label (`show_carbons: [n]`), or its
   dots sit on its bonds.
