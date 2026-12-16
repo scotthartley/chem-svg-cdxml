@@ -6,6 +6,7 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Conditions and labels: `_{…}` subscripts several characters (`*k*_{act}`); `_x` still takes one.
 - Docs reorganized for use sessions: the spec schema is split into `references/schema/`, one file per feature
   (`scheme-schema.md` is gone), and SKILL.md names the file for each feature. The development docs
   (`style-spec.md`, `lessons.md`, `renderer-spike.md`) moved to `docs/`; error messages no longer cite them.

@@ -9,7 +9,8 @@
   1,4-dioxane) and `–` a dash (2–4 h);
 - `*…*` is italic (*n*-BuLi);
 - `hν` (Greek nu) standing alone is always italic, as the convention sets it (`\\hν` keeps it upright);
-- `_` makes the next character a subscript (L_*n*: Lₙ with an italic n);
+- `_` makes the next character a subscript (L_*n*: Lₙ with an italic n), `_{…}` everything up to the `}`
+  (*k*_{act}: a three-letter subscript; inbox 2026-12-16);
 - `^` makes the digits and the sign after it a superscript (Ru(bpy)3^2+, Fe^3+: a charge on a
   whole label or formula);
 - `\\` escapes the next character, which is then set plain (SN\\2, a literal \\*).
@@ -53,12 +54,18 @@ def parse(s: str, style: str = "regular") -> list[Run]:
     italic = False
     prev_kind = ""  # "letter", "paren", "sub", "" (anything else) for the previous character
     sub_next = False  # `_`: the next character is a subscript
+    sub_group = False  # `_{`: every character up to `}` is a subscript
     i = 0
     while i < len(s):
         ch = s[i]
         st = "italic" if italic else style
+        if sub_group and ch == "}":
+            sub_group = False
+            prev_kind = ""
+            i += 1
+            continue
         if ch == "\\" and i + 1 < len(s):
-            chars.append((s[i + 1], st, "base"))
+            chars.append((s[i + 1], st, "sub" if sub_group else "base"))
             prev_kind = ""
             i += 2
             continue
@@ -66,7 +73,11 @@ def parse(s: str, style: str = "regular") -> list[Run]:
             italic = not italic
             i += 1
             continue
-        if ch == "_":
+        if ch == "_" and not sub_group:
+            if s[i + 1:i + 2] == "{":
+                sub_group = True
+                i += 2
+                continue
             sub_next = True
             i += 1
             continue
@@ -85,13 +96,13 @@ def parse(s: str, style: str = "regular") -> list[Run]:
             i = j
             continue
         nxt = s[i + 1] if i + 1 < len(s) else ""
-        if (not italic and not sub_next and s.startswith("hν", i) and not (i and s[i - 1].isalpha())
+        if (not italic and not sub_next and not sub_group and s.startswith("hν", i) and not (i and s[i - 1].isalpha())
                 and not s[i + 2:i + 3].isalpha()):
             chars += [("h", "italic", "base"), ("ν", "italic", "base")]  # light: hν, always italic
             prev_kind = ""
             i += 2
             continue
-        if sub_next:
+        if sub_next or sub_group:
             chars.append((ch, st, "sub"))
             prev_kind = "sub"
             sub_next = False
@@ -112,6 +123,8 @@ def parse(s: str, style: str = "regular") -> list[Run]:
         raise ValueError(f"unclosed '*' (italic) in {s!r}")
     if sub_next:
         raise ValueError(f"'_' (subscript) with nothing after it in {s!r}")
+    if sub_group:
+        raise ValueError(f"unclosed '_{{' (subscript) in {s!r}: end it with '}}'")
     runs: list[Run] = []
     for ch, st, sc in chars:
         if runs and runs[-1].style == st and runs[-1].script == sc:
@@ -260,9 +273,9 @@ def break_points(s: str) -> list[tuple[int, bool]]:
             continue
         if ch == "*":
             italic = not italic
-        elif ch in "([":
+        elif ch in "([{":
             depth += 1
-        elif ch in ")]":
+        elif ch in ")]}":
             depth = max(0, depth - 1)
         elif ch == " " and not italic and not depth:
             nxt = s[i + 1:i + 3]

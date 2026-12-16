@@ -153,3 +153,25 @@ def test_caret_superscript_in_cdxml():
     fig = build_figure(Path(__file__).parents[1] / "examples" / "m6" / "m6_photoredox_cycles_x1.0.yaml")
     _, off = to_svg(fig.root)
     assert re.search(r'<s [^>]*face="64"[^>]*>2\+</s>', fig.cdxml(off))
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("*k*_{act}", [("k", "italic", "base"), ("act", "regular", "sub")]),        # inbox 2026-12-16
+    ("*k*_a_c_t", [("k", "italic", "base"), ("act", "regular", "sub")]),        # the old workaround, same runs
+    ("*k*_{*app*}", [("k", "italic", "base"), ("app", "italic", "sub")]),
+    ("*k*_{obs} = 2 s^−", [("k", "italic", "base"), ("obs", "regular", "sub"), (" = 2 s", "regular", "base"),
+                          ("−", "regular", "sup")]),
+    ("T_{\\}}", [("T", "regular", "base"), ("}", "regular", "sub")]),
+])
+def test_subscript_group(text, expected):
+    """`_{…}` subscripts every character up to the `}`; `_x` still takes one character."""
+    assert runs(text) == expected
+
+
+def test_subscript_group_unclosed():
+    with pytest.raises(ValueError, match="unclosed '_\\{'"):
+        richtext.parse("*k*_{act")
+
+
+def test_no_break_inside_subscript_group():
+    assert richtext.break_points("*k*_{rate const} high") == [(16, False)]
