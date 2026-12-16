@@ -229,6 +229,12 @@ cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (references/less
 - **Curved-arrow planner:** one curve model, one cost and one clearance rule for every arrow
   (planner and validator), hooks included; π-bond and fishhook starts; `arrow_report.py` and
   `arrow_fit.py`; property tests.
+- **Pre-release consolidation** (2026-12-16, docs/refactor-1.1.md, eight stages): shared helpers
+  and one pinned RDKit depiction; one `CyclesLayout` for single and interacting cycles; `Figure` as
+  the only dispatcher (render.py and validate.py ask it); `Prepared` flags named for what they mean;
+  the species-feature table (`features.py`: parsing, resonance refusals, layout, finishes);
+  `chem.LayoutOptions`; one species path for M1 and schemes; polymer.py split into assembly,
+  layout and marks. Golden (`pre-cleanup`) identical after every stage.
 
 ## References
 

@@ -39,6 +39,7 @@ chem-svg-cdxml/
 ├── CHANGELOG.md             # User-visible changes, per release
 ├── docs/design.md           # This file (design brief)
 ├── docs/release-1.0.md      # The 1.0 release plan (phases A–D)
+├── docs/release-1.1.md      # The 1.1 plan; docs/backlog.md: work not scheduled for a release
 ├── pyproject.toml / uv.lock # Pinned environment
 ├── fonts/                   # Metric font(s) for label measurement (see §4.3)
 ├── presets/
@@ -70,11 +71,18 @@ chem-svg-cdxml/
 │   ├── parts.py             # Drawn species and arrows as obstacles (segments, boxes, dots)
 │   ├── label_checks.py      # Checks on one drawn species: label overlaps, crossings, Lewis dots
 │   ├── geometry_checks.py   # Checks on a whole scheme, mechanism or cycle
-│   ├── abbrev.py, chair.py, cycle.py, polymer.py, ts.py   # Abbreviations, chairs, cycles, polymers, transition states
+│   ├── features.py          # Species-feature table: what each feature does in parsing, checks and layout (below)
+│   ├── abbrev.py, chair.py, ts.py   # Abbreviations, chairs (fused, spiro, boat), transition states
+│   ├── polymer.py, polymer_layout.py, polymer_marks.py   # Polymers: assembly; backbone layout; brackets, subscripts, stretched bonds
+│   ├── haptic.py, haptic_draw.py   # Haptic complexes and aromatic circles: layout; their η marks drawn
+│   ├── coordination.py, bicyclic.py, atrop.py   # Coordination geometry; bridged bicyclic cages on templates; atropisomers
+│   ├── cycle.py, cycles.py, loop.py   # A catalytic cycle; interacting cycles; propagation loops
+│   ├── arrow_fit.py, ink.py # Curved-arrow geometry and the rules a curve is judged by; distance to drawn ink
 │   ├── arrows.py, brackets.py # Reaction arrows; square brackets
 │   ├── richtext.py, colors.py, formula.py   # Conditions and label text; highlight colours; formula check
 │   ├── scene.py, geometry.py, placed.py, preset.py   # Scene graph, 2D helpers, placed species (and M1 rows), preset access
 │   ├── figure.py            # Spec → laid-out figure (shared by render.py and the gallery)
+│   ├── crop_boxes.py, derive.py   # render.py --crops boxes; a preset's unmeasured values derived from acs1996 (style-spec.md §16)
 │   ├── svg_writer.py        # Scene graph → SVG
 │   ├── cdxml_writer.py      # Same layout → CDXML (style-spec.md §13)
 │   └── preview.py           # SVG → PNG, zoomed crops, side-by-side comparisons
@@ -89,6 +97,16 @@ chem-svg-cdxml/
 ```
 
 Installation (per project, by symlink): README.md.
+
+**Species features.** A species feature (a polymer, a transition state, a haptic or coordination complex, a
+chair, a bridged cage, an atropisomer, …) is one `Feature` entry in `features.FEATURES`: when the spec species
+uses it (`on`), how the species is read (`source`, in place of its SMILES or molfile) and marked on its RDKit
+atoms and bonds (`mark`), why it can't be a resonance contributor, its layout (`layout`: the first that
+returns a `chem.Prepared` wins in `chem._layout`, before alignment to a reference), its changes to the default
+layout (`relayout`), the marks `chem.to_molecule` draws from its props (`finish`), and whether it has its own
+layout that nothing aligns to (`own_layout`). M1 species and scheme species go through the same
+`spec.parse_species` and `chem.prepare`. Adding a feature means writing its module, its `Species` field and
+validators in spec.py, and one table entry; the entry's place in the list is its place in each pass.
 
 ---
 
