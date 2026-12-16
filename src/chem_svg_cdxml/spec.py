@@ -116,12 +116,9 @@ from pydantic import (BaseModel, ConfigDict, Discriminator, Field, Tag, Validati
                       model_validator)
 from rdkit import Chem
 
-from . import abbrev, chem, colors, polymer, richtext
+from . import abbrev, chem, colors, features, polymer, richtext
 from . import formula as formulas
 from . import coordination as coordination_mod
-from . import atrop as atrop_mod
-from . import haptic as haptic_mod
-from . import ts as ts_mod
 from .charges import parse_charge_text
 from .preset import available, is_path
 
@@ -1693,33 +1690,9 @@ class Spec(BaseModel):
                     if n not in names:
                         raise ValueError(f"step {i}: unknown species {n!r}")
                 for n in st.resonance:
-                    sp = self.species[n]
-                    if sp.transition_state is not None:
-                        raise ValueError(f"step {i}: transition_state species {n!r} can't be a resonance contributor "
-                                         "(its partial bonds carry no electron bookkeeping)")
-                    if sp.haptic:
-                        raise ValueError(f"step {i}: haptic species {n!r} can't be a resonance contributor "
-                                         "(its metal–ligand bonds carry no electron bookkeeping)")
-                    if sp.coordination:
-                        raise ValueError(f"step {i}: coordination species {n!r} can't be a resonance contributor "
-                                         "(contributors are drawn in each other's frame; a coordination complex has its own layout)")
-                    if sp.aromatic_circles:
-                        raise ValueError(f"step {i}: species {n!r} with aromatic_circles can't be a resonance contributor "
-                                         "(its rings' double bonds are drawn as a circle; leave aromatic_circles out)")
-                    if sp.bracket is not None:
-                        raise ValueError(f"step {i}: bracket species {n!r} can't be a resonance contributor: the "
-                                         "contributors already sit in the resonance brackets (leave bracket out)")
-                    if sp.chair is not None:
-                        raise ValueError(f"step {i}: chair species {n!r} can't be a resonance contributor: contributors "
-                                         "are aligned to each other, and a chair aligns to nothing (draw the "
-                                         "contributors without chair)")
-                    if sp.loop is not None:
-                        raise ValueError(f"step {i}: species {n!r} with a loop can't be a resonance contributor "
-                                         "(a contributor is no species of its own; draw the loop in a reaction step)")
-                    if sp.polymer is not None:
-                        raise ValueError(f"step {i}: polymer species {n!r} can't be a resonance contributor: contributors "
-                                         "are aligned to each other, and a polymer aligns to nothing (this may come "
-                                         "in a later version; draw a SMILES species with chain_ends instead)")
+                    why = features.resonance_refusal(self.species[n], n)
+                    if why:
+                        raise ValueError(f"step {i}: {why}")
                 if prev and prev[0] != st.resonance[0]:
                     raise ValueError(f"step {i}: the first contributor {st.resonance[0]!r} must be the previous step's "
                                      f"first product (it has {prev}); the bracket opens with it and the other "
@@ -2007,24 +1980,13 @@ def resolve_molfile(ref: str, base_dir: Path) -> Path:
 def parse_species(sp: Species, base_dir: Path, name: str = ""):
     """(mol, from a molfile). Atoms in the species' triplet: carry chem.TRIPLET_PROP."""
     try:
-        if sp.polymer is not None:
-            mol, from_file = polymer.assemble(sp.polymer), False
-        elif sp.transition_state is not None:
-            t = sp.transition_state
-            mol, from_file = ts_mod.parse(sp.smiles, t.pairs("partial"), t.pairs("hbond"), sp.kekule), False
-        elif sp.smiles is not None:
-            mol, from_file = chem.parse_smiles(sp.smiles, sp.kekule, hypervalent=sp.lewis not in (None, False)), False
-        else:
+        mol, from_file = features.source(sp), False  # a polymer, a transition state
+        if mol is None and sp.smiles is not None:
+            mol = chem.parse_smiles(sp.smiles, sp.kekule, hypervalent=sp.lewis not in (None, False))
+        elif mol is None:
             mol, from_file = chem.parse_molfile(resolve_molfile(sp.molfile, base_dir).read_text(), sp.kekule), True
         mol = chem.show_hs(mol, sp.show_h)
-        if sp.haptic:
-            haptic_mod.mark(mol, sp.haptic)
-        if sp.aromatic_circles:
-            haptic_mod.mark_aromatic(mol)
-        if sp.coordination:
-            coordination_mod.mark(mol, sp.coordination)
-        if sp.axial:
-            atrop_mod.mark(mol, sp.axial, user_kekule=bool(sp.kekule), smiles=sp.smiles)
+        features.mark(mol, sp)
         mark_triplets(mol, sp.triplet)
         mark_chain_ends(mol, sp.chain_ends)
     except ValueError as e:

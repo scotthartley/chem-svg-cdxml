@@ -1594,3 +1594,18 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   oriented, as `align_to:` a haptic complex already was. Without an orientation its drawing is the
   same (checked on an E2 variant). No example or test spec uses it (golden identical);
   `test_ts.py::test_align_to_a_ts_leaves_the_species_its_own_layout`, CHANGELOG line.
+
+## 2026-12-16 (pre-1.1 consolidation, docs/refactor-1.1.md: stages 6–7)
+
+- **Stage 6 (feature table: parse and spec checks).** New `features.py`: one `Feature` per species
+  feature (polymer, chain_end, haptic, aromatic_circles, coordination, transition_state, chair,
+  bicyclic, atrop), in chem._layout's order, with `on(sp)`, `source`, `mark` and `resonance`.
+  `spec.parse_species` reads the species with `features.source` (polymer, transition state; else
+  the SMILES or molfile) and marks it with `features.mark`, in the order it had (haptic,
+  aromatic_circles, coordination, atrop). spec.py's eight resonance `if`s are one
+  `features.resonance_refusal`. Golden stayed identical.
+- **Kept out of the table's order:** the resonance refusals keep their old order
+  (`RESONANCE_ORDER`: transition_state first, polymer last, bracket and loop between), not the
+  table's. Some species carry two of them (coordination with aromatic_circles, chair with bracket,
+  polymer with loop), and the first refusal is the message. chain_ends stay marked after the
+  triplets, outside the mark loop, as before. `tests/test_features.py` pins both orders.
