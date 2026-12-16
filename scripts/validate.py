@@ -1,7 +1,7 @@
 """Validate a spec (design.md §6): schema, chemistry (RDKit sanitize, abbreviations, alignment),
 electron bookkeeping for curved arrows (electrons.check_spec), then scheme and mechanism
 geometry (geometry_checks). A catalytic cycle gets its schema (closure, names), each species'
-label checks and its crowded tails (geometry_checks.check_cycle). Prints one line per problem; exit 1 if any.
+label checks and its crowded tails (geometry_checks.check_cycles). Prints one line per problem; exit 1 if any.
 
 When the arrows of a step don't give its declared products, it also prints what they do give,
 one `suggested: <name>: {smiles: "..."}` line per molecule, ready to paste into `species:`
@@ -36,11 +36,9 @@ import yaml
 from pydantic import ValidationError
 
 from chem_svg_cdxml import formula as formulas
-from chem_svg_cdxml.cycle import build_cycle
-from chem_svg_cdxml.cycles import build_cycles
-from chem_svg_cdxml.geometry_checks import check_cycle
+from chem_svg_cdxml.cycles import build_cycles, single
 from chem_svg_cdxml.electrons import StepCheck, check_spec
-from chem_svg_cdxml.geometry_checks import check_cycle, check_cycles, check_mechanism, check_scheme
+from chem_svg_cdxml.geometry_checks import check_cycles, check_mechanism, check_scheme
 from chem_svg_cdxml.label_checks import check_labels, check_lewis, check_line_end_dots
 from chem_svg_cdxml.layout import SchemeLayout, build_scheme
 from chem_svg_cdxml.placed import m1_drawers
@@ -72,15 +70,9 @@ def checked_layout(path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout
 
 
 def _checked_layout(spec: Spec, path: Path) -> tuple[list[str], list[StepCheck], SchemeLayout | None]:
-    if spec.cycle is not None:
+    if spec.cycle is not None or spec.cycles is not None:
         try:
-            lay = build_cycle(spec, path.parent, path.stem)
-        except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
-            return [f"chemistry/layout: {e}"], [], None
-        return [f"geometry: {p}" for p in check_cycle(lay)], [], None
-    if spec.cycles is not None:
-        try:
-            lays = build_cycles(spec, path.parent, path.stem)
+            lays = (single if spec.cycle is not None else build_cycles)(spec, path.parent, path.stem)
         except (ValueError, NotImplementedError, RuntimeError, FileNotFoundError) as e:
             return [f"chemistry/layout: {e}"], [], None
         return [f"geometry: {p}" for p in check_cycles(lays)], [], None

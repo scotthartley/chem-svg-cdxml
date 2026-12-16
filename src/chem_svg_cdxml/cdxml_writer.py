@@ -129,7 +129,7 @@ from a reference, with no drawing, is drawn here to get its ink:
   on the page, one decimal), Head3D and Tail3D on the center circle (an equilibrium favoring
   reactants reversed, Head3D at its start, as straight ones), Center3D its center, MajorAxisEnd3D
   / MinorAxisEnd3D center + (r, 0) / (0, r), and BoundingBox the drawn ink. A cycle
-  (cycle_records, §15.3): each arrow one arc, a leaving tail a forward arc and an entering one a
+  (cycles_records, §15.3): each arrow one arc, a leaving tail a forward arc and an entering one a
   headless arc; one <scheme> with a <step> per arrow citing its arc.
 Page order as in the references: fragments, captions, graphics (arrows, arcs, then brackets),
 curves, schemes, arrows.
@@ -1509,20 +1509,12 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
     return out
 
 
-def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
-    """The CdxScheme of a laid-out catalytic cycle (cycle.build_cycle), in the frame of the SVG
-    that to_svg wrote with `svg_offset`: arcs for its arrows (equilibrium ones too: ChemDraw's arc
-    equilibrium arrow, arcs_eq_x*) and tails, captions for its labels, center text, tail texts and
-    numbers, and one <scheme> with a <step> per arrow."""
-    out = species_records(list(cyc.species.values()), svg_offset)
-    _cycle_into(out, list(cyc.species), cyc, spec)
-    out.texts += [CdxText([ln]) for ln in cyc.numbers.values()]
-    return out
-
-
 def cycles_records(lay: CyclesLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
-    """The CdxScheme of interacting cycles (cycles.build_cycles): each cycle as cycle_records
-    (its own <scheme>), then the compound numbers."""
+    """The CdxScheme of a laid-out catalytic cycle or interacting cycles (cycles.single,
+    cycles.build_cycles), in the frame of the SVG that to_svg wrote with `svg_offset`: per cycle
+    (_cycle_into, its own <scheme>) arcs for its arrows (equilibrium ones too: ChemDraw's arc
+    equilibrium arrow, arcs_eq_x*) and tails, captions for its labels, center text and tail texts;
+    then the compound numbers."""
     species = lay.species
     names = list(species)
     out = species_records(list(species.values()), svg_offset)

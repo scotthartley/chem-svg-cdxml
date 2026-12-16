@@ -15,6 +15,9 @@ Each cycle is laid out as a single one (cycle.build_cycle), then turned and move
   an entering tail of the other (two species names, one SMILES; user decision 2026-12-14: no
   connector arrows between cycles).
 
+A `cycle:` spec is a CyclesLayout too (single): its one cycle under the key "", so the figure,
+the checks and the CDXML records have one path for both.
+
 Groups: cycle-<name> per cycle (its own ids prefixed cycle-<name>-: cycle-<name>-arc-<n>, ...),
 numbers.
 """
@@ -58,6 +61,17 @@ class CyclesLayout:
     cycles: dict[str, CycleLayout]
     meshes: list[MeshLayout] = field(default_factory=list)
     crowded: list[tuple[str, str]] = field(default_factory=list)  # cycles still too close after the tries
+
+    @classmethod
+    def of(cls, cyc: CycleLayout) -> CyclesLayout:
+        """A single cycle (a `cycle:` spec) as interacting cycles: it alone, under the key "", with
+        no meshes; its root and group ids are its own (cycle-arc-<n>, ...)."""
+        return cls(cyc.root, cyc.preset, {"": cyc})
+
+    @property
+    def single(self) -> CycleLayout | None:
+        """The cycle of a `cycle:` spec (CyclesLayout.of), else None."""
+        return self.cycles.get("")
 
     @property
     def species(self) -> dict[str, Placed]:
@@ -149,6 +163,11 @@ def _place(spec: Spec, base_dir: FsPath, name: str, preset: Preset, placed: dict
             out.meshes.append(MeshLayout(i, ln, pname, cname, u, c.mesh_gap))
             queue.append(cname)
     return out, crowded
+
+
+def single(spec: Spec, base_dir: FsPath, name: str = "cycle") -> CyclesLayout:
+    """A `cycle:` spec laid out (cycle.build_cycle) as a CyclesLayout (CyclesLayout.of)."""
+    return CyclesLayout.of(build_cycle(spec, base_dir, name))
 
 
 def build_cycles(spec: Spec, base_dir: FsPath, name: str = "cycles") -> CyclesLayout:

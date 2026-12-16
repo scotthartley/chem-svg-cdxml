@@ -8,13 +8,19 @@ from pydantic import ValidationError
 
 from chem_svg_cdxml.arrows import arc_arrow, arc_equilibrium_arrow
 from chem_svg_cdxml.cycle import TailLayout, _box_at, _join_clash, arc_ends, build_cycle, solve, tail_items
-from chem_svg_cdxml.geometry_checks import check_cycle
+from chem_svg_cdxml.cycles import CyclesLayout
+from chem_svg_cdxml.geometry_checks import check_cycles
 from chem_svg_cdxml.ink import ink_of
 from chem_svg_cdxml.geometry import arc_point, box_gap, length, point_box_dist, sub
 from chem_svg_cdxml.figure import render_spec
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import TextRun
 from chem_svg_cdxml.spec import CycleTail, Spec, load_spec
+
+
+def check_cycle(lay):
+    """geometry_checks.check_cycles of one cycle.build_cycle layout."""
+    return check_cycles(CyclesLayout.of(lay))
 
 ROOT = Path(__file__).resolve().parents[1]
 TWO_STEP = ROOT / "examples" / "m6" / "m6_fueled_cycle_x1.0.yaml"  # two steps (inbox 2026-11-30)

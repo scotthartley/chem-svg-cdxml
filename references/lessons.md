@@ -1556,3 +1556,14 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   `AROMATIC_CIRCLE` and `COORD_SHAPE`, in its prop block. haptic and coordination import them
   from chem now (stage 1 gave both a top-level chem import, so chem can't import them back),
   and coordination's `SHAPE` and haptic's `AROMATIC` are gone.
+
+## 2026-12-16 (pre-1.1 consolidation, docs/refactor-1.1.md: stages 3–5)
+
+- **Stage 3 (one cycles layout).** A `cycle:` spec is now a `CyclesLayout` too: `cycles.single`
+  (`CyclesLayout.of(build_cycle(...))`) holds its one cycle under the key `""`, with no meshes and
+  the cycle's own root, so its group ids stay `cycle-…`. `Figure` keeps one `cycles` field
+  (`Figure.cycle` is a property: `cycles.single`). `geometry_checks.check_cycle` and
+  `cdxml_writer.cycle_records` are gone: `check_cycles` names a cycle `cycle` for the key `""` and
+  `cycle <name>` otherwise (the same text as before), and `cycles_records` gives the same records
+  (a single cycle's `species` / `numbers` are the cycle's own). render.py's two report blocks and
+  validate's two branches are one each. Golden stayed identical.

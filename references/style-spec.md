@@ -1530,7 +1530,7 @@ free arcs, labels inside the circle, tails as tangent arcs). Values at x1.0; x0.
 | Tails on one step join the arc at least `tail_join_clear` apart (along the arc), every entering join upstream of every leaving one | `cycle.tail_join_clear` 12.0 |
 | A crowded tail (path or item within `label_clear` of a species, label, earlier tail or the arrows; a join within `tail_join_clear` of another on its step, or out of order) tries radius ×1.3 / ×1.6, turns 65° / 100° / 50° / 120° and joins shifted 0.06 away from the arc's middle, 0.06 toward it, 0.12 away, 0.12 toward; the item is measured by its ink hull, an earlier tail by its ink. Still crowded: every arrow grows 4 pt at a time (at most 64), as meshed interacting cycles do; then a `validate.py` problem | — |
 
-### 15.3 CDXML export (`render.py`, `cdxml_writer.cycle_records`)
+### 15.3 CDXML export (`render.py`, `cdxml_writer.cycles_records`)
 
 Every arrow and tail is a ChemDraw arc arrow as §15.1: an `<arrow>` with its legacy
 `<graphic GraphicType="Arc">`, on the drawn circle. Rewritten on ChemDraw's own circles, the

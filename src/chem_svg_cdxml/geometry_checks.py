@@ -28,7 +28,7 @@ segments), and these must hold:
 - lone-pair and radical dots do not overlap bonds, labels, charges or other dots, and no bond
   runs between the two dots of a pair.
 
-Catalytic cycles (check_cycle): each species' label checks and every tail still crowded after
+Catalytic cycles (check_cycles, single or interacting): each species' label checks and every tail still crowded after
 its tries.
 """
 
@@ -161,13 +161,20 @@ def _unlabeled_hint(lay, sp: str, atom_id: str) -> str:
     return f"; the carbon has no label, so its dots sit on the bonds: add show_carbons: [{atom_id}] to {sp}"
 
 
-def check_cycle(lay: CycleLayout) -> list[str]:
-    """Problems: each species' label checks (label_checks.check_labels) and every tail still
-    crowded after its tries."""
+def check_cycles(lay: CyclesLayout) -> list[str]:
+    """Problems of a catalytic cycle or of interacting cycles: each species' label checks
+    (label_checks.check_labels), every tail and branch still crowded after its tries (named
+    `cycle` for a single cycle's key "", `cycle <name>` otherwise) and meshed cycles still crowding
+    each other with their arrows grown."""
     out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol, pl.drawer)]
-    return out + [f"cycle step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
-                  f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}"
-                  for t in lay.tails if t.clash] + _branch_problems(lay, "cycle")
+    for name, cyc in lay.cycles.items():
+        what = f"cycle {name}" if name else "cycle"
+        out += [f"{what} step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
+                f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}" for t in cyc.tails if t.clash]
+        out += _branch_problems(cyc, what)
+    out += [f"cycles {a} and {b} still crowd each other with arrows {_BOOST_NOTE}; draw fewer or smaller "
+            "species next to the meshed steps" for a, b in lay.crowded]
+    return out
 
 
 def _branch_problems(lay: CycleLayout, what: str) -> list[str]:
@@ -179,21 +186,8 @@ def _branch_problems(lay: CycleLayout, what: str) -> list[str]:
 _BOOST_NOTE = "grown as far as they go"
 
 
-def check_cycles(lay: CyclesLayout) -> list[str]:
-    """check_cycle for interacting cycles: the species' labels, each cycle's crowded tails (named
-    by cycle) and meshed cycles still crowding each other with their arrows grown."""
-    out = [p for n, pl in lay.species.items() for p in check_labels(n, pl.group, pl.mol, pl.drawer)]
-    for name, cyc in lay.cycles.items():
-        out += [f"cycle {name} step {t.n}: {'entering' if t.side == 'in' else 'leaving'} tail {t.index} "
-                f"({t.text or t.species}): {t.clash}; {_advice(t.clash)}" for t in cyc.tails if t.clash]
-        out += _branch_problems(cyc, f"cycle {name}")
-    out += [f"cycles {a} and {b} still crowd each other with arrows {_BOOST_NOTE}; draw fewer or smaller "
-            "species next to the meshed steps" for a, b in lay.crowded]
-    return out
-
-
 def _advice(clash: str) -> str:
-    """check_cycle's suggestion for a crowded tail."""
+    """check_cycles' suggestion for a crowded tail."""
     if clash.startswith("it joins"):
         return "use fewer tails on this step, or merge its text tails into one"
     return "shorten its text (tails never move the species)"
