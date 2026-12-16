@@ -1,4 +1,5 @@
-"""Polymers with several polymeric segments (style-spec.md §17.2; polymer.py): repeats nested in a unit, grafts,
+"""Polymers with several polymeric segments (style-spec.md §17.2; polymer.py, polymer_layout.py,
+polymer_marks.py): repeats nested in a unit, grafts,
 crosslinked chains; their spec checks, layout, brackets (round and square) and CDXML. The cases are polymer_2_x1.0's
 (examples/m7/m7_polymers_2_x1.0.yaml); against ChemDraw: test_polymer_vs_chemdraw.py."""
 
@@ -11,7 +12,7 @@ from cdxml_helpers import PARSER, _check_structure, exported, needs_dtd
 from layouts import example
 from lxml import etree
 
-from chem_svg_cdxml import brackets, polymer
+from chem_svg_cdxml import brackets, polymer, polymer_marks
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import Path as ScenePath
 from chem_svg_cdxml.spec import Polymer, Spec
@@ -115,17 +116,17 @@ def test_nested_repeat(mols):
     (n0, n1), (f0, f1) = rp.bars
     assert n0[0] == n1[0] and n0[1] > n1[1]  # '(' bottom -> top
     assert f0[0] == f1[0] and f0[1] < f1[1]  # ')' top -> bottom
-    ink = polymer._ink(m, P, set(rp.atoms))
+    ink = polymer_marks._ink(m, P, set(rp.atoms))
     assert ink[0] - n0[0] == pytest.approx(PP.gap_x, abs=1e-6)
     assert f0[0] - ink[2] == pytest.approx(PP.gap_x, abs=1e-6)
     assert ink[1] - f0[1] >= PP.round_reach - 1e-6 and f1[1] - ink[3] >= PP.round_reach - 1e-6
     # the outer brackets enclose the inner ones, and the atoms outside clear them by min_gap_x
-    inner = [polymer.bar_ink(a, b, rp.shape, P) for a, b in rp.bars]
+    inner = [polymer_marks.bar_ink(a, b, rp.shape, P) for a, b in rp.bars]
     assert pr.top < min(b[1] for b in inner) and pr.bottom > max(b[3] for b in inner)
     for (bi, i), b in zip(rp.crossing, inner):
         bd = m.bonds[bi]
         o = bd.b if bd.a == i else bd.a
-        ob = polymer._ink(m, P, {o})
+        ob = polymer_marks._ink(m, P, {o})
         assert max(ob[0] - b[2], b[0] - ob[2]) >= PP.min_gap_x - 1e-6
     assert rp.label_origin == pytest.approx((f0[0] + PP.label_dx, f1[1] + PP.label_drop))
 
@@ -135,12 +136,12 @@ def test_round_bracket_is_chemdraws_arc():
     g = brackets.bar_bracket(p0, p1, "round", P, "b")
     (path,) = g.children
     assert isinstance(path, ScenePath) and path.segments[0] == ("M", p0) and path.segments[-1][-1] == p1
-    sag = polymer._round_sagitta(30.0, P)
+    sag = polymer_marks._round_sagitta(30.0, P)
     assert sag == pytest.approx(30.0 * (1 - math.cos(math.radians(30))), abs=1e-9)  # radius = chord: 60 deg
     c1, c2, end = path.segments[1][1:]
     mid = [0.125 * a + 0.375 * b + 0.375 * c + 0.125 * d for a, b, c, d in zip(p0, c1, c2, end)]
     assert mid[0] == pytest.approx(-sag, abs=1e-3) and mid[1] == pytest.approx(15.0, abs=1e-6)
-    assert polymer.bar_ink(p0, p1, "round", P)[0] == pytest.approx(-sag - P.bracket.stroke_width / 2)
+    assert polymer_marks.bar_ink(p0, p1, "round", P)[0] == pytest.approx(-sag - P.bracket.stroke_width / 2)
 
 
 def test_square_repeat_shape():
@@ -148,7 +149,7 @@ def test_square_repeat_shape():
                                      "repeats": [{"atoms": [1, 2, 3], "shape": "square", "label": 4}]}]}})
     (rp,) = m.polymer.repeats
     assert rp.shape == "square" and rp.label == "4"
-    ink = polymer._ink(m, P, set(rp.atoms))
+    ink = polymer_marks._ink(m, P, set(rp.atoms))
     (f0, f1) = rp.bars[1]
     assert ink[1] - f0[1] >= PP.gap_above - 1e-6 and f1[1] - ink[3] >= PP.gap_below - 1e-6
 
@@ -169,9 +170,9 @@ def test_graft(mols):
         assert _len(m, bi) >= PP.crossing_stretch * L - 1e-6
     # the graft hangs below its unit's backbone, its near bracket min_gap_x below the backbone's low vertices
     seg = {a.idx: a.seg for a in m.atoms}
-    path = polymer._unit_path(m, seg, 2)
-    back = polymer._ink(m, P, set(path))
-    assert polymer.bar_ink(n0, n1, "round", P)[1] - back[3] >= PP.min_gap_x - 1e-6
+    path = polymer_marks._unit_path(m, seg, 2)
+    back = polymer_marks._ink(m, P, set(path))
+    assert polymer_marks.bar_ink(n0, n1, "round", P)[1] - back[3] >= PP.min_gap_x - 1e-6
     # the graft's ink inside its unit's brackets; the blocks share a top, the grafted block reaches lower
     assert y.x[0] < min(f1[0], n0[0]) and y.x[1] > max(f0[0], n1[0])
     assert x.top == y.top and y.bottom > x.bottom
@@ -181,9 +182,9 @@ def test_graft(mols):
     (end,) = [m.atoms[w] for i in rp.atoms for w, _ in m.neighbors(i) if m.atoms[w].end == "dangling"]
     assert end.idx in y.atoms and end.idx not in rp.atoms
     assert [i for i in y.atoms if m.atoms[i].end] == [end.idx]
-    assert y.bottom == pytest.approx(end.y - polymer.FREE_END_CLEAR)
+    assert y.bottom == pytest.approx(end.y - polymer_marks.FREE_END_CLEAR)
     assert rp.label_origin[0] == pytest.approx(f0[0] - PP.label_dx)
-    assert rp.label_origin[1] == pytest.approx(f0[1] + PP.label_drop + polymer.GRAFT_LABEL_DROP * PP.label_size)
+    assert rp.label_origin[1] == pytest.approx(f0[1] + PP.label_drop + polymer_marks.GRAFT_LABEL_DROP * PP.label_size)
 
 
 # --------------------------------------------------------------------------- crosslinks

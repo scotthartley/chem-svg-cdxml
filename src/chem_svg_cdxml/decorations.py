@@ -25,7 +25,7 @@ from .preset import Preset
 from .scene import Group, Path, Polyline, TextRun
 
 if TYPE_CHECKING:
-    from .polymer import BracketPair, PolymerMarks
+    from .polymer_marks import BracketPair, PolymerMarks
 
 KAPPA = 0.5523  # cubic handle of a quarter ellipse
 

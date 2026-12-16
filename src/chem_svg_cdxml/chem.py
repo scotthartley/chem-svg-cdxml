@@ -180,7 +180,7 @@ class Molecule:
     circled_charges: bool = False  # ±1 signs drawn in a ring (spec charges.circled / circled_charges)
     front: list[int] = field(default_factory=list)  # bond indices drawn whole where they cross a bond at equal depth (spec front)
     bridged: list[int] = field(default_factory=list)  # atoms of a bridged ring system RDKit laid out (species.with_front; validate's hint)
-    polymer: object | None = None  # polymer.PolymerMarks: brackets, subscripts, slashes (polymer.finish)
+    polymer: object | None = None  # polymer_marks.PolymerMarks: brackets, subscripts, slashes (polymer_marks.finish)
     chair_summary: str | None = None  # chairs: axial / equatorial substituents (chair.summary; render.py prints it)
     cage: str | None = None  # a bridged bicyclic drawn on its template (bicyclic.py): its name, bicyclo[2.2.1]
     salt: str | None = None  # spec salt (whole structure): richtext drawn as "·" + it right of the structure; display only

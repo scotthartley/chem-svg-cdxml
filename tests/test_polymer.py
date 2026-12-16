@@ -1,4 +1,4 @@
-"""Polymers (style-spec.md §17; polymer.py): assembly, the backbone layout, stretched crossing bonds,
+"""Polymers (style-spec.md §17; polymer.py, polymer_layout.py, polymer_marks.py): assembly, the backbone layout, stretched crossing bonds,
 brackets, subscripts, the random copolymer's slash and ratio, block junctions, wavy chain ends,
 per-bond lengths and reactant coefficients. Against ChemDraw: test_polymer_vs_chemdraw.py."""
 
@@ -9,7 +9,7 @@ import pytest
 import yaml
 from layouts import example
 
-from chem_svg_cdxml import decorations, polymer
+from chem_svg_cdxml import decorations, polymer, polymer_layout, polymer_marks
 from chem_svg_cdxml.figure import build_figure
 from chem_svg_cdxml.layout import build_scheme
 from chem_svg_cdxml.preset import load_preset
@@ -270,13 +270,13 @@ def test_chain_end_pendants_kept_apart_by_a_stretched_bond():
     for k in (3, 5):
         ph = next(m.atoms[j] for j, _ in m.neighbors(by[k].idx) if m.atoms[j].map is None or m.atoms[j].map == 0)
         assert ph.x == pytest.approx(by[k].x, abs=1e-6) and ph.y > by[k].y
-    assert math.dist(by[3].p, by[4].p) == pytest.approx(polymer.CHAIN_STRETCH * L, abs=0.01)
+    assert math.dist(by[3].p, by[4].p) == pytest.approx(polymer_layout.CHAIN_STRETCH * L, abs=0.01)
     assert math.dist(by[4].p, by[5].p) == pytest.approx(L, abs=0.01)
 
 
 def test_chain_stretch_is_the_presets():
     for name in ("acs1996", "acs1996_x0.8", "acs1996_x0.6", "presentation_x1.0"):
-        assert load_preset(name).polymer.crossing_stretch == polymer.CHAIN_STRETCH
+        assert load_preset(name).polymer.crossing_stretch == polymer_layout.CHAIN_STRETCH
 
 
 @pytest.fixture(scope="module")
@@ -307,7 +307,7 @@ def test_bracketless_segment_between_blocks(raft, mols, name, units, stretch):
         stretch = _crossings(mols["pmma"])[1][0]
         assert stretch > P.polymer.crossing_stretch - 1e-6
     assert [ln for ln, _ in _crossings(m)][1:3] == pytest.approx([stretch, stretch], abs=1e-3)
-    ink = polymer._ink(m, P, linker)
+    ink = polymer_marks._ink(m, P, linker)
     assert ink[0] - pairs[0].x[1] >= P.polymer.min_gap_x - 1e-6
     assert pairs[1].x[0] - ink[2] >= P.polymer.min_gap_x - 1e-6
 
@@ -337,7 +337,7 @@ def test_bracket_beside_a_stretched_bond_matches_its_pair(mols, name):
     [min_gap_x, gap_x]."""
     m = mols[name]
     for pr in m.polymer.pairs:
-        box = polymer._ink(m, P, set(pr.atoms))
+        box = polymer_marks._ink(m, P, set(pr.atoms))
         left, right = box[0] - pr.x[0], pr.x[1] - box[2]
         assert left == pytest.approx(right, abs=0.1)
         assert P.polymer.min_gap_x <= left <= P.polymer.gap_x
@@ -349,7 +349,7 @@ def test_dithioester_end_group_continues_into_its_ring():
     layout fell back to the depictor's)."""
     p = Polymer(start="N#CC(C)(C)*", units=["*CC(*)(C)C(=O)OC"], end="*SC(=S)c1ccccc1")
     mol = polymer.assemble(p)
-    path = polymer._backbone(mol)
+    path = polymer_layout._backbone(mol)
     assert [mol.GetAtomWithIdx(i).GetSymbol() for i in path] == ["C", "C", "C", "S", "C"]
     m, = molecules(_spec({"pmma": {"polymer": p.model_dump(exclude_defaults=True)}}), Path("."))
     cs = next(a for a in m.atoms if a.seg == 2 and a.element == "C" and len(m.neighbors(a.idx)) == 3

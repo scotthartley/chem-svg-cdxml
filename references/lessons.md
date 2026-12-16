@@ -1639,3 +1639,13 @@ From tsuji_trost_cycle (`struct_svg_gen`), `[*:1]/C=C/C[Pd+](<-PPh3)<-PPh3`:
   (parse_species's triplet and chain-end marks included: a plain SMILES has neither). species.py's
   remaining feature tests are `with_geometry`'s ts and polymer finishes, `_past_ts` and
   `_for_display`'s bridged-atom hint, which read the spec rather than choose a layout.
+- **Stage 8b (polymer.py split).** polymer.py (1415 lines) is three modules, whole line ranges moved by
+  script: `polymer.py` (197: assemble and its helpers, `segs`, `is_polymer`), `polymer_layout.py` (520:
+  `layout`, `chain_layout`, `_tree_layout`, `orient`, `CHAIN_STRETCH`) and `polymer_marks.py` (727:
+  `finish`, `BracketPair` / `RepeatMarks` / `PolymerMarks` and their placement, `stretch_bond`). An AST
+  scan of cross-references found one seam crossing: assembly's `_repeat_atoms` used the layout's
+  `_branch`, which moved to polymer.py as public `branch` (layout imports it); the marks use neither
+  of the others. Each module has its own docstring (the old one split by topic) and only the imports
+  it uses. Callers: features (layout, chain_layout), species and ts (finish, stretch_bond),
+  decorations (BracketPair, PolymerMarks), the polymer tests and style-spec's code pointers.
+  Golden stayed identical.

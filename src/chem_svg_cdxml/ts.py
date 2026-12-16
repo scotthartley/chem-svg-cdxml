@@ -199,7 +199,7 @@ def finish(m: chem.Molecule, stereo: set[int], turn: bool, factor: float, bond_l
             d = angle_diff(t, _angle(m.atoms[n].p, pc))
             if abs(d) > 1e-9:
                 _rotate_branch(m, c, n, d)
-    from .polymer import stretch_bond
+    from .polymer_marks import stretch_bond
     for b in m.bonds:
         if b.ts and (b.ts == "hbond" or b.order == 1) and not b.ring:
             stretch_bond(m, b.a, b.b, factor, bond_length)

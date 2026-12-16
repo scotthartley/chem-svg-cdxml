@@ -974,7 +974,7 @@ Module `src/chem_svg_cdxml/draw_mol.py` unless noted.
 | Rich text: auto sub/superscripts, italics, escapes; consecutive runs; kerning within runs | §3.2 | `richtext.parse`, `richtext.layout_line` |
 | Line pitch | §3.2 | `richtext.line_pitch` (fitted subscript increments, Open 9) |
 | Abbreviations (OMe, OBn, …) | §3.3 notes, §2.1 | `chem.condense` (rdAbbreviations on an aromatic copy, collapsed on the Kekulé mol); `draw_mol.layout_abbreviation` |
-| Layout of SMILES species: a four-coordinate d-block metal with four separate ligands as a cross, a two-coordinate one straight; an acyclic four-coordinate center with three terminal heavy atoms and no drawn H (tBu, SiMe₃, CF₃, CCl₃, drawn-out SO₃H) as a "chicken foot", the bond in at 0° and the others at 120° / 180° / 240° (rules: the user, 2026-10-30 and 2026-11-25; unmeasured; molfiles, templates and chairs keep their own; spec `chicken_foot: false` turns it off per species, as for m4_nitration's H₂SO₄) | — | `chem._square_planar`, `chem._chicken_feet` (from `chem.layout_2d`, `chem.align_coords` with pinned atoms left alone, `polymer.layout`) |
+| Layout of SMILES species: a four-coordinate d-block metal with four separate ligands as a cross, a two-coordinate one straight; an acyclic four-coordinate center with three terminal heavy atoms and no drawn H (tBu, SiMe₃, CF₃, CCl₃, drawn-out SO₃H) as a "chicken foot", the bond in at 0° and the others at 120° / 180° / 240° (rules: the user, 2026-10-30 and 2026-11-25; unmeasured; molfiles, templates and chairs keep their own; spec `chicken_foot: false` turns it off per species, as for m4_nitration's H₂SO₄) | — | `chem._square_planar`, `chem._chicken_feet` (from `chem.layout_2d`, `chem.align_coords` with pinned atoms left alone, `polymer_layout.layout`) |
 | Products aligned to their reactant | — (design.md §10) | `chem.prepare` / `chem.correspondence` (MCS seeded by atom maps, else MCS) / pin: `chem.stable_core` + `chem.align_coords` (CoordGen, else RDKit matching depiction, exact) / orient: `chem.orient_to` (own layout, fitted rotation snapped to the 30° grid) |
 | Row layout: vertical rule, gaps, plus, conditions, arrow length, numbers | §3.3 | `layout.build_scheme` (gaps on `Group.ink_bbox`, the exact stroke box) |
 | Overlap and width checks | design.md §6.4 | `geometry_checks.check_scheme`, `scripts/validate.py` |
@@ -1779,7 +1779,7 @@ objects are ChemDraw's own and exact. One reference at ×1.0: ×0.8 and ×0.6 ta
 | coefficient_gap | 9.5 | 7.5 / 5.5 | n's ink to styrene's 9.65; n's ink centered on the arrow axis (0.01); caption size. ChemDraw's reference sets it roman; letters are italic here, digits regular, like the subscript (user choice 2026-11-25) |
 | wave_length, wave_half_period, wave_amplitude | 17.0, 0.972, 0.5 | x k | ChemDraw's squiggle: 17.01 long across the bond end, half-ellipses 0.9723 apart, 0.50 high, 17.5 of them; stroke LineWidth |
 
-**Layout** (`polymer.py`). The units join head (first `*`) to tail (second `*`). An acyclic backbone is
+**Layout** (`polymer_layout.py`; brackets and stretched bonds: `polymer_marks.py`). The units join head (first `*`) to tail (second `*`). An acyclic backbone is
 pinned to a horizontal 120° zigzag whose lower vertices carry the pendants. A backbone atom's one pendant
 points straight down; of two, the larger points down and the smaller straight up, between the backbone
 bonds at 60° to each (PMMA's CO₂Me down, CH₃ up, as drawn in the reference). Off the backbone every branch
@@ -1815,7 +1815,7 @@ wave, across the bond and centered on its end. A species with one wavy end is dr
 ~~CH₂–CH(Ph)•: the end on the left, the longest acyclic chain from it on the zigzag with pendants below, and
 a ring or label at the far end hanging straight down. If it would meet the pendant before it
 (~~CH₂CH(Ph)CH₂CH(Ph)•), the bond leaving that pendant's atom (CH(Ph)–CH₂) is 2 x long with its rise kept, as a stretched crossing bond
-(`polymer.CHAIN_STRETCH` = `crossing_stretch`); failing that, the zigzag continues. It aligns to nothing; an explicit `orientation` keeps the
+(`polymer_layout.CHAIN_STRETCH` = `crossing_stretch`); failing that, the zigzag continues. It aligns to nothing; an explicit `orientation` keeps the
 ordinary layout. `bond_lengths: {"m-n": f}` stretches any acyclic bond to f x the
 bond length, the smaller side moving; a polymer's bond between segments is instead made f x long keeping its
 rise, before the brackets, and f replaces `crossing_stretch` for it. A step's `coefficients: {species: n}` sets n before that reactant.
@@ -1873,7 +1873,7 @@ block's right crossing bond 4.37 x long (drawn by hand past the graft). Subscrip
 ']', 1.7–2.3 below: by eye; ours label_dx / label_drop); the graft's m 2.36 in from its lower bar's right end, 6.89
 below it.
 
-**Layout** (`polymer.py`, spec `repeats` / `crosslink`, scheme-schema.md):
+**Layout** (`polymer_layout.py`, `polymer_marks.py`, spec `repeats` / `crosslink`, scheme-schema.md):
 - A **nested repeat** (on its unit's backbone) keeps the zigzag; its two crossing bonds are stretched to
   `crossing_stretch` with their rise kept, its bars `gap_x` beyond its ink, reaching `round_reach` (round) or
   `gap_above` / `gap_below` (square) past the ink and the crossing points; the atom outside each crossing bond keeps

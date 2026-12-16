@@ -18,7 +18,7 @@ from typing import Callable
 
 from rdkit import Chem
 
-from . import atrop, chem, coordination, haptic, polymer, ts
+from . import atrop, chem, coordination, haptic, polymer, polymer_layout, ts
 from .chem import LayoutOptions, Prepared
 
 
@@ -45,7 +45,7 @@ def _polymer_layout(mol, name, bond_length, opts, from_file, refs):
     """A polymer: its own backbone layout, aligned to nothing."""
     if not (mol.GetNumAtoms() and mol.GetAtomWithIdx(0).HasProp(chem.POLY_SEG)):
         return None
-    polymer.layout(mol)
+    polymer_layout.layout(mol)
     return Prepared(mol, name, bond_length, chem.layout_scale(mol, bond_length))
 
 
@@ -53,7 +53,7 @@ def _chain_end_layout(mol, name, bond_length, opts, from_file, refs):
     """A chain end: drawn as a growing chain, aligned to nothing (unless turned, flipped or a chair)."""
     if opts.chair is None and opts.rotate in (None, "auto") and not (opts.flip_h or opts.flip_v) \
             and any(a.HasProp(chem.POLY_END) for a in mol.GetAtoms()):
-        if polymer.chain_layout(mol):
+        if polymer_layout.chain_layout(mol):
             return Prepared(mol, name, bond_length, chem.layout_scale(mol, bond_length))
     return None
 
