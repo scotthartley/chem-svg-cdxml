@@ -157,5 +157,7 @@ holds work not scheduled for a release.
   `tests/gallery/`; run it only after the user approves the new images.
 - `uv run pytest` runs in parallel (pytest-xdist, `-n auto` in pyproject.toml); `-n0` runs serially (pdb, profiling).
   Tests that need an example's or test spec's layout or validation take it from `tests/layouts.py` (built once per
-  worker and shared; a test that changes a layout works on a `copy.deepcopy`).
+  worker and shared; a test that changes a layout works on a `copy.deepcopy`). Slow layouts (over 0.5 s) are also
+  cached on disk across workers and runs by `tests/layout_cache.py` (`build/test_cache/`, keyed on the sources;
+  `CHEM_TEST_NO_CACHE=1` turns it off).
 - uv commands (including `uv run pytest`) run inside the sandbox; `~/.cache/uv` and `~/.local/share/uv` are allowed.
