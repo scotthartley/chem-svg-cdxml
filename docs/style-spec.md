@@ -1045,7 +1045,7 @@ files with `measure_refs.py --cdxml-symbols` and `tests/test_cdxml_species.py` (
 | Label `<t p>` y | atom y + half the ink top of the label's full-size glyphs: 0.3684 × size for O, C, S, Cl (an overshooting glyph anywhere: NO2, TMS, OMe, as §13.3); 0.3586 for N, H, F, I, Br, B, T; 0.3599 for Ph (the h). The drawn baseline is 0.3585 × size for all, so for O the stored p sits 0.095 pt below the drawn text | the same, from the font's glyph boxes, within 0.010 pt |
 | Label BoundingBox | the label's ink box, offset by the same stored − drawn amount as p | the same, within 0.010 pt |
 | Fragment BoundingBox | the drawn ink (half line widths, second lines of double bonds, charge signs) with the stored label boxes; dots: §13.2 | the same, within 0.010 pt (where a sign sets an edge, within our sign's placement, ≤ 0.39 pt) |
-| Double bonds | no `DoublePosition` in any reference: ChemDraw places them itself | none |
+| Double bonds | no `DoublePosition` in any reference: ChemDraw places them itself (§1.1's rule). Where ours is drawn elsewhere (an η² C=C's second line away from its metal, §21) we write `DoublePosition` Center, or Left / Right of B → E in y-up terms: Left is below on the page for B left of E (the opposite of §19's page-sense "right of B → E"; phase 22 re-save 2, `reference_renders/resaves/phase22_2/`: Zeise's `Left` drew the second line 2.59 below, onto the η² line). The user, 2026-12-17: every double bond that differs, not only η² ones | `Drawer.double_position` |
 | Charge | `<graphic GraphicType="Symbol" SymbolType="Plus|Minus">` + `<represent attribute="Charge" object=node>`; BoundingBox = (drawn sign center, center x − dx, center y), the center within 0.004 pt of the drawn bars | `cdxml.charge_box_dx` |
 | `cdxml.charge_box_dx` | 7.5 / 4.8 / 2.7 = 0.075 × LabelSize² in 19 of 20 symbols (labels_x1.0, m1_set_x\*, mech_basic_x\*, resonance_x\*); one in resonance_x1.0 is −7.5 | 7.5 / 4.8 / 2.7 (`nonlinear`) |
 | Ids | sequential; font ids are their own namespace (clearance_x1.0 has font 21 and bond 21) | sequential from 1 |
@@ -2386,5 +2386,8 @@ ours. The rest changes as in earlier gates: Cp bonds lose Order 1.5, crossings g
 move into the labels, an NH₃ caption becomes a formula fragment (§21.1, §22.1). Two display differences are not
 from the stretch: ChemDraw centres bare ethylene's C=C in Zeise's salt (no DoublePosition), so its lower line
 meets the η² line; and it draws the dppe Pd–Cl at 240° up under the P of Pd, longer than our clip (2.58 pt
-ours vs about 5 in coord_geom_x1.0 at 1.0). Both are open.
+ours vs about 5 in coord_geom_x1.0 at 1.0). Both are open. The first is fixed in the writer (release 1.1 stage 3,
+2026-12-17): the C=C gets `DoublePosition`, its drawn side (§13). Re-save 2 (`phase22_2/`) showed ChemDraw's Left /
+Right are y-up: our first "Left" drew the line below, toward the Pt, still crossing the η² line; the writer now
+writes "Right" (above). Re-save 3 confirms it.
 

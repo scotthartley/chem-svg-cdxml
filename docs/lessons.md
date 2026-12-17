@@ -1700,3 +1700,11 @@ not the nested repeat asked for). 26 of 27 delivered as asked.
   sign between turned pairs out past them (nitrate's O⁻; it also flipped ICl₄⁻'s sign to the left), so
   the sign stays level with the pairs. Discarded: the TS δ− "touching" a dash (it clears it by ~2.5 pt,
   the rule's 1 pt is met).
+
+## 2026-12-17 (release 1.1 stage 3: DoublePosition)
+
+- **ChemDraw's DoublePosition Left / Right are y-up.** The CDXML is y-down, but `Left` of B → E drew Zeise's
+  second line below the bond for B left of E (phase 22 re-save 2, `reference_renders/resaves/phase22_2/`), the
+  opposite of the page-sense "right of B → E" that style-spec.md §19 uses for Order 1.5's default. Our first
+  guess had it the other way and the gate caught it. Lesson: a CDXML side or handedness token needs a re-save
+  before it is trusted, however natural the reading.

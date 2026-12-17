@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- CDXML: a double bond drawn where ChemDraw would not place it on its own (an η² alkene's second line away from
+  its metal, as in Zeise's salt) keeps its side in ChemDraw (DoublePosition); before, ChemDraw centred it onto
+  the η line.
 - validate.py: a Cu(II) complex with dative ligands (Cu(NH₃)ₙ²⁺) no longer comes out one charge apart on the
   two sides of a curved-arrow step or a resonance pair (its odd d electron was dropped).
 - Long bonds: a bond between two labels clipped to a short dash (Cu–NH₃, Pd–Cl, Mn–CO) is drawn 1.25× or 1.5×

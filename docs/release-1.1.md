@@ -261,11 +261,13 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
   act on reads dative bonds differently and use one rule for both. Regression tests: the Cl⁻ +
   Cu(NH₃)₃²⁺ step, Cu(NH₃)₄²⁺ as a spectator of an SN2 step, the Cu resonance pair; the covalent Pd
   spectator still passes. No render changes.
-- **Stage 3. DoublePosition for offset double bonds** (inbox 2026-12-16, Zeise's salt; CDXML only).
-  ChemDraw centres a double bond with no substituents, so its second line meets the η² line. Write
-  `DoublePosition` where our second line is offset and ChemDraw would centre it. Open: η²-alkenes only,
-  or every double bond whose drawn side differs from ChemDraw's default (user). CDXML snapshots change;
-  a re-save of the affected gate files confirms it.
+- **Stage 3. DoublePosition for offset double bonds** (inbox 2026-12-16, Zeise's salt; CDXML only; done
+  2026-12-17 but for the re-save). ChemDraw centres a double bond with no substituents, so its second line meets
+  the η² line. Every double bond whose drawn placement differs from ChemDraw's own (the user, 2026-12-17: not only
+  η² ones) gets `DoublePosition` (`Drawer.double_position`: §1.1's rule without our overrides; today only the η²
+  side differs). Golden: only m1_long_bonds_x1.0's CDXML changes (Zeise's C=C). Re-save 2 (`phase22_2/`): ChemDraw's
+  Left / Right are y-up (our "Left" drew the line below, onto the η line), so Zeise's is "Right". To confirm: re-save 3
+  of phase 22's m1_long_bonds_x1.0 (the second line above, off the η line, no CrossingBonds on the C=C).
 - **Stage 4. The clip at P's open lower corner** (inbox 2026-12-16, dppe Pd–Cl clipped short). Measure
   first, from coord_geom_x1.0 and the phase 22 re-save (and F, T, Y where a reference has a bond into
   that corner). If the references support it: a per-glyph notch in the §2.1 clip band (method in

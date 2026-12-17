@@ -778,13 +778,14 @@ class Drawer(ChargePlacement, DotPlacement):
         best = max(rings, key=lambda r: (self.ring_doubles(r), len(r), -side(r)))
         return side(best)
 
-    def double_placement(self, b: Bond, fr: Frame) -> tuple[str, int]:
+    def double_placement(self, b: Bond, fr: Frame, auto: bool = False) -> tuple[str, int]:
         """§1.1. In a ring: second line inside. Acyclic: centered when the terminal (or
         collinear) end faces a degree-3 atom or a label, or both ends are open; otherwise
-        offset toward the substituents."""
+        offset toward the substituents. `auto`: ChemDraw's own placement, the measured rule
+        without our overrides (an η² C=C's side), for double_position."""
         if b.ring:
             return "ring", self.ring_side(b, fr)
-        if self.mol.haptic:
+        if self.mol.haptic and not auto:
             from .haptic_draw import eta2_side
             side = eta2_side(self, b, fr)
             if side is not None:  # an η² C=C: the second line away from the metal (haptic_x1.0)
@@ -803,6 +804,22 @@ class Drawer(ChargePlacement, DotPlacement):
         # tie (E-alkenes): the v < 0 side of a->b, at every rotation (double_bonds_2, four
         # orientations; double_bonds_x1.0). It follows the bond's drawn direction, not the screen.
         return "offset", -1
+
+    def double_position(self, b: Bond) -> str | None:
+        """The CDXML DoublePosition of a double bond whose drawn second line is not where ChemDraw
+        places one by itself (double_placement with auto): Center, or Left / Right of B -> E (a -> b) in
+        y-up terms: Left is side +1, below on the page for a left of b (phase 22 re-save 2, 2026-12-17:
+        Zeise's "Left" drew the second line below). None when
+        ChemDraw's placement is ours, as in every reference (inbox 2026-12-16, Zeise's salt; the user,
+        2026-12-17: every double bond that differs, not only η² ones)."""
+        if b.order != 2 or b.ts == "partial" or b.delocalized:
+            return None
+        fr = self.frame(b)
+        drawn = self.double_placement(b, fr)
+        if drawn == self.double_placement(b, fr, auto=True):
+            return None
+        kind, side = drawn
+        return "Center" if kind == "centered" else ("Left" if side > 0 else "Right")
 
     def inner_inset(self, phi: float) -> float:
         """Inset of an offset line at an end with a substituent at angle φ on its side: the

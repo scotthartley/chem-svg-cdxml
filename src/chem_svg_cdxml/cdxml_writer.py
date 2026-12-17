@@ -38,7 +38,8 @@ references by scripts/cdxml_headers.py; this module types no style numbers. Per 
   has p.x at the end of the drawn text's advance.
 - <b>: Order 2 / 3 (a dative bond is single: Order="dative" draws ChemDraw's arrow, gate
   2026-10-30); wedges Display WedgeBegin / WedgedHashBegin with B at the narrow end
-  (Bond.a). No DoublePosition: ChemDraw places double bonds itself. A Lewis structure drawn with
+  (Bond.a). DoublePosition only where our second line is not where ChemDraw places it by itself
+  (Drawer.double_position: an η² C=C's side away from its metal; Left / Right in y-up terms). A Lewis structure drawn with
   dots for bonds: Visible="no" (ChemDraw hides it; the chemistry stays).
 - A charge (_Writer.charge): <graphic GraphicType="Symbol" SymbolType="Plus|Minus"> with
   <represent attribute="Charge">, its BoundingBox the bars' center (Drawer.charge_center) and
@@ -677,6 +678,8 @@ class _Writer:
                 attrs.update({"Display": "Dash", "Display2": "DottedHydrogen"})
             if b.stereo:
                 attrs["Display"] = {"wedge": "WedgeBegin", "hash": "WedgedHashBegin"}[b.stereo]
+            if (pos := d.double_position(b)) is not None:  # drawn where ChemDraw would not place it (Zeise's ethylene)
+                attrs["DoublePosition"] = pos
             if mol.lewis and not mol.lewis_lines:  # the dots show the bond; the bond keeps the chemistry
                 attrs["Visible"] = "no"
             etree.SubElement(frag, "b", attrs)

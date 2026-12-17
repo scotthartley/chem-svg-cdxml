@@ -242,7 +242,7 @@
           <s font="21" size="10" color="0" face="96">Cl</s>
         </t>
       </n>
-      <b id="141" Z="70" B="135" E="136" Order="2"/>
+      <b id="141" Z="70" B="135" E="136" Order="2" DoublePosition="Right"/>
       <b id="142" Z="71" B="137" E="138"/>
       <b id="143" Z="72" B="138" E="139"/>
       <b id="144" Z="73" B="138" E="140"/>

@@ -271,6 +271,42 @@ def test_cdxml_haptic_objects():
     assert len(headless) == 1 and float(headless[0].get("AngularSize")) == pytest.approx(HP.arc_sweep)
 
 
+LONG = mr.REPO / "examples/m1/m1_long_bonds_x1.0.yaml"
+
+
+def _double_positions(path):
+    return [b.get("DoublePosition") for b in _root(path).iter("b") if b.get("DoublePosition")]
+
+
+def test_double_position_where_chemdraw_would_center():
+    """Zeise's bare ethylene: ChemDraw centres a C=C with no substituents (phase 22 gate), ours is offset away
+    from the Pt, so the CDXML names the side (inbox 2026-12-16). Left / Right of B -> E in y-up terms: Left is
+    below on the page for B left of E, the drawn line's v > 0 side (phase 22 re-save 2: "Left" drew it below)."""
+    m, d, _ = _drawn(LONG, "zeise")
+    b = next(b for b in m.bonds if b.order == 2)
+    g = d.bond_geometry(b)
+    assert g.placement == "offset" and d.double_placement(b, d.frame(b), auto=True) == ("centered", 0)
+    assert d.double_position(b) == ("Left" if g.lines[0][0] > 0 else "Right")
+    assert _double_positions(LONG) == ["Right"]  # nothing else in the file: ChemDraw places the rest as we do
+
+
+def test_double_position_only_where_it_differs():
+    """η²-propene's methyl already puts ChemDraw's second line on our side (gate phase 14): no DoublePosition.
+    With the Pd mirrored to the methyl's side ours moves away from it, ChemDraw's stays: Left / Right."""
+    assert _double_positions(HAPTIC) == []
+    m, d, _ = _drawn(HAPTIC, "propene_pd")
+    b = next(b for b in m.bonds if b.order == 2)
+    assert d.double_position(b) is None
+    fr = d.frame(b)
+    metal = m.atoms[_metal(m)]
+    v = dot(sub(metal.p, fr.o), fr.n)
+    metal.x, metal.y = add(metal.p, mul(fr.n, -2 * v))  # the Pd mirrored across the C=C's line
+    d = Drawer(m, PRESET)
+    kind, side = d.double_placement(b, fr)
+    assert (kind, side) != d.double_placement(b, fr, auto=True)
+    assert d.double_position(b) == ("Left" if side > 0 else "Right")
+
+
 def test_cdxml_aromatic_circles():
     root = _root(AROMATIC)
     ovals = [g for g in root.iter("graphic") if g.get("GraphicType") == "Oval"]
