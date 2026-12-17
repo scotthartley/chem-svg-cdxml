@@ -1209,7 +1209,7 @@ class CycleStep(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
     from_: str | list[str] = Field(alias="from")
     to: str | list[str]
-    label: str | None = None  # drawn inside the circle, by the arc
+    label: Names | None = None  # drawn inside the circle, by the arc; a list: one line each, centered
     in_: list[CycleTail] = Field(default_factory=list, alias="in")  # entering: a tail that joins the arc
     out: list[CycleTail] = Field(default_factory=list)  # leaving: a tail that branches off it, with a head
     arrow_type: ArrowType = "forward"
@@ -1233,6 +1233,21 @@ class CycleStep(BaseModel):
         if isinstance(v, list) and not v:
             raise ValueError("a cycle step's from / to names at least one species")
         return v
+
+    @field_validator("label")
+    @classmethod
+    def _label_lines(cls, v):
+        if isinstance(v, list):
+            if not v:
+                raise ValueError("label: give at least one line, or leave it out")
+            blank = [k for k, t in enumerate(v, 1) if not t.strip()]
+            if blank:
+                raise ValueError(f"label: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
+        return v
+
+    @property
+    def label_lines(self) -> list[str]:
+        return _names(self.label)
 
     @property
     def sources(self) -> list[str]:

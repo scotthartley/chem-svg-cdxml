@@ -890,8 +890,9 @@
     <t id="705" p="280.40 105.38" BoundingBox="281.25 98.19 302.51 105.38" Z="145" LineHeight="auto">
       <s font="21" size="10" color="0">PhBr</s>
     </t>
-    <t id="706" p="458.20 106.20" BoundingBox="458.84 99.02 539.79 108.41" Z="146" LineHeight="auto">
-      <s font="21" size="10" color="0">migratory insertion</s>
+    <t id="706" p="496.05 104.69" BoundingBox="453.08 97.50 539.41 116.96" Z="146" CaptionJustification="Center" Justification="Center" LineHeight="auto" LineStarts="20 39">
+      <s font="21" size="10" color="0">alkene coordination
+migratory insertion</s>
     </t>
     <t id="707" p="483.10 35.32" BoundingBox="483.74 28.13 549.91 37.47" Z="147" LineHeight="auto">
       <s font="21" size="10" color="0">methyl acrylate</s>

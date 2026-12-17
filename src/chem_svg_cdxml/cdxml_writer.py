@@ -1543,7 +1543,8 @@ def _cycle_into(out: CdxScheme, names: list[str], cyc: CycleLayout, spec: Spec) 
         main = list(range(k0, len(out.arcs)))
         above = []
         if arc.n in cyc.labels:
-            out.texts.append(CdxText([cyc.labels[arc.n]]))
+            lns = cyc.labels[arc.n]  # one line: Left, as 1.0 wrote it; several: centered, as drawn
+            out.texts.append(CdxText(list(lns), "Center" if len(lns) > 1 else "Left"))
             above.append(len(out.texts) - 1)
         ins, outs = [], []
         for t in (t for t in cyc.tails if t.n == arc.n):

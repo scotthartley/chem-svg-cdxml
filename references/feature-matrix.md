@@ -38,6 +38,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `arrow_type: retro` / `no_reaction` / `no_reaction_hash` | n/a | ✓ m2_retro | ✗ (no curved arrows on ⇒ or a failed step) | ✗ (↔ only) | ✗ (no arc form) |
 | `loop` (propagation loop) | ✓ | ✓ m7_raft_main | ✗ (the loop stands for steps curved arrows would draw) | ✗ (a contributor is no species of its own) | ✓ |
 | cycle `branches` (off-cycle chains) | n/a | n/a | ✗ (no curved arrows on a branch step) | n/a | ✓ m6_heck_precat_cycle |
+| cycle step `label` on several lines (a list) | n/a | n/a (a scheme step's `above` / `below` take lists) | n/a (no curved arrows in a cycle) | n/a | ✓ m6_heck_precat_cycle; `cycles:` ✓ |
 
 Interacting cycles (`cycles:`) are the Cycle column: each cycle is laid out as a single one, so a
 feature works there as it does in a `cycle:` (m6_sonogashira_cycles: `labels`, `@SP` square-planar

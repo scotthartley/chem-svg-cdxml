@@ -12,9 +12,6 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
   side, the gap reads smaller than the H spacing inside them, and the atom rows don't line up.
 - **C3. Transition states in a cycle or mechanism** (✗ in 1.0). The Tsuji–Trost session
   (release-1.1.md, F1 notes) wanted partial bonds in a cycle.
-- **C4. Cycle step labels on more than one line** (list form, as `above` / `below`). D3, chat
-  heck_cycle: "alkene coordination, migratory insertion" runs as one long line across the circle.
-  It reads fine and collides with nothing.
 
 ### Standing refusals that could be lifted
 

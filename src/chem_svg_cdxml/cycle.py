@@ -172,7 +172,7 @@ class CycleLayout:
     arcs: list[ArcLayout] = field(default_factory=list)
     tails: list[TailLayout] = field(default_factory=list)
     branches: list[BranchLayout] = field(default_factory=list)
-    labels: dict[int, richtext.Line] = field(default_factory=dict)  # step -> its label
+    labels: dict[int, list[richtext.Line]] = field(default_factory=dict)  # step -> its label's lines
     numbers: dict[str, richtext.Line] = field(default_factory=dict)
     center_text: richtext.Line | None = None
     pluses: list[TextRun] = field(default_factory=list)  # between the species of one position
@@ -195,7 +195,8 @@ class CycleLayout:
             t.translate(dx, dy)
         for b in self.branches:
             b.translate(dx, dy)
-        runs = [r for ln in [*self.labels.values(), *self.numbers.values(), self.center_text] if ln for r in ln.runs]
+        lines = [ln for lns in self.labels.values() for ln in lns]
+        runs = [r for ln in [*lines, *self.numbers.values(), self.center_text] if ln for r in ln.runs]
         runs += [r for r in self.pluses if not any(r is q for q in tail_pluses)]
         Group("", runs).translate(dx, dy)
         self.origin = add(self.origin, (dx, dy))
@@ -343,13 +344,17 @@ def _slide_in(shift, ink: Ink, path: Path, away: Point, gap: float) -> Point:
     return -away[0] * lo, -away[1] * lo
 
 
-def _label_line(text: str, R: float, a0: float, a1: float, preset: Preset, n: int, ids: str = "cycle") -> richtext.Line:
+def _label_lines(texts: list[str], R: float, a0: float, a1: float, preset: Preset, n: int,
+                 ids: str = "cycle") -> list[richtext.Line]:
     """A step label inside the circle, on the inward line through the arc's middle: as far out
-    as it goes with its ink at least label_gap inside the circle (every corner of its box)."""
+    as it goes with its ink at least label_gap inside the circle (every corner of its box). Several
+    lines stack as a scheme's conditions (line_pitch, each centered) and move as one box."""
     mid = (a0 + a1) / 2
     gap = preset.cycle.label_gap
-    ln = richtext.layout_line(text, 0.0, 0.0, preset.text.caption_size, preset, f"{ids}-label:{n}")
-    b = ln.ink()
+    size, src = preset.text.caption_size, f"{ids}-label:{n}"
+    lines = ([richtext.layout_line(texts[0], 0.0, 0.0, size, preset, src)] if len(texts) == 1
+             else richtext.layout_block(texts, 0.0, 0.0, size, preset, "center", src))
+    b = richtext.lines_box(lines)
     hw, hh = (b[2] - b[0]) / 2, (b[3] - b[1]) / 2
     u = (math.cos(mid), -math.sin(mid))  # outward
 
@@ -365,11 +370,12 @@ def _label_line(text: str, R: float, a0: float, a1: float, preset: Preset, n: in
             lo, hi = (m, hi) if reach(m) <= R - gap else (lo, m)
         d = lo
     cx, cy = mul(u, d)
-    ln.shift(cx - (b[0] + b[2]) / 2, cy - (b[1] + b[3]) / 2)
-    return ln
+    for ln in lines:
+        ln.shift(cx - (b[0] + b[2]) / 2, cy - (b[1] + b[3]) / 2)
+    return lines
 
 
-def solve(halves: list[Point], need: float, preset: Preset, sign: float, labels: list[str | None],
+def solve(halves: list[Point], need: float, preset: Preset, sign: float, labels: list[list[str]],
           center_box=None, theta0: float = math.pi / 2, cuts: list[tuple[float, float]] | None = None,
           at: float | None = None):
     """The radius (module docstring) and its (θk, α per box, free angle), laid out with the boxes.
@@ -384,7 +390,7 @@ def solve(halves: list[Point], need: float, preset: Preset, sign: float, labels:
         boxes = [_box_at(h, arc_point(CENTER, R, t)) for t, h in zip(s[0], halves)]
         if any(box_gap(boxes[i], boxes[j]) < c.clear for i in range(len(boxes)) for j in range(i + 1, len(boxes))):
             return False
-        lb = [_label_line(t, R, a0, a1, preset, k).ink() for k, (t, (a0, a1)) in
+        lb = [richtext.lines_box(_label_lines(t, R, a0, a1, preset, k)) for k, (t, (a0, a1)) in
               enumerate(zip(labels, arc_ends(s[0], s[1], sign))) if t]
         texts = lb + ([center_box] if center_box else [])  # text beside text reads as one line
         return all(box_gap(a, b) >= c.label_clear for a in lb for b in boxes) and \
@@ -587,7 +593,7 @@ def _build_cycle(spec: Spec, name: str, cyc: Cycle | None, placed: dict[str, Pla
 
     need = max(preset.scheme.arrow_min_length + c.tail_room * max(len(tail_items(st.in_)), len(tail_items(st.out)))
                for st in steps) + boost
-    labels, center_box = [st.label for st in steps], center_line.ink() if center_line else None
+    labels, center_box = [st.label_lines for st in steps], center_line.ink() if center_line else None
     def lay(theta0: float):
         """The boxes' radius; then equal free arcs between arrow ends `clear` from each position's
         ink hull: ink_cuts measured at the last angles, until the angles move < 0.01 pt (at most 24
@@ -657,11 +663,11 @@ def _build_cycle(spec: Spec, name: str, cyc: Cycle | None, placed: dict[str, Pla
         g = arc_step_arrow(st.arrow_type, CENTER, R, a0, a1, preset, f"{ids}-arc-{k}", spec.arrow_head)
         out.arcs.append(ArcLayout(k, a0, a1, st.arrow_type, g, " + ".join(st.sources), " + ".join(st.targets), CENTER, R))
         out.root.children.append(g)
-        if st.label:
-            ln = _label_line(st.label, R, a0, a1, preset, k, ids)
-            out.labels[k] = ln
-            label_boxes.append(ln.ink())
-            out.root.children.append(Group(f"{ids}-label-{k}", ln.runs))
+        if st.label_lines:
+            lns = _label_lines(st.label_lines, R, a0, a1, preset, k, ids)
+            out.labels[k] = lns
+            label_boxes.append(richtext.lines_box(lns))
+            out.root.children.append(Group(f"{ids}-label-{k}", [r for ln in lns for r in ln.runs]))
     if center_line:
         out.center_text = center_line
         out.root.children.append(Group(f"{ids}-center", center_line.runs))

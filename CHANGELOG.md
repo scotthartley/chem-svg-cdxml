@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Cycles: a step `label` can be a list of lines, stacked and centered like a scheme's conditions
+  (`label: [alkene coordination, migratory insertion]`); a long label on two lines keeps the circle smaller.
 - Lone small species: sulfate, perchlorate, BF₄⁻ and the like are drawn as a cross with their bonds on the axes,
   and a molecule that is one five-, seven- or three-membered ring (Cp⁻, tropylium, a cyclopropylidene) stands vertex up
   with a flat bottom edge, a charged or radical atom on top; before, both came out at odd tilts.

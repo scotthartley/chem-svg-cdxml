@@ -2,7 +2,7 @@
 # precatalyst is reduced to Pd(0)(PPh3)2, which enters the cycle at 9 o'clock on the line through it
 # from the circle's centre (so the chain reads left to right); Pd(0)(PPh3)2 also rests off-cycle as
 # Pd(PPh3)3 (an equilibrium leaving the cycle). Both branches meet Pd(0), so the resting state takes
-# its own `angle`.
+# its own `angle`. Step 2's label is on two lines (a list).
 preset: acs1996
 species:
   pdoac2:  {smiles: "CC(=O)O[Pd]OC(C)=O"}
@@ -20,7 +20,7 @@ cycle:
   direction: clockwise
   steps:
     - {from: pd0, to: oxadd, label: oxidative addition, in: PhBr}
-    - {from: oxadd, to: insert, label: migratory insertion, in: methyl acrylate}
+    - {from: oxadd, to: insert, label: [alkene coordination, migratory insertion], in: methyl acrylate}
     - {from: insert, to: hydride, label: β-hydride elimination, out: {species: product}}
     - {from: hydride, to: pd0, label: reductive elimination, in: Et3N, out: "Et3NH+ Br−"}
   branches:

@@ -15,7 +15,8 @@ from chem_svg_cdxml.geometry import arc_point, box_gap, length, point_box_dist, 
 from chem_svg_cdxml.figure import render_spec
 from chem_svg_cdxml.preset import load_preset
 from chem_svg_cdxml.scene import TextRun
-from chem_svg_cdxml.spec import CycleTail, Spec, load_spec
+from chem_svg_cdxml.richtext import line_pitch, lines_box
+from chem_svg_cdxml.spec import CycleTail, Spec, _names, load_spec
 
 
 def check_cycle(lay):
@@ -71,7 +72,7 @@ def test_example_groups():
 
 
 def _radius(halves, need=40.0, labels=None):
-    return solve(halves, need, P, -1.0, labels or [None] * len(halves))[0]
+    return solve(halves, need, P, -1.0, [_names(t) for t in labels] if labels else [[]] * len(halves))[0]
 
 
 def test_radius_grows_with_count_and_size():
@@ -96,14 +97,46 @@ def test_labels_grow_the_radius_and_stay_clear():
     labels = ["oxidative addition", "transmetalation", "reductive elimination"]
     R0, R1 = _radius(halves), _radius(halves, labels=labels)
     assert R1 > R0
-    R, (th, al, _) = solve(halves, 40.0, P, -1.0, labels)
-    from chem_svg_cdxml.cycle import _label_line
-    boxes = [_label_line(t, R, a0, a1, P, k).ink() for k, (t, (a0, a1)) in enumerate(zip(labels, arc_ends(th, al, -1.0)))]
+    R, (th, al, _) = solve(halves, 40.0, P, -1.0, [[t] for t in labels])
+    from chem_svg_cdxml.cycle import _label_lines
+    boxes = [lines_box(_label_lines([t], R, a0, a1, P, k)) for k, (t, (a0, a1)) in enumerate(zip(labels, arc_ends(th, al, -1.0)))]
     species = [_box_at(h, arc_point((0.0, 0.0), R, t)) for t, h in zip(th, halves)]
     assert all(box_gap(a, b) >= P.cycle.label_clear - 1e-6 for a in boxes for b in species)
     assert all(box_gap(boxes[i], boxes[j]) >= P.cycle.label_pair_clear - 1e-6 for i in range(3) for j in range(i + 1, 3))
     for b in boxes:  # every corner label_gap inside the circle
         assert max(math.hypot(x, y) for x in (b[0], b[2]) for y in (b[1], b[3])) <= R - P.cycle.label_gap + 1e-3
+
+
+def test_label_lines_stack_centered_and_shrink_the_radius():
+    """C4: a list label stacks its lines as a scheme's conditions (line_pitch, each centered on one
+    x); the solver clears the stacked box, so two short lines need less radius than one long one."""
+    from chem_svg_cdxml.cycle import _label_lines
+    halves = [(12.0, 8.0)] * 3
+    one = [["alkene coordination, migratory insertion"], ["transmetalation"], ["reductive elimination"]]
+    two = [["alkene coordination", "migratory insertion"], ["transmetalation"], ["reductive", "elimination"]]
+    R1 = solve(halves, 40.0, P, -1.0, one)[0]
+    R, (th, al, _) = solve(halves, 40.0, P, -1.0, two)
+    assert R < R1
+    ends = arc_ends(th, al, -1.0)
+    stacks = [_label_lines(t, R, a0, a1, P, k) for k, (t, (a0, a1)) in enumerate(zip(two, ends))]
+    a, b = stacks[0]
+    assert b.baseline - a.baseline == pytest.approx(line_pitch(a, b, P.text.caption_size, P))
+    assert a.x0 + a.advance / 2 == pytest.approx(b.x0 + b.advance / 2)
+    boxes = [lines_box(s) for s in stacks]
+    species = [_box_at(h, arc_point((0.0, 0.0), R, t)) for t, h in zip(th, halves)]
+    assert all(box_gap(x, y) >= P.cycle.label_clear - 1e-6 for x in boxes for y in species)
+    for x in boxes:
+        assert max(math.hypot(px, py) for px in (x[0], x[2]) for py in (x[1], x[3])) <= R - P.cycle.label_gap + 1e-3
+
+
+def test_example_label_lines_drawn_in_one_group():
+    path = ROOT / "examples" / "m6" / "m6_heck_precat_cycle_x1.0.yaml"
+    lay = build_cycle(load_spec(path), path.parent, path.stem)
+    assert [ln.text for ln in lay.labels[2]] == ["alkene coordination", "migratory insertion"]
+    assert [len(v) for k, v in sorted(lay.labels.items()) if k != 2] == [1, 1, 1]
+    before = [ln.baseline for ln in lay.labels[2]]
+    lay.translate(3.0, 4.0)
+    assert [ln.baseline for ln in lay.labels[2]] == pytest.approx([y + 4.0 for y in before])
 
 
 def test_tail_text_does_not_change_the_radius(tmp_path):
@@ -259,6 +292,10 @@ def test_start_and_direction(tmp_path):
     ({"steps": _ring("a", "b", "c")}, {"a": {}, "b": {}, "c": {}, "d": {}}, "not used in the cycle: d"),
     ({"steps": [{"from": "a", "to": "b", "in": {}}, {"from": "b", "to": "c"},
                 {"from": "c", "to": "a"}]}, None, "text, species, or both"),
+    ({"steps": [{"from": "a", "to": "b", "label": []}, {"from": "b", "to": "c"}, {"from": "c", "to": "a"}]},
+     None, "label: give at least one line"),
+    ({"steps": [{"from": "a", "to": "b", "label": ["x", " "]}, {"from": "b", "to": "c"}, {"from": "c", "to": "a"}]},
+     None, "label: line 2 is empty"),
 ])
 def test_cycle_schema_errors(cycle, species, message):
     names = species or ({"a", "b", "c", "d"} if "'d'" in str(cycle) else {"a", "b", "c"})
@@ -285,7 +322,7 @@ def test_two_step_cycle(tmp_path):
     spec.cycle.center = "fuel"
     lay = build_cycle(spec, TWO_STEP.parent, TWO_STEP.stem)
     center = lay.center_text.ink()
-    assert all(box_gap(ln.ink(), center) >= P.cycle.label_pair_clear - 1e-3 for ln in lay.labels.values())
+    assert all(box_gap(lines_box(lns), center) >= P.cycle.label_pair_clear - 1e-3 for lns in lay.labels.values())
     assert check_cycle(lay) == []
 
 

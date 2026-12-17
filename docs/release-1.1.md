@@ -285,8 +285,11 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
 
 ### Part 2: small features (each with a schema section, a feature-matrix row with every cell tried, a gallery case approved, a SKILL.md row and a CHANGELOG line)
 
-- **Stage 6. C4, multi-line cycle step labels.** `label` takes a list, as `above` / `below` do; the
-  radius-growth check uses the stacked box; the CDXML caption gets one line per item.
+- **Stage 6. C4, multi-line cycle step labels** (done 2026-12-17). `label` takes a list, as `above` / `below` do; the
+  radius-growth check uses the stacked box; the CDXML caption gets one line per item (one centered `<t>` with
+  LineStarts, or a `<t>` per line when one has a sub- or superscript, as a scheme's conditions; a one-line label
+  stays Left, as 1.0 wrote it). C4 dropped from backlog.md. Gallery: m6_heck_precat_cycle_x1.0's step 2 reads
+  [alkene coordination, migratory insertion] (D3's case); the radius is unchanged (the one-line labels set it).
 - **Stage 7. C18, captions under species** (from F5's "(Ra)" / "(Sa)"). Placed like a compound number,
   in plain text, in an M1 set and in schemes. Open: a new `caption` key, or `numbers:` taking any text
   without `steps` (user).

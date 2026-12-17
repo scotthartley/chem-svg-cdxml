@@ -81,7 +81,7 @@ shipped example spec, a good starting point). Which features combine, and which 
 | Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | `schema/transition-state.md` |
 | Curved arrows | `arrows:` on a step | `schema/mechanisms.md` |
 | Resonance, repeated species, more rows | `resonance:`, `new_row: true` | `schema/rows.md` |
-| Catalytic cycle; off-cycle branch; interacting cycles | `cycle:` in place of `steps:`; `cycle.branches:`; `cycles:` + `links:` | `schema/cycles.md` |
+| Catalytic cycle; step labels on several lines; off-cycle branch; interacting cycles | `cycle:` in place of `steps:`; `label: [line 1, line 2]`; `cycle.branches:`; `cycles:` + `links:` | `schema/cycles.md` |
 
 ## Mechanisms (curved arrows)
 

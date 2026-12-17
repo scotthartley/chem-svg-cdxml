@@ -219,7 +219,7 @@ def test_cycle_steps_and_captions(spec):
         assert [names[frags[i]] for i in el.get("ReactionStepReactants").split()] == st.sources + ins
         assert [names[frags[i]] for i in el.get("ReactionStepProducts").split()] == st.targets + outs
     texts = sorted("".join(x.text for x in t.iter("s")) for t in page.findall("t"))
-    want = [st.label for st in steps if st.label]
+    want = ["\n".join(st.label_lines) for st in steps if st.label]  # a list label: one <t>, lines joined
     want += [txt for st in steps for side in (st.in_, st.out) for txt, _ in tail_items(side) if txt]
     want += [s.cycle.center] if s.cycle.center else []
     want += [str(v) for v in (s.numbers or {}).values()]
@@ -229,6 +229,18 @@ def test_cycle_steps_and_captions(spec):
     want += [t for sp in s.species.values() for t in sp.charge_labels.values()]  # free <t> (cdxml_writer)
     want += ["·" + sp.salt.text for sp in s.species.values() if sp.salt is not None and sp.salt.atom is None]
     assert texts == sorted("".join(r.text for r in richtext.parse(w)) for w in want)  # Br– is set as Br−
+
+
+def test_cycle_label_lines_one_centered_caption():
+    """C4: a list label is one centered <t> with LineStarts (as a scheme's stacked conditions),
+    its p the first line's center; a one-line label stays Left, as 1.0 wrote it."""
+    page = _export("examples/m6/m6_heck_precat_cycle_x1.0.yaml").find("page")
+    ts = {"".join(x.text for x in t.iter("s")): t for t in page.findall("t")}
+    two = ts["alkene coordination\nmigratory insertion"]
+    assert two.get("Justification") == two.get("CaptionJustification") == "Center"
+    assert two.get("LineStarts") == "20 39"
+    one = ts["oxidative addition"]
+    assert one.get("Justification") is None and one.get("LineStarts") is None
 
 
 def _comparable(m: Chem.Mol, plain_bonds: bool) -> str:
