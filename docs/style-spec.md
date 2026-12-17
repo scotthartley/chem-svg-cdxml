@@ -2153,8 +2153,9 @@ every preset (`exempt`).
   a Pd with an η bond and two legs are centered (gate phase 14).
 - A bond whose §2.1 clip ends inside a metal symbol's convex hull, in the gap between letters (Pd's under
   the P's bowl at 300–315°), stops where it leaves the hull, if that is 0.5 pt or more farther out
-  (`draw_mol.HULL_GAP_MIN`; the user, 2026-12-12: ChemDraw draws into the gap). Not other labels: ChemDraw's
-  own gaps (clearance_x*) are exact.
+  (`draw_mol.HULL_GAP_MIN`). ChemDraw draws into the gap; we don't (the user, 2026-12-12). This covers a bond
+  coming in under the bowl from any angle (the user, 2026-12-17: (dppe)PdCl₂'s two Pd–Cl stay equal, where
+  ChemDraw runs the 240° one up under the P; §25). Not other labels: ChemDraw's own gaps (clearance_x*) are exact.
 - A metal's charge sign ignores η-bound atoms when it keeps nearest its own atom (§2.2): the η³ Pd⁺'s sign at
   the upper right (the user, 2026-12-12).
 
@@ -2386,7 +2387,8 @@ ours. The rest changes as in earlier gates: Cp bonds lose Order 1.5, crossings g
 move into the labels, an NH₃ caption becomes a formula fragment (§21.1, §22.1). Two display differences are not
 from the stretch: ChemDraw centres bare ethylene's C=C in Zeise's salt (no DoublePosition), so its lower line
 meets the η² line; and it draws the dppe Pd–Cl at 240° up under the P of Pd, longer than our clip (2.58 pt
-ours vs about 5 in coord_geom_x1.0 at 1.0). Both are open. The first is fixed in the writer (release 1.1 stage 3,
+ours vs about 5 in coord_geom_x1.0 at 1.0). The second is not copied: ours keeps the two Pd–Cl equal, the user's
+choice of 2026-12-12 (§21; confirmed 2026-12-17, release 1.1 stage 4 dropped). The first is fixed in the writer (release 1.1 stage 3,
 2026-12-17): the C=C gets `DoublePosition`, its drawn side (§13). Re-save 2 (`phase22_2/`) showed ChemDraw's Left /
 Right are y-up: our first "Left" drew the line below, toward the Pt, still crossing the η² line; the writer now
 writes "Right" (above). Re-save 3 (2026-12-17, `phase22/`) confirms it: the second line at y 9.52, as ours, and the

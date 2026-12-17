@@ -1708,3 +1708,16 @@ not the nested repeat asked for). 26 of 27 delivered as asked.
   opposite of the page-sense "right of B → E" that style-spec.md §19 uses for Order 1.5's default. Our first
   guess had it the other way and the gate caught it. Lesson: a CDXML side or handedness token needs a re-save
   before it is trusted, however natural the reading.
+
+## 2026-12-17 (release 1.1 stage 4: dropped, the clip under P's bowl)
+
+- **The inbox's "Pd–Cl clipped short" was ChemDraw behaviour the user had already declined.** In the phase
+  22 re-save of (dppe)PdCl₂ (×1.25), ChemDraw draws the Pd–Cl at 240° up under the P's bowl (9.80 pt of line)
+  and the one at 300° to the normal clip (6.11), so the two bonds come out unequal. Ours are equal (6.18 / 6.04;
+  2.58 / 2.45 at ×1.0), and that is the look the user wants (decision of 2026-12-12, `draw_mol.clip_distance`:
+  "ChemDraw draws it into the gap; ours doesn't"). The decision covers a bond coming in under the bowl from any
+  angle, not only the gap between P and d. In this case the band clip (§2.1) already stops the 240° bond
+  short of the bowl: with `HULL_GAP_MIN` switched off the SVG is byte-identical. Stage 4's proposed per-glyph
+  notch would have undone the decision, and also moved the clip on F, T and Y, which match their references.
+  Discarded (user, 2026-12-17). Lesson: before planning a "fix" from a gate difference, search lessons.md,
+  style-spec.md and the code's docstrings for a decision on the same spot.

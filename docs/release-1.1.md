@@ -268,11 +268,10 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
   side differs). Golden: only m1_long_bonds_x1.0's CDXML changes (Zeise's C=C). Re-save 2 (`phase22_2/`): ChemDraw's
   Left / Right are y-up (our "Left" drew the line below, onto the η line), so Zeise's is "Right"; re-save 3 confirmed
   it (the line above at 9.52, as ours; the η line whole; CrossingBonds stays, as for η²-propene in phase 14).
-- **Stage 4. The clip at P's open lower corner** (inbox 2026-12-16, dppe Pd–Cl clipped short). Measure
-  first, from coord_geom_x1.0 and the phase 22 re-save (and F, T, Y where a reference has a bond into
-  that corner). If the references support it: a per-glyph notch in the §2.1 clip band (method in
-  `scripts/chemdraw_refs/clip.py`, numbers traced in style-spec.md), golden compare, gallery re-review.
-  If they can't pin it, or it moves too much: a lessons.md entry and an Open item asking for a reference.
+- **Stage 4. The clip at P's open lower corner: dropped** (2026-12-17). The inbox item asked to copy
+  ChemDraw's longer Pd–Cl at 240°, drawn up under the P's bowl. The user had already decided against it
+  (2026-12-12, style-spec.md §21: ChemDraw draws into the gap, we don't), and ours keeps the two Pd–Cl equal.
+  Discarded; lessons.md 2026-12-17.
 - **Stage 5. Lone small species at odd tilts** (inbox 2026-12-16: sulfate, Cp⁻, tropylium in
   m1_bracket_charge_x1.0). A rule in `chem.auto_rotations` for a molecule that is one 5- or 7-membered
   ring or one tetrahedral centre. Open: the orientation for each (a flat edge down or a vertex up; S–O on
