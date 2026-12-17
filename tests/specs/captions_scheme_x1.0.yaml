@@ -1,0 +1,21 @@
+# Gate phase 23 (release-1.1.md stage 9): a scheme row's captions and label. Numbers with captions under
+# them (one line, two lines with a subscript), a caption without a number, a two-line row label with bold,
+# and a cited compound number in bold in the conditions.
+preset: acs1996
+species:
+  phenol: {smiles: "Oc1ccccc1"}
+  etl:    {smiles: "CCI"}
+  ether:  {smiles: "CCOc1ccccc1"}
+  nitro:  {smiles: "CCOc1ccc(cc1)[N+](=O)[O-]"}
+steps:
+  - from: [phenol, etl]
+    to: ether
+    above: K2CO3
+    below: "acetone, from **1**"
+    label: ["Route A", "(**1** to **3**)"]
+  - {to: nitro, above: "HNO3", below: "AcOH"}
+numbers: {phenol: 1, ether: 2, nitro: 3}
+captions:
+  ether: "92%"
+  etl: "1.2 equiv"
+  nitro: ["*para* only", "85% (2 steps, K_2CO_3)"]
