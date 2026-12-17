@@ -42,6 +42,8 @@ m6_tsuji_trost_cycle (the use case below; approved 2026-12-14, re-approved with 
 of a ring above its metal; the η² gap is the canonical one for η³ too; square ends on the η³ arc; labeled
 piano-stool legs at 300°, not 315°; legs 1.25 bond lengths on haptic metals only (a general option is backlog
 C14); a bond into the gap of a metal symbol stops outside it.
+F1 covers backlog C8 (aromatic circles): reference aromatic_x1.0, style-spec.md §21, gallery m1_aromatic,
+gate phase 14; C8 dropped from backlog.md (stage 1, 2026-12-17).
 
 ### F6 status
 
@@ -239,6 +241,65 @@ cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (docs/lessons.md
 - **C14, long bonds** (backlog, 2026-12-16): crowded bonds between labels stretched in 25% steps
   (`stretch.py`, style-spec.md §25, `references/schema/long-bonds.md`); `haptic.leg_length` and
   `coordination.flat_length` / `stereo_length` removed in its favour.
+
+## Before release: stages (user, 2026-12-17)
+
+Backlog items pulled into 1.1 and the inbox items from the phase 22 gate, one stage at a time. Each
+stage is its own commit (or a few), with a CHANGELOG line where the change is user-visible. Before each
+commit: `uv run pytest`, `scripts/check_rasterizer.py`, the gallery; `golden.py --compare` where a stage
+says so (baseline `pre-triage`, written on the commit before stage 1).
+
+### Part 1: bookkeeping and inbox triage
+
+- **Stage 1. C8 bookkeeping** (docs only; done 2026-12-17). Drop C8 from backlog.md; F1 status notes that it covers C8
+  (aromatic_x1.0, style-spec.md §21, gallery m1_aromatic, gate phase 14).
+- **Stage 2. Dative metal charges in electron bookkeeping** (inbox 2026-12-16). A Cu(NH₃)ₙ²⁺ complex
+  comes out one charge apart on the two sides of a step, with or without an arrow on the metal.
+  `electrons.canonical` turns each dative bond into +donor / −acceptor; find where the model the arrows
+  act on reads dative bonds differently and use one rule for both. Regression tests: the Cl⁻ +
+  Cu(NH₃)₃²⁺ step, Cu(NH₃)₄²⁺ as a spectator of an SN2 step, the Cu resonance pair; the covalent Pd
+  spectator still passes. No render changes.
+- **Stage 3. DoublePosition for offset double bonds** (inbox 2026-12-16, Zeise's salt; CDXML only).
+  ChemDraw centres a double bond with no substituents, so its second line meets the η² line. Write
+  `DoublePosition` where our second line is offset and ChemDraw would centre it. Open: η²-alkenes only,
+  or every double bond whose drawn side differs from ChemDraw's default (user). CDXML snapshots change;
+  a re-save of the affected gate files confirms it.
+- **Stage 4. The clip at P's open lower corner** (inbox 2026-12-16, dppe Pd–Cl clipped short). Measure
+  first, from coord_geom_x1.0 and the phase 22 re-save (and F, T, Y where a reference has a bond into
+  that corner). If the references support it: a per-glyph notch in the §2.1 clip band (method in
+  `scripts/chemdraw_refs/clip.py`, numbers traced in style-spec.md), golden compare, gallery re-review.
+  If they can't pin it, or it moves too much: a lessons.md entry and an Open item asking for a reference.
+- **Stage 5. Lone small species at odd tilts** (inbox 2026-12-16: sulfate, Cp⁻, tropylium in
+  m1_bracket_charge_x1.0). A rule in `chem.auto_rotations` for a molecule that is one 5- or 7-membered
+  ring or one tetrahedral centre. Open: the orientation for each (a flat edge down or a vertex up; S–O on
+  the axes or the 45° cross), ChemDraw's habit where a reference shows it, else the user's choice,
+  marked unmeasured. Golden compare; gallery changes need the user's approval.
+
+`issues/inbox.md` is cleared item by item as stages 2–5 land (fix, lesson, or discarded with the reason).
+
+### Part 2: small features (each with a schema section, a feature-matrix row with every cell tried, a gallery case approved, a SKILL.md row and a CHANGELOG line)
+
+- **Stage 6. C4, multi-line cycle step labels.** `label` takes a list, as `above` / `below` do; the
+  radius-growth check uses the stacked box; the CDXML caption gets one line per item.
+- **Stage 7. C18, captions under species** (from F5's "(Ra)" / "(Sa)"). Placed like a compound number,
+  in plain text, in an M1 set and in schemes. Open: a new `caption` key, or `numbers:` taking any text
+  without `steps` (user).
+- **Stage 8. C19, row labels.** A `label` on a `new_row` step (the first row via the first step); a left
+  margin as wide as the widest label, its baseline on the row's arrow line. No labels on auto-wrapped
+  rows; refused in resonance rows and cycles.
+- **Stage 9. Gate phase 23** for the text of C4, C18 and C19 (a ChemDraw re-save by the user).
+
+### Part 3: the riskiest item, then the release
+
+- **Stage 10. C17, `coordination` with `haptic`**, with stage 3's Zeise fix. Needs a rule for the η
+  line's centroid as one slot of a named shape and a decision on leg lengths (C14 removed the haptic
+  leg key); no ChemDraw reference for a square-planar η² complex yet. Its own gate phase 24, or deferred
+  to 1.2 if it slips.
+- **Stage 11. Release prep.** Optional M5 round r6 on the release candidate (the six new prompts plus
+  C18 / C19 prompts); version bump, CHANGELOG date, gallery `CreationProgram` stamps, tag.
+
+Left in the backlog: C2, C3 (larger layout work), C15 (needs references), C16 (no use case), C7, C9,
+C11, C12 (new scope), C10 (C18's captions cover Ra/Sa for now).
 
 ## References
 
