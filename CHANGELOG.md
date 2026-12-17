@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Lone small species: sulfate, perchlorate, BF₄⁻ and the like are drawn as a cross with their bonds on the axes,
+  and a molecule that is one five-, seven- or three-membered ring (Cp⁻, tropylium, a cyclopropylidene) stands vertex up
+  with a flat bottom edge, a charged or radical atom on top; before, both came out at odd tilts.
 - CDXML: a double bond drawn where ChemDraw would not place it on its own (an η² alkene's second line away from
   its metal, as in Zeise's salt) keeps its side in ChemDraw (DoublePosition); before, ChemDraw centred it onto
   the η line.

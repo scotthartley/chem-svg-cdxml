@@ -273,10 +273,13 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
   (2026-12-12, style-spec.md §21: ChemDraw draws into the gap, we don't), and ours keeps the two Pd–Cl equal.
   Discarded; lessons.md 2026-12-17.
 - **Stage 5. Lone small species at odd tilts** (inbox 2026-12-16: sulfate, Cp⁻, tropylium in
-  m1_bracket_charge_x1.0). A rule in `chem.auto_rotations` for a molecule that is one 5- or 7-membered
-  ring or one tetrahedral centre. Open: the orientation for each (a flat edge down or a vertex up; S–O on
-  the axes or the 45° cross), ChemDraw's habit where a reference shows it, else the user's choice,
-  marked unmeasured. Golden compare; gallery changes need the user's approval.
+  m1_bracket_charge_x1.0; done 2026-12-17). The user's rules (unmeasured): a ring vertex up, S–O on the
+  axes. A molecule that is one non-metal centre and four terminal heteroatoms is laid out as a cross
+  (`chem._lone_cross`; a C or a drawn H on it is left alone, as tBuO⁻ and CHCl₃ in m4_cyclopropanation
+  showed); a molecule that is one odd-membered ring stands vertex up, a charged or radical atom on top
+  (`chem._lone_odd_ring`; cyclopropylidene's pair on top). Golden (`pre-stage5`): m1_bracket_charge
+  (and its phase 12 gate file), m1_carbenes' cyclopropylidene, ref_imidazole_cycle (sub-pixel: CoordGen's
+  near-vertex-up imidazoles made exact). Gallery: m1_bracket_charge_x1.0 and m1_carbenes_x1.0, approved by the user 2026-12-17.
 
 `issues/inbox.md` is cleared item by item as stages 2–5 land (fix, lesson, or discarded with the reason).
 

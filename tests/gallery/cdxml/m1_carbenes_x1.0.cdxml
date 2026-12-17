@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
-<CDXML CreationProgram="chem-svg-cdxml 1.0.4" Name="m1_carbenes_x1.0.cdxml" BoundingBox="1.86 2.00 463.53 38.15" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+<CDXML CreationProgram="chem-svg-cdxml 1.0.4" Name="m1_carbenes_x1.0.cdxml" BoundingBox="1.86 2.00 462.22 38.15" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
   <colortable>
     <color r="1" g="1" b="1"/>
     <color r="0" g="0" b="0"/>
@@ -139,26 +139,26 @@
         <represent attribute="Radical" object="78"/>
       </graphic>
     </fragment>
-    <fragment id="87" BoundingBox="377.17 12.06 393.91 27.50" Z="93">
-      <n id="88" p="381.14 19.78" Z="86" Radical="Singlet"/>
-      <n id="89" p="393.61 26.98" Z="87"/>
-      <n id="90" p="393.61 12.58" Z="88"/>
+    <fragment id="87" BoundingBox="377.38 9.57 392.82 26.32" Z="93">
+      <n id="88" p="385.10 13.54" Z="86" Radical="Singlet"/>
+      <n id="89" p="377.90 26.02" Z="87"/>
+      <n id="90" p="392.30 26.02" Z="88"/>
       <b id="91" Z="89" B="88" E="89"/>
       <b id="92" Z="90" B="89" E="90"/>
       <b id="93" Z="91" B="90" E="88"/>
-      <graphic id="94" BoundingBox="378.14 17.91 378.14 21.66" Z="92" GraphicType="Symbol" SymbolType="LonePair">
+      <graphic id="94" BoundingBox="386.98 10.54 383.23 10.54" Z="92" GraphicType="Symbol" SymbolType="LonePair">
         <represent attribute="Radical" object="88"/>
       </graphic>
     </fragment>
-    <fragment id="95" BoundingBox="419.16 5.03 463.53 37.76" Z="109">
-      <n id="96" p="438.29 12.58" Z="94"/>
-      <n id="97" p="450.76 5.38" Z="95"/>
-      <n id="98" p="463.23 12.58" Z="96"/>
-      <n id="99" p="463.23 26.98" Z="97"/>
-      <n id="100" p="450.76 34.18" Z="98"/>
-      <n id="101" p="438.29 26.98" Z="99"/>
-      <n id="102" p="425.82 34.18" Z="100" Element="7" NumHydrogens="0" Radical="Singlet" NeedsClean="yes">
-        <t p="422.20 37.76" BoundingBox="422.97 30.59 428.66 37.76" LabelJustification="Left">
+    <fragment id="95" BoundingBox="417.86 5.03 462.22 37.76" Z="109">
+      <n id="96" p="436.98 12.58" Z="94"/>
+      <n id="97" p="449.45 5.38" Z="95"/>
+      <n id="98" p="461.92 12.58" Z="96"/>
+      <n id="99" p="461.92 26.98" Z="97"/>
+      <n id="100" p="449.45 34.18" Z="98"/>
+      <n id="101" p="436.98 26.98" Z="99"/>
+      <n id="102" p="424.51 34.18" Z="100" Element="7" NumHydrogens="0" Radical="Singlet" NeedsClean="yes">
+        <t p="420.90 37.76" BoundingBox="421.66 30.59 427.35 37.76" LabelJustification="Left">
           <s font="21" size="10" color="0" face="96">N</s>
         </t>
       </n>
@@ -169,7 +169,7 @@
       <b id="107" Z="105" B="100" E="101" Order="2"/>
       <b id="108" Z="106" B="101" E="102"/>
       <b id="109" Z="107" B="101" E="96"/>
-      <graphic id="110" BoundingBox="420.13 32.30 420.13 36.05" Z="108" GraphicType="Symbol" SymbolType="LonePair">
+      <graphic id="110" BoundingBox="418.83 32.30 418.83 36.05" Z="108" GraphicType="Symbol" SymbolType="LonePair">
         <represent attribute="Radical" object="102"/>
       </graphic>
     </fragment>

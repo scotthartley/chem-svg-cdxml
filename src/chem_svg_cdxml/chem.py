@@ -389,12 +389,59 @@ def _arm_metal(mol: Chem.Mol, i: int) -> bool:
     return a.GetAtomicNum() in D_BLOCK and a.GetDegree() in _ARM_STEP and _cross_ligands(mol, i) is not None
 
 
+def _lone_center(mol: Chem.Mol) -> int | None:
+    """The centre of a molecule that is one four-coordinate non-metal atom and four terminal
+    heteroatoms (sulfate, perchlorate, BF4⁻, CCl4), drawn as a cross (_lone_cross); else None. Not
+    with a C or a drawn H on it: tBuO⁻ keeps its foot, CHCl3 its tetrahedron (m4_cyclopropanation)."""
+    if mol.GetNumAtoms() != 5:
+        return None
+    for a in mol.GetAtoms():
+        if (a.GetDegree() == 4 and not is_metal(a.GetAtomicNum())
+                and all(n.GetDegree() == 1 and n.GetAtomicNum() not in (1, 6) for n in a.GetNeighbors())):
+            return a.GetIdx()
+    return None
+
+
+def _lone_cross(laid: Chem.Mol) -> None:
+    """Redraw a _lone_center molecule as a cross, its bonds 90° apart at their median length, in
+    CoordGen's order round the centre, the first on the axis nearest it. CoordGen skews it (sulfate
+    with two S–O up and two down; inbox 2026-12-16). The user's rule (2026-12-17: S–O on the axes;
+    unmeasured)."""
+    i = _lone_center(laid)
+    if i is None:
+        return
+    conf = laid.GetConformer()
+    pts = coords(laid)
+    c = pts[i]
+    nbs = sorted((n.GetIdx() for n in laid.GetAtomWithIdx(i).GetNeighbors()),
+                 key=lambda j: direction_deg(c, pts[j]) % 360)
+    r = statistics.median(math.dist(c, pts[j]) for j in nbs)
+    start = round(direction_deg(c, pts[nbs[0]]) / 90.0) * 90.0
+    for k, j in enumerate(nbs):
+        t = math.radians(start + 90.0 * k)
+        conf.SetAtomPosition(j, (c[0] + r * math.cos(t), -c[1] + r * math.sin(t), 0.0))
+
+
+def _lone_odd_ring(mol: Chem.Mol) -> list[int] | None:
+    """The atoms of a molecule that is one odd-membered ring (Cp⁻, tropylium, a cyclopropenium), every
+    atom but a drawn H in the ring, in ring order; else None. auto_rotations stands it vertex up, a
+    charged or radical atom on top if it has one."""
+    rings = mol.GetRingInfo().AtomRings()
+    if len(rings) != 1 or len(rings[0]) % 2 == 0:
+        return None
+    ring = set(rings[0])
+    if any(a.GetIdx() not in ring and a.GetAtomicNum() != 1 for a in mol.GetAtoms()):
+        return None
+    return list(rings[0])
+
+
 def _cross_angles(mol: Chem.Mol, pts: list[Point]) -> list[float]:
     """Directions (deg) of the bonds of metals drawn on arms (_square_planar): a cross, bonds
-    90° apart, or a line, 180° apart."""
+    90° apart, or a line, 180° apart; and of a _lone_center's cross (_lone_cross)."""
     out = []
+    lone = _lone_center(mol)
     for a in mol.GetAtoms():
-        if not _arm_metal(mol, a.GetIdx()):
+        if not _arm_metal(mol, a.GetIdx()) and a.GetIdx() != lone:
             continue
         c = pts[a.GetIdx()]
         dirs = [direction_deg(c, pts[n.GetIdx()]) for n in a.GetNeighbors()]
@@ -412,7 +459,10 @@ def auto_rotation(mol: Chem.Mol, pts: list[Point], near: float | None = None) ->
     """Rotation (deg) in ChemDraw's habit: zigzag bonds at ±30°, rings with vertical sides
     (the most bonds at 30° + n·60°), then the most bonds on the 30° grid, then a layout
     wider than tall, then the smallest turn. A metal drawn as a cross or a line keeps its arms
-    on the axes (only quarter turns are tried). All-collinear molecules lie horizontal.
+    on the axes (only quarter turns are tried), and so does a lone four-coordinate centre
+    (_lone_cross). A molecule that is one odd-membered ring stands vertex up, a charged or radical atom
+    on top (_lone_odd_ring).
+    All-collinear molecules lie horizontal.
     `near`: only rotations within 30° of it (orient_to's fitted angle; 45° for a cross or a
     line, so a quarter turn is always in reach), the closest last."""
     return auto_rotations(mol, pts, near)[0]
@@ -427,6 +477,20 @@ def auto_rotations(mol: Chem.Mol, pts: list[Point], near: float | None = None) -
     turn = (lambda r: _off(r, 360)) if near is None else (lambda r: _off(r - near, 360))
     if all(_off(a - angles[0], 180) < 0.5 for a in angles):
         return sorted((-angles[0], 180 - angles[0]), key=turn)
+    ring = _lone_odd_ring(mol)
+    if ring:  # vertex up, the opposite edge flat (the user, 2026-12-17; unmeasured)
+        cx = sum(pts[i][0] for i in ring) / len(ring)
+        cy = sum(pts[i][1] for i in ring) / len(ring)
+
+        def marked(i: int) -> bool:  # a charge or a radical (cyclopropylidene's carbene) goes on top
+            a = mol.GetAtomWithIdx(i)
+            return bool(a.GetFormalCharge() or a.GetNumRadicalElectrons())
+
+        ups = sorted(((not marked(i), 90.0 - direction_deg((cx, cy), pts[i])) for i in ring),
+                     key=lambda mr: (mr[0], turn(mr[1])))
+        ups = [r for _, r in ups if near is None or turn(r) <= 180.0 / len(ring) + 1e-6]
+        if ups:
+            return ups
     ranked: list[tuple[tuple, float]] = []
     for a in cross or angles:
         for target in range(-180, 180, 90 if cross else 30):
@@ -674,6 +738,7 @@ def layout_2d(mol: Chem.Mol, chicken_foot: bool = True) -> None:
             with prefer_coordgen(False):
                 rdDepictor.Compute2DCoords(m)
         _square_planar(mol, m)  # its ligand sub-layouts: CoordGen
+        _lone_cross(m)
         if chicken_foot:
             chicken_feet(m)
         take_conformer(mol, m)
