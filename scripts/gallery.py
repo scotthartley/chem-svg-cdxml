@@ -140,7 +140,9 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          # off-cycle branches and the propagation loop (style-spec.md §15.5, §15.6; docs/release-1.1.md F9, F10)
          "examples/m6/m6_heck_precat_cycle_x1.0.yaml", "examples/m7/m7_raft_main_x1.0.yaml",
          # long bonds in crowded structures (style-spec.md §25; backlog C14)
-         "examples/m1/m1_long_bonds_x1.0.yaml"]
+         "examples/m1/m1_long_bonds_x1.0.yaml",
+         # numbers and captions under species (docs/release-1.1.md stage 7, backlog C18)
+         "examples/m1/m1_captions_x1.0.yaml"]
 
 # New cases awaiting the user's approval of their renders: tests/test_gallery.py skips one while
 # it has no approved PNG. After approval (--update), take it off this list.
@@ -172,7 +174,7 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m1/m1_chair_2_x1.0.yaml", "examples/m1/m1_bicyclic_x1.0.yaml",
                "examples/m1/m1_atrop_x1.0.yaml", "examples/m7/m7_polymers_2_x1.0.yaml",
                "examples/m6/m6_heck_precat_cycle_x1.0.yaml", "examples/m7/m7_raft_main_x1.0.yaml",
-               "examples/m1/m1_long_bonds_x1.0.yaml"]
+               "examples/m1/m1_long_bonds_x1.0.yaml", "examples/m1/m1_captions_x1.0.yaml"]
 
 
 _SPEC_BY_NAME = {Path(s).stem: s for s in SPECS}

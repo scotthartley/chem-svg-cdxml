@@ -36,7 +36,9 @@ scheme_basic_x* and scheme_multi_x*, user decision 2026-10-24):
   from a no-reaction arrow's mark (its ink reach less half a shaft: the same visible gap as from a
   shaft), so they clear it (unmeasured rules, arrows.shaft_offset).
 - Compound numbers: bold, ink-centered under each structure, on one baseline: the tallest
-  number's ink top is number_gap below the lowest structure ink in the row.
+  number's ink top is number_gap below the lowest structure ink in the row. A caption (C18) follows
+  its number, a line each, ink-centered and stacked at line_pitch; without a number its first line
+  takes the number's baseline (placed.Tag; unmeasured rule, user decision 2026-12-17).
 
 M3 mechanisms: the electron bookkeeping (electrons.check_spec) decides which atoms show their
 lone pairs (electrons.lone_pair_atoms); the species are drawn with those dots, so the gaps
@@ -45,7 +47,7 @@ above count them. After placement, each step's curved arrows are laid out on its
 
 Groups (editor layers): species-<name> (with -bonds, -labels, -charges, -lone-pairs,
 -radicals), plus-<i>, arrow-step-<n>, conditions-step-<n> (with -above / -below), numbers (with
-number-<name>), curved-arrows-step-<n> (with curved-arrow-step-<n>-<index>).
+number-<name>), captions (with caption-<name>), curved-arrows-step-<n> (with curved-arrow-step-<n>-<index>).
 """
 
 from __future__ import annotations
@@ -63,7 +65,7 @@ from .dots import SIDES, DotSet
 from .geometry import Point, add, dot, shift_box, sub, union_box, unit
 from .mechanism import AtomRef, MechArrow, plan_step
 from .parts import Parts, arrow_parts, species_parts
-from .placed import Placed, add_loop, number_line, place
+from .placed import Placed, Tag, add_loop, make_tag, place, tag_groups
 from .preset import Preset, load_preset
 from . import row as row_rules
 from .row import axis_dy, center_under, face_plus_width, number_baseline
@@ -182,7 +184,7 @@ class SchemeLayout:
     steps: list[StepLayout] = field(default_factory=list)
     resonance: list[ResonanceLayout] = field(default_factory=list)
     pluses: list[TextRun] = field(default_factory=list)
-    numbers: dict[str, richtext.Line] = field(default_factory=dict)
+    numbers: dict[str, Tag] = field(default_factory=dict)  # the text under each species: number, caption
     coefficients: list[richtext.Line] = field(default_factory=list)  # step reactants' coefficients (n), as placed
     curved: list[MechArrow] = field(default_factory=list)
     checks: list[electrons.StepCheck] = field(default_factory=list)
@@ -608,17 +610,15 @@ def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows:
                                                 res.bar_x[1] - preset.bracket.gap_x, box[3]),
                                                preset, f"bracket-step-{res.n}"))
         res.bar_y = bracket_ys(box, preset)
-    lines = {n: number_line(spec, n, preset) for n in names if n in (spec.numbers or {})}
-    if lines:
+    tags = {n: t for n in names if (t := make_tag(spec, n, preset)) is not None}
+    if tags:
         bottom = max([out.species[n].group.ink_bbox()[3] for n in names]
                      + [res.group.ink_bbox()[3] for res in out.resonance if res.row == r])
-        base = number_baseline(bottom, list(lines.values()), preset)
-        groups = []
-        for n, ln in lines.items():
-            center_under(ln, out.species[n].group.ink_bbox(), base)
-            out.numbers[n] = ln
-            groups.append(Group(f"number-{n}", ln.runs))
-        items.append(Group("numbers" if nrows == 1 else f"numbers-row-{r + 1}", groups))
+        base = number_baseline(bottom, list(tags.values()), preset)
+        for n, tag in tags.items():
+            center_under(tag, out.species[n].group.ink_bbox(), base)
+            out.numbers[n] = tag
+        items += tag_groups(tags, "" if nrows == 1 else f"-row-{r + 1}")
     children = [_group(it) for it in items]
     for n, arrows in sorted(curved.items()):
         out.curved += arrows

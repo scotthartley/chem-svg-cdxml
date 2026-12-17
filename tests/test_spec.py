@@ -82,8 +82,18 @@ def test_unknown_abbreviation():
 def test_m1_spec_has_no_steps():
     s = Spec.model_validate({"species": SPECIES})
     assert s.steps is None and s.order() == list(SPECIES)
-    with pytest.raises(ValidationError, match="numbers need steps"):
-        Spec.model_validate({"species": SPECIES, "numbers": {"a": 1}})
+    s = Spec.model_validate({"species": SPECIES, "numbers": {"a": 1}, "captions": {"a": "(*R*a)", "b": ["x", "y"]}})
+    assert s.caption_lines("a") == ["(*R*a)"] and s.caption_lines("b") == ["x", "y"] and s.caption_lines("c") == []
+
+
+@pytest.mark.parametrize("captions, msg", [
+    ({"zz": "x"}, "captions: unknown species 'zz'"),
+    ({"a": []}, "captions: a: give at least one line"),
+    ({"a": ["x", " "]}, "captions: a: line 2 is empty"),
+])
+def test_captions_refused(captions, msg):
+    with pytest.raises(ValidationError, match=msg):
+        Spec.model_validate({"species": SPECIES, "captions": captions})
 
 
 def test_curved_arrows_and_overrides():

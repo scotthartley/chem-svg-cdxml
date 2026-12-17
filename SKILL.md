@@ -27,7 +27,7 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
    - Use only the conditions the user gave. A reagent named in the request (BnBr) goes over
      the arrow unless the user wants it drawn and numbered.
    - Conditions text: digits after a letter or `)` become subscripts (K2CO3, Pd(PPh3)4);
-     a trailing `+`/`−` is a superscript (H3O+; `−` is U+2212, `Br-` is an error); `*n*-BuLi` is italic (hν always is); `\` escapes.
+     a trailing `+`/`−` is a superscript (H3O+; `−` is U+2212, `Br-` is an error); `*n*-BuLi` is italic (hν always is), `**3**` bold; `\` escapes.
      Several lines: `above: [line1, line2]`; numbered stages: `stages: ["*n*-BuLi, THF, −78 °C", "H3O+"]`.
    - Products are aligned to the species they come from. Orient only the first species of each
      sequence (and separate reactants) with `orientation: {rotate: …, flip_h: …}` (degrees counter-clockwise
@@ -79,6 +79,7 @@ shipped example spec, a good starting point). Which features combine, and which 
 | Coordination geometry (square planar, tetrahedral, octahedral; cis / trans, Δ / Λ) | `coordination: [{metal: 1, shape: octahedral, ligands: [2, 3, 4, 5, 6, 7]}]` (slot order) | `schema/coordination.md` |
 | Crowded bonds between labels (Cu–NH₃, Pd–Cl) drawn longer | automatic; `long_bonds: off` \| `1.25` \| `1.5` | `schema/long-bonds.md` |
 | Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | `schema/transition-state.md` |
+| Captions under species ("(*R*a)", a yield, "from **3**"), numbers without steps | `captions: {name: "(*R*_a)"}` \| `[line 1, line 2]` | `schema/captions.md` |
 | Curved arrows | `arrows:` on a step | `schema/mechanisms.md` |
 | Resonance, repeated species, more rows | `resonance:`, `new_row: true` | `schema/rows.md` |
 | Catalytic cycle; step labels on several lines; off-cycle branch; interacting cycles | `cycle:` in place of `steps:`; `label: [line 1, line 2]`; `cycle.branches:`; `cycles:` + `links:` | `schema/cycles.md` |

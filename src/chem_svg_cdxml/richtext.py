@@ -7,7 +7,7 @@
   end, is a superscript (H3O+, Cl−). An ASCII `-` or en dash `–` there is an error (Br-, Br–: a
   charge typed with the wrong character; `\\-` keeps it); elsewhere `-` is a hyphen (n-BuLi,
   1,4-dioxane) and `–` a dash (2–4 h);
-- `*…*` is italic (*n*-BuLi);
+- `*…*` is italic (*n*-BuLi), `**…**` bold (a compound number cited in text: from **3**); not both at once;
 - `hν` (Greek nu) standing alone is always italic, as the convention sets it (`\\hν` keeps it upright);
 - `_` makes the next character a subscript (L_*n*: Lₙ with an italic n), `_{…}` everything up to the `}`
   (*k*_{act}: a three-letter subscript; inbox 2026-12-16);
@@ -49,16 +49,16 @@ class Run:
 
 def parse(s: str, style: str = "regular") -> list[Run]:
     """Split `s` into runs (see the module docstring). `style` is the base style ("bold" for
-    compound numbers); `*…*` switches to italic."""
+    compound numbers); `*…*` switches to italic, `**…**` to bold."""
     chars: list[tuple[str, str, str]] = []  # (char, style, script)
-    italic = False
+    italic = bold = False
     prev_kind = ""  # "letter", "paren", "sub", "" (anything else) for the previous character
     sub_next = False  # `_`: the next character is a subscript
     sub_group = False  # `_{`: every character up to `}` is a subscript
     i = 0
     while i < len(s):
         ch = s[i]
-        st = "italic" if italic else style
+        st = "italic" if italic else "bold" if bold else style
         if sub_group and ch == "}":
             sub_group = False
             prev_kind = ""
@@ -69,7 +69,15 @@ def parse(s: str, style: str = "regular") -> list[Run]:
             prev_kind = ""
             i += 2
             continue
+        if s.startswith("**", i):
+            if italic:
+                raise ValueError(f"'**' (bold) inside '*…*' (italic) in {s!r}: bold italic is not drawn")
+            bold = not bold
+            i += 2
+            continue
         if ch == "*":
+            if bold:
+                raise ValueError(f"'*' (italic) inside '**…**' (bold) in {s!r}: bold italic is not drawn")
             italic = not italic
             i += 1
             continue
@@ -121,6 +129,8 @@ def parse(s: str, style: str = "regular") -> list[Run]:
         i += 1
     if italic:
         raise ValueError(f"unclosed '*' (italic) in {s!r}")
+    if bold:
+        raise ValueError(f"unclosed '**' (bold) in {s!r}")
     if sub_next:
         raise ValueError(f"'_' (subscript) with nothing after it in {s!r}")
     if sub_group:

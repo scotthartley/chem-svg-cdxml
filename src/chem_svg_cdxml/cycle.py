@@ -46,7 +46,7 @@ arrows are measured (arrows.arc_arrow, §15.1).
   a tail or the circle's arrows tries ±15° and ±30° off the radial (not with `angle`), then arrows
   8 and 16 pt longer; still crowded, it keeps the radial and is reported (BranchLayout.clash).
 
-Groups: species-<name>, numbers (number-<name>), cycle-arc-<n> (n from the start species round), cycle-plus-<i>,
+Groups: species-<name>, numbers (number-<name>), captions (caption-<name>), cycle-arc-<n> (n from the start species round), cycle-plus-<i>,
 cycle-in-<n>-<i> / cycle-out-<n>-<i> (the tail, then its text runs or its species group),
 cycle-label-<n>, cycle-center, cycle-branch-<b>-<i> (branch b's step i in spec order: its arrow, then
 its conditions' runs).
@@ -64,7 +64,7 @@ from .arrows import arc_arrow, arc_step_arrow, head_room, shaft_offset, step_arr
 from .ink import Ink, beyond, ink_of
 from .geometry import Point, add, arc_point, arc_segments, box_gap, cubic_point, mul, point_box_dist, union_box, unit_vec
 from .loop import side_facing
-from .placed import Placed, add_loop, number_line, place
+from .placed import Placed, Tag, add_loop, make_tag, place, tag_groups
 from .preset import Preset, load_preset
 from .row import axis_dy, center_under, number_baseline, plus
 from .scene import Group, Path, TextRun
@@ -173,7 +173,7 @@ class CycleLayout:
     tails: list[TailLayout] = field(default_factory=list)
     branches: list[BranchLayout] = field(default_factory=list)
     labels: dict[int, list[richtext.Line]] = field(default_factory=dict)  # step -> its label's lines
-    numbers: dict[str, richtext.Line] = field(default_factory=dict)
+    numbers: dict[str, Tag] = field(default_factory=dict)  # the text under each species: number, caption
     center_text: richtext.Line | None = None
     pluses: list[TextRun] = field(default_factory=list)  # between the species of one position
     ids: str = "cycle"  # the prefix of its group ids (cycle-arc-<n>; `cycles:` cycle-<name>-arc-<n>)
@@ -453,17 +453,18 @@ def drawers(spec: Spec, base_dir: FsPath, preset: Preset) -> dict[str, Placed]:
             for n, mol in scheme_molecules(spec, base_dir).items()}
 
 
-def _number(spec: Spec, p: Placed, preset: Preset) -> richtext.Line | None:
-    """The species' bold compound number, ink-centered under its ink, number_gap below."""
-    if p.name not in (spec.numbers or {}):
+def _number(spec: Spec, p: Placed, preset: Preset) -> Tag | None:
+    """The species' bold compound number and caption (placed.Tag), ink-centered under its ink,
+    number_gap below."""
+    ln = make_tag(spec, p.name, preset)
+    if ln is None:
         return None
-    ln = number_line(spec, p.name, preset)
     b = p.group.ink_bbox()
     center_under(ln, b, number_baseline(b[3], [ln], preset))
     return ln
 
 
-def _runs(ln: richtext.Line | None) -> list[TextRun]:
+def _runs(ln: Tag | None) -> list[TextRun]:
     return ln.runs if ln is not None else []
 
 
@@ -472,7 +473,7 @@ def _stacked(theta: float) -> bool:
     return abs(math.cos(theta)) > abs(math.sin(theta)) + 1e-9
 
 
-def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: dict[str, richtext.Line | None],
+def _position(spec: Spec, names: list[str], placed: dict[str, Placed], numbers: dict[str, Tag | None],
               preset: Preset, stacked: bool, first_plus: int) -> tuple[list[TextRun], tuple]:
     """Lay out one position's species (more than one) with '+' between, in their own frame: a row
     as in a scheme (centers or rings on one axis, plus_gap to each '+', numbers on one baseline),
@@ -558,7 +559,7 @@ def _build_cycle(spec: Spec, name: str, cyc: Cycle | None, placed: dict[str, Pla
     steps: list[CycleStep] = cyc.ordered_steps()
     theta0 = math.radians(cyc.start_deg)
 
-    numbers: dict[str, richtext.Line | None] = {}
+    numbers: dict[str, Tag | None] = {}
     pluses: dict[int, list[TextRun]] = {}
     halves, inks = [], []
     for k, names in enumerate(positions):  # loops (style-spec.md §15.6): away from the center, at the equal-box angles
@@ -684,9 +685,11 @@ def _build_cycle(spec: Spec, name: str, cyc: Cycle | None, placed: dict[str, Pla
             for i, (text, species) in enumerate(items):
                 frac = (c.tail_join_in - spacing * (len(items) - 1 - i) if side == "in"
                         else c.tail_join_out + spacing * i)
-                lay = _place_tail(spec, out, placed, k, side, i + 1, text, species, a0, a1, frac, r_join, obstacles, hulls, inks_of)
-                inks_of[len(obstacles)] = ink_of([lay.group])
-                obstacles.append(lay.group.ink_bbox())
+                lay = _place_tail(spec, out, placed, k, side, i + 1, text, species, a0, a1, frac, r_join, obstacles, hulls,
+                                  inks_of, numbers)
+                under = _runs(numbers.get(species))  # drawn in the numbers / captions groups, not the tail's
+                inks_of[len(obstacles)] = ink_of([lay.group, *under])
+                obstacles.append(union_box([lay.group.ink_bbox()] + [r.bbox() for r in under]))
                 out.tails.append(lay)
                 out.root.children.append(lay.group)
 
@@ -707,7 +710,7 @@ def _build_cycle(spec: Spec, name: str, cyc: Cycle | None, placed: dict[str, Pla
     if any(numbers.values()):
         out.numbers = {n: ln for n, ln in numbers.items() if ln is not None}
     if out.numbers and number_group:
-        out.root.children.append(Group("numbers", [Group(f"number-{n}", ln.runs) for n, ln in out.numbers.items()]))
+        out.root.children += tag_groups(out.numbers)
     return out
 
 
@@ -726,8 +729,10 @@ def tail_items(tails) -> list[tuple[str | None, str | None]]:
 
 def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int, side: str, i: int,
                 text: str | None, species: str | None, a0: float, a1: float, frac: float, r_join: float,
-                obstacles: list, positions: list[Ink] = (), inks_of: dict | None = None) -> TailLayout:
-    """One tail, with the first of _TRIES whose path and item stay clear (module docstring)."""
+                obstacles: list, positions: list[Ink] = (), inks_of: dict | None = None,
+                numbers: dict | None = None) -> TailLayout:
+    """One tail, with the first of _TRIES whose path and item stay clear (module docstring). A species' number
+    and caption (Tag) go under it and move with it, into `numbers`."""
     preset, c, sign = out.preset, out.preset.cycle, out.direction
     incoming = side == "in"
     name = f"{out.ids}-{side}-{k}-{i}"
@@ -744,13 +749,19 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
         ib = ln.ink()
         ln.shift(right + preset.scheme.plus_gap - ib[0], -preset.scheme.center_above_axis - (ib[1] + ib[3]) / 2)
         extra = [run] + ln.runs
+    under: list[TextRun] = []  # the species' number and caption, moved and measured with it
+    if p is not None:
+        tag = _number(spec, p, preset)
+        if tag is not None and numbers is not None:
+            numbers[species] = tag
+            under = tag.runs
 
     def shift_item(dx: float, dy: float) -> None:
         p.translate(dx, dy)
-        Group("", extra).translate(dx, dy)
+        Group("", extra + under).translate(dx, dy)
 
     def item_box() -> tuple:
-        return union_box([p.group.ink_bbox()] + [r.bbox() for r in extra])
+        return union_box([p.group.ink_bbox()] + [r.bbox() for r in extra + under])
     arc_pts = [[arc_point(CENTER, out.radius, a.a0 + (a.a1 - a.a0) * j / max(2, int(out.radius * abs(a.a1 - a.a0) / 2)))
                 for j in range(max(2, int(out.radius * abs(a.a1 - a.a0) / 2)) + 1)] for a in out.arcs]  # about every 2 pt
     first = None
@@ -760,12 +771,12 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
         join = a0 + fr * (a1 - a0)
         path, F, away, arc = tail_path(r_join, join, radius, turn, sign, incoming, preset, name, spec.arrow_head)
         def near() -> float:  # the item's ink hull to the nearest position hull or circle arrow
-            hull = (ink_of([p.group, *extra]) if p is not None else ink_of(ln.runs)).hull()
+            hull = (ink_of([p.group, *extra, *under]) if p is not None else ink_of(ln.runs)).hull()
             return min([hull.gap(o) for o in positions] + [float(hull.dists(q).min()) for q in arc_pts] or [math.inf])
         if p is not None:
             _move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
             before = near()
-            moved, mover = _slide_in(shift_item, ink_of([p.group, *extra]), path, away, c.tail_text_gap), shift_item
+            moved, mover = _slide_in(shift_item, ink_of([p.group, *extra, *under]), path, away, c.tail_text_gap), shift_item
             item = p.group
         else:
             ln = richtext.layout_line(text, 0.0, 0.0, preset.text.caption_size, preset, f"{out.ids}-{side}:{k}")
@@ -776,7 +787,7 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
 
         def check():
             box = item_box() if p is not None else ln.ink()
-            hull = (ink_of([p.group, *extra]) if p is not None else ink_of(ln.runs)).hull()
+            hull = (ink_of([p.group, *extra, *under]) if p is not None else ink_of(ln.runs)).hull()
             return _tail_clash(path, box, obstacles, out, c.label_clear, hull, inks_of) or \
                 _join_clash(join, side, siblings, a0, a1, r_join, c.tail_join_clear)
         def bad() -> bool:  # clashes, or slid nearer than `clear` to a position's ink or a circle arrow
@@ -805,7 +816,7 @@ def _place_tail(spec: Spec, out: CycleLayout, placed: dict[str, Placed], k: int,
         if p is not None:  # the species was moved by the later tries: put it back at the default
             path, F, away, _ = tail_path(r_join, lay.join, lay.radius, lay.turn, sign, incoming, preset, name, spec.arrow_head)
             _move_box_beyond(shift_item, item_box(), F, away, c.tail_text_gap)
-            mx, my = _slide_in(shift_item, ink_of([p.group, *extra]), path, away, c.tail_text_gap)
+            mx, my = _slide_in(shift_item, ink_of([p.group, *extra, *under]), path, away, c.tail_text_gap)
             shift_item(-mx * (1 - first_slid), -my * (1 - first_slid))
             lay.group.children = [lay.path, p.group, *extra]
     if p is not None:

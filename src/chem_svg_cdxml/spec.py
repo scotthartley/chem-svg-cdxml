@@ -1560,6 +1560,8 @@ class Spec(BaseModel):
     arrange: Literal["row", "column"] = "row"  # `cycles`: the first meshed pair side by side or stacked
     layout: Layout = Field(default_factory=Layout)
     numbers: dict[str, int | str] | None = None
+    # text under a species, after its number (C18): richtext markup, a list for several lines
+    captions: dict[str, Names] | None = None
     align: Literal["auto"] | bool = "auto"
     arrow_head: Literal["standard", "large"] | None = None  # reaction, equilibrium and ↔ heads; default: the preset's
     labels: dict[int, str] = Field(default_factory=dict)  # atom-map number -> drawn symbol (X) or registry text label (L, dppf); chemistry keeps the SMILES element
@@ -1687,13 +1689,19 @@ class Spec(BaseModel):
     @model_validator(mode="after")
     def _scheme(self):
         names = set(self.species)
-        for key, n in [("numbers", k) for k in self.numbers or {}] + [
+        for key, n in [("numbers", k) for k in self.numbers or {}] + [("captions", k) for k in self.captions or {}] + [
                 ("align_to", sp.align_to) for sp in self.species.values() if sp.align_to]:
             if n not in names:
                 raise ValueError(f"{key}: unknown species {n!r}")
         blank = [n for n, t in (self.numbers or {}).items() if not str(t).strip()]
         if blank:
             raise ValueError(f"numbers: {blank[0]}'s number is empty; leave {blank[0]} out of numbers")
+        for n, v in (self.captions or {}).items():
+            if isinstance(v, list) and not v:
+                raise ValueError(f"captions: {n}: give at least one line, or leave {n} out of captions")
+            blank = [k for k, t in enumerate(_names(v), 1) if not t.strip()]
+            if blank:
+                raise ValueError(f"captions: {n}: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
         lewis = [n for n, sp in self.species.items() if sp.lewis_mode]
         ts_names = [n for n, sp in self.species.items() if sp.transition_state is not None]
         if self.all_cycles and ts_names:
@@ -1708,8 +1716,6 @@ class Spec(BaseModel):
         if self.steps and lewis:
             raise ValueError(f"lewis species are drawn only as single species (a spec without steps), not in schemes: {', '.join(lewis)}")
         if not self.steps:
-            if self.numbers:
-                raise ValueError("numbers need steps (a scheme)")
             if self.overrides.arrows:
                 raise ValueError("overrides.arrows need steps with arrows")
             return self
@@ -1791,10 +1797,12 @@ class Spec(BaseModel):
                                  "omitted, omit: [...]): the steps form one linear chain; start another with new_row: true")
             if not st.products:
                 raise ValueError(f"step {i}: `to` is empty")
-            numbered = [n for n in st.omit if n in (self.numbers or {})]
-            if numbered:
-                raise ValueError(f"step {i}: omit: {', '.join(numbered)} has a compound number, but an omitted "
-                                 "product is not drawn; drop it from `numbers:` or keep it drawn")
+            for key, tags in (("numbers", self.numbers), ("captions", self.captions)):
+                tagged = [n for n in st.omit if n in (tags or {})]
+                if tagged:
+                    what = "a compound number" if key == "numbers" else "a caption"
+                    raise ValueError(f"step {i}: omit: {', '.join(tagged)} has {what}, but an omitted "
+                                     f"product is not drawn; drop it from `{key}:` or keep it drawn")
             if st.over is not None:
                 bad = [n for n in st.over if n not in src[kept:]]
                 if bad:
@@ -1984,6 +1992,10 @@ class Spec(BaseModel):
         if i == 1 or isinstance(st, ResonanceStep) or st.new_row:
             return 0
         return kept_products(st.sources, self.steps[i - 2].drawn_products)
+
+    def caption_lines(self, name: str) -> list[str]:
+        """Species `name`'s caption, one string per line ([] without one)."""
+        return _names((self.captions or {}).get(name))
 
     def over_names(self, i: int) -> list[str]:
         """Step i (1-based): the reactants drawn above its arrow: its `over`, else the reactants

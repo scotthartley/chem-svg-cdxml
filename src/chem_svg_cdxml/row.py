@@ -75,7 +75,7 @@ def axis_dy(p: Placed, preset: Preset, use_rings: bool) -> float:
 
 
 def number_baseline(bottom: float, lines: list[richtext.Line], preset: Preset) -> float:
-    """The baseline of compound numbers set at y = 0 (placed.number_line) that puts the tallest
+    """The baseline of compound numbers set at y = 0 (placed.make_tag) that puts the tallest
     one's ink top number_gap below `bottom`, the lowest structure ink."""
     return bottom + preset.scheme.number_gap + max(-ln.ink()[1] for ln in lines)
 

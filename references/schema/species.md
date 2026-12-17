@@ -61,7 +61,7 @@ Give exactly one of `smiles`, `molfile` or `polymer`.
 Without `steps`, the species are placed left to right, each centered vertically on its atom
 positions (so charges and dots don't move it, and like skeletons share atom rows), with the gap a
 '+' would take: `layout: {species_gap: 30}` sets it in pt (not with `steps` or `cycle`).
-`numbers:` needs `steps`.
+Numbers and captions go under each species, on one baseline (`captions.md`).
 
 ## Metal complexes
 

@@ -33,7 +33,7 @@ from . import richtext
 from .cycle import CycleLayout, build_cycle, drawers
 from .geometry import Point, add, arc_point, box_gap, mul, screen_dir_rad
 from .ink import Ink, ink_of
-from .placed import Placed
+from .placed import Placed, Tag, tag_groups
 from .preset import Preset, load_preset
 from .scene import Group
 from .spec import CycleLink, NamedCycle, Spec
@@ -78,7 +78,7 @@ class CyclesLayout:
         return {n: p for c in self.cycles.values() for n, p in c.species.items()}
 
     @property
-    def numbers(self) -> dict[str, richtext.Line]:
+    def numbers(self) -> dict[str, Tag]:
         return {n: ln for c in self.cycles.values() for n, ln in c.numbers.items()}
 
 
@@ -209,7 +209,6 @@ def build_cycles(spec: Spec, base_dir: FsPath, name: str = "cycles") -> CyclesLa
                 lo, hi, out = (lo, mid, o) if not c else (mid, hi, out)
     for cy in spec.cycles:
         out.root.children.append(out.cycles[cy.name].root)
-    if out.numbers:
-        out.root.children.append(Group("numbers", [Group(f"number-{n}", ln.runs) for n, ln in out.numbers.items()]))
+    out.root.children += tag_groups(out.numbers)
     return out
 

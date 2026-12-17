@@ -1,7 +1,7 @@
-# expect: conditions:1: '**' draws nothing; leave it out
+# expect: conditions:1: '****' draws nothing; leave it out
 preset: acs1996
 species:
   a: {smiles: "CCO"}
   b: {smiles: "CC=O"}
 steps:
-  - {from: a, to: b, above: "**"}
+  - {from: a, to: b, above: "****"}

@@ -34,7 +34,7 @@ Examples: `examples/m6/m6_suzuki_cycle_x1.0.yaml`, `examples/m6/m6_enamine_cycle
 | `cycle.steps[].in` / `out` | text, `{text: ...}`, `{species: name}`, or a list of them | Entering tails join the arc in its first half; leaving tails branch off in its second half and end in a head. Consecutive texts on one side share one tail ("PhCHO, H+"); each species gets its own tail and is drawn as a structure. `{species: carbene, text: N2}` draws both on one tail: the structure, "+" and the text (`examples/m6/m6_sensitizer_cycle_x1.0.yaml`). A tail species must not be one of the cycle's species. In a list, a text beside a species gets a tail of its own (`in: [{species: arbr}, base]`: two tails). |
 | `cycle.steps[].arrow_type` | `forward` (default) \| `equilibrium` \| `equilibrium_products` \| `equilibrium_reactants` | Equilibria draw ChemDraw's arc equilibrium arrow; tails join the outer shaft. No `retro` or `no_reaction` in a cycle. |
 | `cycle.start` / `start_at` / `direction` / `center` | name / `top` \| `left` \| `bottom` \| `right` \| degrees / `clockwise` \| `counterclockwise` / text | See the example. `start` may be any species of a list position. Steps are numbered from `start` round. |
-| `numbers` | as for schemes | Bold, under each cycle species. |
+| `numbers`, `captions` | as for schemes | Bold number, then the caption, under each cycle species (tail and branch species too; `captions.md`). |
 | `cycle.branches` | list of `{steps, angle}` | Off-cycle chains of straight steps (below). |
 
 Every species is aligned to the one before it round the circle (`align: false` or `align_to` to

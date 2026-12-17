@@ -1,0 +1,19 @@
+# Numbers and captions under species side by side (C18). A caption takes the conditions markup
+# (*italic*, **bold**, _subscript) and a list for several lines; it follows the species' number, or
+# takes the number's baseline without one. A caption wider than its species widens its place in the row.
+preset: acs1996
+species:
+  r_binol:
+    smiles: "O[c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Ra}]
+  s_binol:
+    smiles: "O[c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Sa}]
+  ether:
+    smiles: "CO[c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](OC)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Ra}]
+numbers: {r_binol: 1, s_binol: 2}
+captions:
+  r_binol: "(*R*_a)"
+  s_binol: "(*S*_a)"
+  ether: ["(*R*_a)-dimethyl ether", "from **1** (MeI, K_2CO_3)"]

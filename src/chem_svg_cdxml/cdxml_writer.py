@@ -170,7 +170,7 @@ from .decorations import DAGGER, BracketMarks, Decoration, ratio_line, subscript
 from .draw_mol import Drawer, Drawing, label_info
 from .fontmetrics import load_face
 from .geometry import Point, add, arc_point, arc_segments, mul, shift_box, sub, union_box, unit
-from .placed import Placed
+from .placed import M1Layout, Placed, Tag
 from .mechanism import curved_arrow, fishhook_side
 from . import preset as preset_mod
 from .preset import PRESET_DIR, load_preset
@@ -1467,6 +1467,23 @@ def species_records(placed: list[Placed], svg_offset: Point = (0.0, 0.0)) -> Cdx
     return out
 
 
+def m1_records(m1: M1Layout, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
+    """The CdxScheme of M1 species side by side (placed.m1_layout): species_records, then the
+    numbers and captions under them."""
+    out = species_records(m1.placed, svg_offset)
+    out.texts += tag_texts(m1.tags)
+    return out
+
+
+def tag_texts(tags: dict[str, Tag]) -> list[CdxText]:
+    """The text under each species (placed.Tag) as captions: the compound numbers first, as 1.0
+    wrote them (a Left <t> each), then each caption (C18): one line Left, as a number; several one
+    centered <t> (captions(): a <t> per line when one has a sub- or superscript)."""
+    out = [CdxText([t.number]) for t in tags.values() if t.number is not None]
+    out += [CdxText(list(t.caption), "Center" if len(t.caption) > 1 else "Left") for t in tags.values() if t.caption]
+    return out
+
+
 def _plus_text(run: TextRun) -> CdxText:
     """A '+' the layout placed (row.plus), as a caption."""
     return CdxText([richtext.Line([run], run.advance(), False, "+", [richtext.Run("+")])])
@@ -1511,7 +1528,7 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
             src, dst = dst, src
         out.schemes[-1].append(CdxStep(src, dst, len(out.arrows) - 1, *sides,
                                        above_species=[names.index(n) for n in over if n in lay.species]))
-    out.texts += [CdxText([ln]) for ln in lay.numbers.values()]
+    out.texts += tag_texts(lay.numbers)
     out.curves = [CdxCurve(m.p0, m.c1, m.c2, m.p3, m.spec.type, m.spec.color, m.group.ink_bbox()) for m in lay.curved]
     return out
 
@@ -1527,7 +1544,7 @@ def cycles_records(lay: CyclesLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
     out = species_records(list(species.values()), svg_offset)
     for cyc in lay.cycles.values():
         _cycle_into(out, names, cyc, spec)
-    out.texts += [CdxText([ln]) for ln in lay.numbers.values()]
+    out.texts += tag_texts(lay.numbers)
     return out
 
 

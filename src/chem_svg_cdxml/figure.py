@@ -4,7 +4,7 @@
 - cycles: interacting cycles (cycles.build_cycles), when it has `cycles:`;
   both are a CyclesLayout (Figure.cycles), so everything after the layout has one path for them;
 - scheme: an M2 scheme or M3/M4 mechanism (layout.build_scheme), when it has `steps:`;
-- species: M1 species side by side (placed.m1_placed) otherwise.
+- species: M1 species side by side (placed.m1_layout: with their numbers and captions) otherwise.
 
 Each kind is one entry of KINDS: how to lay it out, and what the rest of the package and the
 scripts ask of a layout (its species, its CDXML records, its geometry problems, render.py's crop
@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .cdxml_writer import CdxScheme, cycles_records, scheme_records, species_records, to_cdxml, warn_stderr
+from .cdxml_writer import CdxScheme, cycles_records, m1_records, scheme_records, to_cdxml, warn_stderr
 from .crop_boxes import cycle_crop_boxes, scheme_crop_boxes, species_crop_boxes
 from .cycle import CycleLayout
 from .cycles import CyclesLayout, build_cycles, single
@@ -29,7 +29,7 @@ from .geometry import Point
 from .geometry_checks import check_cycles, check_mechanism, check_scheme
 from .label_checks import check_labels, check_lewis, check_line_end_dots
 from .layout import SchemeLayout, build_scheme
-from .placed import Placed, m1_placed
+from .placed import M1Layout, Placed, m1_layout, tag_groups
 from .scene import Group
 from .spec import Spec, load_spec
 from .svg_writer import svg_offset
@@ -38,7 +38,7 @@ from .svg_writer import svg_offset
 @dataclass(frozen=True)
 class Kind:
     """What a kind of figure does with its layout (`lay`: the Figure field `field` holds)."""
-    field: str  # "scheme" | "cycles" | "placed"
+    field: str  # "scheme" | "cycles" | "m1"
     build: Callable[[Spec, Path, str], Any]  # (spec, base_dir, name) -> layout
     root: Callable[[Any, str], Group]  # (layout, name) -> the SVG's root group
     species: Callable[[Any], dict[str, Placed]]
@@ -82,8 +82,8 @@ def _cycles_crop_boxes(lay: CyclesLayout, offset: Point) -> dict[str, tuple]:
     return out
 
 
-def _m1_problems(placed: list[Placed]) -> list[str]:
-    return [p for pl in placed for p in check_labels(pl.mol.name, pl.group, pl.mol, pl.drawer)
+def _m1_problems(m1: M1Layout) -> list[str]:
+    return [p for pl in m1.placed for p in check_labels(pl.mol.name, pl.group, pl.mol, pl.drawer)
             + check_lewis(pl.mol.name, pl.drawer) + check_line_end_dots(pl.mol.name, pl.drawer)]
 
 
@@ -95,11 +95,11 @@ KINDS: dict[str, Kind] = {
     "cycles": Kind(build=build_cycles, **_CYCLES),
     "scheme": Kind("scheme", build_scheme, lambda lay, name: lay.root, lambda lay: lay.species, scheme_records,
                    lambda lay: check_scheme(lay) + check_mechanism(lay), scheme_crop_boxes, _scheme_report),
-    "species": Kind("placed", lambda spec, base_dir, name: m1_placed(spec, base_dir),
-                    lambda placed, name: Group(name, [p.group for p in placed]),
-                    lambda placed: {p.name: p for p in placed},
-                    lambda placed, spec, offset: species_records(placed, offset), _m1_problems,
-                    lambda placed, offset: {}, lambda placed: _chair_lines({p.name: p for p in placed})),
+    "species": Kind("m1", lambda spec, base_dir, name: m1_layout(spec, base_dir),
+                    lambda m1, name: Group(name, [p.group for p in m1.placed] + tag_groups(m1.tags)),
+                    lambda m1: {p.name: p for p in m1.placed},
+                    lambda m1, spec, offset: m1_records(m1, offset), _m1_problems,
+                    lambda m1, offset: {}, lambda m1: _chair_lines({p.name: p for p in m1.placed})),
 }
 
 
@@ -120,7 +120,12 @@ class Figure:
     root: Group
     scheme: SchemeLayout | None = None
     cycles: CyclesLayout | None = None  # a single cycle too (kind "cycle")
-    placed: list[Placed] | None = None  # M1 species
+    m1: M1Layout | None = None  # M1 species
+
+    @property
+    def placed(self) -> list[Placed] | None:
+        """M1 species, in spec order (kind "species")."""
+        return self.m1.placed if self.m1 is not None else None
 
     @property
     def layout(self) -> Any:

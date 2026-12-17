@@ -33,6 +33,7 @@ Examples: `examples/m2/m2_sequence_x1.0.yaml`, `examples/m2/m2_equilibrium_x1.0.
 | `arrow_head` | `standard` \| `large` | Head of every reaction, equilibrium and ↔ arrow. Default: the preset's (`large` at ×1.0, `standard` at ×0.8 and ×0.6). `standard` at ×1.0 matches ChemDraw's default head. Curved arrows are unaffected. |
 | `steps[].coefficients` | map: reactant → text | Drawn before that reactant, centered on the arrow axis (`{styrene: n}` for *n* styrene → polystyrene; letters italic, digits regular; richtext markup such as `"*n*"` is kept as written). |
 | `numbers.<name>` | int or string | Bold compound number under the species, on one shared baseline. |
+| `captions.<name>` | string \| list | Text under the species, after its number (`captions.md`). |
 | `species.<name>.abbreviate` | list | Collapse these terminal groups to labels (Abbreviations, below). |
 | `abbreviations` | map: key → `{smiles, kind, text, reversed, nickname}`, or a path / list of paths and maps | The spec's own abbreviations (below). |
 | `species.<name>.align` | bool (default true) | Products take the orientation of the species they come from (Alignment, below). `false` = own layout, auto-oriented. |
@@ -116,7 +117,7 @@ reactant (drawn there for the first time). A species named again is drawn again 
 |---|---|
 | `K2CO3`, `Pd(PPh3)4`, `CH2Cl2`, `C12H25` | digits after a letter or `)` are subscripts |
 | `H3O+`, `Cl−` (U+2212) | a trailing `+` / `−` after a formula is a superscript; a `-` or `–` there (`Br-`, `Br–`) is an error: type `−` (or `'Br\-'` for a dash) |
-| `*n*-BuLi` | `*…*` is italic |
+| `*n*-BuLi`, `from **3**` | `*…*` is italic, `**…**` bold (not both at once) |
 | `hν`, `hν, ISC` (ν is Greek nu, U+03BD) | light is always italic, with no markup (`'\hν'` keeps it upright) |
 | `'SN\2'`, `'\*'` (YAML single quotes) | `\` escapes the next character (set plain) |
 | `*k*_p`, `L_*n*`, `*k*_{act}`, `Ru(bpy)3^2+`, `Fe^3+` | `_` makes the next character a subscript, `_{…}` everything up to the `}`; `^` makes the digits and sign after it a superscript (a charge on a whole label) |

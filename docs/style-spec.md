@@ -294,6 +294,13 @@ box, and our head is symmetric.
 | Compound numbers: ink-centered under the structure (≤ 0.006, one at 0.5); one baseline per row; row's lowest structure ink → tallest number's ink top | 5.0 / 4.0 / 3.0 | 6.709 | 5.314 | 3.945 | 6.39–6.87 (11) | `number_gap` |
 
 Notes:
+- Captions under species (C18; unmeasured rule, user decision 2026-12-17; no reference has one): the
+  caption's lines follow the compound number, each ink-centered under the structure, stacked at the
+  conditions' line pitch (§3.3); a species with a caption and no number puts its first line on the
+  numbers' baseline, and the row's tallest first line sets that baseline. Regular weight, caption
+  size; `**…**` bold. No new preset keys (`number_gap`, the line pitch). CDXML: a one-line caption is
+  a Left `<t>` as a number; several lines one centered `<t>` (a `<t>` per line with a sub- or
+  superscript), as conditions (§13.1); gate phase 23.
 - Structure vertical, stacked rings (unmeasured rule, user decision 2026-12-07; no reference has
   one): a structure whose rings straddle its ink center sits by its ink center when the nearest
   ring on the other side is less than 2.5× as far as the nearest ring (`row.RING_STRADDLE` = 0.4,

@@ -34,9 +34,6 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
   species) was built and dropped: a cubic Bézier with the reaction head on its chord, written as a
   CDXML `<curve>` with the head's sizes (git history: commit 2b106f2, cycles.py `_connector`). Needs
   a real use case and a gallery case; the `<curve>` with a reaction head has not been through the gate.
-- **C18. Captions under side-by-side species** (M5 r5 atrop, 2026-12-16; user: implement, not started).
-  "(Ra)" / "(Sa)" under two atropisomers, or any short text under a species in a single-species figure:
-  a `caption` key placed as a scheme's compound number is.
 - **C19. Row labels in a multi-row scheme** (M5 r5 radical bromination, 2026-12-16; user: implement, not
   started). "Initiation", "Propagation" at the start of each row: needs a left margin and a rows rule
   (`new_row` steps carry the label).

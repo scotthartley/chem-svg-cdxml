@@ -290,9 +290,13 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
   LineStarts, or a `<t>` per line when one has a sub- or superscript, as a scheme's conditions; a one-line label
   stays Left, as 1.0 wrote it). C4 dropped from backlog.md. Gallery: m6_heck_precat_cycle_x1.0's step 2 reads
   [alkene coordination, migratory insertion] (D3's case); the radius is unchanged (the one-line labels set it).
-- **Stage 7. C18, captions under species** (from F5's "(Ra)" / "(Sa)"). Placed like a compound number,
-  in plain text, in an M1 set and in schemes. Open: a new `caption` key, or `numbers:` taking any text
-  without `steps` (user).
+- **Stage 7. C18, captions under species** (from F5's "(Ra)" / "(Sa)"; done 2026-12-17). A top-level
+  `captions:` beside `numbers:` (user, 2026-12-17: a key of its own, not plain text only): richtext markup, with
+  `**…**` bold added for every text (a cited compound number), a list for several lines. Under each species its
+  number, then its caption (`placed.Tag`), the row's first lines on one baseline; `numbers:` works without `steps`.
+  Every context (feature-matrix row), cycle tail species included (their numbers were dropped before). M1: a
+  caption wider than its species widens its place. CDXML: a number's Left `<t>` as before, a caption Left (one
+  line) or centered. Golden (`pre-stage7`): no render changes. C18 dropped from backlog.md. Gallery: m1_captions_x1.0.
 - **Stage 8. C19, row labels.** A `label` on a `new_row` step (the first row via the first step); a left
   margin as wide as the widest label, its baseline on the row's arrow line. No labels on auto-wrapped
   rows; refused in resonance rows and cycles.
