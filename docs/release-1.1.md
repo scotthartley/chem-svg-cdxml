@@ -297,9 +297,11 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
   Every context (feature-matrix row), cycle tail species included (their numbers were dropped before). M1: a
   caption wider than its species widens its place. CDXML: a number's Left `<t>` as before, a caption Left (one
   line) or centered. Golden (`pre-stage7`): no render changes. C18 dropped from backlog.md. Gallery: m1_captions_x1.0.
-- **Stage 8. C19, row labels.** A `label` on a `new_row` step (the first row via the first step); a left
-  margin as wide as the widest label, its baseline on the row's arrow line. No labels on auto-wrapped
-  rows; refused in resonance rows and cycles.
+- **Stage 8. C19, row labels** (done 2026-12-17). A `label` on the first step or a `new_row` step; the blocks
+  left-aligned in one margin (the widest + arrow_gap, counted in `layout.width`), each ink-centered on its row's
+  axis as a '+' (the planned baseline-on-axis sat visibly high: both rendered, centered kept). Regular caption
+  text with markup, a list for several lines. No labels on wrapped rows; refused on other steps and resonance
+  steps. CDXML: a Left `<t>`. Golden: no render changes. C19 dropped from backlog.md. Gallery: m3_radical_chain_x1.0.
 - **Stage 9. Gate phase 23** for the text of C4, C18 and C19 (a ChemDraw re-save by the user).
 
 ### Part 3: the riskiest item, then the release

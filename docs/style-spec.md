@@ -301,6 +301,12 @@ Notes:
   size; `**…**` bold. No new preset keys (`number_gap`, the line pitch). CDXML: a one-line caption is
   a Left `<t>` as a number; several lines one centered `<t>` (a `<t>` per line with a sub- or
   superscript), as conditions (§13.1); gate phase 23.
+- Row labels (C19; unmeasured rule, user decision 2026-12-17; no reference has one): regular caption
+  text left of the row, a list stacked at the line pitch and left-aligned; the blocks left-aligned in
+  one margin whose widest block ends `arrow_gap` before the rows' leftmost ink; each block's ink
+  center `center_above_axis` above its row's axis, as a '+' (the first line's baseline on the axis
+  sat visibly high). The margin counts in the wrap width. CDXML: a Left `<t>` (LineStarts for
+  several lines); gate phase 23.
 - Structure vertical, stacked rings (unmeasured rule, user decision 2026-12-07; no reference has
   one): a structure whose rings straddle its ink center sits by its ink center when the nearest
   ring on the other side is less than 2.5× as far as the nearest ring (`row.RING_STRADDLE` = 0.4,

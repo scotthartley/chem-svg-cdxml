@@ -320,6 +320,8 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
 - `flip_about`: not with `lewis`, `chair` or `polymer`.
 - `wedge_on`: not with `lewis`.
 - `show_h`: not with `lewis`, `polymer` or `molfile`.
+- `label`: a scheme row's label, only on the first step or a `new_row` step, not on a resonance step; a row
+  the scheme wraps onto has none.
 - `cycle`: at least 2 steps.
 - `branches`: a cycle's off-cycle chains, not in a mechanism (no curved arrows on a branch step) and no `retro`
   arrow; exactly one end on the circle (one species), and on a meshed species of `cycles:` only with an `angle`.

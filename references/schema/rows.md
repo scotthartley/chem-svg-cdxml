@@ -17,11 +17,12 @@ steps:
 ```
 
 Examples: `examples/m4/m4_nitration_x1.0.yaml`, `examples/m4/m4_resonance_x1.0.yaml`,
-`examples/m2/m2_rows_x1.0.yaml`.
+`examples/m2/m2_rows_x1.0.yaml`, `examples/m3/m3_radical_chain_x1.0.yaml` (row labels).
 
 | Key | Type | Meaning |
 |---|---|---|
 | `steps[].new_row` | bool | Start a new sequence on a new row: `from` is required and the chain starts again. |
+| `steps[].label` | string \| list | A row label ("Initiation") left of the row this step starts: only on the first step or a `new_row` step (see "Row labels"). |
 | `steps[].over` | list of names | Reactants drawn above the arrow of a step with curved `arrows` (their arrows reach them there). Default: a later mechanism step's added reactants. Use it on the first step or a `new_row` step for an acid or base that only gives or takes a proton (`from: [nitric, sulfuric], over: [sulfuric]`). Names must be `from` names the step adds (not kept products); at least one reactant stays inline. |
 | repeated names | — | A species named again later in the scheme (in any step) is drawn again: occurrence k is a copy with the id `name~k`, aligned to its own predecessor like any product. `numbers:` apply to the first occurrence. To give a copy its own options, declare it: `species: {"nitronium~2": {smiles: ..., align: false}}`. A copy that is a product drops the original's `orientation` (it aligns). |
 | `steps[].resonance` | list of ≥ 2 names | Contributors in square brackets, joined by double-headed arrows. The first must be the previous step's first product (or the step is the first); that step's other products are drawn after the closing bracket ("] + HX"). The next step continues from the last contributor. No conditions. |
@@ -68,3 +69,17 @@ balanced. A wrapped stage's later lines line up with its text after "1. ". An es
 (backslash, space) keeps two words together. A piece that still doesn't fit is an error naming the
 step and the `layout.width` it needs: shorten the text, or raise `layout.width` if the user agrees.
 Example: `examples/m2/m2_wrap_conditions_x1.0.yaml`.
+
+## Row labels
+
+`label` on the first step or a `new_row` step names its row, as a radical chain's "Initiation",
+"Propagation", "Termination" (`examples/m3/m3_radical_chain_x1.0.yaml`).
+
+- Drawn left of the row in regular caption text, with the conditions markup (`*Step 1*` italic,
+  `**A**` bold); a list stacks its lines, left-aligned. Each label is centered vertically on its
+  row's arrow line, as a '+' is.
+- The labels share one margin: left-aligned, the widest ending a structure gap before the rows. Every
+  row keeps the margin, labeled or not, so the rows stay aligned. The margin counts in `layout.width`.
+- A row the scheme wraps onto has no label; to label it, start it with `new_row: true`.
+- Refused: `label` on any other step, on a resonance step (start the row with a reaction step), an
+  empty line. A catalytic cycle's step `label` is the step's own label (`cycles.md`).

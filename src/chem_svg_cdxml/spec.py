@@ -1063,6 +1063,7 @@ class Step(BaseModel):
     omit: list[str] = Field(default_factory=list)  # products the bookkeeping uses but the drawing leaves out
     over: list[str] | None = None  # reactants drawn above the arrow (default: a later mechanism step's added ones)
     coefficients: dict[str, int | str] = Field(default_factory=dict)  # reactant -> text drawn before it ("n"; richtext)
+    label: Names | None = None  # the row's label, left of it (C19): the first step or a new_row step; a list: one line each
 
     @model_validator(mode="before")
     @classmethod
@@ -1081,7 +1082,9 @@ class Step(BaseModel):
                 raise ValueError("give either stages or above/below, not both")
             if not self.stages:
                 raise ValueError("stages: give at least one")
-        for key in ("above", "below", "stages"):
+        if isinstance(self.label, list) and not self.label:
+            raise ValueError("label: give at least one line, or leave it out")
+        for key in ("above", "below", "stages", "label"):
             blank = [k for k, t in enumerate(_names(getattr(self, key)), 1) if not t.strip()]
             if blank:
                 raise ValueError(f"{key}: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
@@ -1111,6 +1114,10 @@ class Step(BaseModel):
     @property
     def sources(self) -> list[str]:
         return _names(self.from_)
+
+    @property
+    def label_lines(self) -> list[str]:
+        return _names(self.label)
 
     @property
     def products(self) -> list[str]:
@@ -1149,6 +1156,9 @@ class ResonanceStep(BaseModel):
     def _no_arrow_type(cls, data):
         if isinstance(data, dict) and "arrow_type" in data:
             raise ValueError("arrow_type belongs on a reaction step; a resonance step's arrows are always ↔")
+        if isinstance(data, dict) and "label" in data:
+            raise ValueError("label (a row label) goes on a reaction step that starts a row (the first step, or one "
+                             "with new_row: true), not on a resonance step; start the row with a reaction step")
         return data
 
     @model_validator(mode="after")
@@ -1755,6 +1765,9 @@ class Spec(BaseModel):
                     [occurrence(n, True) for n in st.resonance[1:]]
                 prev, prev_ids = written, st.products
                 continue
+            if st.label is not None and i > 1 and not st.new_row:
+                raise ValueError(f"step {i}: label (a row label) goes on the step that starts a row: the first step, "
+                                 "or one with new_row: true (a row the scheme wraps onto has no label)")
             if st.arrows:
                 looped = [n for n in st.sources + st.products if n in self.species and self.species[n].loop is not None]
                 if looped:

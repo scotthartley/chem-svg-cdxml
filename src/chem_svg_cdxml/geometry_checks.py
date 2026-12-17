@@ -38,6 +38,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
+from . import richtext
 from .geometry import angle_deg, boxes_overlap, point_box_dist, seg_point_dist, segment_box_dist, segment_distance, sub
 from .label_checks import check_labels, check_line_end_dots
 from .layout import SchemeLayout
@@ -62,6 +63,7 @@ def elements(lay: SchemeLayout) -> list[tuple[str, tuple]]:
                 out.append((f"conditions-step-{st.n}-{side}-{k}", ln.ink()))
     out += [(f"number-{n}", ln.ink()) for n, ln in lay.numbers.items()]
     out += [(f"coefficient-{k}", ln.ink()) for k, ln in enumerate(lay.coefficients, 1)]
+    out += [(f"row-label-{r + 1}", richtext.lines_box(lines)) for r, lines in lay.row_labels.items()]
     for res in lay.resonance:
         out += [(a.group.id, a.group.bbox()) for a in res.arrows]
         for g in res.group.children:

@@ -1529,6 +1529,7 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
         out.schemes[-1].append(CdxStep(src, dst, len(out.arrows) - 1, *sides,
                                        above_species=[names.index(n) for n in over if n in lay.species]))
     out.texts += tag_texts(lay.numbers)
+    out.texts += [CdxText(list(lines)) for lines in lay.row_labels.values()]  # row labels (C19): Left, as drawn
     out.curves = [CdxCurve(m.p0, m.c1, m.c2, m.p3, m.spec.type, m.spec.color, m.group.ink_bbox()) for m in lay.curved]
     return out
 

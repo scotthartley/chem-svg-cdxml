@@ -34,9 +34,6 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
   species) was built and dropped: a cubic Bézier with the reaction head on its chord, written as a
   CDXML `<curve>` with the head's sizes (git history: commit 2b106f2, cycles.py `_connector`). Needs
   a real use case and a gallery case; the `<curve>` with a reaction head has not been through the gate.
-- **C19. Row labels in a multi-row scheme** (M5 r5 radical bromination, 2026-12-16; user: implement, not
-  started). "Initiation", "Propagation" at the start of each row: needs a left margin and a rows rule
-  (`new_row` steps carry the label).
 - **C17. `coordination` with `haptic`** (M5 r5, 2026-12-16; user: backlog). Zeise's anion
   [PtCl₃(η²-C₂H₄)]⁻ is square planar (Cl left, right and trans to the alkene), but a haptic metal's
   other ligands are drawn as legs under it (two at 225° / 315°, three as a piano stool) and

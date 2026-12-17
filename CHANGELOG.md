@@ -9,6 +9,8 @@ has no dated section here (`scripts/check_changelog.py`).
 - Captions under species (`captions:`): regular text after the bold compound number ("(*R*_a)", a yield, a list for
   several lines), in species sets, schemes, mechanisms, resonance rows and cycles. `numbers:` now works without
   `steps`, and a cycle's tail species get their number and caption (before, a number there was not drawn).
+- Row labels: `label:` on the first step or a `new_row` step draws "Initiation", "Propagation" … left of its row,
+  the labels sharing one margin.
 - Text markup: `**…**` is bold (a compound number cited in conditions, a cycle label or a caption).
 - Cycles: a step `label` can be a list of lines, stacked and centered like a scheme's conditions
   (`label: [alkene coordination, migratory insertion]`); a long label on two lines keeps the circle smaller.

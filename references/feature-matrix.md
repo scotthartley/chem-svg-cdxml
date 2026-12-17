@@ -39,6 +39,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `loop` (propagation loop) | ✓ | ✓ m7_raft_main | ✗ (the loop stands for steps curved arrows would draw) | ✗ (a contributor is no species of its own) | ✓ |
 | cycle `branches` (off-cycle chains) | n/a | n/a | ✗ (no curved arrows on a branch step) | n/a | ✓ m6_heck_precat_cycle |
 | `captions` (and `numbers` without steps) | ✓ m1_captions | ✓ | ✓ | ✓ | ✓ (tail and branch species too); `cycles:` ✓ |
+| scheme row `label` (Initiation, Propagation) | n/a | ✓ (one line or a list; a wrapped row has none) | ✓ m3_radical_chain | ✗ (a resonance step can't start a labeled row) | n/a (a cycle step's `label` is its own) |
 | cycle step `label` on several lines (a list) | n/a | n/a (a scheme step's `above` / `below` take lists) | n/a (no curved arrows in a cycle) | n/a | ✓ m6_heck_precat_cycle; `cycles:` ✓ |
 
 Interacting cycles (`cycles:`) are the Cycle column: each cycle is laid out as a single one, so a
