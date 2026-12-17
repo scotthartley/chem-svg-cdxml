@@ -43,7 +43,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-from .chem import D_BLOCK, BOND_ORDER, TRIPLET_PROP, nonbonding, valence_electrons
+from .chem import D_BLOCK, BOND_ORDER, TRIPLET_PROP, bond_order_sum, nonbonding, valence_electrons
 from .spec import CurvedArrow, ResonanceStep, Spec, parsed_species
 
 SECOND_ROW = {"Li", "Be", "B", "C", "N", "O", "F", "Ne"}
@@ -113,9 +113,14 @@ def build_model(mols: dict[str, Chem.Mol]) -> Model:
         for a in mol.GetAtoms():
             k = (name, a.GetIdx())
             lp, rad = nonbonding(a)
+            n = 2 * lp + rad
+            if a.GetAtomicNum() in D_BLOCK:
+                # an odd d count (Cu(II), d9) with no radical from RDKit, which gives bare [Cu+2] one
+                # and a ligated one none: lone pairs round it down, losing an electron (inbox 2026-12-16)
+                n = max(n, valence_electrons(a) - a.GetFormalCharge() - bond_order_sum(a))
             # a molfile's R / R# / A dummy atom is '*' like a SMILES one (RDKit's symbol for it is no element)
             symbol = "*" if a.GetAtomicNum() == 0 else a.GetSymbol()
-            out.atoms[k] = AtomState(symbol, a.GetAtomMapNum(), 2 * lp + rad,
+            out.atoms[k] = AtomState(symbol, a.GetAtomMapNum(), n,
                                      a.GetTotalNumHs(includeNeighbors=False), rad, lp, a.HasProp(TRIPLET_PROP))
             if a.GetAtomMapNum():
                 out.by_map[a.GetAtomMapNum()] = k
@@ -290,7 +295,9 @@ def combine(mols: list[Chem.Mol]) -> Chem.Mol:
 def canonical(mol: Chem.Mol) -> str:
     """Canonical SMILES with maps, charges and radicals; H atoms removed (mapped ones too)
     and stereo dropped, so explicit and implicit H compare equal. A dative bond (P->[Pd]) is
-    written as the single bond the arrows make: + on the donor, − on the acceptor."""
+    written as the single bond the arrows make: + on the donor, − on the acceptor. A d-block
+    atom's unpaired electrons are left out: RDKit's count for one depends on its ligands ([Cu+2]
+    has one, Cu(NH3)4 2+ none), and they are not drawn."""
     m = Chem.RWMol(mol)
     for b in m.GetBonds():
         if b.GetBondType() == Chem.BondType.DATIVE:
@@ -299,6 +306,8 @@ def canonical(mol: Chem.Mol) -> str:
             b.SetBondType(Chem.BondType.SINGLE)
     m.UpdatePropertyCache(strict=False)
     for a in m.GetAtoms():
+        if a.GetAtomicNum() in D_BLOCK:
+            a.SetNumRadicalElectrons(0)
         a.SetNumExplicitHs(a.GetTotalNumHs())  # keep each atom's H count as given (implicit H of `C` too):
         a.SetNoImplicit(True)  # ... radicals must not gain H
     Chem.SanitizeMol(m)
@@ -430,6 +439,8 @@ def skeleton(mol: Chem.Mol) -> str:
     m = Chem.RWMol(Chem.RemoveHs(m, ps, sanitize=False))
     m.UpdatePropertyCache(strict=False)
     for a in m.GetAtoms():
+        if a.GetAtomicNum() in D_BLOCK:
+            a.SetNumRadicalElectrons(0)
         a.SetNumExplicitHs(a.GetTotalNumHs())
         a.SetNoImplicit(True)
         a.SetIsAromatic(False)

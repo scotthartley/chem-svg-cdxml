@@ -190,3 +190,36 @@ def test_molfile_r_atoms_are_bookkept_as_star():
                              {"p": chem.parse_smiles("[*:5][C:1](=[O+:2][B-:3](F)(F)F)[*:6]")},
                              [CurvedArrow.model_validate({"from": "lp(2)", "to": "between(2,3)"})])
     assert c.problems == []
+
+
+CU3 = "[NH3:3]->[Cu+2:1](<-[NH3:4])<-[NH3:5]"
+CU4 = "[NH3:5]->[Cu+2:4](<-[NH3:6])(<-[NH3:7])<-[NH3:8]"
+
+
+@pytest.mark.parametrize("product", ["[NH3:3]->[Cu+2:1](<-[NH3:4])(<-[NH3:5])<-[Cl-:2]",
+                                     "[NH3:3]->[Cu+:1](<-[NH3:4])(<-[NH3:5])[Cl:2]"])
+def test_dative_cu_ii_takes_chloride(product):
+    """Cu(II) with dative ligands is d9: RDKit gives it no unpaired electron there (one when bare),
+    and the odd electron was dropped from its lone pairs, so the arrows' Cu came out one charge
+    above the products' (inbox 2026-12-16)."""
+    c = step(["[Cl-:2]", CU3], [product], [{"from": "lp(2)", "to": "between(2,1)"}])
+    assert c.problems == [], c.problems
+
+
+def test_dative_cu_ii_spectator():
+    c = step(SN2[0] + [CU4], SN2[1] + [CU4], SN2[2])
+    assert c.problems == [], c.problems
+
+
+def test_dative_cu_ii_resonance_pair():
+    ligand = "[NH2:5]([CH2:6][C:7](=[O:8])[O-:9])"
+    mols = {"a": chem.parse_smiles(f"[NH3:2]->[Cu+2:1]<-{ligand}"),
+            "b": chem.parse_smiles("[NH3:2]->[Cu+2:1]<-[NH2:5]([CH2:6][C:7](-[O-:8])=[O:9])")}
+    checks = electrons.check_resonance(1, mols, [[CurvedArrow.model_validate(a) for a in (
+        {"from": "lp(9)", "to": "between(7,9)"}, {"from": "bond(7=8)", "to": "atom(8)"})]])
+    assert [c.problems for c in checks] == [[]]
+
+
+def test_covalent_pd_spectator():
+    pd = "Cl[Pd](Cl)(<-P(C)(C)C)<-P(C)(C)C"
+    assert step(SN2[0] + [pd], SN2[1] + [pd], SN2[2]).problems == []

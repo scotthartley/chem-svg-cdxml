@@ -253,7 +253,9 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
 
 - **Stage 1. C8 bookkeeping** (docs only; done 2026-12-17). Drop C8 from backlog.md; F1 status notes that it covers C8
   (aromatic_x1.0, style-spec.md §21, gallery m1_aromatic, gate phase 14).
-- **Stage 2. Dative metal charges in electron bookkeeping** (inbox 2026-12-16). A Cu(NH₃)ₙ²⁺ complex
+- **Stage 2. Dative metal charges in electron bookkeeping** (inbox 2026-12-16; done 2026-12-17: RDKit
+  gives a ligated Cu(II) no radical, so the d⁹ count lost its odd electron to the lone-pair rounding;
+  `build_model` counts a d-block atom's electrons exactly and `canonical` drops d-block radicals). A Cu(NH₃)ₙ²⁺ complex
   comes out one charge apart on the two sides of a step, with or without an arrow on the metal.
   `electrons.canonical` turns each dative bond into +donor / −acceptor; find where the model the arrows
   act on reads dative bonds differently and use one rule for both. Regression tests: the Cl⁻ +

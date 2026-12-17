@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- validate.py: a Cu(II) complex with dative ligands (Cu(NH₃)ₙ²⁺) no longer comes out one charge apart on the
+  two sides of a curved-arrow step or a resonance pair (its odd d electron was dropped).
 - Long bonds: a bond between two labels clipped to a short dash (Cu–NH₃, Pd–Cl, Mn–CO) is drawn 1.25× or 1.5×
   long, with every bond off the same atom alike and a chelate ring scaled whole; a turn of the layout is tried
   first. New species key `long_bonds: auto | off | 1.25 | 1.5`. Haptic legs and wedged coordination ligands
