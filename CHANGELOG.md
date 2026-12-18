@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Wedges: the wide end at a carbon with a double bond (a wedge onto an anhydride or ester C=O) is one straight cut
+  across its single bond, as ChemDraw draws it; the C=O used to give it a second corner, a fishtail.
 - Coordination: a wedge from a metal to an unlabeled nitrile carbon (K₃[Fe(CN)₆]) ends flat at the carbon; it
   was a polygon folded back over the metal's label.
 - Mechanisms: an isotope-labelled atom ([18O]) keeps its mass number through the arrows, so a labelled

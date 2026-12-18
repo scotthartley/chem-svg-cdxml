@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!DOCTYPE CDXML SYSTEM "https://static.chemistry.revvitycloud.com/cdxml/CDXML.dtd">
-<CDXML CreationProgram="chem-svg-cdxml 1.0.4" Name="m1_bicyclic_x1.0.cdxml" BoundingBox="2.00 2.00 1442.29 112.24" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
+<CDXML CreationProgram="chem-svg-cdxml 1.0.4" Name="m1_bicyclic_x1.0.cdxml" BoundingBox="2.00 2.00 1594.88 112.24" WindowPosition="0 0" WindowSize="0 0" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" Magnification="250" LabelFont="21" LabelSize="10" LabelFace="96" CaptionFont="21" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ShowSequenceUnlinkedBranches="no" ShowPrimeLabels="no" ResidueWrapCount="40" PrintMargins="36 36 36 36" MacPrintInfo="0003000000480048000000000300024CFFF4FFF4030C02580367052803FB0002000000480048000000000300024C000100000064000000010001010100000001270F000100010000000000000000000000000002001901900000000000400000000000000000000100000000000000000000000000000000" ChemPropName="" ChemPropFormula="Chemical formula: " ChemPropExactMass="Exact mass: " ChemPropMolWt="Molecular weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental analysis: " ChemPropBoilingPt="Boiling point: " ChemPropMeltingPt="Melting point: " ChemPropCritTemp="Critical temp: " ChemPropCritPres="Critical pres: " ChemPropCritVol="Critical vol: " ChemPropGibbs="Gibbs energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's law: " ChemPropEForm="Heat of form: " ChemProptPSA="tPSA: " ChemPropID="" ChemPropFragmentLabel="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)">
   <colortable>
     <color r="1" g="1" b="1"/>
     <color r="0" g="0" b="0"/>
@@ -527,6 +527,94 @@
       <b id="414" Z="412" B="406" E="407" Display="WedgeBegin"/>
       <b id="415" Z="413" B="406" E="401"/>
       <b id="416" Z="414" B="403" E="407" Display="WedgeBegin"/>
+    </fragment>
+    <fragment id="417" BoundingBox="1467.69 27.92 1518.58 86.19" Z="442">
+      <n id="418" p="1505.81 56.95" Z="416" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="1501.92 60.63" BoundingBox="1502.32 53.26 1509.31 60.84" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="419" p="1505.81 71.35" Z="417"/>
+      <n id="420" p="1518.28 64.15" Z="418"/>
+      <n id="421" p="1518.28 49.75" Z="419"/>
+      <n id="422" p="1505.81 42.55" Z="420"/>
+      <n id="423" p="1493.34 49.75" Z="421"/>
+      <n id="424" p="1479.65 45.30" Z="422"/>
+      <n id="425" p="1475.20 31.60" Z="423" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="1471.31 35.29" BoundingBox="1471.70 27.92 1478.69 35.50" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="426" p="1471.18 56.95" Z="424" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="1467.29 60.63" BoundingBox="1467.69 53.26 1474.68 60.84" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="427" p="1479.65 68.60" Z="425"/>
+      <n id="428" p="1475.20 82.29" Z="426" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="1471.31 85.98" BoundingBox="1471.70 78.61 1478.69 86.19" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="429" p="1493.34 64.15" Z="427"/>
+      <b id="430" Z="428" B="419" E="418" Display="WedgeBegin"/>
+      <b id="431" Z="429" B="419" E="420"/>
+      <b id="432" Z="430" B="420" E="421" Order="2"/>
+      <b id="433" Z="431" B="421" E="422"/>
+      <b id="434" Z="432" B="422" E="423"/>
+      <b id="435" Z="433" B="423" E="424" Display="WedgeBegin"/>
+      <b id="436" Z="434" B="424" E="425" Order="2"/>
+      <b id="437" Z="435" B="424" E="426"/>
+      <b id="438" Z="436" B="426" E="427"/>
+      <b id="439" Z="437" B="427" E="428" Order="2"/>
+      <b id="440" Z="438" B="429" E="427" Display="WedgeBegin"/>
+      <b id="441" Z="439" B="422" E="418" Display="WedgeBegin"/>
+      <b id="442" Z="440" B="429" E="423"/>
+      <b id="443" Z="441" B="429" E="419"/>
+    </fragment>
+    <fragment id="444" BoundingBox="1543.98 27.92 1594.88 86.19" Z="469">
+      <n id="445" p="1582.11 56.95" Z="443" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="1578.22 60.63" BoundingBox="1578.61 53.26 1585.60 60.84" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="446" p="1582.11 71.35" Z="444"/>
+      <n id="447" p="1594.58 64.15" Z="445"/>
+      <n id="448" p="1594.58 49.75" Z="446"/>
+      <n id="449" p="1582.11 42.55" Z="447"/>
+      <n id="450" p="1569.63 49.75" Z="448"/>
+      <n id="451" p="1555.94 45.30" Z="449"/>
+      <n id="452" p="1551.49 31.60" Z="450" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="1547.60 35.29" BoundingBox="1547.99 27.92 1554.98 35.50" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="453" p="1547.48 56.95" Z="451" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="1543.59 60.63" BoundingBox="1543.98 53.26 1550.97 60.84" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="454" p="1555.94 68.60" Z="452"/>
+      <n id="455" p="1551.49 82.29" Z="453" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t p="1547.60 85.98" BoundingBox="1547.99 78.61 1554.98 86.19" LabelJustification="Left">
+          <s font="21" size="10" color="0" face="96">O</s>
+        </t>
+      </n>
+      <n id="456" p="1569.63 64.15" Z="454"/>
+      <b id="457" Z="455" B="446" E="445" Display="WedgeBegin"/>
+      <b id="458" Z="456" B="446" E="447"/>
+      <b id="459" Z="457" B="447" E="448" Order="2"/>
+      <b id="460" Z="458" B="448" E="449"/>
+      <b id="461" Z="459" B="449" E="450"/>
+      <b id="462" Z="460" B="450" E="451" Display="WedgedHashBegin"/>
+      <b id="463" Z="461" B="451" E="452" Order="2"/>
+      <b id="464" Z="462" B="451" E="453"/>
+      <b id="465" Z="463" B="453" E="454"/>
+      <b id="466" Z="464" B="454" E="455" Order="2"/>
+      <b id="467" Z="465" B="456" E="454" Display="WedgedHashBegin"/>
+      <b id="468" Z="466" B="449" E="445" Display="WedgeBegin"/>
+      <b id="469" Z="467" B="456" E="450"/>
+      <b id="470" Z="468" B="456" E="446"/>
     </fragment>
   </page>
 </CDXML>

@@ -938,10 +938,12 @@ class Drawer(ChargePlacement, DotPlacement):
         """Wide end at an unlabeled atom with other bonds (stereo_x*, within 0.01 pt). The
         sides run past the atom until they meet the nearer edge of the neighbor bond's
         stroke on their side; the end is then cut back to the atom center (a V notch). A side
-        with no neighbor stops on the line through the other corner and the center. A neighbor
-        nearly straight on (a nitrile off a metal) gives no corner; with none, the end is flat."""
+        with no neighbor stops on the line through the other corner and the center. Only single
+        bonds count: a double bond's lines start on the cut. A neighbor nearly straight on (a nitrile off a metal) gives no corner; with none, the end is flat."""
         lw, h1 = self.preset.lengths.line_width, self.preset.lengths.wedge_wide_end / 2
-        nbrs = [j for j, nb in self.mol.neighbors(b.b) if j != b.a and not nb.stereo]
+        # single bonds only: a double bond gives no corner (ChemDraw, user's da_scheme_CD 2026-12-18: the anhydride
+        # C's wedge end is one straight cut across the ring C–O bond, the C=O left out)
+        nbrs = [j for j, nb in self.mol.neighbors(b.b) if j != b.a and not nb.stereo and nb.order == 1]
         if not nbrs:
             return None
         pb = self.mol.atoms[b.b].p

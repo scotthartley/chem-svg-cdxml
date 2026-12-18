@@ -224,6 +224,22 @@ def test_fused_cage_drawn_flat_exo_endo_by_its_wedges(smiles, mark):
         assert math.dist((pa.x, pa.y), (pb.x, pb.y)) == pytest.approx(BL, abs=0.05)
 
 
+def test_wedge_onto_a_carbonyl_carbon_ends_in_one_straight_cut():
+    """A wedge wide at the anhydride's C(=O) ends in one straight cut across the ring C–O bond, through the
+    atom: the C=O gives no corner (the user's ChemDraw drawing of this adduct, 2026-12-18: corners within
+    0.01 pt of ours). It used to take a corner off the C=O's edge, a fishtail."""
+    m = chem.from_smiles(EXO_ADDUCT, "a", BL, bicyclic="perspective", preset=PRESET)
+    d = Drawer(m, PRESET)
+    wedges = [b for b in m.bonds if b.stereo == "wedge" and m.atoms[b.b].element == "C"]
+    assert len(wedges) == 2
+    for b in wedges:
+        poly = d.bond_geometry(b).polygon
+        c0, mid, c1 = poly[-4:-1]  # the wide end: corner, the atom, corner
+        assert mid == pytest.approx((m.atoms[b.b].x, m.atoms[b.b].y), abs=1e-6)
+        cross = (mid[0] - c0[0]) * (c1[1] - c0[1]) - (mid[1] - c0[1]) * (c1[0] - c0[0])
+        assert abs(cross) / math.dist(c0, c1) < 0.01  # the atom on the corners' line
+
+
 def test_fused_ring_stays_off_the_inner_bridge():
     """Bicyclo[2.2.2] (cyclohexadiene + maleic anhydride): of three two-atom bridges, the one carrying
     the fused ring goes on the hexagon, not inside it."""
