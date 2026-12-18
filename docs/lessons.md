@@ -1755,5 +1755,6 @@ each checked against golden `pre-1.1-pass2` (written on 3245019), which stayed i
   and it calls the layout checks (`overlaid_atoms` from `chicken_feet`), which `prepare` uses too.
   Moving it would mean lazy imports in both directions. The tolerance constants and the layout checks
   stay in chem with `prepare`. chem.py is 1,841 lines.
-- Not done: merging `lewis._atom_name` ("C (map 3)") with `chem.atom_name` ("C:3"). Their texts differ, so
-  merging them changes error messages (golden), and that needs the user's decision.
+- Then, with the user's OK: `lewis._atom_name` ("C (map 3)", "atom 4 in the SMILES") and `chair._name`
+  ("C (map 3)") merged into `chem.atom_name` ("C:3", "C (atom 4)"). Golden: only the error text of four
+  broken specs (chair_fused, lewis_degree5, lewis_ring, lewis_shape_misfit) changed.

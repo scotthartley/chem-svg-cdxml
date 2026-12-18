@@ -393,7 +393,7 @@ def test_shape_overrides(smiles, shape, bonds, pairs):
 
 @pytest.mark.parametrize("smiles,shapes,msg", [
     ("[OH2:1]", {5: "bent"}, "no atom has map number 5"),
-    ("[OH2:1]", {1: "tbp"}, r"tbp does not fit atom O \(map 1\).*it can be linear, bent, square"),
+    ("[OH2:1]", {1: "tbp"}, r"tbp does not fit atom O:1.*it can be linear, bent, square"),
     ("[Cl:1]C", {1: "bent"}, "is terminal"),
 ])
 def test_shape_errors(smiles, shapes, msg):

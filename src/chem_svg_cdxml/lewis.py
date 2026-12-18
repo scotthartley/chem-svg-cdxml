@@ -10,7 +10,7 @@ import math
 
 from rdkit import Chem
 
-from .chem import LEWIS_SHAPE_PROP, Molecule, nonbonding, set_coords
+from .chem import LEWIS_SHAPE_PROP, Molecule, atom_name, nonbonding, set_coords
 from .geometry import angle_diff
 
 # Pauling electronegativities (CRC Handbook of Chemistry and Physics, "Electronegativity of the
@@ -22,11 +22,6 @@ ELECTRONEGATIVITY = {
 }
 LEWIS_MODES = ("shared", "formal_charge", "oxidation_state")
 LEWIS_SEARCH_LIMIT = 20000  # lewis_layout: placements tried before settling for the best found
-
-
-def _atom_name(a: Chem.Atom) -> str:
-    return f"{a.GetSymbol()} (map {a.GetAtomMapNum()})" if a.GetAtomMapNum() else \
-        f"{a.GetSymbol()} (atom {a.GetIdx() + 1} in the SMILES)"
 
 
 def oxidation_states(m: Molecule) -> list[int]:
@@ -119,11 +114,11 @@ def _lewis_shape(a: Chem.Atom, geometry: str, overrides: dict[int, str], where: 
     shape = overrides.get(a.GetAtomMapNum()) if a.GetAtomMapNum() else None
     if shape is not None:
         if bonds < 2:
-            raise ValueError(f"{where}shapes: atom {_atom_name(a)} is terminal; only atoms with 2 or more "
+            raise ValueError(f"{where}shapes: atom {atom_name(a)} is terminal; only atoms with 2 or more "
                              "bonds have a shape")
         if not lewis_shape_fits(shape, bonds, free):
             can = [s for s in LEWIS_SHAPES if lewis_shape_fits(s, bonds, free)]
-            raise ValueError(f"{where}shapes: {shape} does not fit atom {_atom_name(a)} ({bonds} bonds, "
+            raise ValueError(f"{where}shapes: {shape} does not fit atom {atom_name(a)} ({bonds} bonds, "
                              f"{free} lone pair{'s' if free != 1 else ''} or radical); it can be "
                              f"{', '.join(can) if can else 'none of ' + ', '.join(LEWIS_SHAPES)}")
         return shape
@@ -131,7 +126,7 @@ def _lewis_shape(a: Chem.Atom, geometry: str, overrides: dict[int, str], where: 
         return None
     shape = lewis_default_shape(bonds, free)
     if shape is None:
-        raise ValueError(f"{where}atom {_atom_name(a)} has {bonds} bonds and {free} lone pairs or radicals; "
+        raise ValueError(f"{where}atom {atom_name(a)} has {bonds} bonds and {free} lone pairs or radicals; "
                          "a Lewis structure draws at most 7 electron domains (VSEPR shapes up to octahedral, "
                          "and pbp for 6 or 7 bonds)")
     return shape
@@ -177,12 +172,12 @@ def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "", geometry: st
             raise ValueError(f"{where}shapes: {m}: {s!r} is not a shape ({', '.join(LEWIS_SHAPES)})")
     if mol.GetRingInfo().NumRings():
         a = next(a for a in mol.GetAtoms() if a.IsInRing())
-        raise ValueError(f"{where}rings are not supported (atom {_atom_name(a)} is in a ring); "
+        raise ValueError(f"{where}rings are not supported (atom {atom_name(a)} is in a ring); "
                          "Lewis structures are drawn for acyclic molecules only")
     if geometry == "lattice":
         for a in mol.GetAtoms():
             if a.GetDegree() > 4 and a.GetAtomMapNum() not in shapes:
-                raise ValueError(f"{where}atom {_atom_name(a)} has {a.GetDegree()} neighbors; the square lattice "
+                raise ValueError(f"{where}atom {atom_name(a)} has {a.GetDegree()} neighbors; the square lattice "
                                  "places at most 4 (one per side); geometry: vsepr places up to 6")
     n = mol.GetNumAtoms()
     shape_of: dict[int, str | None] = {a.GetIdx(): _lewis_shape(a, geometry, shapes, where) for a in mol.GetAtoms()}

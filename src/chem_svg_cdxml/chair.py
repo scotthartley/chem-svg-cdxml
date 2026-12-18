@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from rdkit import Chem
 from rdkit.Geometry import Point2D
 
-from .chem import idx_by_map, pinned_layout
+from .chem import atom_name, idx_by_map, pinned_layout
 from .geometry import Point, seg_point_dist, segments_cross, unit
 from .preset import Chair
 
@@ -126,17 +126,13 @@ def ring_problem(mol: Chem.Mol, ring: list[int], system: set[int] | None = None)
             if a.GetSymbol() in ("O", "N", "S") and not a.GetIsAromatic() and all(
                     b.GetBondType() == Chem.BondType.SINGLE for b in a.GetBonds()):
                 continue  # ring O / N / S: no tetrahedral carbon, but single bonds only
-            return (f"ring atom {_name(a)} is not sp3 (a chair needs six sp3 ring atoms: no double "
+            return (f"ring atom {atom_name(a)} is not sp3 (a chair needs six sp3 ring atoms: no double "
                     "bonds or aromatic atoms in or on the ring, so cyclohexene and benzene are drawn flat)")
         if ri.NumAtomRings(i) > 1 and not (system and all(set(r) <= system for r in ri.AtomRings() if i in r)):
-            return (f"ring atom {_name(a)} is in more than one ring: a fused or spiro pair of rings (decalin, "
+            return (f"ring atom {atom_name(a)} is in more than one ring: a fused or spiro pair of rings (decalin, "
                     "a spiro chair) is drawn with chair: true or chair: {rings: [[maps], [maps]]}; bridged rings "
                     "and three or more rings are not supported")
     return None
-
-
-def _name(a: Chem.Atom) -> str:
-    return f"{a.GetSymbol()} (map {a.GetAtomMapNum()})" if a.GetAtomMapNum() else f"{a.GetSymbol()} (atom {a.GetIdx() + 1})"
 
 
 def substituents(mol: Chem.Mol, ring: list[int]) -> dict[int, list[int]]:
@@ -757,8 +753,8 @@ def summary(mol: Chem.Mol, pl: Placement) -> str:
     SMILES stereo slip, cis written as trans, shows without reading the picture). Implicit H aren't atoms."""
     rings = set(pl.atoms)
     subs = [s for i in pl.atoms for s in substituents(mol, pl.atoms)[i] if s not in rings]
-    ax = [_name(mol.GetAtomWithIdx(s)) for s in subs if s in pl.axial]
-    eq = [_name(mol.GetAtomWithIdx(s)) for s in subs if s not in pl.axial]
+    ax = [atom_name(mol.GetAtomWithIdx(s)) for s in subs if s in pl.axial]
+    eq = [atom_name(mol.GetAtomWithIdx(s)) for s in subs if s not in pl.axial]
     return f"axial: {', '.join(ax) or 'none'}; equatorial: {', '.join(eq) or 'none'}"
 
 
@@ -799,9 +795,9 @@ def _system(mol: Chem.Mol, rings: list[list[int]]) -> tuple[list[int], list[int]
         if len(r) == 6:
             problem = ring_problem(mol, r, system)
         else:
-            problem = next((f"ring atom {_name(mol.GetAtomWithIdx(i))} is aromatic" for i in r
+            problem = next((f"ring atom {atom_name(mol.GetAtomWithIdx(i))} is aromatic" for i in r
                             if mol.GetAtomWithIdx(i).GetIsAromatic()), None) or next(
-                (f"ring atom {_name(mol.GetAtomWithIdx(i))} is in more than one ring outside the pair" for i in r
+                (f"ring atom {atom_name(mol.GetAtomWithIdx(i))} is in more than one ring outside the pair" for i in r
                  if any(not set(x) <= system for x in mol.GetRingInfo().AtomRings() if i in x)), None)
         if problem:
             raise ValueError(f"chair: {problem}")

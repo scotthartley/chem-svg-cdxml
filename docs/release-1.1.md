@@ -240,6 +240,8 @@ cation showed at `rotate: 0` was a layout bug, fixed 2026-12-09 (docs/lessons.md
 - **Consolidation pass 2** (2026-12-18, after stages 2–10; lessons.md 2026-12-18): `richtext.Block`
   for stacked text, one tag placer (`row.place_tags`), `graph.py` walks in place of nine copies,
   `lewis.py` and `align.py` out of chem.py. Golden (`pre-1.1-pass2`) identical after every stage.
+  Then (user, 2026-12-18) lewis's and chair's atom names merged into `chem.atom_name`: four broken specs'
+  error text changed, nothing else.
 
 - **C14, long bonds** (backlog, 2026-12-16): crowded bonds between labels stretched in 25% steps
   (`stretch.py`, style-spec.md §25, `references/schema/long-bonds.md`); `haptic.leg_length` and

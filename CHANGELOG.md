@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Error messages name an atom one way everywhere: "O:1" by its map number, else "C (atom 4)" (Lewis and
+  chair messages used to write "O (map 1)" and "atom 4 in the SMILES").
 - `coordination` works with `haptic`: an η² or η³ ligand takes one slot of the shape, named by any of its atoms,
   so Zeise's anion [PtCl₃(η²-C₂H₄)]⁻ is drawn square planar (before, the two were refused together and the
   chlorides drawn as legs under the metal). η⁵ / η⁶ rings keep haptic's piano stool and sandwich.
