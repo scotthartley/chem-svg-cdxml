@@ -15,7 +15,8 @@ segments), and these must hold:
   head along the whole shaft), a bracket, conditions or a number. Plus signs are allowed:
   mech_basic's 2e⁻ arrow passes over its '+'; but its head must not touch a '+' (fishhooks meeting
   past one end beside it: inbox 2026-12-16, M5 r5 radical bromination). The step right after a resonance bracket may
-  cross that bracket (its arrows reach the last contributor from outside). An arrow to or from
+  cross that bracket's bars, away from their ends: the lips and margin_width of bar from each corner
+  are kept margin_width off, as a reaction arrow (M5 r7 aldol: user, 2026-12-18). An arrow to or from
   a reagent over the reaction arrow may cross that arrow: a target below the axis leaves no
   other route (user decision 2026-11-05), though the planner still avoids it when it can.
   An arrow that doesn't cross a reaction or resonance arrow keeps margin_width from its lines
@@ -41,7 +42,7 @@ from typing import TYPE_CHECKING
 from . import richtext
 from .geometry import angle_deg, boxes_overlap, point_box_dist, seg_point_dist, segment_box_dist, segment_distance, sub
 from .label_checks import check_labels, check_line_end_dots
-from .layout import SchemeLayout
+from .layout import SchemeLayout, bracket_obstacles
 from .arrow_fit import TANGENT_OFF, clearance
 from .parts import arrow_parts, species_parts
 from .scene import Polyline
@@ -110,7 +111,9 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
     pluses = [r.bbox() for r in lay.pluses]
     for k, a in enumerate(lay.curved):
         over = frozenset({f"arrow-step-{a.step}"}) if _touches_over(lay, a) else frozenset()
-        problems += [f"{a.group.id} {c}" for c in clearance(a, parts | arrow_lines, [o for o in lay.curved[:k] if o.step == a.step],
+        ends = bracket_obstacles(lay, a.step)  # the step after a bracket: its ends, as the planner saw them
+        problems += [f"{a.group.id} {c}" for c in clearance(a, parts | arrow_lines | ends,
+                                                             [o for o in lay.curved[:k] if o.step == a.step],
                                                              pluses, lay.preset, over)]
         if a.square is not None and not a.shaped and (off := angle_deg(sub(a.c1, a.p0), a.square)) > TANGENT_OFF + 0.01:
             problems.append(f"{a.group.id} leaves its lone pair {off:.0f}° off square (at most {TANGENT_OFF:.0f}°): "
@@ -122,7 +125,7 @@ def check_mechanism(lay: SchemeLayout) -> list[str]:
                     problems.append(f"{a.group.id} head touches plus-{n} (try the other bow:)")
         for el, box in scheme_boxes:
             if el.startswith(f"bracket-step-{a.step - 1}-"):
-                continue  # the step after a bracket reaches into it
+                continue  # the step after a bracket reaches into it through a bar's middle (its ends: clearance above)
             if any(segment_box_dist(p, q, box) < sw / 2 for p, q in zip(a.polyline(), a.polyline()[1:])):
                 problems.append(f"{a.group.id} crosses {el}")
     for sp, pt in parts.items():

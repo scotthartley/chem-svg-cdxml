@@ -19,8 +19,13 @@ Example: `examples/m1/m1_bicyclic_x1.0.yaml`.
 
 - **Automatic:** a SMILES species whose one bridged ring system is one of the four cages, whatever
   its atoms (7-aza, 2-oxa, a bridgehead N), is drawn in the chairs' perspective, the bond in front
-  at the crossing whole and the other cut. Other cages ([3.1.1], [2.1.1], tricycles) keep RDKit's
+  at the crossing whole and the other cut. Other cages ([3.1.1], [2.1.1], other tricycles) keep RDKit's
   layout.
+- **A ring fused on the cage** (a Diels–Alder adduct of a cyclic dienophile: furan + maleic anhydride,
+  cyclopentadiene + a cyclic alkene) is drawn on the flat view (unless `bicyclic: false`): the
+  hexagon, the bridge inside it as two wedges (toward the viewer), the fused ring a regular polygon
+  on a hexagon edge. Exo and endo read from the fused ring's bonds: wedges (exo, on the bridge's
+  side) or hashes (endo). `render.py` prints `..., flat view`.
 - **Stereo:** the drawing shows the SMILES configuration, so ring stereo gets no wedges: of the
   template and its mirror image, the one that matches the molecule; exo and endo groups point where
   they are (endo down, away from the one-atom bridge in norbornane). Without stereo in the SMILES

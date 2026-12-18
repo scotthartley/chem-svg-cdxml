@@ -1,0 +1,37 @@
+# M5 r7 aldol (2026-12-18): the step after the enolate's resonance bracket reaches it across the ']'; its
+# C=C -> C arrow passed 0.46 pt from the bracket's top corner (the step after a bracket was exempt from it).
+preset: acs1996
+species:
+  propanal:  {smiles: "[O:1]=[CH:2][C:3]([H:4])([H])[CH3:5]"}
+  hydroxide: {smiles: "[OH-:6]"}
+  carbanion: {smiles: "[O:1]=[CH:2][CH-:3][CH3:5]"}
+  water:     {smiles: "[H:4][OH:6]"}
+  enolate:   {smiles: "[O-:1][CH:2]=[CH:3][CH3:5]"}
+  propanal2: {smiles: "[O:11]=[CH:12][CH2:13][CH3:14]"}
+  alkoxide:  {smiles: "[O:1]=[CH:2][CH:3]([CH3:5])[CH:12]([O-:11])[CH2:13][CH3:14]"}
+  water2:    {smiles: "[OH:15][H:16]", orientation: {flip_h: true}}
+  aldol:     {smiles: "[O:1]=[CH:2][CH:3]([CH3:5])[CH:12]([OH:11])[CH2:13][CH3:14]"}
+  hydroxide2: {smiles: "[OH-:15]"}
+steps:
+  - from: [propanal, hydroxide]
+    over: [hydroxide]
+    to: [carbanion, water]
+    omit: [water]
+    arrows:
+      - {from: "lp(6)", to: "between(6,4)"}
+      - {from: "bond(3-4)", to: "atom(3)"}
+  - resonance: [carbanion, enolate]
+    arrows:
+      - [{from: "lp(3)", to: "between(2,3)"}, {from: "bond(1=2)", to: "atom(1)"}]
+  - from: [enolate, propanal2]
+    to: alkoxide
+    arrows:
+      - {from: "lp(1)", to: "between(1,2)"}
+      - {from: "bond(2=3)", to: "between(3,12)"}
+      - {from: "bond(11=12)", to: "atom(11)"}
+  - from: [alkoxide, water2]
+    to: [aldol, hydroxide2]
+    omit: [hydroxide2]
+    arrows:
+      - {from: "lp(11)", to: "between(11,16)"}
+      - {from: "bond(15-16)", to: "atom(15)"}

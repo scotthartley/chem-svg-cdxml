@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .chem import Molecule
-from .geometry import Point, add, mul, seg_point_dist
+from .geometry import Point, add, mul, seg_point_dist, sub, unit
 from .scene import Circle, Group, Polygon, Polyline, TextRun
 
 
@@ -66,6 +66,21 @@ def species_parts(group: Group, mol: Molecule | None = None, offset: Point = (0.
                 out.charges.append((leaf.center, leaf.center, leaf.r + (leaf.stroke or 0.0) / 2, leaf.source))
             elif isinstance(leaf, Circle):
                 out.dots.append((leaf, "radical" if kind == "radicals" else "lone pair"))
+    return out
+
+
+def bracket_end_parts(g: Group, stub: float) -> dict[str, Parts]:
+    """A resonance step's brackets (brackets.bracket_pair: `<id>-left`, `<id>-right`) as obstacles
+    for the next step's curved arrows, which reach the last contributor across a bar: each
+    bracket's lips and `stub` of its bar from each corner, kept margin_width off like a reaction
+    arrow; the rest of the bar may be crossed (M5 r7 aldol: user, 2026-12-18)."""
+    out = {}
+    for side in g.children:
+        line = side.children[0]
+        p0, c0, c1, p1 = line.points
+        u = unit(sub(c1, c0))
+        segs = [(p0, c0), (c0, add(c0, mul(u, stub))), (c1, sub(c1, mul(u, stub))), (c1, p1)]
+        out[side.id] = Parts(bonds=[(a, b, line.width / 2, side.id) for a, b in segs], reaction_arrow=True)
     return out
 
 

@@ -64,7 +64,7 @@ from .decorations import subscript_runs
 from .dots import SIDES, DotSet
 from .geometry import Point, add, dot, shift_box, sub, union_box, unit
 from .mechanism import AtomRef, MechArrow, plan_step
-from .parts import Parts, arrow_parts, species_parts
+from .parts import Parts, arrow_parts, bracket_end_parts, species_parts
 from .placed import Placed, Tag, add_loop, make_tag, place, tag_groups
 from .preset import Preset, load_preset
 from . import row as row_rules
@@ -641,16 +641,23 @@ def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows:
     items = [it for u in units for it in u.items]
     obstacles = {it.group.id: arrow_parts(it.group) for it in items if isinstance(it, (StepLayout, ResonanceArrow))}
     curved: dict[int, list[MechArrow]] = {}
-    for aset in spec.arrow_sets():
-        if aset.sources[0] in names:
+    asets = [aset for aset in spec.arrow_sets() if aset.sources[0] in names]
+    here = [x for x in out.resonance if x.row == r]
+    res_steps = {x.n for x in here}
+    for aset in asets:  # a resonance step's arrows first: they size its brackets, which the next step's arrows avoid
+        if aset.step in res_steps:
             curved.setdefault(aset.step, []).extend(curved_arrows(out, spec, aset, names, pluses, obstacles))
-    for res in (x for x in out.resonance if x.row == r):
+    for res in here:
         box = union_box([out.species[n].group.ink_bbox() for n in res.contributors]
                         + [a.group.ink_bbox() for a in curved.get(res.n, [])])
         res.group.children = list(bracket_pair((res.bar_x[0] + preset.bracket.gap_x, box[1],
                                                 res.bar_x[1] - preset.bracket.gap_x, box[3]),
                                                preset, f"bracket-step-{res.n}"))
         res.bar_y = bracket_ys(box, preset)
+    for aset in asets:
+        if aset.step not in res_steps:
+            curved.setdefault(aset.step, []).extend(curved_arrows(out, spec, aset, names, pluses,
+                                                                  obstacles | bracket_obstacles(out, aset.step)))
     tags = {n: t for n in names if (t := make_tag(spec, n, preset)) is not None}
     if tags:
         bottom = max([out.species[n].group.ink_bbox()[3] for n in names]
@@ -746,6 +753,17 @@ def _clear_of_ring_partner(mol: Molecule, a, b, arrows, where) -> Point | None:
 
 def _moved(ds: DotSet, d: Point) -> DotSet:
     return DotSet(ds.atom, ds.kind, add(ds.center, d), ds.direction, ds.side, [add(p, d) for p in ds.dots])
+
+
+def bracket_obstacles(lay: SchemeLayout, step: int) -> dict[str, Parts]:
+    """The ends of the resonance brackets just before `step` (parts.bracket_end_parts), which its
+    curved arrows cross only through the bars' middles; none when there are none or `step` is
+    itself a resonance step."""
+    res = {x.n: x for x in lay.resonance}
+    prev = res.get(step - 1)
+    if step in res or prev is None or prev.group is None or not prev.group.children:
+        return {}
+    return bracket_end_parts(prev.group, lay.preset.lengths.margin_width)
 
 
 def curved_arrows(lay: SchemeLayout, spec: Spec, aset: ArrowSet, row: list[str] | None = None,

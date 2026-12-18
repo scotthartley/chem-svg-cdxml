@@ -276,7 +276,8 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, preset_haptic,
         if abs(d[0]) > 0.05:
             if any(groups[j][0] == m for j in rings if j != k):
                 raise ValueError("two η⁵ / η⁶ rings on one metal are drawn above and below it (a sandwich); "
-                                 "a bent metallocene is not drawn yet")
+                                 "a bent metallocene (Cp2TiCl2) is not drawn: draw its rings as Cp labels on a "
+                                 "tetrahedral coordination entry, orientation rotate: 30 (haptic.md)")
             raise ValueError("every η⁵ / η⁶ ring is drawn straight above or below its metal; the metals' "
                              "other ligands put one of them at a slant")
     for (metal, nb), kind in stereo.items():

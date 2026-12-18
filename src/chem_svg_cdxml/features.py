@@ -120,8 +120,8 @@ def bicyclic_layout(mol, name, bond_length, opts, from_file=False, refs=None):
                          "apply (flip_h draws the template's mirror image); bicyclic: false lays it out flat with RDKit")
     m, z, c = got
     return Prepared(m, name, bond_length, bond_length / chem.STANDARD_BOND, depth=z,
-                    geometric_stereo=bicyclic.flat_atoms(m, c, opts.bicyclic),
-                    chair_summary=f"{c.name()} cage, {opts.bicyclic} view", cage=c.name(),
+                    geometric_stereo=bicyclic.flat_atoms(m, c, c.view),
+                    chair_summary=f"{c.name()} cage, {c.view} view", cage=c.name(),
                     cage_placed=c.placed, cage_mirror=c.mirror)
 
 

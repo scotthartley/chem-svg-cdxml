@@ -808,3 +808,24 @@ def test_an_arrow_grazing_the_label_it_leaves_is_a_clash():
     a.translate(*mul(unit(sub(c, q)), d))
     assert any("label 'H' (at least 0.5)" in p or "crosses the toluene label 'H'" in p
                for p in clearance(a, parts, [], [], P)), clearance(a, parts, [], [], P)
+
+
+def test_step_after_a_bracket_keeps_off_its_ends():
+    """The step after a resonance bracket crosses its bar only away from the ends: every arrow keeps
+    margin_width from each bracket's lips and the bar's first margin_width (parts.bracket_end_parts),
+    in the plan and in the checks (M5 r7 aldol: the C=C -> C arrow passed 0.46 pt from the ']' corner)."""
+    from chem_svg_cdxml.geometry import segment_distance
+    from chem_svg_cdxml.layout import bracket_obstacles
+    path = Path(__file__).parent / "specs" / "aldol_bracket_x1.0.yaml"
+    assert layouts.problems(path) == []
+    lay = layouts.scheme(path)
+    ends = bracket_obstacles(lay, 3)
+    assert set(ends) == {"bracket-step-2-left", "bracket-step-2-right"}
+    m = P.lengths.margin_width
+    for a in (a for a in lay.curved if a.step == 3):
+        pts = a.polyline() + a.head
+        for pt in ends.values():
+            for c, d, hw, _ in pt.bonds:
+                gap = min(segment_distance(p, q, c, d) for p, q in zip(pts, pts[1:])) - hw - P.curved_arrow.stroke_width / 2
+                assert gap >= m, (a.group.id, gap)
+    assert bracket_obstacles(lay, 2) == {} and bracket_obstacles(lay, 4) == {}

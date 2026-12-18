@@ -61,6 +61,8 @@ class Cage:
     bridges: list[list[int]]  # each from heads[0] to heads[1], longest first
     placed: list[int] | None = None  # after layout: the atoms in template vertex order
     mirror: bool = False  # ... on the template's mirror image
+    fused: list[list[int]] = field(default_factory=list)  # rings fused onto a bridge bond: atoms in ring order, its two cage atoms first
+    view: str = "perspective"  # after layout: the view drawn (a fused ring: flat, whatever the spec asked)
 
     @property
     def lengths(self) -> tuple[int, int, int]:
@@ -122,11 +124,47 @@ def bridged_systems(mol: Chem.Mol) -> list[set[int]]:
 
 def find(mol: Chem.Mol) -> Cage | None:
     """The molecule's bridged bicyclic cage, or None (no bridged system, more than one, or a
-    polycycle: adamantane, morphine)."""
+    polycycle: adamantane, morphine). A cage with other rings fused onto a bond of a bridge (a
+    Diels–Alder adduct of a cyclic dienophile: furan + maleic anhydride) is found with them in
+    Cage.fused (M5 r7)."""
     systems = bridged_systems(mol)
     if len(systems) != 1:
         return None
     system = systems[0]
+    c = _bicycle(mol, system)
+    if c is not None:
+        return c
+    rings = [list(r) for r in mol.GetRingInfo().AtomRings() if set(r) <= system]
+    for a, b in itertools.combinations(rings, 2):
+        if len(set(a) & set(b)) < 3:
+            continue
+        core = set(a) | set(b)
+        c = _bicycle(mol, core)
+        if c is None:
+            continue
+        edges = {frozenset(p) for br in c.bridges for p in zip(br, br[1:])}
+        others = [r for r in rings if not set(r) <= core]
+        if not others or any(len(set(r) & core) != 2 or frozenset(set(r) & core) not in edges for r in others):
+            continue
+        outside = [set(r) - core for r in others]
+        if any(x & y for x, y in itertools.combinations(outside, 2)) or core.union(*outside) != system:
+            continue  # rings fused on each other or bridging further: a polycycle
+        c.fused = [_from_shared(r, core) for r in others]
+        on_fused = {i for r in c.fused for i in r[:2]}  # of bridges of one length, those carrying a fused ring first (on the hexagon)
+        c.bridges.sort(key=lambda p: (-len(p), not on_fused & set(p)))
+        return c
+    return None
+
+
+def _from_shared(ring: list[int], core: set[int]) -> list[int]:
+    """A fused ring's atoms in ring order, its two cage atoms first."""
+    n = len(ring)
+    k = next(k for k in range(n) if ring[k] in core and ring[(k + 1) % n] in core)
+    return [ring[(k + j) % n] for j in range(n)]
+
+
+def _bicycle(mol: Chem.Mol, system: set[int]) -> Cage | None:
+    """These ring atoms as a bridged bicycle (two bridgeheads, three bridges), or None."""
     adj = _ring_adj(mol, system)
     nbonds = sum(len(v) for v in adj.values()) // 2
     heads = [i for i in sorted(system) if len(adj[i]) == 3]
@@ -462,6 +500,10 @@ def layout(mol: Chem.Mol, params: Bicyclic, bond_length: float, view: str = "per
     c = find(mol)
     if c is None:
         return None
+    if c.fused:  # a ring fused on the cage: the flat view, the ring on a hexagon edge (user, 2026-12-18, M5 r7)
+        view = "flat"
+        if params.template(c.lengths, view) is None:
+            return None
     t = params.template(c.lengths, view)
     if t is None:
         if view == "flat" and params.template(c.lengths, "perspective") is not None:
@@ -478,6 +520,10 @@ def layout(mol: Chem.Mol, params: Bicyclic, bond_length: float, view: str = "per
     cands = placements(mol, c, t, params, bond_length, xyz, view, chair)
     if not cands:  # the 3D fit disagrees with every placement (should not happen): drop the stereo check
         cands = placements(mol, c, t, params, bond_length, None, view, chair)
+    if c.fused:
+        cands = [pl for pl in cands if _place_fused(c, pl, bond_length)]
+        if not cands:
+            return None
     cage = set(c.atoms)
     front_heads = {v for f in t.front for v in f if v in (0, 1)}
     hetero = [i for i in c.heads if mol.GetAtomWithIdx(i).GetSymbol() != "C"]
@@ -500,11 +546,39 @@ def layout(mol: Chem.Mol, params: Bicyclic, bond_length: float, view: str = "per
         for v0, v1 in t.wedges:
             b = m.GetBondBetweenAtoms(pl.order[v0], pl.order[v1])
             b.SetIntProp(CAGE_WEDGE, pl.order[v0])
-    c.placed, c.mirror = list(pl.order), pl.mirror
+    c.placed, c.mirror, c.view = list(pl.order), pl.mirror, view
     for k, i in enumerate(pl.order[:2]):  # a bridgehead N's lone pair points where a substituent would: out along the axis
         p, q = pl.pts[i], pl.pts[pl.order[1 - k]]
         m.GetAtomWithIdx(i).SetDoubleProp(PAIR_DIR, math.degrees(math.atan2(q[1] - p[1], p[0] - q[0])))
     return m, _depths(mol, pl, cage, t), c
+
+
+def _place_fused(c: Cage, pl: CagePlacement, bond_length: float) -> bool:
+    """Each fused ring as a regular polygon on its hexagon edge, away from the hexagon's center
+    (the bridgeheads' midpoint); False when a fused ring's edge is the bridge inside the hexagon
+    ([2.2.2]'s third bridge)."""
+    inner = 2 + len(c.bridges[0]) + len(c.bridges[1])  # vertices from here on: the bridge inside the hexagon
+    a, b = pl.pts[pl.order[0]], pl.pts[pl.order[1]]
+    center = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    for ring in c.fused:
+        if any(pl.order.index(i) >= inner for i in ring[:2]):
+            return False
+        p, q = pl.pts[ring[0]], pl.pts[ring[1]]
+        n = len(ring)
+        mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+        out = unit((mid[0] - center[0], mid[1] - center[1]))
+        apothem = bond_length / (2 * math.tan(math.pi / n))
+        o = (mid[0] + out[0] * apothem, mid[1] + out[1] * apothem)
+        r = bond_length / (2 * math.sin(math.pi / n))
+        a0 = math.atan2(q[1] - o[1], q[0] - o[0])
+        step = 2 * math.pi / n
+        # walk from q away from p: the sign that puts vertex 1 (p) one step back from q
+        back = math.atan2(p[1] - o[1], p[0] - o[0])
+        sign = 1 if abs(math.remainder(a0 - step - back, 2 * math.pi)) < 1e-6 else -1
+        for k, atom in enumerate(ring[2:], 1):
+            ang = a0 + sign * k * step
+            pl.pts[atom] = (o[0] + r * math.cos(ang), o[1] + r * math.sin(ang))
+    return True
 
 
 def _depths(mol: Chem.Mol, pl: CagePlacement, cage: set[int], t: BicyclicTemplate) -> dict[int, float]:

@@ -193,3 +193,39 @@ def test_sharp_cage_corner_keeps_its_full_miter():
     assert 'stroke-miterlimit="10"' in _element(line, 0, 0, "")[0]
     blunt = Polyline([(0, 0), (10, 0), (15, 8.66)], 0.6)  # 120 deg ring angle: the default limit is enough
     assert "stroke-miterlimit" not in _element(blunt, 0, 0, "")[0]
+
+
+EXO_ADDUCT = "O1[C@@H]2C=C[C@H]1[C@@H]1C(=O)OC(=O)[C@@H]12"  # furan + maleic anhydride, exo
+ENDO_ADDUCT = "O1[C@@H]2C=C[C@H]1[C@H]1C(=O)OC(=O)[C@H]12"
+
+
+def test_cage_with_a_fused_ring_is_found():
+    """A Diels–Alder adduct of a cyclic dienophile: the [2.2.1] cage with the anhydride fused on a
+    bridge bond (M5 r7 diels_alder); a tricycle of other shapes is still no cage."""
+    c = bicyclic.find(Chem.MolFromSmiles(EXO_ADDUCT))
+    assert c is not None and c.lengths == (2, 2, 1) and len(c.fused) == 1 and len(c.fused[0]) == 5
+    assert bicyclic.find(Chem.MolFromSmiles("C1C2CC3CC1CC(C2)C3")) is None  # adamantane
+
+
+@pytest.mark.parametrize("smiles, mark", [(EXO_ADDUCT, "wedge"), (ENDO_ADDUCT, "hash")])
+def test_fused_cage_drawn_flat_exo_endo_by_its_wedges(smiles, mark):
+    """The cage with a fused ring takes the flat view whatever the spec asks (user, 2026-12-18): the
+    hexagon, the O bridge wedged toward the viewer, the anhydride a regular pentagon on a hexagon
+    edge. Its bonds off the cage are wedged with the bridge when exo (on the bridge's side), hashed
+    when endo."""
+    m = chem.from_smiles(smiles, "a", BL, bicyclic="perspective", preset=PRESET)
+    assert m.cage == "bicyclo[2.2.1]" and "flat view" in m.chair_summary
+    bridge = [b for b in m.bonds if b.stereo == "wedge" and m.atoms[b.b].element == "O"]  # the template's, wide at the O
+    assert len(bridge) == 2
+    ring = [b for b in m.bonds if b.stereo is not None and b not in bridge]
+    assert len(ring) == 2 and all(b.stereo == mark for b in ring)
+    for b in m.bonds:  # every bond at the bond length: the pentagon regular, on the hexagon's edge
+        pa, pb = m.atoms[b.a], m.atoms[b.b]
+        assert math.dist((pa.x, pa.y), (pb.x, pb.y)) == pytest.approx(BL, abs=0.05)
+
+
+def test_fused_ring_stays_off_the_inner_bridge():
+    """Bicyclo[2.2.2] (cyclohexadiene + maleic anhydride): of three two-atom bridges, the one carrying
+    the fused ring goes on the hexagon, not inside it."""
+    m = chem.from_smiles("C1C[C@@H]2C=C[C@H]1[C@@H]1C(=O)OC(=O)[C@@H]12", "a", BL, bicyclic="perspective", preset=PRESET)
+    assert m.cage == "bicyclo[2.2.2]" and "flat view" in m.chair_summary

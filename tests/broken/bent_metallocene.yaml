@@ -1,0 +1,7 @@
+# expect: a bent metallocene (Cp2TiCl2) is not drawn: draw its rings as Cp labels on a tetrahedral coordination entry
+# M5 r7 sandwich: two η⁵ rings plus two Cl on Ti; haptic.md gives the Cp-label fallback.
+preset: acs1996
+species:
+  cp2ticl2:
+    smiles: "[CH:1]1C=CC=C1.[CH:2]1C=CC=C1.Cl[Ti:21]Cl"
+    haptic: [{metal: 21, ring: 1}, {metal: 21, ring: 2}]

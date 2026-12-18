@@ -35,6 +35,11 @@ Examples: `examples/m1/m1_haptic_x1.0.yaml`, `examples/m1/m1_aromatic_x1.0.yaml`
   ring; `flip_h` / `flip_v` work.
 - **A named shape** (square planar, trigonal bipyramidal, …): give the metal a `coordination` entry and
   name the η² / η³ group's slot by any of its atoms (`coordination.md`; Zeise's anion). Not for η⁵ / η⁶ rings.
+- **Bent metallocenes** (Cp₂TiCl₂, Cp₂ZrMe₂): a sandwich metal carries no other ligands, so these
+  are refused. Draw the rings as `Cp` labels on a tetrahedral `coordination` entry, turned 30° so
+  the two Cp bonds sit symmetrically on the left (the formula check then leaves the Cp's out):
+  `smiles: "[*:31][Ti:21]([*:32])([Cl:22])[Cl:23]"`, `labels: {31: Cp, 32: Cp}`,
+  `coordination: [{metal: 21, shape: tetrahedral, ligands: [31, 32, 22, 23]}]`, `orientation: {rotate: 30}`.
 - The metal's charge is drawn as written (`[Pd+:11]`); the bound atoms' charges and radicals are
   not drawn (write the ligand as its neutral or ionic form, as you like: the formula check counts it
   as written).

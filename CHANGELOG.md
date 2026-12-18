@@ -6,6 +6,14 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Bridged bicyclics: a [2.2.1] or [2.2.2] cage with a ring fused onto it (a Diels–Alder adduct of furan or
+  cyclopentadiene with maleic anhydride) is drawn on the flat view: the hexagon, the bridge as two wedges meeting
+  in the middle, the fused ring on a hexagon edge, wedged when exo and hashed when endo. It used to fall back to
+  RDKit's layout.
+- Mechanisms: the curved arrows of the step after a resonance bracket keep clear of the bracket's ends (its lips
+  and corners) and cross a bar only through its middle; an arrow could pass half a point from a corner.
+- Haptic: Cp₂TiCl₂ and other bent metallocenes, which are refused, now have a documented fallback (Cp labels on a
+  tetrahedral metal, turned 30° so the two Cp bonds are symmetric), and the error message points to it.
 - Coordination: a flexible chelate (en, dppe, acac) on a tetrahedral, trigonal-bipyramidal or octahedral metal
   has its donors as far out as the metal's other ligands, its backbone fitted between them, so every bond off the
   metal is alike. Before, it was placed as a rigid ring: in cis-[CoCl₂(en)₂]⁺ one en came out with Co–N bonds twice
