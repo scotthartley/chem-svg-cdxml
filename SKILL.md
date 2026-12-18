@@ -14,8 +14,8 @@ structure another way. If the Read tool refuses `<skill>` files, read them with 
 
 ## Workflow
 
-1. **Write a spec** (YAML). The core is below; for each feature the request needs, read its
-   schema section first (table under "Features"). Full schema: `references/scheme-schema.md`.
+1. **Write a spec** (YAML). The core is below; for each feature the request needs, read its file
+   in `references/schema/` first (table under "Features"). Steps, arrows, conditions: `schema/schemes.md`.
    ```yaml
    preset: acs1996          # or acs1996_x0.8, acs1996_x0.6, or any in presets/
    species:
@@ -30,17 +30,17 @@ structure another way. If the Read tool refuses `<skill>` files, read them with 
    - Use only the conditions the user gave. A reagent named in the request (BnBr) goes over
      the arrow unless the user wants it drawn and numbered.
    - Conditions text: digits after a letter or `)` become subscripts (K2CO3, Pd(PPh3)4);
-     a trailing `+`/`−` is a superscript (H3O+; `−` is U+2212, `Br-` is an error); `*n*-BuLi` is italic (hν always is); `\` escapes.
+     a trailing `+`/`−` is a superscript (H3O+; `−` is U+2212, `Br-` is an error); `*n*-BuLi` is italic (hν always is), `**3**` bold; `\` escapes.
      Several lines: `above: [line1, line2]`; numbered stages: `stages: ["*n*-BuLi, THF, −78 °C", "H3O+"]`.
    - Products are aligned to the species they come from. Orient only the first species of each
      sequence (and separate reactants) with `orientation: {rotate: …, flip_h: …}` (degrees counter-clockwise
-     on screen); `align: false` opts out.
-   - Without `steps`, the species are drawn side by side (single structures; `numbers:` needs `steps`;
-     `layout: {species_gap: <pt>}` sets the gap).
+     on screen); to orient a product as well, give it `align: false` with its `orientation`.
+   - Without `steps`, the species are drawn side by side (`schema/species.md`).
 2. **Validate:** `scripts/validate.py spec.yaml`. Fix the spec until it prints OK (schema,
    RDKit chemistry, abbreviations, electron bookkeeping, overlaps, curved arrows crossing
    bonds or labels, dots on bonds, conditions wider than their arrow). Compare each printed
    `formula: <name>: …` with the compound named; to pin it, add `formula: C9H8O4` to the species.
+   Check `stereo: <name>: C2 R, …` against the name's descriptors (`?`: not set in the SMILES).
    A `warning: preset … is older` line: tell the user their style needs rebuilding (README).
 3. **Render:** `scripts/render.py spec.yaml --out DIR [--crops] [--maps]` writes `spec.svg`,
    `spec.png` (4 px/pt; `--px-per-pt 10` for close inspection) and `spec.cdxml`; `--crops` adds
@@ -59,84 +59,70 @@ structure another way. If the Read tool refuses `<skill>` files, read them with 
 
 ## Features
 
-Read the named section of `references/scheme-schema.md` before using a feature, not the whole
-file: `grep -n '^#' references/scheme-schema.md` gives each section's line, then read that range.
-Which features combine (and which raise an error), with a working example spec for each
-(`examples/mN/<name>_x1.0.yaml`, a good starting point): `references/feature-matrix.md`.
+Read the feature's file in `references/schema/` before using it (each stands alone, with a
+shipped example spec, a good starting point). Which features combine, and which raise an error:
+`references/feature-matrix.md`.
 
-| Need | Key (minimal form) | Schema section |
+| Need | Key (minimal form) | File |
 |---|---|---|
-| Abbreviated groups (OTf, Boc, *t*-Bu, TBS, …) | `abbreviate: [OTf, t-Bu]`; own groups under `abbreviations:` | Schemes (`abbreviate`) |
-| Generic atoms, ligand text (X, R, L, Lₙ, dppf) | stand-in atom `[Cl:9]` / `[*:1]` + top-level `labels: {9: X}` | Schemes (`labels`) |
-| Reversible step | `arrow_type: equilibrium` (or `equilibrium_products` / `_reactants`) | Schemes |
-| Retrosynthesis ⇒, no reaction (→ with × or //) | `arrow_type: retro` (from target to precursors) \| `no_reaction` \| `no_reaction_hash` | Schemes (Retrosynthesis and failed reactions) |
-| CH₃ labels (automatic on a metal: Ru=CH₂), Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | Single species |
-| Charges: circled, custom text | `charges: {circled: true}`; `charge_labels: {1: "+3"}` | Single species |
-| Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | Single species (`salt`) |
-| Lewis structure (every atom labeled, VSEPR shapes) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` \| `{shapes: {1: bent}}` | Lewis structures |
-| Chair conformer | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` | Chairs |
-| Polymer, copolymer | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio}` | Polymers |
-| Monomer coefficient (n styrene →) | `coefficients: {styrene: n}` on the step | Polymers |
-| Bracketed ion [NH4]⁺, [SO4]²⁻ (net charge at ']') | `bracket: true` \| `{charge: "3+", atom_charges: true}` | Single species (`bracket`) |
-| Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | Single species (`transition_state`) |
-| Catalytic cycle | `cycle:` in place of `steps:` | Catalytic cycles |
-| Coloured atoms, bonds, curved arrows | `highlight: {atoms: [1], bonds: ["1-2"], color: blue}`; arrow `color:` | Single species (`highlight`) |
-| Curved arrows | `arrows:` on a step | Mechanisms (and below) |
-| Resonance, more rows | `resonance:`, `new_row: true` | Resonance, sequences, rows |
+| Abbreviated groups (OTf, Boc, *t*-Bu, TBS, …) | `abbreviate: [OTf, t-Bu]`; own groups under `abbreviations:` | `schema/schemes.md` |
+| Generic atoms, ligand text (X, R, L, Lₙ, dppf) | stand-in atom `[Cl:9]` / `[*:1]` + top-level `labels: {9: X}` | `schema/schemes.md` |
+| Reversible step; retrosynthesis ⇒; no reaction (→ with × or //) | `arrow_type: equilibrium` (`_products` / `_reactants`) \| `retro` \| `no_reaction` \| `no_reaction_hash` | `schema/schemes.md` |
+| CH₃ labels (H₂C=CH₂), Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | `schema/species.md` |
+| Charges (circled, custom text, oxidation states) | `charges: {circled: true}`, `charge_labels: {1: "2+"}` | `schema/species.md` |
+| Which bond carries a wedge; a stereocenter's H drawn | `wedge_on: ["1-2"]`, `show_h: [1]` | `schema/species.md` |
+| Metal complexes (dative bonds, cis / trans with `@SP`) | `P(C)(C)C->[Pd]`, `[Pt@SP2]` | `schema/species.md` |
+| Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | `schema/salt.md` |
+| Bracketed ion [NH4]⁺, [SO4]²⁻ (net charge at ']') | `bracket: true` \| `{charge: "3+", atom_charges: true}` | `schema/bracket.md` |
+| Formula and stereo check | `formula: C9H8O4` | `schema/formula.md` |
+| Coloured atoms, bonds, curved arrows | `highlight: {atoms: [1], bonds: ["1-2"], color: blue}`; arrow `color:` | `schema/highlight.md` |
+| Lewis structure (every atom labeled, VSEPR shapes) | `lewis: true` \| `{bonds: lines}` \| `{electrons: formal_charge}` \| `{shapes: {1: bent}}` | `schema/lewis.md` |
+| Chair conformer (fused, spiro pair; boat) | `chair: true` \| `{flip: true}` \| `{axial: [maps]}` \| `{boat: true}` | `schema/chair.md` |
+| Bridged bicyclic cage in perspective (camphor, tropane, quinuclidine); other bridged rings | automatic; `bicyclic: flat` \| `false`; a molfile with `front:` | `schema/bicyclic.md` |
+| Atropisomer (BINOL, BINAP, biaryls: Ra / Sa) | `axial: [{axis: "1-2", config: Ra}]` (axis atoms' maps; `ortho: anti`) | `schema/atropisomers.md` |
+| Polymer, copolymer; nested repeat, graft, crosslink; chain end; propagation loop | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio, crosslink}`; `chain_ends:`; `loop:`; `coefficients: {styrene: n}` | `schema/polymer.md` |
+| η², η³, η⁵, η⁶ complexes (ferrocene, allyl Pd); aromatic circles | `haptic: [{metal: 11, atoms: [1, 2]}]` \| `[{metal: 11, ring: 1}]`; `aromatic_circles: true` | `schema/haptic.md` |
+| Coordination geometry (square planar, tetrahedral, octahedral; cis / trans, Δ / Λ; an η² alkene on a slot) | `coordination: [{metal: 1, shape: octahedral, ligands: [2, 3, 4, 5, 6, 7]}]` (slot order) | `schema/coordination.md` |
+| Crowded bonds between labels (Cu–NH₃, Pd–Cl) drawn longer | automatic; `long_bonds: off` \| `1.25` \| `1.5` | `schema/long-bonds.md` |
+| Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | `schema/transition-state.md` |
+| Captions under species ("(*R*a)", a yield, "from **3**"), numbers without steps | `captions: {name: "(*R*_a)"}` \| `[line 1, line 2]` | `schema/captions.md` |
+| Curved arrows; lone pairs shown; carbenes | `arrows:` on a step; `show_lone_pairs: [1]`; `triplet: [1]` | `schema/mechanisms.md` |
+| Resonance, repeated species, more rows; row labels ("Initiation") | `resonance:`, `new_row: true`; `label:` on a row's first step | `schema/rows.md` |
+| Catalytic cycle; step labels on several lines; off-cycle branch; interacting cycles | `cycle:` in place of `steps:`; `label: [line 1, line 2]`; `cycle.branches:`; `cycles:` + `links:` | `schema/cycles.md` |
 
 ## Mechanisms (curved arrows)
 
-Minimal spec (SN2), worked example and common mistakes: `references/workflow.md`.
+Minimal spec (SN2), endpoints, bookkeeping and overrides: `references/schema/mechanisms.md`.
+A worked example from a request, and common mistakes: `references/workflow.md`.
 1. Write the steps in words (who attacks what, what leaves).
 2. Assign map numbers once, in a table, to every atom an arrow touches (`[O-:1]`); keep them
    for the whole scheme. Map each H that moves as an atom (`[H:4][CH2:3]…`). Writing one of a
    carbon's H's as an atom draws all of them as bonds, so write only the H that moves.
-3. Write the reactants and each step's arrows (drawn on the step's reactants).
+3. Write the reactants and each step's arrows (drawn on the step's reactants): from `lp(n)`,
+   `bond(a-b)` / `bond(a=b)`, `electron(n)`; to `atom(n)` or `between(a,b)`; `type: fishhook` for one electron.
 4. Write rough products, run `validate.py --suggest`, and paste the `suggested:` lines. Every
    step's arrows must turn its reactants into its products exactly (charges, radicals, bond
    orders, H moved); the validator's message names the arrow and the atom.
-5. **Account for every product:** an acid/base that only moves a proton goes `over:` the arrow
-   (its conjugate and the one regenerated last are `omit:`ted, without text); omit other products
-   the next step doesn't use, noting a loss that matters on the arrow (`above: "−H2O"`; never a
+5. **Account for every product:** a later step's added reactants sit over its arrow by themselves;
+   on the first or a `new_row` step, an acid/base that only moves a proton goes `over:` (its
+   conjugate and the one regenerated last are `omit:`ted, without text); omit other products the
+   next step doesn't use, noting a loss that matters on the arrow (`above: "−H2O"`; never a
    loss below ⇌). Why: `references/workflow.md` ("A product that disappears").
 6. Render with `--maps` (map numbers beside the atoms, preview only): it shows which end of
    each species faces its partner.
 7. Orient, render, inspect. `render.py` prints each arrow's default `bow`; if an arrow crosses
-   something, try `overrides: {arrows: [{step: 1, index: 0, bow: right}]}` (index counts the step's arrows
-   from 0; the other `bow`, then `tail_side`, `curvature`, `shape: arc|tangent`), or turn a species
-   (`orientation`) or swap the reactants (`from: [b, a]`) so the atoms face each other (a reactant
-   without `orientation` already turns its arrow atoms toward their partner).
+   something, try `overrides: {arrows: [{step: 1, index: 0, bow: right}]}` (then `tail_side`,
+   `approach`, `bulge`), or turn a species or swap the reactants (`from: [b, a]`).
 
-- Endpoints: from `lp(n)`, `bond(a-b)` / `bond(a=b)` / `bond(a#b)`, `electron(n)` (a radical);
-  to `atom(n)` or `between(a,b)` (a new or stronger bond). `type: fishhook` for one electron (default
-  `two_electron`). Full vocabulary and drawing rules: `references/scheme-schema.md` (Mechanisms).
-- Lone pairs the arrows don't involve: `show_lone_pairs: [n]` per species.
-- `[C]`/`[CH2]`/`[N]` are singlet carbenes/nitrenes (a drawn pair, `lp(n)`); `triplet: [id]` for two unpaired dots.
-
-## Resonance, sequences, rows
-
-```yaml
-layout: {width: 504}                                  # optional; pt
-steps:
-  - {from: [benzene, nitronium], to: sigma_a, arrows: [...]}
-  - resonance: [sigma_a, sigma_b, sigma_c]            # first = the previous step's first product
-    arrows: [[{from: "bond(13=14)", to: "between(12,13)"}], [...]]   # list k: contributor k -> k+1
-  - {from: [sigma_c, bisulfate], to: [nitrobenzene, sulfuric], omit: [sulfuric], arrows: [...]}
-  - {new_row: true, from: [a, b], to: c}             # another sequence, on a new row
-```
-- Contributors keep their atom maps and connectivity; they align to the first (orient only it).
-- Reuse a species by name when it appears again: each later occurrence is its own copy.
-- `omit:` products stay in the bookkeeping, out of the drawing; a later step that names one
-  adds it. A mechanism step's added reactants (a base) and its `over:` sit above its arrow.
-- Rows break only between steps; if a step plus a bracket can't fit, raise `layout.width`.
+Resonance (`- resonance: [a, b, c]` as a step, one arrow list per contributor) and a species
+named again (drawn again as a copy): `references/schema/rows.md`.
 
 ## Known limits (raise errors rather than guess)
 
-- Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance; `retro` / `no_reaction` not with curved arrows or in a cycle).
-- Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text); aromatic circles.
-- Lewis structures: rings, more than 7 electron domains. Chairs: fused or spiro rings, sp² ring atoms, boats.
-- Bridged ring systems from SMILES (camphor, morphine) come out scrambled; `validate.py` says so. Draw them
-  as a molfile with the bridge in perspective and name it in `front:` (`grep -n 'Bridged ring' references/scheme-schema.md`).
+- Each feature's file lists what it won't combine with; which work in schemes, mechanisms,
+  resonance and cycles: `references/feature-matrix.md`. `validate.py` names any refused combination.
+- Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text).
+- Bridged systems other than [2.2.1], [2.2.2], [3.2.1], [3.3.1] cages (morphine) come out scrambled: use a molfile (`references/schema/bicyclic.md`).
 
 ## Rules
 

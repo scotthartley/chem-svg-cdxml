@@ -1,4 +1,4 @@
-"""Typed access to presets/*.yaml (design.md §3, references/style-spec.md).
+"""Typed access to presets/*.yaml (design.md §3, docs/style-spec.md).
 
 Values are used as written; nothing is derived from `scale` here. The `exempt`,
 `nonlinear`, `assumed_exempt`, `approx` and `placement` lists document how each value
@@ -7,7 +7,9 @@ relates to the x1.0 preset (tests/test_presets.py checks them); the renderer doe
 the measured ACS presets; a preset built from a style probe (scripts/new_preset.py) lists there the
 values carried over from acs1996 instead of measured (style-spec.md §16). A preset file older than
 this release (missing sections or keys) gets them the same way when it loads (derive.fill_missing,
-Preset.filled), with a warning.
+Preset.filled), with a warning. A generated preset records the style probe version it was built from
+(`probe_version`); one built before a later probe version measured some of its derived values warns too
+(derive.probe_stale).
 """
 
 from __future__ import annotations
@@ -201,6 +203,8 @@ class Polymer(_Section):
     wave_length: float  # wavy chain end: the squiggle across the bond end
     wave_half_period: float
     wave_amplitude: float
+    round_radius_per_chord: float  # a round bracket (parentheses): an arc of this x its chord's radius (ChemDraw's)
+    round_reach: float  # a round bracket past the enclosed ink and crossing points at each end
 
 
 class Ts(_Section):
@@ -210,6 +214,54 @@ class Ts(_Section):
     partial_length: float  # x bond_length: an acyclic partial single or hydrogen bond
     hbond_width: float  # the hydrogen bond's dotted stroke
     hbond_dash: float  # ... its stroke-dasharray (dash = gap)
+
+
+class Haptic(_Section):
+    """Haptic complexes and aromatic circles (style-spec.md §21; haptic_x1.0, aromatic_x1.0). Dimensionless:
+    the same in every preset."""
+    circle_per_inradius: float  # an aromatic circle's radius / its ring's inradius
+    foreshortening: float  # a perspective ring's depth (page y) / its flat size
+    ellipse_a_5: float  # a perspective five-membered ring's ellipse: semi-axes / the flat ring's inradius
+    ellipse_b_5: float
+    ellipse_a_6: float  # ... six-membered
+    ellipse_b_6: float
+    ring_distance: float  # η⁵ / η⁶: ring center -> metal / bond length
+    eta2_distance: float  # η²: the C=C's axis -> metal / bond length
+    arc_radius: float  # η³: the arc's radius / bond length
+    arc_sweep: float  # ... its sweep, degrees
+    arc_apex: float  # ... its apex beyond the central atom / bond length; the metal a bond length beyond the apex
+    gap_per_margin: float  # an η² / η³ line's start beyond the C=C's line or the arc / margin_width
+
+
+class LongBonds(_Section):
+    """Longer bonds in crowded structures (stretch.py; style-spec.md §25). Dimensionless: the same in every preset."""
+    step: float  # a stretched bond is 1 + k x step bond lengths, k = 1, 2, ...
+    max: float  # the longest stretch, x the bond's length
+    below: float  # crowded: a bond's visible line between its two labels under this x its length
+    label_gap: float = 0.07  # crowded: two labels on one atom's neighbours closer than this x the bond length
+
+
+class BicyclicTemplate(_Section):
+    """One bridged bicyclic drawing (style-spec.md §23): vertices per bond length from bridgehead A,
+    y down, in the order A, B, then each bridge's atoms from A to B, longest bridge first."""
+    vertices: list[tuple[float, float]]
+    front: list[tuple[int, int]]  # vertex pairs: the bond drawn in front where two cross
+    wedges: list[tuple[int, int]]  # vertex pairs: wedges, narrow at the first
+
+
+class Bicyclic(_Section):
+    """Bridged bicyclic templates (style-spec.md §23; bicyclic_x1.0). Dimensionless: the same in every preset."""
+    geminal_deg: float  # two substituents on one cage atom: the angle between their bonds
+    b221: BicyclicTemplate  # norbornane
+    b222: BicyclicTemplate  # bicyclo[2.2.2]octane
+    b321: BicyclicTemplate  # bicyclo[3.2.1]octane
+    b331: BicyclicTemplate  # bicyclo[3.3.1]nonane
+    b221_flat: BicyclicTemplate  # the flat views: the two longest bridges a hexagon
+    b222_flat: BicyclicTemplate
+
+    def template(self, bridges: tuple[int, int, int], view: str) -> BicyclicTemplate | None:
+        """The template for a cage with these bridge lengths (longest first), or None."""
+        return getattr(self, "b" + "".join(map(str, bridges)) + ("_flat" if view == "flat" else ""), None)
 
 
 class Salt(_Section):
@@ -231,7 +283,7 @@ class Scheme(_Section):
     center_above_axis: float
     arrow_gap: float
     plus_gap: float
-    meeting_plus_gap: float  # a '+' that fishhooks meet at (layout._meeting_pluses)
+    meeting_plus_gap: float  # a '+' that fishhooks meet at (layout._meeting_pairs)
     number_gap: float
     row_gap: float
     wrap_width: float
@@ -250,6 +302,15 @@ class Cycle(_Section):
     label_gap: float
     label_clear: float
     label_pair_clear: float
+    mesh_gap: float  # between two meshed circles (`cycles:` links), at their facing arcs
+
+
+class Loop(_Section):
+    """The propagation loop beside a species (style-spec.md §15.6): unmeasured defaults, pt unless noted."""
+    radius: float  # its circle's
+    sweep: float  # degrees the arc turns (the rest is its opening, facing the species)
+    gap: float  # the species' ink hull -> the circle's ink
+    text_gap: float  # the circle's ink -> its text's ink box
 
 
 class Chair(_Section):
@@ -289,6 +350,7 @@ class Preset(_Section):
     approx: list[str]
     placement: list[str]
     derived: list[str] = []  # generated presets: values derived from acs1996, not measured
+    probe_version: int | None = None  # generated presets: the style probe version built from (derive.PROBE_VERSIONS)
     filled: list[str] = []  # set by load_preset: values the file lacked, derived from acs1996 (an older preset)
     lengths: Lengths
     ratios: Ratios
@@ -307,9 +369,13 @@ class Preset(_Section):
     resonance: Resonance
     polymer: Polymer
     ts: Ts
+    haptic: Haptic
+    long_bonds: LongBonds
+    bicyclic: Bicyclic
     salt: Salt
     scheme: Scheme
     cycle: Cycle
+    loop: Loop
     chair: Chair
     cdxml: Cdxml
 
@@ -363,21 +429,42 @@ def load_preset(name: str = "acs1996") -> Preset:
 
     raw, filled = fill_missing(yaml.safe_load(path.read_text()))
     preset = Preset.model_validate({**raw, "filled": filled} if filled else raw)
-    if filled:
-        print(stale_warning(preset, str(name)), file=sys.stderr)
+    msg = stale_warning(preset, str(name))
+    if msg:
+        print(msg, file=sys.stderr)
     return preset
 
 
 def stale_warning(preset: Preset, name: str) -> str | None:
-    """The warning for a preset that predates this release's sections (load_preset filled them), or None.
-    validate.py prints it as its `warning:` line; load_preset prints it on stderr, once per process."""
-    if not preset.filled:
+    """The warning for a preset that predates this release's sections (load_preset filled them), or that was
+    built from an older style probe than this release's, or None. validate.py prints it as its `warning:`
+    line; load_preset prints it on stderr, once per process."""
+    from . import derive
+
+    current = derive.PROBE_VERSIONS[-1].version
+
+    parts = []
+    if preset.filled:
+        sections = {}
+        for key in preset.filled:
+            sections[key.split(".")[0]] = sections.get(key.split(".")[0], 0) + 1
+        listed = ", ".join(f"{s} ({n})" for s, n in sections.items())
+        parts.append(f"It lacks {len(preset.filled)} values ({listed}), filled in from acs1996 and not measured for this "
+                     f"style. Drawings that use them (new features) may not match the style.")
+    generated = preset.probe_version is not None or (set(preset.derived) - set(preset.filled))
+    if generated and (preset.probe_version or 0) > current:
+        return (f"WARNING: preset {name!r} was built from style probe version {preset.probe_version}, newer than this "
+                f"version of chem-svg-cdxml knows ({current}): update chem-svg-cdxml.")
+    if generated:
+        later, keys = derive.probe_stale(preset.probe_version, [k for k in preset.derived if k not in preset.filled])
+        if keys:
+            built = preset.probe_version or f"{derive.RELEASED_PROBE} (chem-svg-cdxml 1.0)"
+            versions = ", ".join(f"{v.version} ({v.date})" for v in later)
+            versions = f"versions {versions} measure" if len(later) > 1 else f"version {versions} measures"
+            parts.append(f"It was built from style probe version {built}; {versions} "
+                         f"{len(keys)} of its values that it carried over from acs1996: {', '.join(keys)}. Drawings "
+                         f"that use them may not match the style.")
+    if not parts:
         return None
-    sections = {}
-    for key in preset.filled:
-        sections[key.split(".")[0]] = sections.get(key.split(".")[0], 0) + 1
-    listed = ", ".join(f"{s} ({n})" for s, n in sections.items())
-    return (f"WARNING: preset {name!r} is older than this version of chem-svg-cdxml: it lacks {len(preset.filled)} "
-            f"values ({listed}), filled in from acs1996 and not measured for this style. Drawings that use them "
-            f"(new features) may not match the style. Rebuild the preset from a new style probe "
-            f"(README, \"Adding a style\").")
+    return (f"WARNING: preset {name!r} is older than this version of chem-svg-cdxml. {' '.join(parts)} Rebuild the preset "
+            f"from a new style probe (README, \"Adding a style\").")

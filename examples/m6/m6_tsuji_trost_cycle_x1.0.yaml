@@ -1,0 +1,30 @@
+# Tsuji–Trost allylation as a catalytic cycle (style-spec.md §15, §21): Pd(PPh3)2 binds allyl acetate
+# (η²-alkene Pd), loses acetate to the η³-allyl Pd cation, the malonate attacks a terminus, and the
+# η²-bound product leaves. Each haptic ligand is its own SMILES fragment, bound by haptic: (metal and
+# atoms by map number); the other legs spread under the metal.
+preset: acs1996
+species:
+  pd0:     {smiles: "c1ccc(cc1)P(c1ccccc1)(c1ccccc1)->[Pd]<-P(c1ccccc1)(c1ccccc1)c1ccccc1", abbreviate: [PPh3]}
+  alkene:
+    smiles: "[CH2:1]=[CH:2]COC(C)=O.c1ccc(cc1)P(c1ccccc1)(c1ccccc1)->[Pd:11]<-P(c1ccccc1)(c1ccccc1)c1ccccc1"
+    abbreviate: [PPh3]
+    haptic: [{metal: 11, atoms: [1, 2]}]
+  allyl:
+    smiles: "[CH2:1]=[CH:2][CH2:3].c1ccc(cc1)P(c1ccccc1)(c1ccccc1)->[Pd+:11]<-P(c1ccccc1)(c1ccccc1)c1ccccc1"
+    abbreviate: [PPh3]
+    haptic: [{metal: 11, atoms: [1, 2, 3]}]
+  product_pd:
+    smiles: "[CH2:1]=[CH:2]CC(C(=O)OC)C(=O)OC.c1ccc(cc1)P(c1ccccc1)(c1ccccc1)->[Pd:11]<-P(c1ccccc1)(c1ccccc1)c1ccccc1"
+    abbreviate: [PPh3]
+    haptic: [{metal: 11, atoms: [1, 2]}]
+  product: {smiles: "C=CCC(C(=O)OC)C(=O)OC"}
+numbers: {pd0: I, alkene: II, allyl: III, product_pd: IV}
+cycle:
+  start: pd0
+  direction: clockwise
+  center: "Pd(0)"
+  steps:
+    - {from: pd0, to: alkene, label: coordination, in: allyl acetate}
+    - {from: alkene, to: allyl, label: oxidative addition, out: "AcO−"}
+    - {from: allyl, to: product_pd, label: nucleophilic attack, in: "NaCH(CO2Me)2"}
+    - {from: product_pd, to: pd0, label: decomplexation, out: {species: product}}

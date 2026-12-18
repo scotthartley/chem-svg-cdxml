@@ -194,15 +194,28 @@ def _one(s: str, i: int, names: list[str], reg: Registry, label: str) -> tuple[T
                      f"`reversed:` text")
 
 
-def _reversed_tokens(toks: list[Token] | tuple[Token, ...]) -> list[Token]:
+def _reversed_tokens(toks: list[Token] | tuple[Token, ...], reg: Registry | None = None) -> list[Token]:
+    """The tokens in reverse order, as drawn right-justified. With `reg`, a group token whose entry has a
+    `reversed:` text takes it (OMgBr with MgBr's reversed BrMg: BrMgO, not MgBrO; M5 r7 grignard)."""
     out = []
     for t in reversed(toks):
+        e = reg.get(t.key) if reg is not None and not t.element and not t.inner else None
+        if e is not None and e.reversed:
+            t = replace(t, markup=e.reversed)
         if t.inner:
-            inner = _reversed_tokens(t.inner)
+            inner = _reversed_tokens(t.inner, reg)
             t = replace(t, inner=tuple(inner), markup="(" + "".join(x.render() for x in inner) + ")",
                         key="(" + "".join(x.key + (str(x.count) if x.count > 1 else "") for x in inner) + ")")
         out.append(t)
     return out
+
+
+def is_alkyl_formula(label: str) -> bool:
+    """True for CnH2n+1 with n >= 2 (C2H5, C6H13). ChemDraw reads these as nicknames and keeps
+    them in order when right-justified (alkyl_left_x1.0: C2H5, C3H7, C4H9, C6H13, C8H17), while
+    CH3 becomes H3C and every other formula reverses (style-spec.md §3.5). n > 8 is unmeasured."""
+    m = re.fullmatch(r"C(\d+)H(\d+)", label)
+    return bool(m) and int(m[1]) >= 2 and int(m[2]) == 2 * int(m[1]) + 1
 
 
 def markup(label: str, side: str = "right", reg: Registry | None = None) -> str:
@@ -214,7 +227,9 @@ def markup(label: str, side: str = "right", reg: Registry | None = None) -> str:
         return e.markup if e else "".join(t.render() for t in tokenize(label, reg))
     if e is not None and e.reversed:
         return e.reversed
-    return "".join(t.render() for t in _reversed_tokens(tokenize(label, reg)))
+    if is_alkyl_formula(label):  # ChemDraw keeps C2H5 ... C8H17 in order (alkyl_left_x1.0)
+        return e.markup if e else "".join(t.render() for t in tokenize(label, reg))
+    return "".join(t.render() for t in _reversed_tokens(tokenize(label, reg), reg))
 
 
 def reverse(label: str, reg: Registry | None = None) -> str:

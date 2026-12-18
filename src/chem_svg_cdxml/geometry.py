@@ -1,4 +1,9 @@
-"""2D vector helpers on (x, y) tuples, in pt. Shared by the renderer and scripts/measure_refs.py."""
+"""2D vector helpers on (x, y) tuples, in pt. Shared by the renderer and scripts/measure_refs.py.
+
+Frame: x right, y down (the SVG's). Angles are counter-clockwise on screen, from +x, unless a
+function says otherwise: direction_deg, rotate, arc_point and arc_tangent all follow it. Boxes are
+axis-aligned (xmin, ymin, xmax, ymax).
+"""
 
 from __future__ import annotations
 
@@ -36,6 +41,22 @@ def unit(a):
     return (a[0] / n, a[1] / n)
 
 
+def unit_vec(a, b):
+    """The unit vector from a to b ((1, 0) when they coincide)."""
+    L = math.dist(a, b)
+    return ((b[0] - a[0]) / L, (b[1] - a[1]) / L) if L else (1.0, 0.0)
+
+
+def screen_dir_rad(a):
+    """The screen direction (y down) of angle `a` (radians, counter-clockwise from +x)."""
+    return (math.cos(a), -math.sin(a))
+
+
+def screen_dir(deg):
+    """The screen direction (y down) of `deg` degrees counter-clockwise from +x."""
+    return (math.cos(math.radians(deg)), -math.sin(math.radians(deg)))
+
+
 def perp(a):
     """a rotated +90° in the y-down frame: (x, y) -> (-y, x)."""
     return (-a[1], a[0])
@@ -47,6 +68,24 @@ def rotate(p, deg, about=(0.0, 0.0)):
     c, s = math.cos(t), math.sin(t)
     x, y = sub(p, about)
     return add(about, (c * x + s * y, -s * x + c * y))
+
+
+def direction_deg(p, q) -> float:
+    """The direction from p to q in degrees, counter-clockwise on screen from +x (y down, so the
+    screen's up is +90)."""
+    return math.degrees(math.atan2(-(q[1] - p[1]), q[0] - p[0]))
+
+
+def angular_gaps(angles) -> list[tuple[float, float]]:
+    """(width, start) of each gap between angles (radians, sorted ascending), counterclockwise in
+    angle from each to the next and round to the first; one angle leaves a whole turn."""
+    n = len(angles)
+    return [((angles[(k + 1) % n] - angles[k]) % (2 * math.pi) or 2 * math.pi, angles[k]) for k in range(n)]
+
+
+def angle_diff(a: float, b: float) -> float:
+    """a - b in degrees, wrapped to [-180, 180)."""
+    return (a - b + 180.0) % 360.0 - 180.0
 
 
 def reflect(p, a, b):
@@ -178,6 +217,20 @@ def ray_polygon(p, d, poly):
         if 0 <= s <= 1 and t >= 0 and (best is None or t < best):
             best = t
     return best
+
+
+def box_gap(a, b) -> float:
+    """Euclidean distance between boxes a and b (0 when they overlap or touch)."""
+    return math.hypot(max(a[0] - b[2], b[0] - a[2], 0.0), max(a[1] - b[3], b[1] - a[3], 0.0))
+
+
+def boxes_overlap(a, b, tol: float = 0.0) -> bool:
+    """Whether boxes a and b share interior deeper than tol (touching edges don't count)."""
+    return a[0] < b[2] - tol and b[0] < a[2] - tol and a[1] < b[3] - tol and b[1] < a[3] - tol
+
+
+def box_center(b) -> Point:
+    return ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
 
 
 def bbox(points):

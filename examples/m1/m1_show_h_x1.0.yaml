@@ -1,4 +1,4 @@
-# M1 show_h (scheme-schema.md, species.show_h): an atom's implicit H's drawn as H atoms, a
+# M1 show_h (references/schema/species.md, show_h): an atom's implicit H's drawn as H atoms, a
 # stereocenter's with its wedge or hash, the stereo as written (Chem.AddHs; a hand edit of the
 # SMILES can invert a center). The H's are unmapped; a highlighted atom colours them too.
 preset: acs1996

@@ -1,6 +1,6 @@
 [project]
 name = "chem-svg-cdxml"
-version = "1.0.4"
+version = "1.1.0"
 description = "Chemical structures, schemes, and mechanisms as SVG and CDXML in the ChemDraw ACS Document 1996 style (Claude Code skill)"
 readme = "README.md"
 license = "MIT"
@@ -32,4 +32,4 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]  # collect only tests/ (a stray symlink to the repo made collection recurse)
-addopts = "-n auto"  # pytest-xdist: ~17 s instead of ~80 s; -n0 runs serially (pdb, profiling)
+addopts = "-n auto"  # pytest-xdist: ~22 s (warm tests/layout_cache.py) instead of ~6 min; -n0 runs serially (pdb, profiling)

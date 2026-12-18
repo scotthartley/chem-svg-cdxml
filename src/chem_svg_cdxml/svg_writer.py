@@ -24,7 +24,7 @@ import re
 from xml.sax.saxutils import escape
 
 from .geometry import Point
-from .scene import Circle, Group, Marker, Path, Polygon, Polyline, TextRun
+from .scene import MITER_LIMIT, Circle, Group, Marker, Path, Polygon, Polyline, TextRun
 
 FONT_FAMILY = "Helvetica, Arial, 'TeX Gyre Heros', 'Nimbus Sans', sans-serif"
 # Affinity takes bold and italic only from a bare face name in font-family (user checks:
@@ -67,6 +67,11 @@ def _ink(node) -> str:
     return getattr(node, "color", None) or "#000"
 
 
+def _limit(node: Polyline) -> str:
+    """A stroke-miterlimit where a join is sharper than SVG's default limit (4) allows."""
+    return f' stroke-miterlimit="{num(MITER_LIMIT)}"' if node.join == "miter" and node.max_miter() > 4 else ""
+
+
 def _stroke(width: float, closed: bool, ink: str = "#000") -> str:
     return (f'stroke="{ink}" stroke-width="{num(width)}" stroke-linejoin="miter"'
             + ('' if closed else ' stroke-linecap="butt"'))
@@ -84,7 +89,7 @@ def _element(node, dx: float, dy: float, indent: str, affinity: bool = False) ->
         d = "M" + _pts(node.points, dx, dy) + (" Z" if node.closed else "")
         dash = f' stroke-dasharray="{num(node.dash)}"' if node.dash else ""
         return [f'{indent}<path d="{d}" fill="none" stroke="{_ink(node)}" stroke-width="{num(node.width)}" '
-                f'stroke-linecap="{node.cap}" stroke-linejoin="{node.join}"{dash}{_markers(node, affinity)}/>'] + heads
+                f'stroke-linecap="{node.cap}" stroke-linejoin="{node.join}"{_limit(node)}{dash}{_markers(node, affinity)}/>'] + heads
     if isinstance(node, Path):
         fill = _ink(node) if node.fill else "none"
         stroke = _stroke(node.stroke, node.closed, _ink(node)) if node.stroke else 'stroke="none"'

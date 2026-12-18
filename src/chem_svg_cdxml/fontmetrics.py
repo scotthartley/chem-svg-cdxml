@@ -142,7 +142,14 @@ class FontFace:
         return _ink_bounds_units(f, f._glyph_name(ch), size)
 
     def text_ink_bounds(self, text: str, size: float) -> tuple[float, float, float, float] | None:
-        """Ink box of a kerned run set from x=0 on the baseline, y up, in pt."""
+        """Ink box of a kerned run set from x=0 on the baseline, y up, in pt (memoized per face)."""
+        memo = self.__dict__.setdefault("_text_ink_memo", {})
+        key = (text, size)
+        if key not in memo:
+            memo[key] = self._text_ink_bounds(text, size)
+        return memo[key]
+
+    def _text_ink_bounds(self, text: str, size: float) -> tuple[float, float, float, float] | None:
         x = 0.0
         box = None
         for i, ch in enumerate(text):

@@ -1,0 +1,67 @@
+# Row labels (C19): the radical chain bromination of isobutane, one row per stage. A `label` on the first
+# step or a new_row step names its row; the labels share a margin left of the rows. The second
+# propagation step is on a row of its own without a label, as are the alkyl couplings under Termination.
+preset: acs1996
+species:
+  br2:       {smiles: "[Br:1][Br:2]"}
+  br_a:      {smiles: "[Br:1]", show_lone_pairs: [1]}
+  br_b:      {smiles: "[Br:2]", show_lone_pairs: [2]}
+  br:        {smiles: "[Br:1]", show_lone_pairs: [1]}
+  isobutane: {smiles: "[CH3:2][C:3]([CH3:4])([CH3:5])[H:6]"}
+  hbr:       {smiles: "[H:6][Br:1]"}
+  tbu:       {smiles: "[CH3:2][C:3]([CH3:4])[CH3:5]"}
+  tbu2:      {smiles: "[CH3:2][C:3]([CH3:4])[CH3:5]"}
+  br2b:      {smiles: "[Br:7][Br:8]"}
+  tbubr:     {smiles: "[CH3:2][C:3]([CH3:4])([CH3:5])[Br:7]"}
+  br_c:      {smiles: "[Br:8]", show_lone_pairs: [8]}
+  br_d:      {smiles: "[Br:1]", show_lone_pairs: [1]}
+  br_e:      {smiles: "[Br:2]", show_lone_pairs: [2]}
+  br2c:      {smiles: "[Br:1][Br:2]"}
+  tbu_a:     {smiles: "[CH3:2][C:3]([CH3:4])[CH3:5]"}
+  tbu_b:     {smiles: "[CH3:12][C:13]([CH3:14])[CH3:15]"}
+  dimer:     {smiles: "[CH3:2][C:3]([CH3:4])([CH3:5])[C:13]([CH3:12])([CH3:14])[CH3:15]"}
+  tbu_c:     {smiles: "[CH3:2][C:3]([CH3:4])[CH3:5]"}
+  br_f:      {smiles: "[Br:1]", show_lone_pairs: [1]}
+  tbubr2:    {smiles: "[CH3:2][C:3]([CH3:4])([CH3:5])[Br:1]"}
+steps:
+  - from: br2
+    to: [br_a, br_b]
+    above: "*hν*"
+    label: Initiation
+    arrows:
+      - {type: fishhook, from: "bond(1-2)", to: "atom(1)"}
+      - {type: fishhook, from: "bond(1-2)", to: "atom(2)"}
+  - new_row: true
+    from: [br, isobutane]
+    to: [hbr, tbu]
+    label: Propagation
+    arrows:
+      - {type: fishhook, from: "electron(1)", to: "between(1,6)"}
+      - {type: fishhook, from: "bond(3-6)", to: "between(1,6)"}
+      - {type: fishhook, from: "bond(3-6)", to: "atom(3)"}
+  - new_row: true
+    from: [tbu2, br2b]
+    to: [tbubr, br_c]
+    arrows:
+      - {type: fishhook, from: "electron(3)", to: "between(3,7)"}
+      - {type: fishhook, from: "bond(7-8)", to: "between(3,7)"}
+      - {type: fishhook, from: "bond(7-8)", to: "atom(8)"}
+  - new_row: true
+    from: [br_d, br_e]
+    to: br2c
+    label: Termination
+    arrows:
+      - {type: fishhook, from: "electron(1)", to: "between(1,2)"}
+      - {type: fishhook, from: "electron(2)", to: "between(1,2)"}
+  - new_row: true
+    from: [tbu_a, tbu_b]
+    to: dimer
+    arrows:
+      - {type: fishhook, from: "electron(3)", to: "between(3,13)"}
+      - {type: fishhook, from: "electron(13)", to: "between(3,13)"}
+  - new_row: true
+    from: [tbu_c, br_f]
+    to: tbubr2
+    arrows:
+      - {type: fishhook, from: "electron(3)", to: "between(3,1)"}
+      - {type: fishhook, from: "electron(1)", to: "between(3,1)"}

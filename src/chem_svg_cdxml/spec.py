@@ -1,4 +1,4 @@
-"""Scheme spec: YAML validated with pydantic (references/scheme-schema.md).
+"""Scheme spec: YAML validated with pydantic (references/schema/).
 
     preset: acs1996                      # or acs1996_x0.8, acs1996_x0.6, any in presets/, or a .yaml path
                                          # (relative to the spec; references/extending.md)
@@ -28,7 +28,7 @@ M3 mechanisms: a step lists curved arrows, drawn on its reactants and checked by
     species:
       ether: {smiles: "...", show_lone_pairs: [4]}     # also draw these atoms' lone pairs
     overrides:
-      arrows: [{step: 1, index: 0, bow: left, curvature: 0.6, tail_side: top}]
+      arrows: [{step: 1, index: 0, bow: left, bulge: 0.6, tail_side: top}]
 
 Endpoints use atom-map numbers: from lp(n), bond(a-b) / bond(a=b) / bond(a#b) (the written
 order is checked), electron(n) (a radical); to atom(n) or between(a,b) (a new or stronger bond).
@@ -106,7 +106,6 @@ default the SMILES's net charge; the atoms' own charges are hidden unless atom_c
 from __future__ import annotations
 
 import copy
-import math
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -117,12 +116,11 @@ from pydantic import (BaseModel, ConfigDict, Discriminator, Field, Tag, Validati
                       model_validator)
 from rdkit import Chem
 
-from . import abbrev, chem, colors, polymer, richtext
+from . import abbrev, chem, colors, features, polymer, richtext
 from . import formula as formulas
-from . import ts as ts_mod
-from .draw_mol import Drawer, is_labeled, parse_charge_text, salt_blocked
-from .geometry import point_box_dist, segment_box_dist
-from .preset import available, is_path, load_preset
+from . import coordination as coordination_mod
+from .charges import parse_charge_text
+from .preset import available, is_path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ArrowType = Literal["forward", "equilibrium", "equilibrium_products", "equilibrium_reactants", "retro", "no_reaction",
@@ -219,16 +217,22 @@ class ArrowOverride(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     step: int  # 1-based
     index: int  # 0-based, in the step's `arrows` list
-    bow: Literal["left", "right"] | None = None  # side of the tail -> head direction the curve bulges to
-    curvature: float | None = Field(None, gt=0, le=3)  # control offset / chord
+    bow: Literal["left", "right"] | None = None  # side of the tail -> head direction the arrow leaves toward
     tail_side: Literal["top", "right", "bottom", "left"] | None = None  # which lone pair (lp tails)
-    shape: Literal["arc", "tangent"] | None = None  # force an arc, or a curve set by its end directions (a C or an S)
+    approach: Literal["top", "right", "bottom", "left"] | None = None  # the side of the target the head comes in from
+    bulge: float | None = Field(None, ge=0.1, le=2)  # handle lengths × this (1: automatic; smaller is flatter)
 
-    @model_validator(mode="after")
-    def _shape_vs_curvature(self):
-        if self.shape == "tangent" and self.curvature is not None:
-            raise ValueError("overrides.arrows: curvature applies to arcs, not shape: tangent")
-        return self
+    @model_validator(mode="before")
+    @classmethod
+    def _retired(cls, data):
+        if isinstance(data, dict):
+            if "curvature" in data:
+                raise ValueError("overrides.arrows: curvature is retired: use bulge (0.1-2, handle lengths × this; "
+                                 "smaller is flatter) or approach (top|right|bottom|left: the side the head comes in from)")
+            if "shape" in data:
+                raise ValueError("overrides.arrows: shape is retired: every arrow is one curve set by its end "
+                                 "directions; use approach (top|right|bottom|left) or bulge (0.1-2)")
+        return data
 
 
 class Overrides(BaseModel):
@@ -246,13 +250,13 @@ class Orientation(BaseModel):
 class LewisOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # shared: each bond as 1-3 shared pairs; formal_charge: each bond's electrons split between its
-    # atoms; oxidation_state: all to the more electronegative atom (references/scheme-schema.md)
+    # atoms; oxidation_state: all to the more electronegative atom (references/schema/lewis.md)
     electrons: Literal["shared", "formal_charge", "oxidation_state"] = "shared"
     # dots: shared pairs as dots; lines: bond lines between the labels (shared only)
     bonds: Literal["dots", "lines"] = "dots"
     # vsepr: each center in its VSEPR shape on a 30° grid; lattice: every bond on a square lattice
     geometry: Literal["vsepr", "lattice"] = "vsepr"
-    # atom-map number -> shape, overriding the default (chem.lewis_shape_fits says which fit)
+    # atom-map number -> shape, overriding the default (lewis.lewis_shape_fits says which fit)
     shapes: dict[int, Literal["linear", "bent", "trigonal", "square", "tbp", "octahedral", "pbp"]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
@@ -277,11 +281,20 @@ class ChairOptions(BaseModel):
     axial: list[int] = Field(default_factory=list)  # substituent atoms that must be axial (picks the flip)
     equatorial: list[int] = Field(default_factory=list)
     start: int | None = None  # ring atom drawn on the right tip of the chair
+    rings: list[list[int]] | None = None  # a fused or spiro pair drawn together (style-spec.md §14.3)
+    boat: bool = False  # the ring as a boat (§14.3)
 
     @model_validator(mode="after")
     def _consistent(self):
         if self.ring is not None and len(set(self.ring)) != 6:
             raise ValueError(f"chair: ring must list six atom-map numbers (got {self.ring})")
+        if self.rings is not None:
+            if self.ring is not None:
+                raise ValueError("chair: give ring or rings, not both")
+            if len(self.rings) != 2 or any(len(set(r)) not in (5, 6) for r in self.rings):
+                raise ValueError(f"chair: rings must list two rings of five or six atom-map numbers (got {self.rings})")
+        if self.boat and (self.flip or self.axial or self.equatorial or self.rings):
+            raise ValueError("chair: a boat takes no flip, axial, equatorial or rings")
         if self.flip and (self.axial or self.equatorial):
             raise ValueError("chair: give flip or axial / equatorial, not both (axial / equatorial pick the flip)")
         return self
@@ -300,14 +313,32 @@ class AbbrevDef(BaseModel):
     nickname: bool | None = None
 
 
+class PolymerRepeat(BaseModel):
+    """A repeat inside a unit (style-spec.md §17.2, polymer_2_x1.0), bracketed with its own subscript: its
+    atoms by map number in the unit's SMILES; branches off them that hold no `*` and don't lead back to the
+    chain belong to it too (a phenyl needn't be mapped). Exactly two bonds leave it, its crossing bonds. On
+    the unit's backbone it is nested (-[...(OCH2CH2)m...]n-); on a branch it is a graft, drawn down from the
+    backbone with its brackets across the branch, its free end a further `*` in the unit, or with `end` an
+    end group: `end` is the map number of its first atom, bonded to the repeat, and that atom's branch is
+    drawn after the bracket (-(CH2CH2O)m-CH3; inbox 2026-12-16). `shape`: round (parentheses, the
+    reference's) or square."""
+    model_config = ConfigDict(extra="forbid")
+    atoms: list[int] = Field(min_length=1)
+    end: int | None = None
+    label: int | str = "m"
+    shape: Literal["round", "square"] = "round"
+
+
 class PolymerUnit(BaseModel):
     """A repeat unit: SMILES with two `*`, the first the head (drawn on the left), the second the tail.
     `label`: a block's subscript (block copolymers only). `bracket: false`: a block copolymer's
-    segment drawn without brackets, between two blocks (explicit atoms joining them)."""
+    segment drawn without brackets, between two blocks (explicit atoms joining them). `repeats`: repeats
+    inside the unit (PolymerRepeat); a graft's free end is a further `*`, bonded to the graft's repeat."""
     model_config = ConfigDict(extra="forbid")
     smiles: str
     label: int | str | None = None
     bracket: bool = True
+    repeats: list[PolymerRepeat] = Field(default_factory=list)
 
 
 BLOCK_LABELS = "lmn"  # default block subscripts, the last block's n (polymer_x1.0: m, n)
@@ -326,6 +357,7 @@ class Polymer(BaseModel):
     kind: Literal["homo", "random", "block"] = "homo"
     label: int | str | None = None
     ratio: str | None = None
+    crosslink: "Crosslink | None" = None
 
     @field_validator("units", mode="before")
     @classmethod
@@ -359,6 +391,19 @@ class Polymer(BaseModel):
         blocks = [u for u in self.units if u.bracket]
         if self.kind == "block" and len(blocks) > len(BLOCK_LABELS) and any(u.label is None for u in blocks):
             raise ValueError(f"polymer: more than {len(BLOCK_LABELS)} blocks: give each unit a label")
+        for k, u in enumerate(self.units, 1):
+            if u.repeats and not u.bracket:
+                raise ValueError(f"polymer: unit {k} has bracket: false; a repeat goes in a bracketed unit")
+            seen: set[int] = set()
+            for r in u.repeats:
+                if seen & set(r.atoms):
+                    raise ValueError(f"polymer: unit {k}: atom {min(seen & set(r.atoms))} is in two repeats; "
+                                     "repeats can't share atoms")
+                seen |= set(r.atoms)
+        if self.crosslink is not None:
+            other = self.crosslink.polymer
+            if other.crosslink is not None:
+                raise ValueError("polymer: crosslink: the crosslinked chain can't have a crosslink of its own")
         return self
 
     def labels(self) -> list[str]:
@@ -368,6 +413,19 @@ class Polymer(BaseModel):
         blocks = [u for u in self.units if u.bracket]
         default = BLOCK_LABELS[len(BLOCK_LABELS) - len(blocks):]
         return [str(u.label) if u.label is not None else default[k] for k, u in enumerate(blocks)]
+
+
+class Crosslink(BaseModel):
+    """A second chain joined to the polymer by one bond (style-spec.md §17.2, polymer_2_x1.0): `polymer`, a
+    homo, random or block polymer drawn below the first, and `bond`, the map numbers of the bond's atoms, the first
+    in this polymer's units, the second in the crosslinked chain's. Chains lined up with the same subscript share
+    one bracketed group (four brackets), as the reference's; block chains in the link's column only."""
+    model_config = ConfigDict(extra="forbid")
+    polymer: Polymer
+    bond: tuple[int, int]
+
+
+Polymer.model_rebuild()
 
 
 SALT_DOTS = "·•⋅"  # U+00B7 (drawn), U+2022, U+22C5: a salt text starting with one is an error
@@ -438,6 +496,11 @@ class Bracket(BaseModel):
         return v.replace("-", "−")
 
 
+def map_pairs(items) -> list[tuple[int, int]]:
+    """'m-n' strings (bonds, flip_about, wedge_on, partial bonds) as (m, n) atom-map pairs."""
+    return [tuple(int(x) for x in str(p).split("-")) for p in items]
+
+
 class Highlight(BaseModel):
     """One colour's highlighted atoms and bonds (style-spec.md §18). An atom is coloured whole: its
     label with its H's, its charge sign and its dots; a bond with all its lines (a wedge, a hash).
@@ -468,7 +531,7 @@ class Highlight(BaseModel):
         return self
 
     def pairs(self) -> list[tuple[int, int]]:
-        return [tuple(int(x) for x in str(p).split("-")) for p in self.bonds]
+        return map_pairs(self.bonds)
 
 
 def _highlights(v):
@@ -528,7 +591,101 @@ class TransitionState(BaseModel):
         return out
 
     def pairs(self, key: str) -> list[tuple[int, int]]:
-        return [tuple(int(x) for x in str(p).split("-")) for p in getattr(self, key)]
+        return map_pairs(getattr(self, key))
+
+
+class Loop(BaseModel):
+    """A propagation loop beside the species (loop.py, style-spec.md §15.6): a small circular arrow
+    for a step that gives the species back (Pn• + M → Pn+1•), its `text` (richtext, one line or a
+    list: "+ M", k_p) outside it. `side`: where it sits (default: top; in a cycle, the side facing
+    away from the circle's center). `smiles`: the monomer drawn as a structure beyond the text, in
+    place of "M"."""
+    model_config = ConfigDict(extra="forbid")
+    text: str | list[str] = Field(default_factory=list)
+    smiles: str | None = None
+    side: Literal["top", "bottom", "left", "right"] | None = None
+    direction: Literal["clockwise", "counterclockwise"] = "clockwise"
+
+    @property
+    def lines(self) -> list[str]:
+        return [self.text] if isinstance(self.text, str) else list(self.text)
+
+    @model_validator(mode="after")
+    def _lines(self):
+        blank = [k for k, t in enumerate(self.lines, 1) if not t.strip()]
+        if blank:
+            raise ValueError(f"loop text: line {blank[0]} is empty; leave it out")
+        return self
+
+
+class Haptic(BaseModel):
+    """A metal bound to several atoms of one ligand at once (haptic.py, style-spec.md §21): η² (a bonded
+    pair: an alkene), η³ (a chain of three: an allyl) or η⁵ / η⁶ (a whole ring: Cp, an arene). The ligand
+    is its own fragment of the SMILES (`.`), not bonded to the metal."""
+    model_config = ConfigDict(extra="forbid")
+    metal: int  # atom-map number of the metal
+    atoms: list[int] = Field(default_factory=list)  # atom-map numbers of the bound atoms
+    ring: int | None = None  # in place of atoms (η⁵ / η⁶): the atom-map number of one atom of the bound ring
+
+    @model_validator(mode="after")
+    def _one(self):
+        if bool(self.atoms) == (self.ring is not None):
+            raise ValueError("haptic: give atoms (the bound atoms' map numbers) or ring (one ring atom's map number)")
+        return self
+
+    @field_validator("atoms")
+    @classmethod
+    def _eta(cls, v):
+        if not v:
+            return v
+        if len(set(v)) != len(v):
+            raise ValueError(f"haptic.atoms {v}: an atom is listed twice")
+        if len(v) not in (2, 3, 5, 6):
+            raise ValueError(f"haptic.atoms: η{len(v)} is not drawn; give 2 (alkene), 3 (allyl), 5 or 6 atoms "
+                             "(a whole ring: Cp, an arene)")
+        return v
+
+
+class Coordination(BaseModel):
+    """A metal's ligands at fixed directions (coordination.py, style-spec.md §22): `ligands` the donor atoms'
+    map numbers in the shape's slot order (coordination.SLOT_NAMES), so cis / trans and Δ / Λ are the
+    spec's choice. A chelate's two donors take two cis slots."""
+    model_config = ConfigDict(extra="forbid")
+    metal: int  # atom-map number of the metal
+    shape: Literal["linear", "T", "square_planar", "tetrahedral", "trigonal_bipyramidal", "octahedral"]
+    ligands: list[int]  # atom-map numbers of the donor atoms, in slot order
+
+    @model_validator(mode="after")
+    def _count(self):
+        n = len(coordination_mod.SLOTS[self.shape])
+        if len(self.ligands) != n:
+            raise ValueError(f"coordination ({self.shape}, metal {self.metal}): {n} ligands in slot order "
+                             f"({', '.join(coordination_mod.SLOT_NAMES[self.shape])}), got {len(self.ligands)}")
+        if len(set(self.ligands)) != len(self.ligands):
+            raise ValueError(f"coordination (metal {self.metal}): a ligand is listed twice")
+        return self
+
+
+class Axial(BaseModel):
+    """A biaryl's chirality axis (atrop.py, style-spec.md §24): `axis` the two axis atoms' map numbers ("a-b", a
+    drawn on top), `config` Ra / Sa or P / M (Ra = M, Sa = P), `ortho` syn (the halves mirror images, their
+    higher-ranked ortho atoms on one side) or anti."""
+    model_config = ConfigDict(extra="forbid")
+    axis: str
+    config: Literal["Ra", "Sa", "P", "M"]
+    ortho: Literal["syn", "anti"] = "syn"
+
+    @field_validator("axis", mode="before")
+    @classmethod
+    def _axis(cls, v):
+        parts = str(v).split("-")
+        if len(parts) != 2 or not all(p.strip().isdigit() for p in parts) or parts[0].strip() == parts[1].strip():
+            raise ValueError(f"axial.axis {v!r}: two atom-map numbers, \"a-b\"")
+        return f"{int(parts[0])}-{int(parts[1])}"
+
+    def pair(self) -> tuple[int, int]:
+        a, b = self.axis.split("-")
+        return int(a), int(b)
 
 
 class Species(BaseModel):
@@ -538,6 +695,9 @@ class Species(BaseModel):
     polymer: Polymer | None = None  # in place of smiles / molfile: repeat units in brackets (style-spec.md §17)
     chain_ends: list[int] = Field(default_factory=list)  # atom maps of [*:k] atoms drawn as wavy chain ends
     bond_lengths: dict[str, float] = Field(default_factory=dict)  # "m-n" (atom maps) -> x bond_length (acyclic bonds)
+    # crowded bonds between two labels drawn longer (stretch.py, style-spec.md §25): auto (the smallest step that clears
+    # them, after auto rotation), off, or a factor (1.25, 1.5: that step on every crowded bond)
+    long_bonds: Literal["auto", "off"] | float = "auto"
     flip_about: list[str] = Field(default_factory=list)  # "m-n" (atom maps): mirror the smaller side of acyclic bond m-n, in order
     wedge_on: list[str] = Field(default_factory=list)  # "c-n" (atom maps): stereocenter c's wedge or hash on its bond to n
     orientation: Orientation | None = None
@@ -548,13 +708,17 @@ class Species(BaseModel):
     abbreviate: list[str] | None = None  # collapse these groups to labels (abbrev registry ∪ spec abbreviations): OMe, OBn, ...
     align: bool = True  # take the orientation of the species it is drawn from (steps); false = own layout
     align_to: str | None = None  # align to this species instead
-    chicken_foot: bool = True  # false: keep CoordGen's layout round tBu / SiMe3 / SO3H-type centers (chem._chicken_feet)
+    chicken_foot: bool = True  # false: keep CoordGen's layout round tBu / SiMe3 / SO3H-type centers (chem.chicken_feet)
     show_lone_pairs: list[int] = Field(default_factory=list)  # atom-map numbers whose lone pairs are drawn (M3)
     lewis: bool | LewisOptions | None = None  # Lewis structure (M1 only): true = {electrons: shared}
     circled_charges: bool | None = None  # None: the spec's charges.circled
     charge_labels: dict[int, str] = Field(default_factory=dict)  # atom-map number -> drawn charge text (+3, 2−); display only
     chair: bool | ChairOptions | None = None  # draw the six-membered ring as a chair (true = ChairOptions())
     front: list[str] = Field(default_factory=list)  # "m-n" bonds (atom maps) drawn whole where bonds cross (§14.2)
+    # a bridged bicyclic cage (norbornane, [2.2.2], [3.2.1], [3.3.1]) on ChemDraw's template (bicyclic.py,
+    # style-spec.md §23): perspective (the default), flat ([2.2.1] and [2.2.2]: the two longest bridges a
+    # hexagon), or false (RDKit's layout)
+    bicyclic: Literal["perspective", "flat", False] = "perspective"
     # carbenes / nitrenes ([C], [CH2], [N]) kept as two unpaired electrons; others are singlets (a lone pair).
     # Atom ids as in show_carbons.
     triplet: list[int | str] = Field(default_factory=list)
@@ -598,6 +762,106 @@ class Species(BaseModel):
         return self
 
     transition_state: TransitionState | None = None  # partial / hydrogen bonds, δ labels, [ ]‡ (ts.py)
+    # η² / η³ / η⁵ / η⁶ ligands on a metal (haptic.py, style-spec.md §21): [{metal: 11, atoms: [1, 2, 3, 4, 5]}]
+    haptic: list[Haptic] = Field(default_factory=list)
+    aromatic_circles: bool = False  # aromatic rings drawn as a circle in single bonds (style-spec.md §21)
+    loop: Loop | None = None  # a propagation loop beside the species (style-spec.md §15.6)
+
+    @model_validator(mode="after")
+    def _haptic(self):
+        if not self.haptic and not self.aromatic_circles:
+            return self
+        key = "haptic" if self.haptic else "aromatic_circles"
+        clash = [k for k, on in (("molfile", self.molfile is not None), ("polymer", self.polymer is not None),
+                                 ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                 ("transition_state", self.transition_state is not None)) if on]
+        if clash:
+            raise ValueError(f"{key} can't be combined with {', '.join(clash)}")
+        if self.haptic and self.align_to is not None:
+            raise ValueError("haptic can't be combined with align_to (a haptic complex has its own layout, aligned to nothing)")
+        seen: set[int] = set()
+        for h in self.haptic:
+            twice = seen & set(h.atoms)
+            if twice:
+                raise ValueError(f"haptic: atom {min(twice)} is in two haptic groups")
+            seen |= set(h.atoms)
+        rings = [h.ring for h in self.haptic if h.ring is not None]
+        if len(set(rings)) != len(rings):
+            raise ValueError(f"haptic: ring {rings[0]} is given twice")
+        return self
+    # atropisomers (atrop.py, style-spec.md §24): [{axis: "1-2", config: Ra}], each half marked as a ring in perspective
+    axial: list[Axial] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _axial(self):
+        if not self.axial:
+            return self
+        clash = [k for k, on in (("molfile", self.molfile is not None), ("polymer", self.polymer is not None),
+                                 ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                 ("transition_state", self.transition_state is not None), ("haptic", bool(self.haptic)),
+                                 ("aromatic_circles", self.aromatic_circles), ("coordination", bool(self.coordination))) if on]
+        if clash:
+            why = {"molfile": "draw the wedges in the molfile", "aromatic_circles": "a marked ring keeps its Kekulé bonds"}
+            raise ValueError(f"axial can't be combined with {clash[0]}" + (f" ({why[clash[0]]})" if clash[0] in why else ""))
+        return self
+
+    @model_validator(mode="after")
+    def _long_bonds_forced(self):
+        """A forced long_bonds factor on a species whose bonds follow their own rules is refused; auto
+        leaves them alone without a word."""
+        if isinstance(self.long_bonds, str):
+            return self
+        clash = [k for k, on in (("lewis", self.lewis not in (None, False)), ("polymer", self.polymer is not None),
+                                 ("transition_state", self.transition_state is not None)) if on]
+        if clash:
+            raise ValueError(f"long_bonds {self.long_bonds} can't be combined with {clash[0]} (its bonds are laid "
+                             "out by its own rules; use bond_lengths on one bond instead)" if clash[0] != "lewis" else
+                             f"long_bonds {self.long_bonds} can't be combined with lewis (lewis.bond_length sets its bonds)")
+        return self
+
+    # a metal's ligands at fixed directions (coordination.py, style-spec.md §22):
+    # [{metal: 5, shape: octahedral, ligands: [1, 2, 3, 4, 6, 7]}], the ligands in the shape's slot order
+    coordination: list[Coordination] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _coordination(self):
+        if not self.coordination:
+            return self
+        clash = [k for k, on in (("molfile", self.molfile is not None), ("polymer", self.polymer is not None),
+                                 ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
+                                 ("transition_state", self.transition_state is not None),
+                                 ("align_to", self.align_to is not None)) if on]
+        if clash:
+            why = {"molfile": "a molfile keeps its own layout", "align_to": "a coordination complex has its own "
+                   "layout, aligned to nothing"}
+            raise ValueError(f"coordination can't be combined with {clash[0]}"
+                             + (f" ({why[clash[0]]})" if clash[0] in why else ""))
+        metals = [c.metal for c in self.coordination]
+        if len(set(metals)) != len(metals):
+            raise ValueError("coordination: a metal is given twice")
+        seen: set[int] = set()
+        for c in self.coordination:
+            twice = seen & set(c.ligands)
+            if twice:
+                raise ValueError(f"coordination: atom {min(twice)} is a ligand of two metals (a bridging ligand is not drawn yet)")
+            seen |= set(c.ligands)
+        by_metal = {c.metal: c for c in self.coordination}
+        for k, h in enumerate(self.haptic):  # an η² / η³ group takes one slot, named by any of its atoms
+            where = f"haptic {k + 1} (metal {h.metal})"
+            c = by_metal.get(h.metal)
+            if c is None:
+                raise ValueError(f"{where}: its metal has no coordination entry; in a species with coordination, "
+                                 "give every haptic metal one (its η group takes a slot)")
+            if h.ring is not None:
+                raise ValueError(f"{where}: an η⁵ / η⁶ ring can't take a coordination slot (it is drawn in perspective "
+                                 "straight above or below its metal); leave coordination out: haptic lays out its "
+                                 "piano stool or sandwich")
+            named = [m for m in c.ligands if m in h.atoms]
+            if len(named) != 1:
+                raise ValueError(f"{where}: name its slot in coordination's ligands by one of its atoms {h.atoms} "
+                                 f"({'none' if not named else 'more than one'} listed)")
+        return self
+
     # [ structure ] with the overall charge at the top right (style-spec.md §20): true = {} (the net charge)
     bracket: Bracket | None = None
 
@@ -661,6 +925,18 @@ class Species(BaseModel):
                                  "its backbone, head to tail left to right)")
         return self
 
+    @field_validator("long_bonds", mode="before")
+    @classmethod
+    def _long_bonds_bool(cls, v):
+        return ("auto" if v else "off") if isinstance(v, bool) else v
+
+    @field_validator("long_bonds")
+    @classmethod
+    def _long_bonds(cls, v):
+        if not isinstance(v, str) and not 1.0 < v <= 2.0:
+            raise ValueError(f"long_bonds {v}: give auto, off, or a factor of the bond length above 1 (1.25, 1.5)")
+        return v
+
     @field_validator("bond_lengths")
     @classmethod
     def _bond_lengths(cls, v):
@@ -707,7 +983,7 @@ class Species(BaseModel):
 
     def map_pairs(self, key: str) -> list[tuple[int, int]]:
         """flip_about / wedge_on as (m, n) atom-map pairs."""
-        return [tuple(int(x) for x in str(p).split("-")) for p in getattr(self, key)]
+        return map_pairs(getattr(self, key))
 
     @model_validator(mode="after")
     def _lewis(self):
@@ -799,6 +1075,7 @@ class Step(BaseModel):
     omit: list[str] = Field(default_factory=list)  # products the bookkeeping uses but the drawing leaves out
     over: list[str] | None = None  # reactants drawn above the arrow (default: a later mechanism step's added ones)
     coefficients: dict[str, int | str] = Field(default_factory=dict)  # reactant -> text drawn before it ("n"; richtext)
+    label: Names | None = None  # the row's label, left of it (C19): the first step or a new_row step; a list: one line each
 
     @model_validator(mode="before")
     @classmethod
@@ -817,7 +1094,9 @@ class Step(BaseModel):
                 raise ValueError("give either stages or above/below, not both")
             if not self.stages:
                 raise ValueError("stages: give at least one")
-        for key in ("above", "below", "stages"):
+        if isinstance(self.label, list) and not self.label:
+            raise ValueError("label: give at least one line, or leave it out")
+        for key in ("above", "below", "stages", "label"):
             blank = [k for k, t in enumerate(_names(getattr(self, key)), 1) if not t.strip()]
             if blank:
                 raise ValueError(f"{key}: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
@@ -847,6 +1126,10 @@ class Step(BaseModel):
     @property
     def sources(self) -> list[str]:
         return _names(self.from_)
+
+    @property
+    def label_lines(self) -> list[str]:
+        return _names(self.label)
 
     @property
     def products(self) -> list[str]:
@@ -885,6 +1168,9 @@ class ResonanceStep(BaseModel):
     def _no_arrow_type(cls, data):
         if isinstance(data, dict) and "arrow_type" in data:
             raise ValueError("arrow_type belongs on a reaction step; a resonance step's arrows are always ↔")
+        if isinstance(data, dict) and "label" in data:
+            raise ValueError("label (a row label) goes on a reaction step that starts a row (the first step, or one "
+                             "with new_row: true), not on a resonance step; start the row with a reaction step")
         return data
 
     @model_validator(mode="after")
@@ -945,7 +1231,7 @@ class CycleStep(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
     from_: str | list[str] = Field(alias="from")
     to: str | list[str]
-    label: str | None = None  # drawn inside the circle, by the arc
+    label: Names | None = None  # drawn inside the circle, by the arc; a list: one line each, centered
     in_: list[CycleTail] = Field(default_factory=list, alias="in")  # entering: a tail that joins the arc
     out: list[CycleTail] = Field(default_factory=list)  # leaving: a tail that branches off it, with a head
     arrow_type: ArrowType = "forward"
@@ -970,6 +1256,21 @@ class CycleStep(BaseModel):
             raise ValueError("a cycle step's from / to names at least one species")
         return v
 
+    @field_validator("label")
+    @classmethod
+    def _label_lines(cls, v):
+        if isinstance(v, list):
+            if not v:
+                raise ValueError("label: give at least one line, or leave it out")
+            blank = [k for k, t in enumerate(v, 1) if not t.strip()]
+            if blank:
+                raise ValueError(f"label: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
+        return v
+
+    @property
+    def label_lines(self) -> list[str]:
+        return _names(self.label)
+
     @property
     def sources(self) -> list[str]:
         return [self.from_] if isinstance(self.from_, str) else list(self.from_)
@@ -979,8 +1280,119 @@ class CycleStep(BaseModel):
         return [self.to] if isinstance(self.to, str) else list(self.to)
 
 
+class BranchStep(BaseModel):
+    """One straight step of an off-cycle branch: `from` / `to` (a species, or a list drawn as a
+    scheme row with "+" between), conditions beside its arrow."""
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    from_: str | list[str] = Field(alias="from")
+    to: str | list[str]
+    above: Names | None = None
+    below: Names | None = None
+    arrow_type: ArrowType = "forward"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_cycle_keys(cls, data):
+        if isinstance(data, dict):
+            if "arrows" in data:
+                raise ValueError("a branch step has no curved arrows (draw a mechanism as a scheme)")
+            bad = [k for k in ("label", "in", "out") if k in data]
+            if bad:
+                raise ValueError(f"{'/'.join(bad)}: a branch step's text goes above / below its arrow, and its "
+                                 "species are in its from / to (tails are for steps on the circle)")
+        return data
+
+    @field_validator("arrow_type")
+    @classmethod
+    def _straight(cls, v):
+        if v == "retro":
+            raise ValueError("arrow_type retro is for retrosynthesis schemes; a branch step is a reaction "
+                             "(forward, equilibrium, no_reaction)")
+        return v
+
+    @field_validator("from_", "to")
+    @classmethod
+    def _not_empty(cls, v):
+        if isinstance(v, list) and not v:
+            raise ValueError("a branch step's from / to names at least one species")
+        return v
+
+    @model_validator(mode="after")
+    def _lines(self):
+        for key in ("above", "below"):
+            blank = [k for k, t in enumerate(_names(getattr(self, key)), 1) if not t.strip()]
+            if blank:
+                raise ValueError(f"{key}: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
+        return self
+
+    @property
+    def sources(self) -> list[str]:
+        return [self.from_] if isinstance(self.from_, str) else list(self.from_)
+
+    @property
+    def targets(self) -> list[str]:
+        return [self.to] if isinstance(self.to, str) else list(self.to)
+
+    @property
+    def above_lines(self) -> list[str]:
+        return _names(self.above)
+
+    @property
+    def below_lines(self) -> list[str]:
+        return _names(self.below)
+
+
+class CycleBranch(BaseModel):
+    """An off-cycle branch (style-spec.md §15.5): a chain of straight steps on the line from the
+    circle's centre through one species, entering the cycle (the last `to` is on the circle: a
+    precatalyst activated) or leaving it (the first `from` is: a resting state, deactivation).
+    `angle`: the line's direction (degrees counter-clockwise from 3 o'clock) in place of the radial."""
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    steps: list[BranchStep] = Field(min_length=1)
+    angle: float | None = None
+
+    @model_validator(mode="after")
+    def _chain(self):
+        for k, (a, b) in enumerate(zip(self.steps, self.steps[1:]), 1):
+            if a.targets != b.sources:
+                raise ValueError(f"branch step {k}: `to` {a.to!r} must be the `from` of step {k + 1} ({b.from_!r}); "
+                                 "a branch is one chain of steps")
+        return self
+
+    @property
+    def positions(self) -> list[list[str]]:
+        """Every place along the chain, from the first `from` to the last `to`."""
+        return [st.sources for st in self.steps] + [self.steps[-1].targets]
+
+    def ends(self, members: list[str]) -> tuple[str, list[list[str]]]:
+        """("in" | "out", the chain's places off the circle, from the circle outward), given the
+        circle's species. Raises when the chain doesn't have exactly one end (one species) on it."""
+        pos = self.positions
+        on = [k for k, p in enumerate(pos) if any(n in members for n in p)]
+        first, last = pos[0], pos[-1]
+        if not on:
+            raise ValueError("branch: neither end is a species on the circle; a branch enters the cycle (its last "
+                             "`to` is on the circle) or leaves it (its first `from` is)")
+        if on == [0, len(pos) - 1]:
+            raise ValueError("branch: both ends are on the circle; a branch has one end on it (a step between two "
+                             "species on the circle is a cycle step)")
+        if any(k not in (0, len(pos) - 1) for k in on):
+            raise ValueError(f"branch: {', '.join(n for k in on for n in pos[k] if n in members)} is on the circle "
+                             "partway along the chain; only one end of a branch is on it")
+        end = pos[on[0]]
+        if len(end) != 1:
+            raise ValueError(f"branch: its end on the circle is one species, not a list ({end})")
+        if on[0] == 0:
+            return "out", pos[1:]
+        return "in", pos[-2::-1]
+
+    @property
+    def species(self) -> list[str]:
+        return [n for p in self.positions for n in p]
+
+
 class Cycle(BaseModel):
-    """A catalytic cycle (references/scheme-schema.md, style-spec.md §15): species on a circle,
+    """A catalytic cycle (references/schema/cycles.md, style-spec.md §15): species on a circle,
     `start` at 12 o'clock (or `start_at`), the steps in order round it, the last back to the first."""
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     start: str | None = None  # default: the first step's `from` (a species of it, when that is a list)
@@ -989,6 +1401,7 @@ class Cycle(BaseModel):
     stack: Literal["auto", "row", "column"] = "auto"  # list positions: auto = column near 3/9 o'clock, else row
     center: str | None = None  # text in the middle
     steps: list[CycleStep] = Field(min_length=2)
+    branches: list[CycleBranch] = Field(default_factory=list)  # off-cycle chains (style-spec.md §15.5)
 
     def ordered_steps(self) -> list[CycleStep]:
         """The steps from `start` on (step k leaves positions[k])."""
@@ -1014,6 +1427,17 @@ class Cycle(BaseModel):
     def tail_species(self) -> list[str]:
         return [t.species for st in self.steps for t in st.in_ + st.out if t.species]
 
+    @property
+    def branch_species(self) -> list[str]:
+        """The species of the branches off the circle, branch by branch from the circle outward."""
+        out = []
+        for b in self.branches:
+            try:
+                out += [n for p in b.ends(self.members)[1] for n in p]
+            except ValueError:
+                out += [n for n in b.species if n not in self.members]
+        return out
+
     @model_validator(mode="after")
     def _closed(self):
         for k, st in enumerate(self.steps):
@@ -1032,11 +1456,39 @@ class Cycle(BaseModel):
         return self
 
 
+class NamedCycle(Cycle):
+    """One of several interacting cycles (`cycles:`): a cycle with a name, for `links`."""
+    name: str
+
+    @field_validator("name")
+    @classmethod
+    def _id(cls, v):
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", v):
+            raise ValueError(f"cycle name {v!r}: letters, digits and _, starting with a letter (it is part of SVG ids)")
+        return v
+
+
+class CycleLink(BaseModel):
+    """A link between two of `cycles:` (references/schema/cycles.md, "Interacting cycles"):
+    `mesh: [a, b]`, each a species on a circle standing for the step that leaves it. The two steps
+    are one event (transmetalation, SET); their arcs touch (cycles turning opposite ways run
+    alongside like gears, the same way antiparallel). A species made in one cycle and used in
+    another is drawn twice instead, as a tail of each (two names, one SMILES)."""
+    model_config = ConfigDict(extra="forbid")
+    mesh: list[str] = Field(min_length=2, max_length=2)
+
+    @model_validator(mode="after")
+    def _two(self):
+        if self.mesh[0] == self.mesh[1]:
+            raise ValueError(f"mesh: {self.mesh[0]!r} twice; a mesh names a step of each of two cycles")
+        return self
+
+
 class Layout(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     width: float | None = Field(None, gt=0)  # pt; rows wrap to stay within it (default: preset scheme.wrap_width)
     # pt between the ink boxes of species drawn side by side (a spec without steps or cycle); default: the pitch a
-    # '+' would give, 2 x scheme.plus_gap + the '+' width (layout.m1_placed; inbox 2026-12-07)
+    # '+' would give, 2 x scheme.plus_gap + the '+' width (placed.m1_placed; inbox 2026-12-07)
     species_gap: float | None = Field(None, ge=0)
 
 
@@ -1063,7 +1515,7 @@ def kept_products(src: list[str], prev: list[str]) -> int:
 
 SCHEMA_VERSION = 1  # the spec schema this version reads: a spec's optional top-level `schema:` (missing: 1)
 
-# Deprecated spec keys (references/scheme-schema.md, Compatibility): old dotted path -> new dotted
+# Deprecated spec keys (references/schema/index.md, Compatibility): old dotted path -> new dotted
 # path with the same parent, `*` for every entry of a mapping or list ("species.*.old_key" ->
 # "species.*.new_key"). A spec with an old key still validates, rewritten to the new key, and
 # validate.py prints `deprecated: <old> → use <new>`. Keys are removed only in schema 2. Empty:
@@ -1125,8 +1577,13 @@ class Spec(BaseModel):
     species: dict[str, Species] = Field(min_length=1)
     steps: list[AnyStep] | None = None
     cycle: Cycle | None = None  # a catalytic cycle, in place of steps
+    cycles: list[NamedCycle] | None = Field(None, min_length=2)  # interacting cycles, in place of steps / cycle
+    links: list[CycleLink] = Field(default_factory=list)  # between `cycles`
+    arrange: Literal["row", "column"] = "row"  # `cycles`: the first meshed pair side by side or stacked
     layout: Layout = Field(default_factory=Layout)
     numbers: dict[str, int | str] | None = None
+    # text under a species, after its number (C18): richtext markup, a list for several lines
+    captions: dict[str, Names] | None = None
     align: Literal["auto"] | bool = "auto"
     arrow_head: Literal["standard", "large"] | None = None  # reaction, equilibrium and ↔ heads; default: the preset's
     labels: dict[int, str] = Field(default_factory=dict)  # atom-map number -> drawn symbol (X) or registry text label (L, dppf); chemistry keeps the SMILES element
@@ -1150,7 +1607,7 @@ class Spec(BaseModel):
 
     @model_validator(mode="after")
     def _species_gap_m1(self):
-        if self.layout.species_gap is not None and (self.steps is not None or self.cycle is not None):
+        if self.layout.species_gap is not None and (self.steps is not None or self.all_cycles):
             raise ValueError("layout.species_gap spaces species drawn side by side: not with steps or cycle")
         return self
 
@@ -1241,7 +1698,10 @@ class Spec(BaseModel):
                 mols = formula_mols(sp, base, name)
             except (ValueError, FileNotFoundError, RuntimeError):
                 continue
-            generic = sum(formulas.count(m, set(self.labels))[2] for m in mols) - (2 * len(mols) if sp.polymer else 0)
+            if sp.polymer is not None and (sp.polymer.crosslink is not None or any(u.repeats for u in sp.polymer.units)):
+                raise ValueError(f"species {name}: formula can't be checked on a polymer with repeats or a crosslink "
+                                 "(its repeat unit holds other repeats or chains); leave formula out")
+            generic = sum(formulas.count(m, set(self.labels))[2] for m in mols) - (sum(polymer_stars(m) for m in mols) if sp.polymer else 0)
             if generic:
                 raise ValueError(f"species {name}: formula can't be checked: the structure has {generic} generic "
                                  "atom(s) (*, an R group, or an atom drawn as a labels: text), which a formula "
@@ -1251,25 +1711,33 @@ class Spec(BaseModel):
     @model_validator(mode="after")
     def _scheme(self):
         names = set(self.species)
-        for key, n in [("numbers", k) for k in self.numbers or {}] + [
+        for key, n in [("numbers", k) for k in self.numbers or {}] + [("captions", k) for k in self.captions or {}] + [
                 ("align_to", sp.align_to) for sp in self.species.values() if sp.align_to]:
             if n not in names:
                 raise ValueError(f"{key}: unknown species {n!r}")
         blank = [n for n, t in (self.numbers or {}).items() if not str(t).strip()]
         if blank:
             raise ValueError(f"numbers: {blank[0]}'s number is empty; leave {blank[0]} out of numbers")
+        for n, v in (self.captions or {}).items():
+            if isinstance(v, list) and not v:
+                raise ValueError(f"captions: {n}: give at least one line, or leave {n} out of captions")
+            blank = [k for k, t in enumerate(_names(v), 1) if not t.strip()]
+            if blank:
+                raise ValueError(f"captions: {n}: line {blank[0]} is empty; leave it out (an empty line draws nothing)")
         lewis = [n for n, sp in self.species.items() if sp.lewis_mode]
         ts_names = [n for n, sp in self.species.items() if sp.transition_state is not None]
-        if self.cycle is not None and ts_names:
+        if self.all_cycles and ts_names:
             raise ValueError(f"transition_state species can't be in a catalytic cycle (its species are intermediates): "
                              f"{', '.join(ts_names)}; draw the transition state in a scheme step")
+        if self.cycles is not None:
+            return self._check_cycles(names, lewis)
+        if self.links or "arrange" in self.model_fields_set:
+            raise ValueError("links and arrange are for interacting cycles (`cycles:`)")
         if self.cycle is not None:
             return self._check_cycle(names, lewis)
         if self.steps and lewis:
             raise ValueError(f"lewis species are drawn only as single species (a spec without steps), not in schemes: {', '.join(lewis)}")
         if not self.steps:
-            if self.numbers:
-                raise ValueError("numbers need steps (a scheme)")
             if self.overrides.arrows:
                 raise ValueError("overrides.arrows need steps with arrows")
             return self
@@ -1297,21 +1765,9 @@ class Spec(BaseModel):
                     if n not in names:
                         raise ValueError(f"step {i}: unknown species {n!r}")
                 for n in st.resonance:
-                    sp = self.species[n]
-                    if sp.transition_state is not None:
-                        raise ValueError(f"step {i}: transition_state species {n!r} can't be a resonance contributor "
-                                         "(its partial bonds carry no electron bookkeeping)")
-                    if sp.bracket is not None:
-                        raise ValueError(f"step {i}: bracket species {n!r} can't be a resonance contributor: the "
-                                         "contributors already sit in the resonance brackets (leave bracket out)")
-                    if sp.chair is not None:
-                        raise ValueError(f"step {i}: chair species {n!r} can't be a resonance contributor: contributors "
-                                         "are aligned to each other, and a chair aligns to nothing (draw the "
-                                         "contributors without chair)")
-                    if sp.polymer is not None:
-                        raise ValueError(f"step {i}: polymer species {n!r} can't be a resonance contributor: contributors "
-                                         "are aligned to each other, and a polymer aligns to nothing (this may come "
-                                         "in a later version; draw a SMILES species with chain_ends instead)")
+                    why = features.resonance_refusal(self.species[n], n)
+                    if why:
+                        raise ValueError(f"step {i}: {why}")
                 if prev and prev[0] != st.resonance[0]:
                     raise ValueError(f"step {i}: the first contributor {st.resonance[0]!r} must be the previous step's "
                                      f"first product (it has {prev}); the bracket opens with it and the other "
@@ -1321,6 +1777,14 @@ class Spec(BaseModel):
                     [occurrence(n, True) for n in st.resonance[1:]]
                 prev, prev_ids = written, st.products
                 continue
+            if st.label is not None and i > 1 and not st.new_row:
+                raise ValueError(f"step {i}: label (a row label) goes on the step that starts a row: the first step, "
+                                 "or one with new_row: true (a row the scheme wraps onto has no label)")
+            if st.arrows:
+                looped = [n for n in st.sources + st.products if n in self.species and self.species[n].loop is not None]
+                if looped:
+                    raise ValueError(f"step {i}: {', '.join(looped)} has a loop; a mechanism step's species can't (the "
+                                     "loop stands for steps the curved arrows would draw; leave loop out)")
             if st.new_row and not st.sources:
                 raise ValueError(f"step {i}: a step with new_row needs `from` (it starts a new sequence)")
             src = st.sources or prev
@@ -1336,6 +1800,16 @@ class Spec(BaseModel):
                     raise ValueError(f"step {i}: transition_state species {tsn[0]!r} can't be in a step with curved "
                                      "arrows (electrons can't be counted through its partial bonds); draw the "
                                      "transition state between plain steps: reactants -> [TS] -> products")
+                hap = [n for n in src + st.products + list(st.omit) if n in self.species and self.species[n].haptic]
+                if hap:
+                    raise ValueError(f"step {i}: haptic species {hap[0]!r} can't be in a step with curved arrows "
+                                     "(electrons can't be counted through its η bonds); draw it in a plain step")
+                arom = [n for n in src + st.products + list(st.omit) if n in self.species
+                        and self.species[n].aromatic_circles]
+                if arom:
+                    raise ValueError(f"step {i}: species {arom[0]!r} with aromatic_circles can't be in a step with curved "
+                                     "arrows (the arrows move its rings' double bonds, which a circle hides); leave "
+                                     "aromatic_circles out")
                 poly = [n for n in src + st.products if self.species[n].polymer is not None]
                 if poly:
                     raise ValueError(f"step {i}: polymer species {poly[0]!r} can't be in a step with curved arrows (its "
@@ -1348,10 +1822,12 @@ class Spec(BaseModel):
                                  "omitted, omit: [...]): the steps form one linear chain; start another with new_row: true")
             if not st.products:
                 raise ValueError(f"step {i}: `to` is empty")
-            numbered = [n for n in st.omit if n in (self.numbers or {})]
-            if numbered:
-                raise ValueError(f"step {i}: omit: {', '.join(numbered)} has a compound number, but an omitted "
-                                 "product is not drawn; drop it from `numbers:` or keep it drawn")
+            for key, tags in (("numbers", self.numbers), ("captions", self.captions)):
+                tagged = [n for n in st.omit if n in (tags or {})]
+                if tagged:
+                    what = "a compound number" if key == "numbers" else "a caption"
+                    raise ValueError(f"step {i}: omit: {', '.join(tagged)} has {what}, but an omitted "
+                                     f"product is not drawn; drop it from `{key}:` or keep it drawn")
             if st.over is not None:
                 bad = [n for n in st.over if n not in src[kept:]]
                 if bad:
@@ -1379,8 +1855,92 @@ class Spec(BaseModel):
                                  "(steps are 1-based, arrow indices 0-based; a resonance step counts its lists in order)")
         return self
 
-    def _check_cycle(self, names: set[str], lewis: list[str]):
-        c = self.cycle
+    @property
+    def all_cycles(self) -> list[Cycle]:
+        """The spec's cycles: `cycle`, or each of `cycles` (empty for a scheme or species)."""
+        return [self.cycle] if self.cycle is not None else list(self.cycles or [])
+
+    def cycle_of(self, name: str) -> Cycle | None:
+        """The cycle that has species `name` on its circle."""
+        return next((c for c in self.all_cycles if name in c.members), None)
+
+    def _check_cycles(self, names: set[str], lewis: list[str]):
+        if self.steps or self.cycle is not None:
+            raise ValueError("give one of steps (a scheme), cycle or cycles")
+        cyc = self.cycles
+        seen: set[str] = set()
+        for c in cyc:
+            if c.name in seen:
+                raise ValueError(f"cycles: two cycles are named {c.name!r}")
+            seen.add(c.name)
+            if "start_at" in c.model_fields_set:
+                raise ValueError(f"cycles: {c.name}: start_at is set by the meshes (each meshed arc faces its "
+                                 "partner); leave it out and use `arrange: row | column`")
+        members = [n for c in cyc for n in c.members]
+        dup = sorted({n for n in members if members.count(n) > 1})
+        if dup:
+            raise ValueError(f"cycles: {', '.join(dup)} on two circles; each species is drawn once "
+                             "(one made in a cycle and used in another: give it a second name, a tail of each)")
+        for c in cyc:
+            self._check_cycle(names - set(members) | set(c.members), lewis, c, f"cycle {c.name}", unused=False)
+        tails = [n for c in cyc for n in c.tail_species]
+        for ln in self.links:
+            where = []
+            for n in ln.mesh:
+                c = self.cycle_of(n)
+                if c is None:
+                    raise ValueError(f"links: {n!r} is not a species on a cycle (a link names the species "
+                                     "whose step it joins)")
+                where.append(c)
+            if where[0] is where[1]:
+                raise ValueError(f"links: {ln.mesh[0]!r} and {ln.mesh[1]!r} are on the same cycle "
+                                 f"({where[0].name}); a mesh joins two cycles")
+        dup = sorted({n for n in tails if tails.count(n) > 1})
+        if dup:
+            raise ValueError(f"cycles: tail species {', '.join(dup)} used twice; each is drawn once "
+                             "(give the second its own name)")
+        meshes = self.links
+        steps = [n for ln in meshes for n in ln.mesh]
+        for n in steps:
+            if steps.count(n) > 1:
+                raise ValueError(f"links: the step from {n!r} is in two meshes; a step meshes once")
+        # the meshes must join every cycle in a tree (each later cycle placed by one partner)
+        parent = {c.name: c.name for c in cyc}
+
+        def root(x: str) -> str:
+            while parent[x] != x:
+                x = parent[x]
+            return x
+        for ln in meshes:
+            a, b = (root(self.cycle_of(n).name) for n in ln.mesh)
+            if a == b:
+                raise ValueError(f"links: mesh {ln.mesh} closes a ring of meshes; the meshes join the cycles "
+                                 "in a chain or tree (a pair of cycles meshes once)")
+            parent[a] = b
+        apart = sorted({root(c.name) for c in cyc})
+        if len(apart) > 1:
+            groups = [sorted(c.name for c in cyc if root(c.name) == r) for r in apart]
+            raise ValueError(f"cycles: the meshes leave {' and '.join('/'.join(g) for g in groups)} apart; "
+                             "every cycle meshes with another")
+        meshed = {n for ln in meshes for n in ln.mesh}
+        for c in cyc:
+            for b, br in enumerate(c.branches, 1):
+                end = br.positions[0 if br.ends(c.members)[0] == "out" else -1][0]
+                if end in meshed and br.angle is None:
+                    raise ValueError(f"cycle {c.name} branch {b}: {end!r} is meshed; the line from its circle's "
+                                     "centre through it points at the partner cycle: give the branch an `angle`")
+        branch = [n for c in cyc for n in c.branch_species]
+        dup = sorted({n for n in branch if branch.count(n) > 1})
+        if dup:
+            raise ValueError(f"cycles: branch species {', '.join(dup)} used twice; each is drawn once")
+        unused = sorted(names - set(members) - set(tails) - set(branch))
+        if unused:
+            raise ValueError(f"species not used in the cycles: {', '.join(unused)}")
+        return self
+
+    def _check_cycle(self, names: set[str], lewis: list[str], c: Cycle | None = None, what: str = "cycle",
+                     unused: bool = True):
+        c = c or self.cycle
         if self.steps:
             raise ValueError("give either steps (a scheme) or cycle, not both")
         if lewis:
@@ -1390,20 +1950,39 @@ class Spec(BaseModel):
         for k, st in enumerate(c.steps, 1):
             for n in st.sources + st.targets:
                 if n not in names:
-                    raise ValueError(f"cycle step {k}: unknown species {n!r}")
+                    raise ValueError(f"{what} step {k}: unknown species {n!r}")
             for t in st.in_ + st.out:
                 if t.species is not None and t.species not in names:
-                    raise ValueError(f"cycle step {k}: tail species {t.species!r} is not in species")
+                    raise ValueError(f"{what} step {k}: tail species {t.species!r} is not in species")
                 if t.species in c.members:
-                    raise ValueError(f"cycle step {k}: {t.species!r} is on the circle; a tail's species is drawn "
+                    raise ValueError(f"{what} step {k}: {t.species!r} is on the circle; a tail's species is drawn "
                                      "outside it (give it its own name, or write it as text)")
         tails = c.tail_species
         dup = sorted({n for n in tails if tails.count(n) > 1})
         if dup:
-            raise ValueError(f"cycle: tail species {', '.join(dup)} used twice; each is drawn once")
-        unused = sorted(names - set(c.members) - set(tails))
-        if unused:
-            raise ValueError(f"species not used in the cycle: {', '.join(unused)}")
+            raise ValueError(f"{what}: tail species {', '.join(dup)} used twice; each is drawn once")
+        circles = {n for cy in self.all_cycles for n in cy.members}
+        for b, br in enumerate(c.branches, 1):
+            try:
+                _, chain = br.ends(c.members)
+            except ValueError as e:
+                raise ValueError(f"{what} {e}".replace("branch:", f"branch {b}:", 1)) from None
+            for n in br.species:
+                if n not in names and n not in circles:
+                    raise ValueError(f"{what} branch {b}: unknown species {n!r}")
+            for n in (n for p in chain for n in p):
+                if n in circles:
+                    raise ValueError(f"{what} branch {b}: {n!r} is on a circle; a branch's other species are drawn "
+                                     "off it (give it its own name)")
+                if n in tails:
+                    raise ValueError(f"{what} branch {b}: {n!r} is a tail species; each species is drawn once "
+                                     "(give it its own name)")
+        dup = sorted({n for n in c.branch_species if c.branch_species.count(n) > 1})
+        if dup:
+            raise ValueError(f"{what}: branch species {', '.join(dup)} used twice; each is drawn once")
+        left = sorted(names - set(c.members) - set(tails) - set(c.branch_species))
+        if unused and left:
+            raise ValueError(f"species not used in the cycle: {', '.join(left)}")
         return self
 
     def arrow_override(self, step: int, index: int) -> ArrowOverride:
@@ -1415,8 +1994,8 @@ class Spec(BaseModel):
     def order(self) -> list[str]:
         """Species in drawing order, left to right and row by row (a cycle: round the circle from
         its start, then the tails' species)."""
-        if self.cycle is not None:
-            return self.cycle.members + self.cycle.tail_species
+        if self.all_cycles:
+            return [n for c in self.all_cycles for n in c.members + c.tail_species + c.branch_species]
         if not self.steps:
             return list(self.species)
         out: list[str] = []
@@ -1438,6 +2017,10 @@ class Spec(BaseModel):
         if i == 1 or isinstance(st, ResonanceStep) or st.new_row:
             return 0
         return kept_products(st.sources, self.steps[i - 2].drawn_products)
+
+    def caption_lines(self, name: str) -> list[str]:
+        """Species `name`'s caption, one string per line ([] without one)."""
+        return _names((self.captions or {}).get(name))
 
     def over_names(self, i: int) -> list[str]:
         """Step i (1-based): the reactants drawn above its arrow: its `over`, else the reactants
@@ -1478,19 +2061,16 @@ def resolve_molfile(ref: str, base_dir: Path) -> Path:
     raise FileNotFoundError(f"molfile {ref!r} not found relative to {base_dir} or {REPO_ROOT}")
 
 
-def _parsed(sp: Species, base_dir: Path, name: str = ""):
+def parse_species(sp: Species, base_dir: Path, name: str = ""):
     """(mol, from a molfile). Atoms in the species' triplet: carry chem.TRIPLET_PROP."""
     try:
-        if sp.polymer is not None:
-            mol, from_file = polymer.assemble(sp.polymer), False
-        elif sp.transition_state is not None:
-            t = sp.transition_state
-            mol, from_file = ts_mod.parse(sp.smiles, t.pairs("partial"), t.pairs("hbond"), sp.kekule), False
-        elif sp.smiles is not None:
-            mol, from_file = chem.parse_smiles(sp.smiles, sp.kekule, hypervalent=sp.lewis not in (None, False)), False
-        else:
+        mol, from_file = features.source(sp), False  # a polymer, a transition state
+        if mol is None and sp.smiles is not None:
+            mol = chem.parse_smiles(sp.smiles, sp.kekule, hypervalent=sp.lewis not in (None, False))
+        elif mol is None:
             mol, from_file = chem.parse_molfile(resolve_molfile(sp.molfile, base_dir).read_text(), sp.kekule), True
         mol = chem.show_hs(mol, sp.show_h)
+        features.mark(mol, sp)
         mark_triplets(mol, sp.triplet)
         mark_chain_ends(mol, sp.chain_ends)
     except ValueError as e:
@@ -1498,18 +2078,25 @@ def _parsed(sp: Species, base_dir: Path, name: str = ""):
     return mol, from_file
 
 
+def polymer_stars(mol: Chem.Mol) -> int:
+    """A repeat unit's connection points (its unmapped `*`: head, tail and any graft's free end), which a polymer's
+    formula doesn't count as generic atoms."""
+    return sum(1 for a in mol.GetAtoms() if a.GetAtomicNum() == 0 and not a.GetAtomMapNum())
+
+
 def formula_mols(sp: Species, base_dir: Path, name: str = "") -> list[Chem.Mol]:
     """What a species' formula counts (formula.py): the parsed species, or a polymer's repeat units
     (each with its two unmapped `*`, which the caller discounts)."""
     if sp.polymer is not None:
+        units = sp.polymer.units + (sp.polymer.crosslink.polymer.units if sp.polymer.crosslink else [])
         try:
-            return [chem.parse_smiles(u.smiles) for u in sp.polymer.units]
+            return [chem.parse_smiles(u.smiles) for u in units]
         except ValueError as e:
             raise ValueError(f"species {name}: {e}") from None
-    return [_parsed(sp, base_dir, name)[0]]
+    return [parse_species(sp, base_dir, name)[0]]
 
 
-def _atom_id(a) -> str:
+def atom_id(a) -> str:
     """The show_carbons / triplet id: the atom-map number if set, else the 1-based index."""
     return str(a.GetAtomMapNum() or a.GetIdx() + 1)
 
@@ -1521,7 +2108,7 @@ def mark_triplets(mol: Chem.Mol, ids: list[int | str]) -> None:
         return
     # an atom-map number wins over an unmapped atom's index that happens to equal it
     # (c1ccc(cc1)[C:10]c1ccccc1: the ring atom at index 10 is not atom 10)
-    by_id = {_atom_id(a): a for a in sorted(mol.GetAtoms(), key=lambda a: a.GetAtomMapNum() > 0)}
+    by_id = {atom_id(a): a for a in sorted(mol.GetAtoms(), key=lambda a: a.GetAtomMapNum() > 0)}
     for x in sorted(want, key=lambda t: (len(t), t)):
         a = by_id.get(x)
         if a is None:
@@ -1548,508 +2135,4 @@ def mark_chain_ends(mol: Chem.Mol, maps: list[int]) -> None:
 def parsed_species(spec: Spec, base_dir: Path) -> dict[str, Chem.Mol]:
     """Each species as parsed (Kekulé, explicit H atoms kept, abbreviations not collapsed):
     the full chemistry, for electron bookkeeping."""
-    return {n: _parsed(sp, base_dir, n)[0] for n, sp in spec.species.items()}
-
-
-def check_maps(spec: Spec, base_dir: Path) -> None:
-    """Every `labels` map number must be on an atom of some species, and every species'
-    charge_labels map number on one of its atoms."""
-    parsed = parsed_species(spec, base_dir)
-    maps = {a.GetAtomMapNum() for m in parsed.values() for a in m.GetAtoms()}
-    unknown = sorted(set(spec.labels) - maps)
-    if unknown:
-        raise ValueError(f"labels: no atom has map number {', '.join(map(str, unknown))}")
-    hl_atoms, hl_bonds = highlight_colors(spec.highlight, "")
-    unknown = sorted(set(hl_atoms) - maps)
-    if unknown:
-        raise ValueError(f"highlight: atom {', '.join(map(str, unknown))}: no species has that map number")
-    bonded = {frozenset((b.GetBeginAtom().GetAtomMapNum(), b.GetEndAtom().GetAtomMapNum()))
-              for m in parsed.values() for b in m.GetBonds()}
-    for pair in hl_bonds:
-        if pair not in bonded:
-            a, b = sorted(pair)
-            raise ValueError(f"highlight: bond {a}-{b}: no species has a bond between atoms {a} and {b}")
-    for name, mol in parsed.items():
-        unknown = sorted(set(spec.species[name].charge_labels) - {a.GetAtomMapNum() for a in mol.GetAtoms()})
-        if unknown:
-            raise ValueError(f"species {name}: charge_labels: no atom has map number {', '.join(map(str, unknown))}")
-        unknown = sorted(set(spec.species[name].show_lone_pairs) - {a.GetAtomMapNum() for a in mol.GetAtoms()})
-        if unknown:
-            raise ValueError(f"species {name}: show_lone_pairs: no atom has map number {', '.join(map(str, unknown))} "
-                             "(it lists atom-map numbers: [OH:1] is 1)")
-        salt =spec.species[name].salt
-        if salt is not None and salt.atom is not None:
-            on = [a for a in mol.GetAtoms() if a.GetAtomMapNum() == salt.atom]
-            if len(on) != 1:
-                raise ValueError(f"species {name}: salt: atom {salt.atom}: "
-                                 f"{'no atom has' if not on else f'{len(on)} atoms have'} that map number; "
-                                 f"give the map on the amine ([NH2:{salt.atom}]), or write salt: {salt.text} "
-                                 "for the salt after the whole structure")
-            if on[0].GetFormalCharge():
-                raise ValueError(f"species {name}: salt: atom {salt.atom} is charged; a salt is drawn on the free base "
-                                 f"([NH2:{salt.atom}], not [NH3+:{salt.atom}]) with salt: {{atom: {salt.atom}, text: ...}}")
-        bare = [_atom_id(a) for a in mol.GetAtoms()
-                if a.GetAtomicNum() == 0 and not a.HasProp(chem.POLY_END) and a.GetAtomMapNum() not in spec.labels
-                and not a.HasProp("atomLabel") and not a.HasProp("molFileAlias")]
-        if bare:  # nothing to draw for it: no label text, not a chain end (inbox 2026-11-25)
-            raise ValueError(f"species {name}: atom {', '.join(bare)} is a '*' with nothing to draw: give it a "
-                             "`labels:` symbol (labels: {k: R}) or, if it is a polymer chain end, list it in "
-                             "`chain_ends:`; a '*' needs a map number ([*:k]) for either")
-
-
-def with_charges(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
-    """The drawing's charge options: circled signs (the species' circled_charges, else the
-    spec's charges.circled) and charge_labels texts. Display only: electrons.py keeps the
-    SMILES formal charges."""
-    sp = spec.species[name]
-    circled = spec.charges.circled if sp.circled_charges is None else sp.circled_charges
-    atoms = [replace(a, charge_label=sp.charge_labels[a.map]) if a.map in sp.charge_labels else a for a in mol.atoms]
-    return replace(mol, atoms=atoms, circled_charges=circled)
-
-
-def with_salt(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
-    """The species' salt (Species.salt): on the molecule (drawn after the structure) or on the
-    atom with its map number (drawn in that label, draw_mol.layout_label). Display only."""
-    salt = spec.species[name].salt
-    if salt is None:
-        return mol
-    if salt.atom is None:
-        return replace(mol, salt=salt.text)
-    on = [a for a in mol.atoms if a.map == salt.atom]
-    hint = f"; write salt: {salt.text} for the salt after the whole structure"
-    if not on:
-        raise ValueError(f"species {name}: salt: atom {salt.atom}: no drawn atom has that map number "
-                         f"(not in the SMILES, or inside an abbreviation){hint}")
-    if not is_labeled(mol, on[0].idx):
-        raise ValueError(f"species {name}: salt: atom {salt.atom} has no label to put it in{hint}")
-    if salt_blocked(mol, on[0].idx):  # no free end (a chain N): its ion pair, else beside the structure (user, 2026-12-04)
-        return ion_pair(mol, on[0].idx, salt.text) or replace(mol, salt=salt.text, salt_at=on[0].idx)
-    return replace(mol, atoms=[replace(a, salt=salt.text) if a.map == salt.atom else a for a in mol.atoms])
-
-
-HYDROHALIDE = re.compile(r"^H(F|Cl|Br|I)$")
-ION_RADII = (1.0, 1.25, 1.5, 1.75, 2.0)  # counterion distances tried, in bond lengths (hand-placed, unmeasured)
-ION_STEP = 15  # degrees between the directions tried
-ION_BOX = (-0.35, -0.65, 1.25, 0.4)  # the X⁻ label and its sign (upper right) around its atom point, in bond lengths (x0, y0, x1, y1; y down)
-ION_CLEAR = 0.15  # its least distance from a bond or another label's box, in bond lengths
-LABEL_HALF = 0.4  # a label's half-size around its atom for the clearance, in bond lengths
-
-
-def ion_pair(mol: chem.Molecule, i: int, text: str) -> chem.Molecule | None:
-    """A hydrohalide salt (HCl, HBr, HI, HF) on a tertiary amine N whose label has no free end for
-    "·HX" (a chain N): the N drawn protonated, N⁺ with an explicit N–H bond (a bond length, on the
-    bisector of its widest gap between bonds), and the halide as a free X⁻ in the open space nearest
-    that H, the way the salt is drawn by hand (user, 2026-12-04). An NH label with three bonds can't
-    be stored: ChemDraw re-lays it with the H beside N, through a bond (phase 8 re-save). Display
-    only: the SMILES stays the free base. None when the text is not a hydrohalide, the atom is not
-    an uncharged N with three bonds and no H, or no spot is free."""
-    m = HYDROHALIDE.match(text.strip())
-    a = mol.atoms[i]
-    nbs = mol.neighbors(i)
-    if m is None or a.element != "N" or a.charge or a.num_h or a.abbrev is not None or len(nbs) != 3:
-        return None
-    lengths = [math.dist(mol.atoms[b.a].p, mol.atoms[b.b].p) for b in mol.bonds]
-    bl = sorted(lengths)[len(lengths) // 2]
-    angs = sorted(math.atan2(mol.atoms[j].y - a.y, mol.atoms[j].x - a.x) % (2 * math.pi) for j, _ in nbs)
-    gaps = [((angs[(k + 1) % 3] + (2 * math.pi if k == 2 else 0)) - angs[k], angs[k]) for k in range(3)]
-    widest = max(w for w, _ in gaps)  # of (nearly) equal gaps, the most vertical: the H above / below N
-    want = min((lo + w / 2 for w, lo in gaps if w > widest - math.radians(1)), key=lambda t: abs(math.cos(t)))
-    hdir = (math.cos(want), math.sin(want))
-    h = chem.Atom(idx=len(mol.atoms), id="", element="H", x=a.x + hdir[0] * bl, y=a.y + hdir[1] * bl)
-    nh = replace(a, charge=1, lone_pairs=max(0, a.lone_pairs - 1))
-    atoms = [nh if b.idx == i else b for b in mol.atoms] + [h]
-    bonds = mol.bonds + [chem.Bond(idx=len(mol.bonds), a=i, b=h.idx)]
-    trial = replace(mol, atoms=atoms, bonds=bonds)
-    boxes = [(b.x - LABEL_HALF * bl, b.y - LABEL_HALF * bl, b.x + LABEL_HALF * bl, b.y + LABEL_HALF * bl)
-             for b in atoms if is_labeled(trial, b.idx)]
-    segs = [(atoms[b.a].p, atoms[b.b].p) for b in bonds]
-
-    def free(x: float, y: float) -> bool:
-        box = (x + ION_BOX[0] * bl, y + ION_BOX[1] * bl, x + ION_BOX[2] * bl, y + ION_BOX[3] * bl)
-        return (all(segment_box_dist(p, q, box) >= ION_CLEAR * bl for p, q in segs)
-                and all(_box_gap(box, o) >= ION_CLEAR * bl for o in boxes))
-    ids = [int(b.id) for b in mol.atoms if b.id.isdigit()]
-    h = replace(h, id=str(max(ids, default=0) + 1))
-    atoms[-1] = h
-    for r in ION_RADII:
-        spots = sorted(range(0, 360, ION_STEP), key=lambda d: abs((math.radians(d) - want + math.pi) % (2 * math.pi)
-                                                                   - math.pi))
-        for d in spots:
-            x, y = a.x + r * bl * math.cos(math.radians(d)), a.y + r * bl * math.sin(math.radians(d))
-            if free(x, y):
-                ion = chem.Atom(idx=len(atoms), id=str(int(h.id) + 1), element=m[1], x=x, y=y, charge=-1,
-                                lone_pairs=4)
-                return replace(mol, atoms=atoms + [ion], bonds=bonds)
-    return None
-
-
-def _box_gap(a: tuple, b: tuple) -> float:
-    dx = max(a[0] - b[2], b[0] - a[2], 0.0)
-    dy = max(a[1] - b[3], b[1] - a[3], 0.0)
-    return (dx * dx + dy * dy) ** 0.5
-
-
-def with_spin(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
-    """The species' triplet: atoms drawn with two unpaired electrons in place of the singlet's
-    pair (chem.nonbonding). The ids are checked against the parsed species (mark_triplets)."""
-    ids = {str(x) for x in spec.species[name].triplet}
-    if not ids or not any(a.singlet and a.id in ids for a in mol.atoms):
-        return mol
-    return replace(mol, atoms=[replace(a, singlet=False, lone_pairs=a.lone_pairs - 1, radicals=2)
-                               if a.singlet and a.id in ids else a for a in mol.atoms])
-
-
-def relabel(spec: Spec, mol: chem.Molecule) -> chem.Molecule:
-    """The drawing's atoms with `labels` symbols in place of their stand-in elements. A registry
-    text label (L, Ln, dppf; abbrev.py) on an atom without H is drawn as an abbreviation (Lₙ,
-    reversed and centered by §3.5); a plain symbol (X, R) as an element, marked `generic` (its
-    CDXML node is a GenericNickname, not that element: Y is not yttrium). An apostrophe is drawn
-    as a prime: R' as R′ (U+2032; fontmetrics.GLYPH_FALLBACK_FILE where Heros stands in)."""
-    if not spec.labels or not any(a.map in spec.labels for a in mol.atoms):
-        return mol
-    reg = spec.registry
-
-    def one(a: chem.Atom) -> chem.Atom:
-        t = spec.labels[a.map]
-        e = reg.get(t)
-        if e is not None and e.kind == "text" and not a.num_h:
-            return replace(a, abbrev=t, abbrev_info=abbrev.info(t, reg), lone_pairs=0, radicals=0)
-        return replace(a, element=t.replace("'", PRIME), generic=True)
-    return replace(mol, atoms=[one(a) if a.map in spec.labels else a for a in mol.atoms])
-
-
-def with_highlight(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
-    """The spec's and the species' highlight colours on the drawn atoms and bonds (Atom.color,
-    Bond.color; black: none). The species' own colours win over the spec's. Display only. Every
-    map and bond the species names must be drawn; the spec's apply where they are (check_maps
-    checks that each is somewhere)."""
-    sp = spec.species[name]
-    if not spec.highlight and not sp.highlight:
-        return mol
-    where = f"species {name}: "
-    atoms, bonds = highlight_colors(spec.highlight, "")
-    own_atoms, own_bonds = highlight_colors(sp.highlight, where)
-    by_map = {a.map: a.idx for a in mol.atoms if a.map}
-    for m in own_atoms:
-        if m not in by_map:
-            raise ValueError(f"{where}highlight: atom {m}: no drawn atom has that map number "
-                             "(not in the SMILES, or inside an abbreviation: highlight the abbreviation's own atom)")
-    drawn = {frozenset((mol.atoms[b.a].map, mol.atoms[b.b].map)): b.idx for b in mol.bonds
-             if mol.atoms[b.a].map and mol.atoms[b.b].map}
-    for pair in own_bonds:
-        if pair not in drawn:
-            a, b = sorted(pair)
-            missing = [m for m in (a, b) if m not in by_map]
-            why = f"no drawn atom has map number {missing[0]}" if missing else f"atoms {a} and {b} are not bonded"
-            raise ValueError(f"{where}highlight: bond {a}-{b}: {why}")
-    atoms.update(own_atoms)
-    bonds.update(own_bonds)
-    atom_ink = {by_map[m]: colors.ink(c) for m, c in atoms.items() if m in by_map}
-    for b in mol.bonds:  # its H's: an unmapped H atom beside a coloured atom (show_h, [H]) takes its colour;
-        # on a d-block metal an H is a hydride ligand, not the metal's own H (r4 heck_cycle, user 2026-12-04)
-        for h, a in ((b.a, b.b), (b.b, b.a)):
-            if (a in atom_ink and mol.atoms[h].element == "H" and not mol.atoms[h].map and h not in atom_ink
-                    and Chem.GetPeriodicTable().GetAtomicNumber(mol.atoms[a].element) not in chem._D_BLOCK):
-                atom_ink[h] = atom_ink[a]
-    bond_ink = {drawn[p]: colors.ink(c) for p, c in bonds.items() if p in drawn}
-    return replace(mol, atoms=[replace(a, color=atom_ink[a.idx]) if a.idx in atom_ink else a for a in mol.atoms],
-                   bonds=[replace(b, color=bond_ink[b.idx]) if b.idx in bond_ink else b for b in mol.bonds])
-
-
-def _for_display(spec: Spec, name: str, mol: chem.Molecule, lewis: bool = False) -> chem.Molecule:
-    """A built species decorated for drawing: show_carbons, labels, charges, triplet, front bonds,
-    highlight, bracket (a Lewis structure: labels, charges, triplet, highlight and bracket only)."""
-    if lewis:
-        return with_bracket(spec, name, with_highlight(spec, name, with_spin(spec, name, with_charges(
-            spec, name, relabel(spec, mol)))))
-    sp = spec.species[name]
-    return with_bracket(spec, name, with_highlight(spec, name, with_ts(spec, name, with_salt(spec, name, with_geometry(spec, name, with_front(
-        name, sp, with_spin(spec, name, with_charges(spec, name, relabel(spec, chem.show_carbons(mol, sp.show_carbons))))))))))
-
-
-def with_bracket(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
-    """The species' bracket (Species.bracket, style-spec.md §20): the flag, the charge drawn at the
-    ']' (the override, else the net formal charge of the drawn atoms; None when neutral) and
-    whether the atoms' own charges are hidden. Display only."""
-    b = spec.species[name].bracket
-    if b is None:
-        return mol
-    net = sum(a.charge for a in mol.atoms)
-    text = b.charge if b.charge is not None else (charge_text(net) if net else None)
-    return replace(mol, bracket=True, bracket_charge=text, hide_atom_charges=not b.atom_charges)
-
-
-def with_ts(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
-    """A transition state's drawing (ts.py): its partial and hydrogen bonds stretched to
-    ts.partial_length (before bond_lengths, which may set one itself), its wedges and hashes, its δ
-    labels and the bracket flag, on a copy."""
-    t = spec.species[name].transition_state
-    if t is None:
-        return mol
-    preset = load_preset(spec.preset)
-    mol = copy.deepcopy(mol)
-    by_map = {a.map: a.idx for a in mol.atoms if a.map}
-    for key, kind in (("wedge", "wedge"), ("hash", "hash")):
-        for c, n in t.pairs(key):
-            missing = [m for m in (c, n) if m not in by_map]
-            if missing:
-                raise ValueError(f"species {name}: transition_state.{key} {c}-{n}: no drawn atom has map number {missing[0]}")
-            b = next((bd for bd in mol.bonds if {bd.a, bd.b} == {by_map[c], by_map[n]}), None)
-            if b is None:
-                raise ValueError(f"species {name}: transition_state.{key} {c}-{n}: atoms {c} and {n} are not bonded")
-            if b.ts or b.order != 1:
-                raise ValueError(f"species {name}: transition_state.{key} {c}-{n}: only a plain single bond can be "
-                                 "a wedge or hash")
-            b.a, b.b, b.stereo = by_map[c], by_map[n], kind
-    for m, sign in t.partial_charges.items():
-        if m not in by_map:
-            raise ValueError(f"species {name}: transition_state.partial_charges: no drawn atom has map number {m}")
-        a = mol.atoms[by_map[m]]
-        if a.charge or a.charge_label:
-            raise ValueError(f"species {name}: transition_state.partial_charges: atom {m} has a formal charge; "
-                             "draw either the charge or δ, not both")
-        a.partial_charge = sign
-    mol.transition_state = t.brackets
-    return mol
-
-
-def with_geometry(spec: Spec, name: str, mol: chem.Molecule) -> chem.Molecule:
-    """The species' bond_lengths (polymer.stretch_bond), then a polymer's brackets and stretched
-    crossing bonds (polymer.finish, which also takes the bond_lengths between its segments), on a copy."""
-    sp = spec.species[name]
-    if not sp.bond_lengths and sp.polymer is None and sp.transition_state is None:
-        return mol
-    preset = load_preset(spec.preset)
-    mol = copy.deepcopy(mol)
-    by_map = {a.map: a.idx for a in mol.atoms if a.map}
-    between: dict[frozenset[int], float] = {}  # a polymer's bonds between segments: polymer.finish
-    if sp.transition_state is not None:  # collinear partial bonds, then at ts.partial_length (ts_x1.0)
-        t = sp.transition_state
-        stereo = {by_map[n] for key in ("wedge", "hash") for _, n in t.pairs(key) if n in by_map}
-        ts_mod.finish(mol, stereo, sp.orientation is None, preset.ts.partial_length, preset.lengths.bond_length)
-    for key, factor in sp.bond_lengths.items():
-        a, b = (int(x) for x in str(key).split("-"))
-        missing = [m for m in (a, b) if m not in by_map]
-        if missing:
-            raise ValueError(f"species {name}: bond_lengths {key}: no atom has map number {missing[0]}")
-        i, j = by_map[a], by_map[b]
-        if sp.polymer is not None and mol.atoms[i].seg != mol.atoms[j].seg:
-            if not any({bd.a, bd.b} == {i, j} for bd in mol.bonds):
-                raise ValueError(f"species {name}: bond_lengths {key}: atoms {a} and {b} are not bonded")
-            between[frozenset((i, j))] = factor
-            continue
-        try:
-            polymer.stretch_bond(mol, by_map[a], by_map[b], factor, preset.lengths.bond_length)
-        except ValueError as e:
-            raise ValueError(f"species {name}: bond_lengths {key}: {e}") from None
-    if sp.polymer is not None:
-        polymer.finish(mol, sp.polymer, preset, between)
-    return mol
-
-
-def stub_counter(spec: Spec, name: str, preset, bond_length: float):
-    """For chem's auto rotation (chem._rotation_without_stubs): mol (an RDKit mol laid out and
-    turned) -> how many of its bonds the species' drawing clips to a stub between two labels
-    (Drawer.stub_bonds), with its labels, charges and abbreviations as drawn."""
-    def count(mol: Chem.Mol) -> int:
-        m = chem.Prepared(Chem.Mol(mol), name, bond_length, chem.layout_scale(mol, bond_length)).molecule()
-        return len(Drawer(_for_display(spec, name, m), preset).stub_bonds())
-    return count
-
-
-def molecules(spec: Spec, base_dir: Path) -> list[chem.Molecule]:
-    """M1: every species laid out on its own."""
-    preset = load_preset(spec.preset)
-    bl = preset.lengths.bond_length
-    out = []
-    for name, sp in spec.species.items():
-        o = sp.orientation or Orientation()
-        if sp.lewis_mode:
-            try:
-                mol = chem.from_smiles(sp.smiles, name, preset.lewis.bond_length, rotate_deg=o.rotate,
-                                       flip_h=o.flip_h, flip_v=o.flip_v, lewis=sp.lewis_mode,
-                                       lewis_lines=sp.lewis.bonds == "lines", lewis_geometry=sp.lewis.geometry,
-                                       lewis_shapes=sp.lewis.shapes)
-            except ValueError as e:
-                raise ValueError(f"species {name}: {e}") from None
-            out.append(_for_display(spec, name, mol, lewis=True))
-            continue
-        if sp.polymer is not None or sp.transition_state is not None or (
-                sp.chain_ends and sp.smiles is not None and sp.chair is None):
-            mol, _ = _parsed(sp, base_dir, name)  # chain ends marked on the parsed atoms
-            try:
-                mol = chem.prepare(mol, name, bl, sp.abbreviate, False, "auto" if o.rotate is None else o.rotate,
-                                   o.flip_h, o.flip_v, registry=spec.registry, chicken_foot=sp.chicken_foot,
-                                   flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"),
-                                   stubs=stub_counter(spec, name, preset, bl)).molecule()
-            except ValueError as e:
-                raise ValueError(f"species {name}: {e}") from None
-        elif sp.smiles is not None:
-            rot = "auto" if o.rotate is None else o.rotate
-            try:
-                mol = chem.from_smiles(sp.smiles, name, bl, sp.kekule, rot, o.flip_h, o.flip_v, sp.abbreviate,
-                                       chair=chair_spec(sp, preset), registry=spec.registry,
-                                       chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                       wedge_on=sp.map_pairs("wedge_on"), show_h=sp.show_h,
-                                       stubs=stub_counter(spec, name, preset, bl))
-            except ValueError as e:
-                raise ValueError(f"species {name}: {e}") from None
-        else:
-            rot = 0.0 if o.rotate is None else o.rotate
-            try:
-                mol = chem.from_molfile(resolve_molfile(sp.molfile, base_dir), name, bl, sp.kekule,
-                                        rot, o.flip_h, o.flip_v, sp.abbreviate, registry=spec.registry,
-                                        flips=sp.map_pairs("flip_about"), wedge_on=sp.map_pairs("wedge_on"),
-                                        show_h=sp.show_h)
-            except ValueError as e:
-                raise ValueError(f"species {name}: {e}") from None
-        out.append(_for_display(spec, name, mol))
-    check_maps(spec, base_dir)
-    return out
-
-
-def reference_for(spec: Spec, name: str) -> str | None:
-    """The species `name` takes its orientation from: align_to, else the step source it shares
-    the most atoms with (chem.prepare picks among the sources), else none (its own layout)."""
-    sp = spec.species[name]
-    if sp.align_to:
-        return sp.align_to
-    if spec.cycle is not None:  # each species round the circle after the start: the one(s) before it
-        pos = spec.cycle.positions
-        k = next((i for i, p in enumerate(pos) if name in p), 0)
-        return "|".join(pos[k - 1]) if spec.align is not False and sp.align and k > 0 else None
-    if spec.align is False or not sp.align or not spec.steps:
-        return None
-    for st in spec.steps:
-        if isinstance(st, ResonanceStep):
-            if name in st.resonance[1:]:
-                return st.resonance[st.resonance.index(name) - 1]
-        elif name in st.drawn_products:
-            if sp.transition_state is not None:  # a transition state aligns to nothing (ts.py)
-                return None
-            # past a transition state: the species before it (reactants -> [TS] -> products)
-            return "|".join(dict.fromkeys(_past_ts(spec, st.sources))) or None
-    return None
-
-
-def _past_ts(spec: Spec, sources: list[str]) -> list[str]:
-    """`sources` with each transition state replaced by the sources of the step that draws it."""
-    out = []
-    for n in sources:
-        if spec.species[n].transition_state is None:
-            out.append(n)
-            continue
-        st = next((s for s in spec.steps or [] if not isinstance(s, ResonanceStep) and n in s.drawn_products), None)
-        if st is not None:
-            out += _past_ts(spec, [s for s in st.sources if s != n])
-    return out
-
-
-def scheme_prepared(spec: Spec, base_dir: Path) -> dict[str, chem.Prepared]:
-    """M2: species of a scheme, with each product aligned to the species it is drawn from
-    (chem.prepare). Species are built in drawing order so references exist first."""
-    preset = load_preset(spec.preset)
-    bl = preset.lengths.bond_length
-    built: dict[str, chem.Prepared] = {}
-    for name in spec.order():
-        sp = spec.species[name]
-        mol, from_file = _parsed(sp, base_dir, name)
-        ref = reference_for(spec, name) if not from_file or sp.align_to else None  # molfiles keep their layout
-        cands = [built[r] for r in (ref.split("|") if ref else []) if r in built]
-        if ref and not cands:
-            raise ValueError(f"{name}: align_to {ref!r} must be drawn before it")
-        if cands and sp.orientation is not None:
-            raise ValueError(f"{name}: orientation is set but the species is aligned to {ref}; "
-                             "set align: false to orient it on its own")
-        o = sp.orientation or Orientation()
-
-        def build(flip_h: bool) -> chem.Prepared:
-            return chem.prepare(Chem.Mol(mol), name, bl, sp.abbreviate, from_file, o.rotate, flip_h, o.flip_v, cands,
-                                chair=chair_spec(sp, preset), registry=spec.registry,
-                                chicken_foot=sp.chicken_foot, flips=sp.map_pairs("flip_about"),
-                                wedge_on=sp.map_pairs("wedge_on"), stubs=stub_counter(spec, name, preset, bl))
-        try:
-            built[name] = build(o.flip_h)
-            if (not cands and sp.orientation is None and not from_file and sp.chair is None
-                    and sp.transition_state is None and _faces_away(spec, name, built[name], base_dir)):
-                built[name] = build(True)
-        except ValueError as e:
-            raise ValueError(f"species {name}: {e}") from None
-    return built
-
-
-FACE_AWAY = 0.2  # mean offset of a species' arrow atoms from its center, as a fraction of its half-width
-
-
-def _faces_away(spec: Spec, name: str, prep: chem.Prepared, base_dir: Path) -> bool:
-    """A reactant drawn on its own layout (no `orientation`, aligned to nothing) whose curved-arrow
-    atoms sit on its far side from the partner the arrows join it to, in the same row: mirror it so
-    they face (r4 metf_sn2 and e2: the arrow arched over the whole species; user, 2026-12-04). Atoms
-    are counted per arrow end in this species whose other end is in another species of the row."""
-    if not spec.steps:
-        return False
-    conf = prep.mol.GetConformer()
-    allx = [conf.GetAtomPosition(i).x for i in range(prep.mol.GetNumAtoms())]
-    xs = {a.GetAtomMapNum(): allx[a.GetIdx()] for a in prep.mol.GetAtoms() if a.GetAtomMapNum()}
-    if not xs:
-        return False
-    cx, half = (min(allx) + max(allx)) / 2, (max(allx) - min(allx)) / 2
-    if half <= 0:
-        return False
-    maps_of: dict[str, set[int]] = {}
-
-    def maps(n: str) -> set[int]:
-        if n not in maps_of:
-            m, _ = _parsed(spec.species[n], base_dir, n)
-            maps_of[n] = {a.GetAtomMapNum() for a in m.GetAtoms() if a.GetAtomMapNum()}
-        return maps_of[n]
-    offsets = []
-    for i, st in enumerate(spec.steps, 1):
-        if isinstance(st, ResonanceStep) or not st.arrows:
-            continue
-        over = set(spec.over_names(i))
-        row = [n for n in st.sources if n not in over]
-        if name not in row:
-            continue
-        here = row.index(name)
-        for arr in st.arrows:
-            ends = set(arr.source.atoms) | set(arr.target.atoms)
-            mine, other = ends & xs.keys(), ends - xs.keys()
-            partner = next((n for n in row if n != name and other & maps(n)), None)
-            if not mine or partner is None:
-                continue
-            side = 1 if row.index(partner) > here else -1
-            offsets += [side * (xs[m] - cx) / half for m in mine]
-    return bool(offsets) and sum(offsets) / len(offsets) < -FACE_AWAY
-
-
-def scheme_molecules(spec: Spec, base_dir: Path) -> dict[str, chem.Molecule]:
-    check_maps(spec, base_dir)
-    return {n: _for_display(spec, n, p.molecule()) for n, p in scheme_prepared(spec, base_dir).items()}
-
-
-def chair_spec(sp: Species, preset) -> chem.ChairSpec | None:
-    c = sp.chair
-    if c is None:
-        return None
-    return chem.ChairSpec(preset.chair, c.ring, True if c.flip else None, c.axial, c.equatorial, c.start)
-
-
-def with_front(name: str, sp: Species, mol: chem.Molecule) -> chem.Molecule:
-    """The species' `front` bonds (pairs of atom ids: the map number, else the 1-based index, so a
-    hand-drawn molfile's bond can be named; inbox 2026-12-05) as Molecule.front bond indices, and
-    for a SMILES species its bridged ring atoms (chem.bridged_atoms: validate's molfile hint)."""
-    if sp.smiles is not None and sp.polymer is None:
-        mol = replace(mol, bridged=chem.bridged_atoms(mol))
-    if not sp.front:
-        return mol
-    by_id = {a.id: a.idx for a in mol.atoms}
-    out = []
-    for p in sp.front:
-        a, b = (x.strip() for x in p.split("-"))
-        bond = next((bd for bd in mol.bonds if {bd.a, bd.b} == {by_id.get(a), by_id.get(b)}), None)
-        if bond is None:
-            raise ValueError(f"species {name}: front: no bond between atoms {a} and {b} "
-                             "(atom ids: the map number, else the 1-based atom index)")
-        out.append(bond.idx)
-    return replace(mol, front=out)
+    return {n: parse_species(sp, base_dir, n)[0] for n, sp in spec.species.items()}

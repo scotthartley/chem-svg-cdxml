@@ -3,6 +3,7 @@
 name: presentation_x1.0
 scale: 1.969
 font_family: Helvetica  # style_probe_presentation_x1.0.cdxml LabelFont, fonttable
+probe_version: 2  # the style probe version this preset was built from (derive.PROBE_VERSIONS); its probe re-saved 2026-12-03
 exempt: []
 nonlinear: []
 assumed_exempt: []
@@ -48,6 +49,11 @@ placement:
   - cycle.label_gap
   - cycle.label_clear
   - cycle.label_pair_clear
+  - cycle.mesh_gap
+  - loop.radius
+  - loop.sweep                      # degrees, the same at every preset
+  - loop.gap
+  - loop.text_gap
   - polymer.min_gap_x
   - polymer.gap_x
   - polymer.gap_above
@@ -59,8 +65,28 @@ placement:
   - polymer.slash_length
   - polymer.slash_angle
   - polymer.coefficient_gap
+  - polymer.round_reach
   - salt.gap
 derived:
+  - bicyclic.b221.front
+  - bicyclic.b221.vertices
+  - bicyclic.b221.wedges
+  - bicyclic.b221_flat.front
+  - bicyclic.b221_flat.vertices
+  - bicyclic.b221_flat.wedges
+  - bicyclic.b222.front
+  - bicyclic.b222.vertices
+  - bicyclic.b222.wedges
+  - bicyclic.b222_flat.front
+  - bicyclic.b222_flat.vertices
+  - bicyclic.b222_flat.wedges
+  - bicyclic.b321.front
+  - bicyclic.b321.vertices
+  - bicyclic.b321.wedges
+  - bicyclic.b331.front
+  - bicyclic.b331.vertices
+  - bicyclic.b331.wedges
+  - bicyclic.geminal_deg
   - bracket.gap_above
   - bracket.gap_below
   - bracket.gap_x
@@ -94,6 +120,7 @@ derived:
   - cycle.label_clear
   - cycle.label_gap
   - cycle.label_pair_clear
+  - cycle.mesh_gap
   - cycle.tail_join_clear
   - cycle.tail_join_in
   - cycle.tail_join_out
@@ -101,10 +128,30 @@ derived:
   - cycle.tail_room
   - cycle.tail_text_gap
   - cycle.tail_turn
+  - haptic.arc_apex
+  - haptic.arc_radius
+  - haptic.arc_sweep
+  - haptic.circle_per_inradius
+  - haptic.ellipse_a_5
+  - haptic.ellipse_a_6
+  - haptic.ellipse_b_5
+  - haptic.ellipse_b_6
+  - haptic.eta2_distance
+  - haptic.foreshortening
+  - haptic.gap_per_margin
+  - haptic.ring_distance
   - lengths.label_outline_offset_x
   - lengths.label_outline_offset_y
   - lewis.bond_length
+  - long_bonds.below
+  - long_bonds.label_gap
+  - long_bonds.max
+  - long_bonds.step
   - lone_pair.gap
+  - loop.gap
+  - loop.radius
+  - loop.sweep
+  - loop.text_gap
   - no_reaction.cross_width
   - no_reaction.hash_width
   - no_reaction.marks.large.mark_size
@@ -121,6 +168,8 @@ derived:
   - polymer.lip_per_height
   - polymer.min_gap_x
   - polymer.ratio_drop
+  - polymer.round_radius_per_chord
+  - polymer.round_reach
   - polymer.slash_angle
   - polymer.slash_length
   - polymer.wave_amplitude
@@ -164,6 +213,7 @@ derived:
   - text.line_pitch_sub_lower
   - text.line_pitch_sub_upper
   - text.number_weight
+  - ts.dash_length
   - ts.partial_length
 
 lengths:
@@ -313,12 +363,61 @@ polymer:
   wave_length: 33.469  # derived: derived from acs1996 x 1.969, unmeasured
   wave_half_period: 1.914  # derived: derived from acs1996 x 1.969, unmeasured
   wave_amplitude: 0.984  # derived: derived from acs1996 x 1.969, unmeasured
+  round_radius_per_chord: 1.0  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
+  round_reach: 12.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 
 ts:
   dash_length: 7.371  # rule: 1.3 x HashSpacing 5.67; the probe's 41 dashed lines bound it to 7.09-7.44 (style_probe_presentation_x1.0, 2026-12-03)
   partial_length: 1.5  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured
   hbond_width: 2.6  # probe: style_probe_presentation_x1.0 (2026-12-03), the hydrogen bond's stroke (n=4); 1.2 x LineWidth within the SVG's 0.05
   hbond_dash: 2.85  # probe: style_probe_presentation_x1.0 (2026-12-03), stroke-dasharray (n=4); 0.5 x HashSpacing = 2.835 within the SVG's 0.05
+
+haptic:                             # haptic complexes, aromatic circles (measure_refs.py --haptic; style-spec.md §21); dimensionless, the same in every preset
+  circle_per_inradius: 0.7225       # aromatic_x1.0: benzene and naphthalene's three circles 9.01 in rings of inradius 12.47 (Oval Circle); Cp's Orbital 0.7086
+  foreshortening: 0.58              # haptic_x1.0: the perspective rings' y scale 0.573 (Cp above Fe and M), 0.582 (Cp below Fe), 0.587 (benzene); mean 0.581
+  ellipse_a_5: 0.772                # haptic_x1.0: Cp's ellipse 7.65 x 3.04 (three, by hand), per the flat ring's inradius 9.91
+  ellipse_b_5: 0.307
+  ellipse_a_6: 0.794                # haptic_x1.0: benzene's ellipse 9.90 x 4.63, per inradius 12.47
+  ellipse_b_6: 0.371
+  ring_distance: 1.25               # haptic_x1.0: the η⁵ / η⁶ lines 18.00 = 1.25 x bond length (four), centered on the ring (user, 2026-12-11)
+  eta2_distance: 1.0                # haptic_x1.0: Pd 14.38 from the C=C's axis
+  arc_radius: 0.818                 # haptic_x1.0: the η³ arc's radius 11.78
+  arc_sweep: 90.0                   # haptic_x1.0: AngularSize 90
+  arc_apex: 0.295                   # haptic_x1.0: the arc's apex 4.25 beyond the central atom
+  gap_per_margin: 1.0               # haptic_x1.0: the η² line's end 1.60 from the C=C's axis = 1.0 x MarginWidth; the η³ line as it (user, 2026-12-11)
+
+long_bonds:                         # longer bonds in crowded structures (spec long_bonds; style-spec.md §25); dimensionless, the same in every preset
+  step: 0.25                        # user choice, 2026-12-16 (unmeasured): a stretched bond is 1 + k x step bond lengths
+  max: 1.5                          # user choice, 2026-12-16 (unmeasured): at most two steps
+  below: 0.18                       # user choice, 2026-12-16: a bond whose visible line between two labels is under this x its length is crowded; ChemDraw's own bonds keep >= 0.19 (nitro N-O, m4_nitration), crowded metal bonds 0.12-0.18
+  label_gap: 0.07                   # placement default (2026-12-18, unmeasured): two labels on one atom's neighbours closer than this x the bond length crowd it (1.0 pt at x1.0); cis-[CoCl2(en)2]+'s NH2 labels overlap at 1.25, the closest approved pair (Fe(CO)5, Mo(CO)6 at 1.25) is 0.14
+
+bicyclic:                           # bridged bicyclic templates (measure_refs.py --bicyclic; style-spec.md §23); bicyclic_x1.0, exact; dimensionless, the same in every preset
+  geminal_deg: 90.0                 # bicyclic_x1.0 camphor: the gem-dimethyl's bonds 90 deg apart (45, 135), about the bisector; the only pair drawn
+  b221:                            # fragment 1127 (norbornane); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [0.7444, -0.0917], [0.8632, 0.5049], [1.6076, 0.4132], [-0.866, 0.5], [-0.1215, 0.4083], [0.259, -0.966]]
+    front: [[0, 2]]  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
+  b222:                            # fragment 1158 (bicyclo[2.2.2]octane); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [-0.7444, 0.0917], [-0.866, 0.5], [-1.6104, 0.5917], [0.8632, 0.5049], [0.1188, 0.5965], [0, -1], [-0.7444, -0.9083]]
+    front: [[1, 5]]  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
+  b321:                            # fragment 1201 (bicyclo[3.2.1]octane); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [0.7444, -0.0917], [0.8632, 0.5049], [1.3486, 1.3792], [1.6076, 0.4132], [-0.866, 0.5], [-0.1215, 0.4083], [0.259, -0.966]]
+    front: [[0, 2]]  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
+  b331:                            # fragment 1232 (bicyclo[3.3.1]nonane); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [-0.7444, 0.0917], [-0.866, 0.5], [-1.3847, 1.4431], [-1.6104, 0.5917], [0.8632, 0.5049], [0.6042, 1.4708], [0.1187, 0.5965], [-0.4854, -0.8743]]
+    front: [[1, 7]]  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
+  b221_flat:                       # fragment 1387 (norbornane, flat); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [0, -2], [-0.866, -0.5], [-0.866, -1.5], [0.866, -0.5], [0.866, -1.5], [0, -1]]
+    front: []  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: [[1, 6], [0, 6]]  # WedgeBegin, narrow at the bridgehead
+  b222_flat:                       # fragment 1411 (bicyclo[2.2.2]octane, flat); vertices per bond length from bridgehead A, y down: A, B, then each bridge from A to B, longest first
+    vertices: [[0, 0], [0, -2], [-0.866, -0.5], [-0.866, -1.5], [0.866, -0.5], [0.866, -1.5], [-0.2069, -0.7729], [0.2069, -1.2278]]
+    front: []  # crossings: the bond ChemDraw draws in front (higher Z)
+    wedges: []
 
 salt:
   gap: 5.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
@@ -349,7 +448,13 @@ cycle:
   label_gap: 12.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   label_clear: 8.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
   label_pair_clear: 19.5  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  mesh_gap: 0.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 
+loop:
+  radius: 15.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  sweep: 300.0  # derived: derived from acs1996 (dimensionless placement default), unmeasured
+  gap: 6.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
+  text_gap: 4.0  # derived: derived from acs1996 x 1.969, on the 0.5 pt grid (placement default), unmeasured
 chair:
   vertices: [[0.0, 0.0], [-14.18, 24.55], [13.09, 16.75], [40.5, 24.55], [54.69, 0.0], [27.42, 7.8]]  # derived: derived from acs1996 x 1.969 (a template, exact in the bond length), unmeasured
   axial_up: [true, false, true, false, true, false]  # derived: derived from acs1996 (not scaled at any ACS scale), unmeasured

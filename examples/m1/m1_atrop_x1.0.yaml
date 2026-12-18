@@ -1,0 +1,27 @@
+# Atropisomers (style-spec.md §24). The first four repeat atrop_x1.0: (R)- and (S)-BINOL, (S)-BINAP and
+# (M)-2,2'-dimethylbiphenyl. axial names the axis by its two atoms' map numbers (the first drawn on top) and the
+# configuration (Ra / Sa or P / M; Ra = M); each half is marked as a ring seen in perspective, the side worked
+# out from the configuration. ortho: anti draws the halves' ortho groups on opposite sides (the biphenyl's look).
+# Then a BINOL phosphoric acid (the axis in a ring) and a terphenyl with two axes.
+preset: acs1996
+species:
+  r_binol:
+    smiles: "O[c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Ra}]
+  s_binol:
+    smiles: "O[c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Sa}]
+  s_binap:
+    smiles: "P(c1ccccc1)(c1ccccc1)c1ccc2ccccc2[c:1]1-[c:2]1c(P(c3ccccc3)c3ccccc3)ccc2ccccc12"
+    abbreviate: [Ph]
+    axial: [{axis: "1-2", config: Sa}]
+  dimethylbiphenyl:
+    smiles: "Cc1cccc[c:1]1-[c:2]1ccccc1C"
+    axial: [{axis: "1-2", config: M, ortho: anti}]
+    orientation: {rotate: 90, flip_h: true}
+  r_phosphoric_acid:
+    smiles: "O=P1(O)Oc2ccc3ccccc3[c:1]2-[c:2]2c(O1)ccc1ccccc21"
+    axial: [{axis: "1-2", config: Ra}]
+  terphenyl:
+    smiles: "Cc1cccc[c:1]1-[c:2]1c(C)c[c:4](c(F)c1)-[c:3]1c(Cl)cccc1"
+    axial: [{axis: "1-2", config: Ra}, {axis: "4-3", config: Ra}]

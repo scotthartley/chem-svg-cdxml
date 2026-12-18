@@ -1,0 +1,7 @@
+# M1 free neutral ligands as one label (M5 r5 cycle_branch: a free PPh3 had been drawn as a full
+# structure): `abbreviate: [PPh3]` on the free phosphine gives one label read P first (PPh3, PCy3).
+# Gate 4c (cdxml_gate.py --phase 4c): a neutral bond-less nickname, the P as the node's atom.
+preset: acs1996
+species:
+  pph3: {smiles: "P(c1ccccc1)(c1ccccc1)c1ccccc1", abbreviate: [PPh3]}
+  pcy3: {smiles: "P(C1CCCCC1)(C1CCCCC1)C1CCCCC1", abbreviate: [PCy3]}

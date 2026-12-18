@@ -1,6 +1,6 @@
 """Molecular formulas (release 1.0 C1): the formula a species' structure has, printed by
 validate.py so a SMILES written from memory can be compared with the named compound, and the
-optional `formula:` key checked against it (references/scheme-schema.md, "Formula check").
+optional `formula:` key checked against it (references/schema/formula.md).
 
 Counts: every atom of the parsed species (SMILES, molfile, or a homopolymer's repeat unit without
 its two `*`), with implicit and explicit H's; isotopes count as their element ([2H] is H). The

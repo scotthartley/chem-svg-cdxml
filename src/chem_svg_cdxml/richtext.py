@@ -7,9 +7,12 @@
   end, is a superscript (H3O+, Cl−). An ASCII `-` or en dash `–` there is an error (Br-, Br–: a
   charge typed with the wrong character; `\\-` keeps it); elsewhere `-` is a hyphen (n-BuLi,
   1,4-dioxane) and `–` a dash (2–4 h);
-- `*…*` is italic (*n*-BuLi);
+- `*…*` is italic (*n*-BuLi), `**…**` bold (a compound number cited in text: from **3**); not both at once;
 - `hν` (Greek nu) standing alone is always italic, as the convention sets it (`\\hν` keeps it upright);
-- `_` makes the next character a subscript (L_*n*: Lₙ with an italic n);
+- `_` makes the next character a subscript (L_*n*: Lₙ with an italic n), `_{…}` everything up to the `}`
+  (*k*_{act}: a three-letter subscript; inbox 2026-12-16);
+- `^` makes the digits and the sign after it a superscript (Ru(bpy)3^2+, Fe^3+: a charge on a
+  whole label or formula);
 - `\\` escapes the next character, which is then set plain (SN\\2, a literal \\*).
 Everything else is untouched: °C, −78, (4:1), 1,4-, 12 h.
 
@@ -28,7 +31,7 @@ from functools import lru_cache
 from .fontmetrics import FontFace, load_face, load_fallback
 from .geometry import union_box
 from .preset import Preset
-from .scene import TextRun
+from .scene import Group, TextRun
 
 STYLES = ("regular", "italic", "bold")
 SCRIPTS = ("base", "sub", "sup")
@@ -46,36 +49,68 @@ class Run:
 
 def parse(s: str, style: str = "regular") -> list[Run]:
     """Split `s` into runs (see the module docstring). `style` is the base style ("bold" for
-    compound numbers); `*…*` switches to italic."""
+    compound numbers); `*…*` switches to italic, `**…**` to bold."""
     chars: list[tuple[str, str, str]] = []  # (char, style, script)
-    italic = False
+    italic = bold = False
     prev_kind = ""  # "letter", "paren", "sub", "" (anything else) for the previous character
     sub_next = False  # `_`: the next character is a subscript
+    sub_group = False  # `_{`: every character up to `}` is a subscript
     i = 0
     while i < len(s):
         ch = s[i]
-        st = "italic" if italic else style
+        st = "italic" if italic else "bold" if bold else style
+        if sub_group and ch == "}":
+            sub_group = False
+            prev_kind = ""
+            i += 1
+            continue
         if ch == "\\" and i + 1 < len(s):
-            chars.append((s[i + 1], st, "base"))
+            chars.append((s[i + 1], st, "sub" if sub_group else "base"))
             prev_kind = ""
             i += 2
             continue
+        if s.startswith("**", i):
+            if italic:
+                raise ValueError(f"'**' (bold) inside '*…*' (italic) in {s!r}: bold italic is not drawn")
+            bold = not bold
+            i += 2
+            continue
         if ch == "*":
+            if bold:
+                raise ValueError(f"'*' (italic) inside '**…**' (bold) in {s!r}: bold italic is not drawn")
             italic = not italic
             i += 1
             continue
-        if ch == "_":
+        if ch == "_" and not sub_group:
+            if s[i + 1:i + 2] == "{":
+                sub_group = True
+                i += 2
+                continue
             sub_next = True
             i += 1
             continue
+        if ch == "^":
+            j = i + 1
+            while j < len(s) and s[j].isdigit():
+                j += 1
+            if j < len(s) and s[j] in _SUP_SIGNS + _NOT_MINUS:
+                if s[j] in _NOT_MINUS:
+                    raise ValueError(f"{s!r}: {s[j]!r} in a ^ charge; write a true minus '−' (U+2212)")
+                j += 1
+            if j == i + 1:
+                raise ValueError(f"'^' (superscript) takes digits and a sign after it (^2+, ^−) in {s!r}")
+            chars += [(c, st, "sup") for c in s[i + 1:j]]
+            prev_kind = ""
+            i = j
+            continue
         nxt = s[i + 1] if i + 1 < len(s) else ""
-        if (not italic and not sub_next and s.startswith("hν", i) and not (i and s[i - 1].isalpha())
+        if (not italic and not sub_next and not sub_group and s.startswith("hν", i) and not (i and s[i - 1].isalpha())
                 and not s[i + 2:i + 3].isalpha()):
             chars += [("h", "italic", "base"), ("ν", "italic", "base")]  # light: hν, always italic
             prev_kind = ""
             i += 2
             continue
-        if sub_next:
+        if sub_next or sub_group:
             chars.append((ch, st, "sub"))
             prev_kind = "sub"
             sub_next = False
@@ -94,8 +129,12 @@ def parse(s: str, style: str = "regular") -> list[Run]:
         i += 1
     if italic:
         raise ValueError(f"unclosed '*' (italic) in {s!r}")
+    if bold:
+        raise ValueError(f"unclosed '**' (bold) in {s!r}")
     if sub_next:
         raise ValueError(f"'_' (subscript) with nothing after it in {s!r}")
+    if sub_group:
+        raise ValueError(f"unclosed '_{{' (subscript) in {s!r}: end it with '}}'")
     runs: list[Run] = []
     for ch, st, sc in chars:
         if runs and runs[-1].style == st and runs[-1].script == sc:
@@ -140,15 +179,24 @@ def check_glyphs(parts: list[Run], text: str, source: str = "") -> None:
 
 @dataclass
 class Line:
-    """One laid-out line: glyph origin x0 of the first run, advance, and its TextRuns."""
+    """One laid-out line: its TextRuns, advance and text. Its position is its first run's, so it
+    moves with the runs (a group's translate moves them)."""
     runs: list[TextRun]
-    x0: float
-    baseline: float
     advance: float
     has_sub: bool
     text: str = ""
     parts: list[Run] = field(default_factory=list)
     hang: float | None = None  # a wrapped stage's later line: its origin's offset from tail + multistep_indent
+    rise: float = 0.0  # the first run's baseline offset (run_metrics; y down): a subscript's drop
+
+    @property
+    def x0(self) -> float:
+        """The first glyph's origin x."""
+        return self.runs[0].x
+
+    @property
+    def baseline(self) -> float:
+        return self.runs[0].y - self.rise
 
     def ink(self):
         return union_box(r.bbox() for r in self.runs)
@@ -157,8 +205,6 @@ class Line:
         for r in self.runs:
             r.x += dx
             r.y += dy
-        self.x0 += dx
-        self.baseline += dy
 
 
 def run_metrics(run: Run, size: float, preset: Preset) -> tuple[float, float]:
@@ -179,7 +225,7 @@ def layout_line(text: str | list[Run], x: float, baseline: float, size: float, p
     if not "".join(p.text for p in parts).strip():
         raise ValueError(f"{source + ': ' if source else ''}{shown!r} draws nothing; leave it out")
     check_glyphs(parts, shown, source)
-    runs, cx = [], x
+    runs, cx, rise = [], x, run_metrics(parts[0], size, preset)[1]
     for p in parts:
         sz, dy = run_metrics(p, size, preset)
         face = face_for(p.style)
@@ -187,7 +233,7 @@ def layout_line(text: str | list[Run], x: float, baseline: float, size: float, p
                             style="italic" if p.style == "italic" else "normal", source=source))
         cx += face.advance(p.text, sz)
     plain = "".join(p.text for p in parts)
-    return Line(runs, x, baseline, cx - x, has_sub(parts), plain, parts)
+    return Line(runs, cx - x, has_sub(parts), plain, parts, rise=rise)
 
 
 def line_pitch(upper: Line, lower: Line, size: float, preset: Preset) -> float:
@@ -199,6 +245,37 @@ def line_pitch(upper: Line, lower: Line, size: float, preset: Preset) -> float:
 
 
 _NUMBER = re.compile(r"[−-]?\d+(?:[.,]\d+)?")
+
+
+def stacked_lines(texts: list[str], preset: Preset, src: str) -> Block:
+    """Conditions lines stacked (line_pitch), each centered on x = 0 by its advance, as a scheme's
+    (a cycle branch's conditions, a cycle step label, a loop's text)."""
+    return layout_block(texts, 0.0, 0.0, preset.text.caption_size, preset, "center", src)
+
+
+def lines_box(lines: list[Line]) -> tuple:
+    """The union of the lines' ink boxes."""
+    return union_box([ln.ink() for ln in lines])
+
+
+class Block(list):
+    """Lines (Line) that move and measure as one: a stacked caption, a label, conditions. A list, so it
+    indexes and iterates as its lines."""
+
+    @property
+    def runs(self) -> list[TextRun]:
+        return [r for ln in self for r in ln.runs]
+
+    def ink(self) -> tuple:
+        return lines_box(self)
+
+    def shift(self, dx: float, dy: float = 0.0) -> None:
+        for ln in self:
+            ln.shift(dx, dy)
+
+    def group(self, gid: str) -> Group:
+        """Its runs as one SVG group."""
+        return Group(gid, self.runs)
 
 
 def break_points(s: str) -> list[tuple[int, bool]]:
@@ -217,9 +294,9 @@ def break_points(s: str) -> list[tuple[int, bool]]:
             continue
         if ch == "*":
             italic = not italic
-        elif ch in "([":
+        elif ch in "([{":
             depth += 1
-        elif ch in ")]":
+        elif ch in ")]}":
             depth = max(0, depth - 1)
         elif ch == " " and not italic and not depth:
             nxt = s[i + 1:i + 3]
@@ -297,10 +374,10 @@ def wrap(s: str, need, limit: float) -> list[str]:
 
 
 def layout_block(lines: list[str | list[Run]], x: float, first_baseline: float, size: float, preset: Preset,
-                 align: str = "left", source: str = "") -> list[Line]:
+                 align: str = "left", source: str = "") -> Block:
     """Stack lines downward from `first_baseline`. align: "left" (origins at x), "center"
     (advance centers at x)."""
-    out: list[Line] = []
+    out = Block()
     base = first_baseline
     for text in lines:
         ln = layout_line(text, 0.0, 0.0, size, preset, source)

@@ -43,7 +43,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
-from .chem import _D_BLOCK, _ORDER, TRIPLET_PROP, nonbonding, valence_electrons
+from .chem import D_BLOCK, BOND_ORDER, TRIPLET_PROP, bond_order_sum, nonbonding, valence_electrons
 from .spec import CurvedArrow, ResonanceStep, Spec, parsed_species
 
 SECOND_ROW = {"Li", "Be", "B", "C", "N", "O", "F", "Ne"}
@@ -62,6 +62,7 @@ class AtomState:
     radicals: int
     lone_pairs: int
     triplet: bool = False  # listed in its species' triplet:
+    isotope: int = 0  # [18O]: kept through the arrows (M5 r7)
 
 
 @dataclass
@@ -113,15 +114,21 @@ def build_model(mols: dict[str, Chem.Mol]) -> Model:
         for a in mol.GetAtoms():
             k = (name, a.GetIdx())
             lp, rad = nonbonding(a)
+            n = 2 * lp + rad
+            if a.GetAtomicNum() in D_BLOCK:
+                # an odd d count (Cu(II), d9) with no radical from RDKit, which gives bare [Cu+2] one
+                # and a ligated one none: lone pairs round it down, losing an electron (inbox 2026-12-16)
+                n = max(n, valence_electrons(a) - a.GetFormalCharge() - bond_order_sum(a))
             # a molfile's R / R# / A dummy atom is '*' like a SMILES one (RDKit's symbol for it is no element)
             symbol = "*" if a.GetAtomicNum() == 0 else a.GetSymbol()
-            out.atoms[k] = AtomState(symbol, a.GetAtomMapNum(), 2 * lp + rad,
-                                     a.GetTotalNumHs(includeNeighbors=False), rad, lp, a.HasProp(TRIPLET_PROP))
+            out.atoms[k] = AtomState(symbol, a.GetAtomMapNum(), n,
+                                     a.GetTotalNumHs(includeNeighbors=False), rad, lp, a.HasProp(TRIPLET_PROP),
+                                     a.GetIsotope())
             if a.GetAtomMapNum():
                 out.by_map[a.GetAtomMapNum()] = k
         for b in mol.GetBonds():
             pair = frozenset({(name, b.GetBeginAtomIdx()), (name, b.GetEndAtomIdx())})
-            out.bonds[pair] = 2 * _ORDER[b.GetBondType()]
+            out.bonds[pair] = 2 * BOND_ORDER[b.GetBondType()]
     return out
 
 
@@ -273,6 +280,7 @@ def to_mol(model: Model) -> Chem.Mol:
         at.SetNoImplicit(True)
         at.SetNumRadicalElectrons(a.radicals)
         at.SetAtomMapNum(a.map)
+        at.SetIsotope(a.isotope)
         index[k] = rw.AddAtom(at)
     for pair, e in model.bonds.items():
         a, b = sorted(pair)
@@ -290,7 +298,9 @@ def combine(mols: list[Chem.Mol]) -> Chem.Mol:
 def canonical(mol: Chem.Mol) -> str:
     """Canonical SMILES with maps, charges and radicals; H atoms removed (mapped ones too)
     and stereo dropped, so explicit and implicit H compare equal. A dative bond (P->[Pd]) is
-    written as the single bond the arrows make: + on the donor, − on the acceptor."""
+    written as the single bond the arrows make: + on the donor, − on the acceptor. A d-block
+    atom's unpaired electrons are left out: RDKit's count for one depends on its ligands ([Cu+2]
+    has one, Cu(NH3)4 2+ none), and they are not drawn."""
     m = Chem.RWMol(mol)
     for b in m.GetBonds():
         if b.GetBondType() == Chem.BondType.DATIVE:
@@ -299,6 +309,8 @@ def canonical(mol: Chem.Mol) -> str:
             b.SetBondType(Chem.BondType.SINGLE)
     m.UpdatePropertyCache(strict=False)
     for a in m.GetAtoms():
+        if a.GetAtomicNum() in D_BLOCK:
+            a.SetNumRadicalElectrons(0)
         a.SetNumExplicitHs(a.GetTotalNumHs())  # keep each atom's H count as given (implicit H of `C` too):
         a.SetNoImplicit(True)  # ... radicals must not gain H
     Chem.SanitizeMol(m)
@@ -369,7 +381,7 @@ def check_step(n: int, reactants: dict[str, Chem.Mol], products: dict[str, Chem.
     # a d-block acceptor's d electrons are not drawn as lone pairs (Ag+ in AgBr formation)
     # a map the reactants lack is apply_arrows' problem ("no atom with map number"), not a KeyError here (r4)
     out.targets = {m for a in arrows for m in a.target.atoms if m in model.by_map
-                   and Chem.GetPeriodicTable().GetAtomicNumber(model.atoms[model.by_map[m]].element) not in _D_BLOCK}
+                   and Chem.GetPeriodicTable().GetAtomicNumber(model.atoms[model.by_map[m]].element) not in D_BLOCK}
     new, problems, _ = apply_arrows(model, arrows, where)
     out.problems += problems
     if problems:
@@ -430,6 +442,8 @@ def skeleton(mol: Chem.Mol) -> str:
     m = Chem.RWMol(Chem.RemoveHs(m, ps, sanitize=False))
     m.UpdatePropertyCache(strict=False)
     for a in m.GetAtoms():
+        if a.GetAtomicNum() in D_BLOCK:
+            a.SetNumRadicalElectrons(0)
         a.SetNumExplicitHs(a.GetTotalNumHs())
         a.SetNoImplicit(True)
         a.SetIsAromatic(False)

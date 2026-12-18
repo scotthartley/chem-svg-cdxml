@@ -1,0 +1,29 @@
+# Bridged bicyclic cages on ChemDraw's templates (style-spec.md §23), rendered at preset acs1996. The first
+# ten repeat bicyclic_x1.0 (perspective, then the flat views); the rest show substituents: exo / endo and the
+# enantiomer come from the SMILES stereo.
+preset: acs1996
+species:
+  norbornane: {smiles: "C1CC2CCC1C2"}
+  bicyclooctane: {smiles: "C1CC2CCC1CC2"}
+  bicyclo_3_2_1: {smiles: "C1CC2CCC(C1)C2"}
+  bicyclo_3_3_1: {smiles: "C1CC2CCCC(C1)C2"}
+  tropane: {smiles: "CN1C2CCC1CCC2"}
+  camphor: {smiles: "CC1(C)C2CCC1(C)C(=O)C2"}
+  quinuclidine: {smiles: "C1CN2CCC1CC2"}
+  norbornane_flat: {smiles: "C1CC2CCC1C2", bicyclic: flat}
+  bicyclooctane_flat: {smiles: "C1CC2CCC1CC2", bicyclic: flat}
+  quinuclidine_flat: {smiles: "C1CN2CCC1CC2", bicyclic: flat}
+  cocaine: {smiles: "CN1[C@H]2CC[C@@H]1[C@H]([C@H](C2)OC(=O)c1ccccc1)C(=O)OC"}
+  exo_norborneol: {smiles: "O[C@H]1C[C@@H]2CC[C@H]1C2"}
+  endo_norborneol: {smiles: "O[C@@H]1C[C@@H]2CC[C@H]1C2"}
+  r_camphor: {smiles: "CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2"}  # (1R)-(+)-camphor
+  s_camphor: {smiles: "CC1(C)[C@H]2CC[C@]1(C)C(=O)C2"}  # its enantiomer: the mirror image
+  norbornene: {smiles: "C1=CC2CCC1C2"}
+  dabco: {smiles: "C1CN2CCN1CC2"}
+  tropinone: {smiles: "CN1C2CCC1CC(=O)C2"}
+  cineole: {smiles: "CC12CCC(CC1)C(C)(C)O2"}  # 1,8-cineole: the O in a two-atom bridge
+  exo_norborneol_flat: {smiles: "O[C@H]1C[C@@H]2CC[C@H]1C2", bicyclic: flat}
+  # Diels–Alder adducts of furan and maleic anhydride: a ring fused on the cage takes the flat view,
+  # the anhydride wedged when exo (the O bridge's side), hashed when endo
+  da_exo: {smiles: "O1[C@@H]2C=C[C@H]1[C@@H]1C(=O)OC(=O)[C@@H]12"}
+  da_endo: {smiles: "O1[C@@H]2C=C[C@H]1[C@H]1C(=O)OC(=O)[C@H]12"}

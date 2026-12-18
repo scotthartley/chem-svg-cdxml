@@ -29,17 +29,10 @@ from rdkit import Chem
 
 from . import chem
 from .chem import TS_PROP
+from .geometry import angle_diff, rotate
 
 HALF = {1: 0.5, 2: 1.5}  # a partial bond's share of its atoms' valence, by its SMILES order
 OTHERS_DEG = {1: ([90.0],), 2: ([90.0, -90.0],), 3: ([90.0, -60.0, -120.0], [-90.0, 60.0, 120.0])}
-
-
-def _name(a: Chem.Atom) -> str:
-    return f"{a.GetSymbol()}:{a.GetAtomMapNum()}" if a.GetAtomMapNum() else f"{a.GetSymbol()} (atom {a.GetIdx() + 1})"
-
-
-def _by_map(mol: Chem.Mol) -> dict[int, int]:
-    return {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
 
 
 def _bond(mol: Chem.Mol, by_map: dict[int, int], pair: tuple[int, int], key: str) -> Chem.Bond:
@@ -65,7 +58,7 @@ def parse(smiles: str, partial: list[tuple[int, int]], hbond: list[tuple[int, in
     mol = Chem.MolFromSmiles(smiles, params)
     if mol is None:
         raise ValueError(f"RDKit could not parse SMILES {smiles!r}")
-    by_map = _by_map(mol)
+    by_map = chem.idx_by_map(mol)
     kinds: dict[int, str] = {}
     for key, pairs in (("partial", partial), ("hbond", hbond)):
         for pr in pairs:
@@ -102,7 +95,7 @@ def parse(smiles: str, partial: list[tuple[int, int]], hbond: list[tuple[int, in
         h = a.GetNumExplicitHs()
         top = max(vals or [0]) + abs(a.GetFormalCharge())
         if vals and used + h > top + 1e-9:
-            raise ValueError(f"transition_state: atom {_name(a)} has {used + h:g} bonds counting partial bonds as "
+            raise ValueError(f"transition_state: atom {chem.atom_name(a)} has {used + h:g} bonds counting partial bonds as "
                              f"half their order and hydrogen bonds as none; {a.GetSymbol()} takes at most {top}")
         h_count[i] = h
     # the chemistry: TS bonds out (partial doubles single), the rest sanitized as usual
@@ -119,7 +112,7 @@ def parse(smiles: str, partial: list[tuple[int, int]], hbond: list[tuple[int, in
         a.SetNumExplicitHs(h)
         a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
     reduced = rw.GetMol()
-    reduced = chem._sanitize(reduced, kekule)
+    reduced = chem.sanitize(reduced, kekule)
     # the drawing: the sanitized atoms with every TS bond back
     draw = Chem.RWMol(reduced)
     for bi, key in kinds.items():
@@ -165,21 +158,10 @@ def _angle(p, c) -> float:
     return math.degrees(math.atan2(p[1] - c[1], p[0] - c[0]))
 
 
-def _turn(d: float) -> float:
-    return (d + 180.0) % 360.0 - 180.0
-
-
 def _rotate_branch(m: chem.Molecule, c: int, n: int, deg: float) -> None:
-    from .polymer import _side
     pc = m.atoms[c].p
-    for k in _side(m, n, c):
-        m.atoms[k].x, m.atoms[k].y = rotate_about(m.atoms[k].p, deg, pc)
-
-
-def rotate_about(p, deg: float, c):
-    t = math.radians(deg)
-    x, y = p[0] - c[0], p[1] - c[1]
-    return (c[0] + math.cos(t) * x - math.sin(t) * y, c[1] + math.sin(t) * x + math.cos(t) * y)
+    for k in chem.molecule_side_of(m, n, c):
+        m.atoms[k].x, m.atoms[k].y = rotate(m.atoms[k].p, -deg, pc)
 
 
 def finish(m: chem.Molecule, stereo: set[int], turn: bool, factor: float, bond_length: float) -> None:
@@ -194,9 +176,9 @@ def finish(m: chem.Molecule, stereo: set[int], turn: bool, factor: float, bond_l
         if first is not None:
             c, ts_n = first
             pc = m.atoms[c].p
-            d = _turn(180.0 - _angle(m.atoms[ts_n[0]].p, pc))
+            d = angle_diff(180.0, _angle(m.atoms[ts_n[0]].p, pc))
             for a in m.atoms:
-                a.x, a.y = rotate_about(a.p, d, pc)
+                a.x, a.y = rotate(a.p, -d, pc)
     for c, ts_n, rest in centers:
         pc = m.atoms[c].p
         theta = _angle(m.atoms[ts_n[0]].p, pc)
@@ -205,7 +187,7 @@ def finish(m: chem.Molecule, stereo: set[int], turn: bool, factor: float, bond_l
             best = None
             for rank, offsets in enumerate(OTHERS_DEG[len(rest)]):
                 for perm in _perms(rest):
-                    cost = sum(abs(_turn(theta + o - _angle(m.atoms[n].p, pc))) for n, o in zip(perm, offsets))
+                    cost = sum(abs(angle_diff(theta + o, _angle(m.atoms[n].p, pc))) for n, o in zip(perm, offsets))
                     if len(rest) == 3 and perm[0] in stereo:  # a wedge or hash never takes the in-plane slot
                         cost += 1e6
                     if turn and rank:  # laid out by us: the in-plane bond up, as ts_x1.0
@@ -214,10 +196,10 @@ def finish(m: chem.Molecule, stereo: set[int], turn: bool, factor: float, bond_l
                         best = (cost, dict(zip(perm, (theta + o for o in offsets))))
             want.update(best[1])
         for n, t in want.items():
-            d = _turn(t - _angle(m.atoms[n].p, pc))
+            d = angle_diff(t, _angle(m.atoms[n].p, pc))
             if abs(d) > 1e-9:
                 _rotate_branch(m, c, n, d)
-    from .polymer import stretch_bond
+    from .polymer_marks import stretch_bond
     for b in m.bonds:
         if b.ts and (b.ts == "hbond" or b.order == 1) and not b.ring:
             stretch_bond(m, b.a, b.b, factor, bond_length)

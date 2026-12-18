@@ -38,7 +38,8 @@ references by scripts/cdxml_headers.py; this module types no style numbers. Per 
   has p.x at the end of the drawn text's advance.
 - <b>: Order 2 / 3 (a dative bond is single: Order="dative" draws ChemDraw's arrow, gate
   2026-10-30); wedges Display WedgeBegin / WedgedHashBegin with B at the narrow end
-  (Bond.a). No DoublePosition: ChemDraw places double bonds itself. A Lewis structure drawn with
+  (Bond.a). DoublePosition only where our second line is not where ChemDraw places it by itself
+  (Drawer.double_position: an η² C=C's side away from its metal; Left / Right in y-up terms). A Lewis structure drawn with
   dots for bonds: Visible="no" (ChemDraw hides it; the chemistry stays).
 - A charge (_Writer.charge): <graphic GraphicType="Symbol" SymbolType="Plus|Minus"> with
   <represent attribute="Charge">, its BoundingBox the bars' center (Drawer.charge_center) and
@@ -65,7 +66,9 @@ references by scripts/cdxml_headers.py; this module types no style numbers. Per 
   lines (lewis_lines): plain bonds and no shared pairs.
 
 Scheme objects (phase 2), from the neutral records CdxScheme / CdxArrow / CdxText / CdxStep
-(scheme_records builds them from a SchemeLayout; tests build them from a reference):
+(scheme_records builds them from a SchemeLayout; tests build them from a reference). Ink boxes
+come from what the layout drew (the records' `ink`, a decoration's groups); only a record read
+from a reference, with no drawing, is drawn here to get its ink:
 - A caption <t>: every conditions line set, plus sign and compound number. A stacked caption
   with a sub- or superscript is one <t> per line instead (ChemDraw's line pitch for explicit
   script runs is not ours; user decision 2026-10-28), each placed as below. p is the first line's
@@ -127,14 +130,14 @@ Scheme objects (phase 2), from the neutral records CdxScheme / CdxArrow / CdxTex
   on the page, one decimal), Head3D and Tail3D on the center circle (an equilibrium favoring
   reactants reversed, Head3D at its start, as straight ones), Center3D its center, MajorAxisEnd3D
   / MinorAxisEnd3D center + (r, 0) / (0, r), and BoundingBox the drawn ink. A cycle
-  (cycle_records, §15.3): each arrow one arc, a leaving tail a forward arc and an entering one a
+  (cycles_records, §15.3): each arrow one arc, a leaving tail a forward arc and an entering one a
   headless arc; one <scheme> with a <step> per arrow citing its arc.
 Page order as in the references: fragments, captions, graphics (arrows, arcs, then brackets),
 curves, schemes, arrows.
 
 Not written: atom maps (never drawn, so the file matches the figure; user decision 2026-12-01).
 
-Fragment BoundingBox: the drawn ink box (Drawer.draw: stroke widths, second lines, charge signs)
+Fragment BoundingBox: the drawn ink box (Drawing.fragment_ink_bbox: stroke widths, second lines, charge signs)
 with the stored label boxes and each dot center plus cdxml.lone_pair_box_reach /
 electron_box_reach, as ChemDraw's; the root's also covers the captions, arrows, brackets and
 curves' ink.
@@ -162,19 +165,21 @@ from . import abbrev, colors, richtext
 from .arrows import ARROW_TYPES, NO_REACTION_MARKS, arc_step_arrow
 from .brackets import square_bracket
 from .abbrev import LabelInfo
-from .chem import Molecule, _dative_as_single
-from .draw_mol import Drawer, label_info
+from .chem import Molecule, dative_as_single, prefer_coordgen
+from .decorations import DAGGER, BracketMarks, Decoration, ratio_line, subscript_line, subscript_runs
+from .draw_mol import Drawer, Drawing, label_info
 from .fontmetrics import load_face
 from .geometry import Point, add, arc_point, arc_segments, mul, shift_box, sub, union_box, unit
-from .placed import Placed
+from .placed import M1Layout, Placed, Tag
 from .mechanism import curved_arrow, fishhook_side
 from . import preset as preset_mod
 from .preset import PRESET_DIR, load_preset
-from .scene import Group, Path, TextRun
+from .scene import Path, TextRun
 from .spec import ResonanceStep, Spec
 
 if TYPE_CHECKING:
     from .cycle import CycleLayout
+    from .cycles import CyclesLayout
     from .layout import SchemeLayout
 
 HEADER_DIR = PRESET_DIR / "cdxml"
@@ -199,6 +204,7 @@ class CdxArrow:
     head: Point
     kind: str = "forward"  # forward | equilibrium | equilibrium_products | equilibrium_reactants | resonance | retro | no_reaction(_hash)
     variant: str | None = None  # arrow.heads variant; None: the preset's default_head
+    ink: tuple | None = None  # a slanted arrow's drawn ink box (its BoundingBox; arrow_box)
 
 
 @dataclass
@@ -207,6 +213,12 @@ class CdxText:
     lines: list[richtext.Line]
     justify: str = "Left"  # Left | Center
     size: float | None = None  # font size; None: the preset's caption_size (a salt: label_size)
+
+    @classmethod
+    def block(cls, lines: list[richtext.Line]) -> CdxText:
+        """A centered block (a caption, a cycle step label): one line Left, as 1.0 wrote it; several
+        one centered <t>, as drawn."""
+        return cls(list(lines), "Center" if len(lines) > 1 else "Left")
 
 
 @dataclass
@@ -217,6 +229,7 @@ class CdxBracket:
     top: float
     bottom: float
     side: str
+    ink: tuple | None = None  # its drawn ink box (the layout's group); None: drawn here (a record read from a reference)
 
 
 @dataclass
@@ -229,6 +242,7 @@ class CdxCurve:
     p3: Point
     kind: str = "two_electron"  # two_electron | fishhook
     color: str | None = None  # "#RRGGBB" (CurvedArrow.color); None: black
+    ink: tuple | None = None  # its drawn ink box (MechArrow.group); None: drawn here (a record read from a reference)
 
 
 @dataclass
@@ -242,6 +256,7 @@ class CdxArc:
     a1: float
     kind: str = "forward"
     variant: str | None = None
+    ink: tuple | None = None  # its drawn ink box (the layout's group); None: drawn here (a record read from a reference)
 
 
 @dataclass
@@ -315,16 +330,19 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
     Nickname for a registry entry ChemDraw writes as one, else Fragment."""
     from rdkit.Chem import rdDepictor
     m = Chem.MolFromSmiles(info.smiles)
-    laid = _dative_as_single(m)  # a donor label's [*:1]<-N (PhNH2 on Pd): CoordGen logs a dative bond
-    rdDepictor.Compute2DCoords(laid)
+    laid = dative_as_single(m)  # a donor label's [*:1]<-N (PhNH2 on Pd): CoordGen logs a dative bond
+    with prefer_coordgen(True):
+        rdDepictor.Compute2DCoords(laid)
     conf = laid.GetConformer()
     stars = sorted((a for a in m.GetAtoms() if a.GetAtomicNum() == 0), key=lambda a: a.GetAtomMapNum())
     if len(stars) != degree:
         raise CdxmlUnsupported(f"abbreviation {info.key}: {len(stars)} connection(s) for {degree} bond(s)")
     if degree:
         attach = stars[0].GetNeighbors()[0].GetIdx()
-    else:  # a free anion (TfO-): the charged heteroatom
+    else:  # a free anion (TfO-): the charged heteroatom; a free neutral label (PPh3): its heteroatom
         heads = [a.GetIdx() for a in m.GetAtoms() if a.GetSymbol() == info.element and a.GetFormalCharge()]
+        if not heads and not any(a.GetFormalCharge() for a in m.GetAtoms()):
+            heads = [a.GetIdx() for a in m.GetAtoms() if a.GetSymbol() == info.element]
         if len(heads) != 1:
             raise CdxmlUnsupported(f"abbreviation {info.key}: no single charged {info.element} to attach at")
         attach = heads[0]
@@ -337,6 +355,8 @@ def generated_nickname(info: LabelInfo, degree: int, bond_length: float) -> etre
     if degree <= 1:  # turn so the connection point (a free anion: its group, TfO-) is on -x
         sx, sy = xy[stars[0].GetIdx() if degree else m.GetAtomWithIdx(attach).GetNeighbors()[0].GetIdx()]
         ang = math.pi - math.atan2(sy, sx)
+        if not degree and not m.GetAtomWithIdx(attach).GetFormalCharge():  # PPh3 reads forward: a group on +x
+            ang = -math.atan2(sy, sx)
         c, s = math.cos(ang), math.sin(ang)
         xy = {i: (x * c - y * s, x * s + y * c) for i, (x, y) in xy.items()}
     reach = bond_length - ECP_INSET
@@ -396,12 +416,14 @@ def free_label(lab, off: Point, y: float):
 def label_runs(markup: str, base_face: str) -> list[tuple[str, str]]:
     """(face, text) <s> runs of a label (abbrev_2_x1.0, ligands_x1.0): plain text and count digits
     in the label face (96, formula: ChemDraw subscripts the digits itself), italic runs 96 | 2
-    (*t*-Bu: t 98), a letter subscript 32 (+ 2 italic: Lₙ 34)."""
+    (*t*-Bu: t 98), a letter subscript 32 (+ 2 italic: Lₙ 34), a ^ superscript 64 (Ru(bpy)3^2+;
+    unmeasured, gate F2)."""
     out: list[tuple[str, str]] = []
     base = int(base_face or 0)
     for r in richtext.parse(markup):
         italic = FACE_BITS["italic"] if r.style == "italic" else 0
-        face = (SCRIPT_BITS["sub"] if r.script == "sub" and not r.text.isdigit() else base) | italic
+        face = (SCRIPT_BITS["sup"] if r.script == "sup"  # a ^ charge (Ru(bpy)3^2+)
+                else SCRIPT_BITS["sub"] if r.script == "sub" and not r.text.isdigit() else base) | italic
         if out and out[-1][0] == str(face):
             out[-1] = (str(face), out[-1][1] + r.text)
         else:
@@ -501,10 +523,29 @@ class _Writer:
             self.color_ids[color] = str(k + 2)
         return self.color_ids[color]
 
-    def fragment(self, page, mol: Molecule, d: Drawer, off: Point) -> tuple:
+    def fragment(self, page, mol: Molecule, d: Drawer, drawing: Drawing, off: Point) -> tuple:
+        """mol's <fragment> (its atoms, bonds and decorations, `off` added); its box."""
         frag = etree.SubElement(page, "fragment", {"id": self.ids.new()})
+        node_ids, label_boxes, outer_nodes = self.atoms(frag, mol, d, off)
+        bond_ids = self.bonds(frag, mol, d, node_ids, outer_nodes)
+        if mol.haptic or mol.circles:
+            self.haptic(frag, mol, d, off, node_ids)
+        dot_boxes = self.decorations(frag, mol, d, off, node_ids)
+        self.frag_ids = (node_ids, bond_ids)
+        # ChemDraw's fragment box: the drawn ink (strokes, second lines, signs), the stored label
+        # boxes, and each dot center plus cdxml.*_box_reach
+        b = drawing.fragment_ink_bbox()
+        box = union_box(([shift_box(b, off)] if b else [])
+                        + label_boxes + dot_boxes)
+        frag.set("BoundingBox", pts(*box))
+        frag.set("Z", self.ids.next_z())
+        return box
+
+    def atoms(self, frag, mol: Molecule, d: Drawer, off: Point) -> tuple[dict, list[tuple], list]:
+        """The fragment's <n>s, in atom order: atom idx -> node id, the stored label boxes, and the
+        (node, atom idx) of labels with two or more bonds, which get BondOrdering (bonds)."""
         node_ids, label_boxes = {}, []
-        outer_nodes = []  # (node, atom idx): labels with two or more bonds get BondOrdering
+        outer_nodes = []
         wavy = 0
         for a in mol.atoms:
             x, y = a.x + off[0], a.y + off[1]
@@ -514,93 +555,111 @@ class _Writer:
             self.label_color = self.color_id(a.color)
             if self.label_color is not None:
                 attrs["color"] = self.label_color
-            if a.abbrev is not None:  # a nickname node: no Element; its atoms are in the inner fragment
-                info = label_info(a)
-                lab = d.labels[a.idx]
-                if info.kind == "text":  # no chemistry: Unspecified, no inner fragment (ligands_x*: L, dppf)
-                    n = etree.SubElement(frag, "n", {**attrs, "NodeType": "Unspecified", "NeedsClean": "yes"})
-                    text, markup = a.abbrev, info.text
-                    if lab.h_side == "left" and abbrev.reads_as_formula(a.abbrev):
-                        # ChemDraw reads IPr as I + Pr and reverses it: store the text its reversal
-                        # turns into ours (PrI shows IPr; phase 4c label variants, row B)
-                        text = markup = abbrev.chemdraw_stored(a.abbrev)
-                    label_boxes.append(self.label(n, lab, text, off, markup=markup))
-                    continue
-                if lab.h_side == "left" and abbrev.chemdraw_tokens(a.abbrev) is None:
-                    # right-justified, a label ChemDraw can't read (Bpin, P(o-tol)3, p-Tol, a spec's
-                    # own group): ChemDraw reverses a stored nickname glyph by glyph (pinB -> Bnip)
-                    # and keeps the text only as its own form, Unspecified with its Warning and no
-                    # inner fragment (abbrev_2_x*'s typed pinB; label variants, row C). No chemistry.
-                    n = etree.SubElement(frag, "n", {**attrs, "Warning": CANT_INTERPRET,
-                                                     "NodeType": "Unspecified", "NeedsClean": "yes"})
-                    label_boxes.append(self.label(n, lab, abbrev.plain(info.markup("left")), off,
-                                                  markup=info.markup("left")))
-                    continue
-                tpl = self.nickname_template(mol, a, info)
-                if not mol.degree(a.idx):  # a free anion (TfO-): ChemDraw's form (free_label)
-                    shown = info.markup(lab.h_side)
-                    lab, attrs["p"] = free_label(lab, off, y)
-                    n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType")})
-                    self.nickname(n, tpl, mol, a, off)
-                    label_boxes.append(self.label(n, lab, abbrev.plain(shown), off, tpl.get("IsNickname"), markup=shown))
-                    continue
-                n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType"), "NeedsClean": "yes"})
-                ecps = self.nickname(n, tpl, mol, a, off)
-                if len(ecps) > 1:
-                    outer_nodes.append((n, a.idx))
-                label_boxes.append(self.label(n, lab, a.abbrev, off, tpl.get("IsNickname"), markup=info.text))
-                continue
-            if a.end == "wavy":  # ChemDraw's wavy chain end (polymer_x1.0, style-spec.md §17)
+            if a.abbrev is not None:
+                label_boxes.append(self.nickname_node(frag, mol, d, a, attrs, off, y, outer_nodes))
+            elif a.end == "wavy":  # ChemDraw's wavy chain end (polymer_x1.0, style-spec.md §17)
                 wavy += 1
                 etree.SubElement(frag, "n", {**attrs, "NodeType": "ExternalConnectionPoint",
                                              "ExternalConnectionType": "Wavy", "ExternalConnectionNum": str(wavy)})
-                continue
-            if a.generic:  # a spec labels: symbol: ChemDraw's GenericNickname, no Element (equilibrium_x1.0's
-                # "A"; other symbols and a generic label with H, HX, unmeasured: style-spec.md §13, Open 37)
-                attrs["NodeType"] = "GenericNickname"
-                # the name as typed (R'); its label text shows the prime (R′). Unmeasured: style-spec.md §13
-                attrs["GenericNickname"] = a.element.replace("\u2032", "'")
-            elif a.element != "C":
-                attrs["Element"] = str(_PT.GetAtomicNumber(a.element))
-            lab = d.labels.get(a.idx)
-            if lab is not None:
-                attrs["NumHydrogens"] = str(a.num_h)
-            if a.charge:
-                attrs["Charge"] = str(a.charge)
-            if a.radicals:  # two Electron symbols: ChemDraw writes Singlet (charges_lewis_x*' CH2)
-                attrs["Radical"] = "Doublet" if a.radicals == 1 else "Singlet"
-            elif a.singlet:  # a carbene's pair (unmeasured)
-                attrs["Radical"] = "Singlet"
-            if lab is not None:
-                attrs["NeedsClean"] = "yes"
-            lone_h_first = (lab is not None and lab.h_side == "left" and lab.salt is None
-                            and not mol.neighbors(a.idx) and len(label_text(a.element, a.num_h)) > 1)
-            if lone_h_first:
-                # a lone atom drawn H first (HO-): ChemDraw re-lays a Right label with no bonds left to
-                # right (OH), whatever LabelDisplay says. Stored as ChemDraw stores its own HO- (user's
-                # reference, gate 2026-12-02): the drawn text "HO", Left, the node on the first glyph's
-                # center (the H), the <t> at its origin; the charge symbol keeps its drawn place. The <t>'s
-                # y as any label's (the re-save keeps 3.68 below the node for HO in the formula face)
-                first = min(lab.runs, key=lambda r: r.x)
-                h0 = first.x
-                hx = h0 + lab.face.advance(first.text[0], lab.size) / 2
-                attrs["p"] = pts(hx + off[0], a.y + off[1])
-            n = etree.SubElement(frag, "n", attrs)
-            if lab is not None:
-                if lone_h_first:
-                    shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
-                    head = replace(lab, element=first.text[0], h_side="right", elem_origin=(h0, lab.elem_origin[1]),
-                                   internal_dx=0.0)
-                    label_boxes.append(self.label(n, head, shown, off))  # y as any label (3.68 for HO: re-save)
-                elif lab.salt is not None and lab.h_side == "left":
-                    # ChemDraw reverses a Right formula label (NH2 -> H2N) but not one with a "·" in it:
-                    # "NH2·HCl" stays as stored (phase 8 gate, 2026-12-01), so store the drawn order
-                    shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
-                    label_boxes.append(self.label(n, replace(lab, salt=None), shown, off))
-                else:
-                    label_boxes.append(self.label(n, lab, label_text(a.element, a.num_h), off))
+            else:
+                box = self.atom_node(frag, mol, d, a, attrs, off)
+                if box is not None:
+                    label_boxes.append(box)
         self.label_color = None
-        zs = [self.ids.next_z() for _ in mol.bonds]
+        return node_ids, label_boxes, outer_nodes
+
+    def nickname_node(self, frag, mol: Molecule, d: Drawer, a, attrs: dict, off: Point, y: float,
+                      outer_nodes: list) -> tuple:
+        """An abbreviation's <n>: no Element; its atoms are in the inner fragment. Its label box."""
+        info = label_info(a)
+        lab = d.labels[a.idx]
+        if info.kind == "text":  # no chemistry: Unspecified, no inner fragment (ligands_x*: L, dppf)
+            n = etree.SubElement(frag, "n", {**attrs, "NodeType": "Unspecified", "NeedsClean": "yes"})
+            text, markup = a.abbrev, info.text
+            if lab.h_side == "left" and abbrev.reads_as_formula(a.abbrev):
+                # ChemDraw reads IPr as I + Pr and reverses it: store the text its reversal
+                # turns into the drawn one (PrI shows IPr; phase 4c label variants, row B). A text
+                # label that reverses when drawn starts from the drawn form: OC stored as CO, as
+                # coord_geom_x1.0 stores its left-hand CO (phase 15 re-save: stored OC showed CO)
+                text = markup = abbrev.chemdraw_stored(abbrev.plain(info.markup("left")))
+            return self.label(n, lab, text, off, markup=markup)
+        if lab.h_side == "left" and abbrev.chemdraw_tokens(a.abbrev) is None:
+            # right-justified, a label ChemDraw can't read (Bpin, P(o-tol)3, p-Tol, a spec's
+            # own group): ChemDraw reverses a stored nickname glyph by glyph (pinB -> Bnip)
+            # and keeps the text only as its own form, Unspecified with its Warning and no
+            # inner fragment (abbrev_2_x*'s typed pinB; label variants, row C). No chemistry.
+            n = etree.SubElement(frag, "n", {**attrs, "Warning": CANT_INTERPRET,
+                                             "NodeType": "Unspecified", "NeedsClean": "yes"})
+            return self.label(n, lab, abbrev.plain(info.markup("left")), off, markup=info.markup("left"))
+        tpl = self.nickname_template(mol, a, info)
+        if not mol.degree(a.idx):  # a free anion (TfO-) or a free PPh3: ChemDraw's form (free_label)
+            shown = info.markup(lab.h_side)
+            lab, attrs["p"] = free_label(lab, off, y)
+            n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType")})
+            self.nickname(n, tpl, mol, a, off)
+            return self.label(n, lab, abbrev.plain(shown), off, tpl.get("IsNickname"), markup=shown)
+        n = etree.SubElement(frag, "n", {**attrs, "NodeType": tpl.get("NodeType"), "NeedsClean": "yes"})
+        ecps = self.nickname(n, tpl, mol, a, off)
+        if len(ecps) > 1:
+            outer_nodes.append((n, a.idx))
+        return self.label(n, lab, a.abbrev, off, tpl.get("IsNickname"), markup=info.text)
+
+    def atom_node(self, frag, mol: Molecule, d: Drawer, a, attrs: dict, off: Point) -> tuple | None:
+        """An element's (or a generic symbol's) <n>, with its label if it has one: its label box."""
+        if a.generic:  # a spec labels: symbol: ChemDraw's GenericNickname, no Element (equilibrium_x1.0's
+            # "A"; other symbols and a generic label with H, HX, unmeasured: style-spec.md §13, Open 37)
+            attrs["NodeType"] = "GenericNickname"
+            # the name as typed (R'); its label text shows the prime (R′). Unmeasured: style-spec.md §13
+            attrs["GenericNickname"] = a.element.replace("′", "'")
+        elif a.element != "C":
+            attrs["Element"] = str(_PT.GetAtomicNumber(a.element))
+        lab = d.labels.get(a.idx)
+        if lab is not None:
+            attrs["NumHydrogens"] = str(a.num_h)
+        if a.charge:
+            attrs["Charge"] = str(a.charge)
+        if a.radicals:  # two Electron symbols: ChemDraw writes Singlet (charges_lewis_x*' CH2)
+            attrs["Radical"] = "Doublet" if a.radicals == 1 else "Singlet"
+        elif a.singlet:  # a carbene's pair (unmeasured)
+            attrs["Radical"] = "Singlet"
+        if lab is not None:
+            attrs["NeedsClean"] = "yes"
+        lone_h_first = (lab is not None and lab.h_side == "left" and lab.salt is None
+                        and not mol.neighbors(a.idx) and len(label_text(a.element, a.num_h)) > 1)
+        if lone_h_first:
+            # a lone atom drawn H first (HO-): ChemDraw re-lays a Right label with no bonds left to
+            # right (OH), whatever LabelDisplay says. Stored as ChemDraw stores its own HO- (user's
+            # reference, gate 2026-12-02): the drawn text "HO", Left, the node on the first glyph's
+            # center (the H), the <t> at its origin; the charge symbol keeps its drawn place. The <t>'s
+            # y as any label's (the re-save keeps 3.68 below the node for HO in the formula face)
+            first = min(lab.runs, key=lambda r: r.x)
+            h0 = first.x
+            hx = h0 + lab.face.advance(first.text[0], lab.size) / 2
+            attrs["p"] = pts(hx + off[0], a.y + off[1])
+        n = etree.SubElement(frag, "n", attrs)
+        if lab is None:
+            return None
+        if lone_h_first:
+            shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
+            head = replace(lab, element=first.text[0], h_side="right", elem_origin=(h0, lab.elem_origin[1]),
+                           internal_dx=0.0)
+            return self.label(n, head, shown, off)  # y as any label (3.68 for HO: re-save)
+        if lab.salt is not None and lab.h_side == "left":
+            # ChemDraw reverses a Right formula label (NH2 -> H2N) but not one with a "·" in it:
+            # "NH2·HCl" stays as stored (phase 8 gate, 2026-12-01), so store the drawn order
+            shown = "".join(r.text for r in sorted(lab.runs, key=lambda r: r.x))
+            return self.label(n, replace(lab, salt=None), shown, off)
+        return self.label(n, lab, label_text(a.element, a.num_h), off)
+
+    def bonds(self, frag, mol: Molecule, d: Drawer, node_ids: dict, outer_nodes: list) -> dict:
+        """The fragment's <b>s, their Z in drawing order (z_order); bond idx -> bond id. Then each
+        outer node's BondOrdering (ring NTs, abbrev_2_x*: its outer bonds, in ECP order)."""
+        # η bonds at the back: a line behind its ring (a ring above its metal) is cut by the ring's front
+        # bonds, and an η² / η³ bond otherwise carves a notch out of the C=C's second line (the user's
+        # ChemDraw check, 2026-12-12: fixed there by Send to Back)
+        behind = sum(1 for g in mol.haptic if _eta_behind(g))
+        zs = [self.ids.next_z() for _ in range(behind + len(mol.bonds))]
+        self.haptic_behind_z, zs = zs[:behind], zs[behind:]
         rank = z_order(mol, d)
         bond_ids = {}
         for b in mol.bonds:
@@ -611,19 +670,58 @@ class _Writer:
             attrs.update({"B": node_ids[b.a], "E": node_ids[b.b]})
             if b.ts == "partial" and b.order == 2:  # ts_x1.0: a partial double is Order 1.5, its second line Dash
                 attrs.update({"Order": "1.5", "Display2": "Dash"})
+            elif b.delocalized:  # in a ring with a circle or ellipse (aromatic_x1.0, haptic_x1.0's arene)
+                attrs["Order"] = "1.5"
             elif b.order != 1:
                 attrs["Order"] = str(b.order)
+            if b.persp == "bold":  # a perspective ring's front edge (haptic_x1.0)
+                attrs["Display"] = "Bold"
+            elif b.persp == "wedge":  # ... and the bonds to it, narrow at B
+                attrs["Display"] = "WedgeBegin"
             if b.ts == "partial" and b.order == 1:
                 attrs["Display"] = "Dash"
             elif b.ts == "hbond":  # ChemDraw's hydrogen bond (ts_x1.0)
                 attrs.update({"Display": "Dash", "Display2": "DottedHydrogen"})
             if b.stereo:
                 attrs["Display"] = {"wedge": "WedgeBegin", "hash": "WedgedHashBegin"}[b.stereo]
+            if (pos := d.double_position(b)) is not None:  # drawn where ChemDraw would not place it (Zeise's ethylene)
+                attrs["DoublePosition"] = pos
             if mol.lewis and not mol.lewis_lines:  # the dots show the bond; the bond keeps the chemistry
                 attrs["Visible"] = "no"
             etree.SubElement(frag, "b", attrs)
-        for n, i in outer_nodes:  # ring NTs (abbrev_2_x*): the outer bonds, in ECP order
+        for n, i in outer_nodes:
             n.set("BondOrdering", " ".join(bond_ids[b.idx] for _, b in outer_bonds(mol, i)))
+        return bond_ids
+
+    def haptic(self, frag, mol: Molecule, d: Drawer, off: Point, node_ids: dict) -> None:
+        """A haptic complex's η bonds and a ring's circle or ellipse (style-spec.md §21.1). Each η bond: a
+        NodeType="MultiAttachment" node on the bound atoms (Attachments), where the drawn line starts (the
+        ring's center, or margin_width off the C=C or the arc), and a bond from it to the metal; Z behind
+        the ring's front bonds when the ring is above its metal, else in front. Each circle and ellipse: an
+        Oval <graphic> in the fragment, as aromatic_x1.0 and haptic_x1.0 hold them (an ellipse's gaps are
+        ours alone: ChemDraw draws it whole). The η³ arc is on the page (to_cdxml)."""
+        from .haptic_draw import line_start, ring_ellipse
+        behind = list(getattr(self, "haptic_behind_z", []))
+        for g in mol.haptic:
+            p = add(line_start(d, g), off)
+            nid = self.ids.new()
+            etree.SubElement(frag, "n", {"id": nid, "p": pts(*p), "Z": self.ids.next_z(), "NodeType": "MultiAttachment",
+                                         "Attachments": " ".join(node_ids[i] for i in g.atoms)})
+            z = behind.pop(0) if _eta_behind(g) else self.ids.next_z()
+            etree.SubElement(frag, "b", {"id": self.ids.new(), "Z": z, "B": nid, "E": node_ids[g.metal]})
+        ovals = [ring_ellipse(d, g) for g in mol.haptic if g.kind == "ring"] + \
+            [(c, r, r) for c, r in (ring_circle(d, ring) for ring in mol.circles)]
+        for c, a, b in ovals:
+            c = add(c, off)
+            attrs = {"id": self.ids.new(), "BoundingBox": pts(c[0] + a, c[1], *c), "Z": self.ids.next_z(),
+                     "GraphicType": "Oval"}
+            attrs["OvalType"] = "Circle" if abs(a - b) < 1e-9 else ""  # haptic_x1.0's ellipses: OvalType=""
+            attrs.update({"Center3D": _p3(c), "MajorAxisEnd3D": _p3((c[0] + a, c[1])), "MinorAxisEnd3D": _p3((c[0], c[1] + b))})
+            etree.SubElement(frag, "graphic", attrs)
+
+    def decorations(self, frag, mol: Molecule, d: Drawer, off: Point, node_ids: dict) -> list[tuple]:
+        """What the fragment holds besides its atoms and bonds: charge symbols, dots and a random
+        copolymer's slashes. The dots' boxes (each center plus cdxml.*_box_reach)."""
         for a in mol.atoms:
             if d.charge_sign(a.idx) is not None:
                 self.charge(frag, d, a, off, node_ids[a.idx])
@@ -637,18 +735,7 @@ class _Writer:
                                                  "ArrowheadHead": "None", "ArrowheadTail": "None",
                                                  "ArrowheadType": "Solid",
                                                  "CurvePoints": pts(*p0, *p0, *p0, *p1, *p1, *p1)})
-        self.frag_ids = (node_ids, bond_ids)
-        # ChemDraw's fragment box: the drawn ink (strokes, second lines, signs), the stored label
-        # boxes, and each dot center plus cdxml.*_box_reach
-        drawn = Group("ink", [g for g in d.draw(mol.name).children
-                              if not g.id.endswith(("-labels", "-lone-pairs", "-radicals", "-bonding-pairs", "-bond-electrons",
-                                                    "-polymer", "-salt", "-ts", "-bracket"))])  # a salt: its own caption; brackets: graphics
-        b = drawn.ink_bbox()
-        box = union_box(([shift_box(b, off)] if b else [])
-                        + label_boxes + dot_boxes)
-        frag.set("BoundingBox", pts(*box))
-        frag.set("Z", self.ids.next_z())
-        return box
+        return dot_boxes
 
     def digit_text(self, d: Drawer, a, off: Point) -> tuple[str, Point, tuple]:
         """Atom a's drawn charge digits and sign ("2+", "+3"): the text, its origin with its ink
@@ -680,7 +767,7 @@ class _Writer:
             text, p, box = self.digit_text(d, a, off)
             self.digit_texts.append(self.free_text(text, p, box, sign.size, ink))
             return
-        segs, _ = sign._layout(center)
+        segs, _ = sign.layout(center)
         p, q = segs[0]
         c = add(mul(add(p, q), 0.5), off)
         if sign.circled:
@@ -882,13 +969,13 @@ class _Writer:
     def caption(self, page, text: CdxText, off: Point) -> tuple[str, tuple]:
         """A <t> on the page; (its id, its BoundingBox)."""
         first = text.lines[0]
-        x0, base = _origin(first, self.preset)
+        x0, base = first.x0, first.baseline
         x = x0 + (first.advance / 2 if text.justify == "Center" else 0.0)
         box = list(union_box(ln.ink() for ln in text.lines))
         if len(text.lines) > 1:  # ChemDraw's stacked caption box reaches each full-size line end
             for ln in text.lines:
                 if ln.parts and ln.parts[-1].script == "base":
-                    box[2] = max(box[2], _origin(ln, self.preset)[0] + ln.advance)
+                    box[2] = max(box[2], ln.x0 + ln.advance)
         box = shift_box(box, off)
         tid = self.ids.new()
         attrs = {"id": tid, "p": pts(x + off[0], base + off[1]), "BoundingBox": pts(*box), "Z": self.ids.next_z()}
@@ -898,6 +985,12 @@ class _Writer:
             raise ValueError(f"caption justification {text.justify!r}: Left or Center")
         attrs["LineHeight"] = "auto"
         if len(text.lines) > 1:
+            # our drawn pitch, pinned: ChemDraw's "auto" depends on the glyphs (10.05 for "65%" under a line, 10.46
+            # for "(1 to 3)", 10.54 for "migratory insertion": gate phase 23), not our SVG's
+            pitches = {round(b.baseline - a.baseline, 2) for a, b in zip(text.lines, text.lines[1:])}
+            if len(pitches) > 1:
+                raise ValueError(f"caption {text.lines[0].text!r}: lines at pitches {sorted(pitches)}; one LineHeight each")
+            attrs["LineHeight"] = f"{pitches.pop():g}"
             ends, n = [], 0
             for k, ln in enumerate(text.lines):
                 n += len(ln.text.encode()) + (1 if k < len(text.lines) - 1 else 0)  # UTF-8 bytes: "°" counts 2
@@ -948,9 +1041,17 @@ class _Writer:
         return attrs
 
     def arrow_box(self, a: CdxArrow, attrs: dict, tail3d: Point, head3d: Point) -> tuple:
-        """<arrow> BoundingBox of a horizontal arrow (module docstring)."""
+        """<arrow> BoundingBox of a horizontal arrow (module docstring). A slanted one (a cycle
+        branch, style-spec.md §15.5): its drawn ink box, as ChemDraw's re-saves store it (gate phase 21:
+        within 0.5 pt); without one, the horizontal box turned onto it, boxed."""
+        if a.ink is not None and abs(a.head[1] - a.tail[1]) > 1e-6:
+            return a.ink
         if abs(a.head[1] - a.tail[1]) > 1e-6:
-            raise CdxmlUnsupported("CDXML arrow boxes are measured for horizontal arrows only")
+            L, u = math.dist(a.tail, a.head), unit(sub(a.head, a.tail))
+            flat = CdxArrow((0.0, 0.0), (L, 0.0), a.kind, a.variant)
+            x0, y0, x1, y1 = self.arrow_box(flat, attrs, *self.arrow_ends(flat))
+            pts_ = [add(a.tail, add(mul(u, x), mul((-u[1], u[0]), y))) for x in (x0, x1) for y in (y0, y1)]
+            return (min(p[0] for p in pts_), min(p[1] for p in pts_), max(p[0] for p in pts_), max(p[1] for p in pts_))
         y, mpad = a.tail[1], self.preset.cdxml.mark_box_pad
         x0, x1 = min(a.tail[0], a.head[0]), max(a.tail[0], a.head[0])
         if a.kind == "retro":  # the arms' reach across, the tip padded more (arrows_retro_x1.0, §3.8)
@@ -975,7 +1076,8 @@ class _Writer:
         id, arrow id, box, arrow element)."""
         attrs = self.arrow_attrs(a)
         tail3d, head3d = (add(p, off) for p in self.arrow_ends(a))
-        a = CdxArrow(add(a.tail, off), add(a.head, off), a.kind, a.variant)
+        ink = None if a.ink is None else (a.ink[0] + off[0], a.ink[1] + off[1], a.ink[2] + off[0], a.ink[3] + off[1])
+        a = CdxArrow(add(a.tail, off), add(a.head, off), a.kind, a.variant, ink)
         box = self.arrow_box(a, attrs, tail3d, head3d)
         c = mul(add(head3d, tail3d), 0.5)
         d = sub(head3d, tail3d)
@@ -1011,14 +1113,18 @@ class _Writer:
             attrs = self.arrow_attrs(CdxArrow(tail, head, "forward", a.variant))
             del attrs["ArrowheadHead"]
             arrow_type = None
-            ink = Path(arc_segments(c, a.r, a.a0, a.a1), fill=False, stroke=self.preset.arrow.shaft_width,
-                       closed=False).ink_bbox()
         elif a.kind in ARROW_TYPES:
             attrs = self.arrow_attrs(CdxArrow(tail, head, a.kind, a.variant))
             arrow_type = "FullHead" if a.kind == "forward" else "HalfHead"
-            ink = arc_step_arrow(a.kind, c, a.r, a.a0, a.a1, self.preset, "arc", a.variant).ink_bbox()
         else:
             raise ValueError(f"unknown arc kind {a.kind!r}")
+        if a.ink is not None:
+            ink = shift_box(a.ink, off)
+        elif a.kind == "none":
+            ink = Path(arc_segments(c, a.r, a.a0, a.a1), fill=False, stroke=self.preset.arrow.shaft_width,
+                       closed=False).ink_bbox()
+        else:
+            ink = arc_step_arrow(a.kind, c, a.r, a.a0, a.a1, self.preset, "arc", a.variant).ink_bbox()
         spacing = {k: attrs.pop(k) for k in ("ArrowShaftSpacing", "ArrowEquilibriumRatio") if k in attrs}
         tool = next((t for t in ARC_TOOLS if abs(round(sweep, 1)) <= t), 360)
         gid, _, el = self.superseded(
@@ -1042,6 +1148,8 @@ class _Writer:
         etree.SubElement(page, "graphic", {
             "id": self.ids.new(), "BoundingBox": pts(x, ys[0], x, ys[1]), "Z": self.ids.next_z(),
             "GraphicType": "Bracket", "BracketType": "Square", "LipSize": str(self.preset.cdxml.bracket_lip_size)})
+        if br.ink is not None:
+            return shift_box(br.ink, off)
         return square_bracket(x, top, bottom, br.side, self.preset).ink_bbox()
 
     # ------------------------------------------------------------------ polymers
@@ -1054,63 +1162,99 @@ class _Writer:
                 attrs["face"] = "2"
             etree.SubElement(parent, "s", attrs).text = r.text
 
-    def polymer(self, page, mol: Molecule, off: Point) -> tuple[list[tuple], list[etree._Element]]:
+    def polymer(self, page, mol: Molecule, dec: Decoration, off: Point) -> tuple[list[tuple], list[etree._Element]]:
         """A polymer's brackets as ChemDraw's (polymer_x1.0, style-spec.md §17): per pair, the
         ']' <graphic> with BracketUsage MultipleGroup, its repeat count in the "bracketusage" tag and
         the subscript in "parameterizedBracketLabel" (offset from the bar's top), then the '['; a
         <bracketedgroup> with the enclosed atoms and each crossing bond, returned to be written
-        after the schemes; the ratio as a caption. Uses the ids of the fragment written last."""
-        from .polymer import bracket_lip, label_runs, ratio_line, subscript_line
-
+        after the schemes; the ratio as a caption. Uses the ids of the fragment written last and
+        the brackets its decoration drew (molecule coordinates)."""
         node_ids, bond_ids = self.frag_ids
         marks, size = mol.polymer, self.preset.polymer.label_size
         face = load_face("Regular")
-        boxes, groups = [], []
-        for pr in marks.pairs:
-            top, bottom = pr.top + off[1], pr.bottom + off[1]
-            xl, xr = pr.x[0] + off[0], pr.x[1] + off[0]
-            count = pr.label if pr.label.isdigit() else "1"
+        lip_size = str(self.preset.cdxml.bracket_lip_size)
+        boxes, groups = [shift_box(g.ink_bbox(), off) for g in dec.brackets], []
+
+        def labelled(p0: Point, p1: Point, kind: str, label: str, origin: Point) -> etree._Element:
+            """A ']' (or a repeat's far bracket): BracketUsage MultipleGroup, the repeat count and the subscript."""
+            count = label if label.isdigit() else "1"
             gr = etree.SubElement(page, "graphic", {
-                "id": self.ids.new(), "BoundingBox": pts(xr, top, xr, bottom), "Z": self.ids.next_z(),
-                "GraphicType": "Bracket", "BracketType": "Square", "LipSize": str(self.preset.cdxml.bracket_lip_size),
-                "BracketUsage": "MultipleGroup"})
+                "id": self.ids.new(), "BoundingBox": pts(*p0, *p1), "Z": self.ids.next_z(),
+                "GraphicType": "Bracket", "BracketType": kind, "LipSize": lip_size, "BracketUsage": "MultipleGroup"})
             tag = etree.SubElement(gr, "objecttag", {"id": "1", "TagType": "Unknown", "Name": "bracketusage"})
             ink = face.text_ink_bounds(count, size)
             tt = etree.SubElement(tag, "t", {"p": "0 0", "BoundingBox": pts(ink[0], -ink[3], ink[2], -ink[1]),
                                              "IgnoreWarnings": "yes", "CaptionLineHeight": "variable"})
             self._label_s(tt, [richtext.Run(count)], size)
-            ln = subscript_line(pr, self.preset)
-            ox, oy = pr.label_origin[0] + off[0], pr.label_origin[1] + off[1]
+            ln = richtext.layout_line(subscript_runs(label), origin[0] - off[0], origin[1] - off[1], size, self.preset)
             tag = etree.SubElement(gr, "objecttag", {"id": "2", "TagType": "Unknown", "Visible": "no",
                                                      "PositioningType": "offset",
-                                                     "PositioningOffset": pts(ox - xr, oy - top),
+                                                     "PositioningOffset": pts(origin[0] - p0[0], origin[1] - p0[1]),
                                                      "Name": "parameterizedBracketLabel"})
             lbox = shift_box(ln.ink(), off)
-            tt = etree.SubElement(tag, "t", {"p": pts(ox, oy), "BoundingBox": pts(*lbox), "Visible": "no",
+            tt = etree.SubElement(tag, "t", {"p": pts(*origin), "BoundingBox": pts(*lbox), "Visible": "no",
                                              "CaptionLineHeight": "variable"})
-            self._label_s(tt, label_runs(pr.label), size)
-            gl = etree.SubElement(page, "graphic", {
-                "id": self.ids.new(), "BoundingBox": pts(xl, bottom, xl, top), "Z": self.ids.next_z(),
-                "GraphicType": "Bracket", "BracketType": "Square", "LipSize": str(self.preset.cdxml.bracket_lip_size)})
-            lip = bracket_lip(pr.top, pr.bottom, self.preset)
-            boxes += [square_bracket(x, top, bottom, side, self.preset, lip=lip).ink_bbox()
-                      for x, side in ((xl, "left"), (xr, "right"))] + [lbox]
-            bg = etree.Element("bracketedgroup", {"id": self.ids.new(),
-                                                  "BracketedObjectIDs": " ".join(node_ids[i] for i in pr.atoms),
-                                                  "BracketUsage": "MultipleGroup", "RepeatCount": count})
+            self._label_s(tt, subscript_runs(label), size)
+            boxes.append(lbox)
+            return gr
+
+        def plain(p0: Point, p1: Point, kind: str) -> etree._Element:
+            return etree.SubElement(page, "graphic", {
+                "id": self.ids.new(), "BoundingBox": pts(*p0, *p1), "Z": self.ids.next_z(),
+                "GraphicType": "Bracket", "BracketType": kind, "LipSize": lip_size})
+
+        def group(atoms: list[int], label: str) -> etree._Element:
+            return etree.Element("bracketedgroup", {"id": self.ids.new(),
+                                                    "BracketedObjectIDs": " ".join(node_ids[i] for i in atoms),
+                                                    "BracketUsage": "MultipleGroup",
+                                                    "RepeatCount": label if label.isdigit() else "1"})
+
+        def attach(bg: etree._Element, g: etree._Element, bi: int, inner: int) -> None:
+            att = etree.SubElement(bg, "bracketattachment", {"id": self.ids.new(), "GraphicID": g.get("id")})
+            etree.SubElement(att, "crossingbond", {"id": self.ids.new(), "BondID": bond_ids[bi],
+                                                   "InnerAtomID": node_ids[inner]})
+
+        by_pair: dict[int, etree._Element] = {}
+        for k, pr in enumerate(marks.pairs):
+            top, bottom = pr.top + off[1], pr.bottom + off[1]
+            xl, xr = pr.x[0] + off[0], pr.x[1] + off[0]
+            origin = (pr.label_origin[0] + off[0], pr.label_origin[1] + off[1])
+            gr = labelled((xr, top), (xr, bottom), "Square", pr.label, origin)
+            gl = plain((xl, bottom), (xl, top), "Square")
+            if pr.group is None:
+                bg = group(pr.atoms, pr.label)
+                groups.append(bg)
+            else:  # a crosslinked chain's pair in the first chain's group: four brackets (polymer_2_x1.0)
+                bg = by_pair[pr.group]
+                ids = bg.get("BracketedObjectIDs").split() + [node_ids[i] for i in pr.atoms]
+                bg.set("BracketedObjectIDs", " ".join(ids))
+            by_pair[k] = bg
             for g, (bi, inner) in zip((gl, gr), pr.crossing):
-                att = etree.SubElement(bg, "bracketattachment", {"id": self.ids.new(), "GraphicID": g.get("id")})
-                etree.SubElement(att, "crossingbond", {"id": self.ids.new(), "BondID": bond_ids[bi],
-                                                       "InnerAtomID": node_ids[inner]})
-            groups.append(bg)
+                attach(bg, g, bi, inner)
+        for rp in marks.repeats:  # nested: inside the pair's group, after its attachments (the DTD's order); grafts alone
+            kind = "Round" if rp.shape == "round" else "Square"
+            (n0, n1), (f0, f1) = [(add(a, off), add(b, off)) for a, b in rp.bars]
+            gf = labelled(f0, f1, kind, rp.label, add(rp.label_origin, off))
+            gn = plain(n0, n1, kind)
+            bg = group(rp.atoms, rp.label)
+            for g, (bi, inner) in zip((gn, gf), rp.crossing):
+                attach(bg, g, bi, inner)
+            if rp.nested_in is None:
+                groups.append(bg)
+            else:
+                by_pair[rp.nested_in].append(bg)
         if marks.ratio:
             _, b = self.caption(page, CdxText([ratio_line(marks, self.preset)]), off)
+            boxes.append(b)
+        for text, origin in marks.extra_ratios:
+            ln = richtext.layout_line(text, origin[0], origin[1], self.preset.text.caption_size, self.preset)
+            _, b = self.caption(page, CdxText([ln]), off)
             boxes.append(b)
         return boxes, groups
 
     # ------------------------------------------------------------------ transition states, bracketed ions
 
-    def brackets(self, mol: Molecule, d: Drawer, off: Point) -> tuple[list[tuple], list, list, list]:
+    def brackets(self, mol: Molecule, dec: Decoration, off: Point) -> tuple[list[tuple], list, list, list]:
         """A transition state's brackets and ‡ as ts_x1.0 holds them (style-spec.md §19.2): the ']'
         <graphic GraphicType="Bracket" BracketType="Square" LipSize> with an <objecttag Name="bracketusage">
         (BoundingBox top first), then the '[' (bottom first); ‡ a free <t> at polymer.label_size; a
@@ -1119,16 +1263,16 @@ class _Writer:
         InterpretChemically="no", never a Symbol, which ChemDraw binds to the nearest atom), or a free
         CirclePlus / CircleMinus <graphic> with no <represent> for a circled ±1.
         Returns (ink boxes, texts, graphics, bracketed groups), written where the page order puts them.
-        Uses the ids of the fragment written last."""
+        Uses the ids of the fragment written last, and the decoration's marks and brackets
+        (molecule coordinates)."""
         node_ids, _ = self.frag_ids
-        t = d.ts_marks
+        t: BracketMarks = dec.data
         top, bottom = t.top + off[1], t.bottom + off[1]
         xl, xr = t.x[0] + off[0], t.x[1] + off[0]
         texts, marks, dboxes = [], [], []
         if t.dagger is not None:
             face = load_face("Regular")
             size = self.preset.polymer.label_size
-            from .draw_mol import DAGGER
             ox, oy = t.dagger[0] + off[0], t.dagger[1] + off[1]
             ink = face.text_ink_bounds(DAGGER, size)
             dbox = (ox + ink[0], oy - ink[3], ox + ink[2], oy - ink[1])
@@ -1138,7 +1282,7 @@ class _Writer:
                                         "color": self.s_attrs["color"]}).text = DAGGER
             texts, dboxes = [txt], [dbox]
         elif t.charge is not None and t.charge.circled:  # a free ring symbol, bound to nothing
-            segs, _ = t.charge._layout(t.charge_center)
+            segs, _ = t.charge.layout(t.charge_center)
             c = add(mul(add(*segs[0]), 0.5), off)
             g = etree.Element("graphic", {"id": self.ids.new(),
                                           "BoundingBox": pts(c[0], c[1], c[0] - self.preset.cdxml.circled_box_dx, c[1]),
@@ -1162,8 +1306,7 @@ class _Writer:
                                               "BracketedObjectIDs": " ".join(node_ids[a.idx] for a in mol.atoms)})
         for g in (gl, gr):
             etree.SubElement(bg, "bracketattachment", {"id": self.ids.new(), "GraphicID": g.get("id")})
-        boxes = [square_bracket(x, top, bottom, side, self.preset, lip=t.lip).ink_bbox()
-                 for x, side in ((xl, "left"), (xr, "right"))] + dboxes
+        boxes = [shift_box(g.ink_bbox(), off) for g in dec.brackets] + dboxes
         return boxes, texts, [gr, gl] + marks, [bg]
 
     # ------------------------------------------------------------------ curved arrows
@@ -1188,6 +1331,8 @@ class _Writer:
             raise ValueError(f"unknown curved arrow kind {c.kind!r}")
         attrs.update({"ArrowheadType": "Solid", "CurvePoints": pts(*(v for q in cps for v in q))})
         etree.SubElement(page, "curve", attrs)
+        if c.ink is not None:
+            return shift_box(c.ink, off)
         return curved_arrow(p0, c1, c2, p3, c.kind, self.preset).ink_bbox()
 
 
@@ -1199,13 +1344,6 @@ def _angle(deg: float) -> str:
     """An AngularSize as ChemDraw writes it: one decimal, none when whole (59.9, -60, 120)."""
     s = f"{deg:.1f}".removesuffix(".0")
     return "0" if s == "-0" else s
-
-
-def _origin(ln: richtext.Line, preset) -> Point:
-    """A line's first glyph origin and baseline, from its runs (they move with their groups;
-    Line.x0 / baseline may not)."""
-    r = ln.runs[0]
-    return r.x, r.y - richtext.run_metrics(ln.parts[0], preset.text.caption_size, preset)[1]
 
 
 def warn_stderr(msg: str) -> None:
@@ -1235,25 +1373,30 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
     root = w.root
     page = root.find("page")
     page.set("id", w.ids.new())
-    frag_ids, boxes = [], []
+    frag_ids, boxes, arrows, eta3_arcs = [], [], [], []
     polymer_graphics, bracketed, salts = [], [], []
     for mol, d, off in scheme.species:
-        boxes.append(w.fragment(page, mol, d, off))
+        drawing = d.drawing(mol.name)
+        boxes.append(w.fragment(page, mol, d, drawing, off))
         frag_ids.append(page[-1].get("id"))
-        if d.salt_line is not None:  # Molecule.salt: a free caption beside the fragment, as a number is
-            salts.append((d.salt_line, off))
-        if mol.polymer is not None:  # brackets after the fragments and captions, as polymer_x1.0 has them
-            holder = etree.Element("holder")
-            b, groups = w.polymer(holder, mol, off)
-            boxes += b
-            polymer_graphics += list(holder)
-            bracketed += groups
-        if (mol.transition_state or mol.bracket) and d.ts_marks is not None:  # ts_x1.0: ‡ / charge with the free texts, brackets with the graphics
-            b, texts, graphics, groups = w.brackets(mol, d, off)
-            boxes += b
-            w.digit_texts += texts
-            polymer_graphics += graphics
-            bracketed += groups
+        for dec in drawing.decorations:  # none is part of the fragment
+            if dec.cdxml_kind == "polymer":  # brackets after the fragments and captions, as polymer_x1.0 has them
+                holder = etree.Element("holder")
+                b, groups = w.polymer(holder, mol, dec, off)
+                boxes += b
+                polymer_graphics += list(holder)
+                bracketed += groups
+            elif dec.cdxml_kind == "salt":  # Molecule.salt: a free caption beside the fragment, as a number is
+                salts.append((dec.data, off))
+            elif dec.cdxml_kind == "brackets":  # ts_x1.0: ‡ / charge with the free texts, brackets with the graphics
+                b, texts, graphics, groups = w.brackets(mol, dec, off)
+                boxes += b
+                w.digit_texts += texts
+                polymer_graphics += graphics
+                bracketed += groups
+            else:
+                raise CdxmlUnsupported(f"{mol.name}: a {dec.cdxml_kind} decoration is not written to CDXML")
+        eta3_arcs += haptic_arcs(mol, d, off)  # headless arc arrows on the page (haptic_x1.0), with the arcs
     page.extend(w.digit_texts)
     for line, off in salts:  # after every fragment: the references keep <t>s after the fragments
         boxes += [b for _, b in w.captions(page, CdxText([line], size=w.preset.text.label_size), off)]
@@ -1264,7 +1407,7 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
         written = w.captions(page, t, scheme.offset)
         text_ids.append([tid for tid, _ in written])
         boxes += [b for _, b in written]
-    graphic_ids, arrows = [], []
+    graphic_ids = []
     for a in scheme.arrows:
         gid, _, b, el = w.arrow(page, a, scheme.offset)
         graphic_ids.append(gid)
@@ -1274,6 +1417,10 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
     for a in scheme.arcs:
         gid, b, el = w.arc(page, a, scheme.offset)
         arc_ids.append(gid)
+        arrows.append(el)
+        boxes.append(b)
+    for arc in eta3_arcs:
+        _, b, el = w.arc(page, arc, (0.0, 0.0))
         arrows.append(el)
         boxes.append(b)
     page.extend(polymer_graphics)
@@ -1319,18 +1466,39 @@ def to_cdxml(scheme: CdxScheme | list[tuple[Molecule, Drawer, Point]], preset_na
 def species_records(placed: list[Placed], svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
     """The CdxScheme of laid-out species (each Placed's molecule, Drawer and offset), in the frame
     of the SVG that to_svg wrote with `svg_offset`."""
-    return CdxScheme([(p.mol, p.drawer, add(p.offset, svg_offset)) for p in placed], offset=svg_offset)
+    out = CdxScheme([(p.mol, p.drawer, add(p.offset, svg_offset)) for p in placed], offset=svg_offset)
+    for p in placed:  # a propagation loop: an arc arrow (§15.3) and a centered caption (style-spec.md §15.6)
+        lp = p.loop
+        if lp is not None:
+            out.arcs.append(CdxArc(lp.center, lp.r, lp.a0, lp.a1, "forward", lp.variant, lp.group.children[0].ink_bbox()))
+            if lp.lines:
+                out.texts.append(CdxText(list(lp.lines), "Center"))
+            if lp.monomer is not None:  # after every species, so step indices stay the species'
+                m, d, o = lp.monomer
+                out.species.append((m, d, add(o, svg_offset)))
+    return out
 
 
-def _line(runs: list[TextRun], parts: list[richtext.Run]) -> richtext.Line:
-    """A richtext.Line for runs placed by the layout (pluses, numbers): positions from the runs."""
-    return richtext.Line(runs, runs[0].x, runs[0].y, sum(r.advance() for r in runs),
-                         richtext.has_sub(parts), "".join(p.text for p in parts), parts)
+def m1_records(m1: M1Layout, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
+    """The CdxScheme of M1 species side by side (placed.m1_layout): species_records, then the
+    numbers and captions under them."""
+    out = species_records(m1.placed, svg_offset)
+    out.texts += tag_texts(m1.tags)
+    return out
 
 
-def _number_text(runs: list[TextRun], spec: Spec, n: str) -> CdxText:
-    """Species n's compound number, as its layout placed it (placed.number_line)."""
-    return CdxText([_line(runs, richtext.parse(str(spec.numbers[n]), "bold"))])
+def tag_texts(tags: dict[str, Tag]) -> list[CdxText]:
+    """The text under each species (placed.Tag) as captions: the compound numbers first, as 1.0
+    wrote them (a Left <t> each), then each caption (C18): one line Left, as a number; several one
+    centered <t> (captions(): a <t> per line when one has a sub- or superscript)."""
+    out = [CdxText([t.number]) for t in tags.values() if t.number is not None]
+    out += [CdxText.block(t.caption) for t in tags.values() if t.caption]
+    return out
+
+
+def _plus_text(run: TextRun) -> CdxText:
+    """A '+' the layout placed (row.plus), as a caption."""
+    return CdxText([richtext.Line([run], run.advance(), False, "+", [richtext.Run("+")])])
 
 
 def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
@@ -1338,10 +1506,8 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
     `svg_offset`. No layout here: positions are the layout's records."""
     names = list(lay.species)
     out = species_records(list(lay.species.values()), svg_offset)
-    for run in lay.pluses:
-        out.texts.append(CdxText([_line([run], [richtext.Run("+")])]))
-    for ln in lay.coefficients:  # a free caption, not in the step (polymer_x1.0's n)
-        out.texts.append(CdxText([_line(ln.runs, ln.parts)]))
+    out.texts += [_plus_text(run) for run in lay.pluses]
+    out.texts += [CdxText([ln]) for ln in lay.coefficients]  # free captions, not in the step (polymer_x1.0's n)
     by_n = {st.n: st for st in lay.steps}
     by_res = {res.n: res for res in lay.resonance}
     for i, st in enumerate(spec.steps, 1):
@@ -1349,11 +1515,12 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
             out.schemes.append([])
         if isinstance(st, ResonanceStep):  # a <step> per ↔, left to right; the brackets free
             res = by_res[i]
-            for k, (tail, head, _) in enumerate(res.arrows):
-                out.arrows.append(CdxArrow(tail, head, "resonance", spec.arrow_head))
+            for k, a in enumerate(res.arrows):
+                out.arrows.append(CdxArrow(a.tail, a.head, "resonance", spec.arrow_head))
                 out.schemes[-1].append(CdxStep([names.index(res.contributors[k])],
                                                [names.index(res.contributors[k + 1])], len(out.arrows) - 1))
-            out.brackets += [CdxBracket(x, *res.bar_y, side) for x, side in zip(res.bar_x, ("left", "right"))]
+            out.brackets += [CdxBracket(x, *res.bar_y, side, g.ink_bbox())
+                             for x, side, g in zip(res.bar_x, ("left", "right"), res.group.children)]
             continue
         sl = by_n[i]
         out.arrows.append(CdxArrow(sl.tail, sl.head, sl.kind, sl.variant))
@@ -1373,52 +1540,90 @@ def scheme_records(lay: SchemeLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)
             src, dst = dst, src
         out.schemes[-1].append(CdxStep(src, dst, len(out.arrows) - 1, *sides,
                                        above_species=[names.index(n) for n in over if n in lay.species]))
-    out.texts += [_number_text(runs, spec, n) for n, runs in lay.numbers.items()]
-    out.curves = [CdxCurve(m.p0, m.c1, m.c2, m.p3, m.spec.type, m.spec.color) for m in lay.curved]
+    out.texts += tag_texts(lay.numbers)
+    out.texts += [CdxText(list(lines)) for lines in lay.row_labels.values()]  # row labels (C19): Left, as drawn
+    out.curves = [CdxCurve(m.p0, m.c1, m.c2, m.p3, m.spec.type, m.spec.color, m.group.ink_bbox()) for m in lay.curved]
     return out
 
 
-def cycle_records(cyc: CycleLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
-    """The CdxScheme of a laid-out catalytic cycle (cycle.build_cycle), in the frame of the SVG
-    that to_svg wrote with `svg_offset`: arcs for its arrows (equilibrium ones too: ChemDraw's arc
-    equilibrium arrow, arcs_eq_x*) and tails, captions for its labels, center text, tail texts and
-    numbers, and one <scheme> with a <step> per arrow."""
-    names = list(cyc.species)
-    out = species_records(list(cyc.species.values()), svg_offset)
-    for run in cyc.pluses:
-        out.texts.append(CdxText([_line([run], [richtext.Run("+")])]))
-    steps = spec.cycle.ordered_steps()
+def cycles_records(lay: CyclesLayout, spec: Spec, svg_offset: Point = (0.0, 0.0)) -> CdxScheme:
+    """The CdxScheme of a laid-out catalytic cycle or interacting cycles (cycles.single,
+    cycles.build_cycles), in the frame of the SVG that to_svg wrote with `svg_offset`: per cycle
+    (_cycle_into, its own <scheme>) arcs for its arrows (equilibrium ones too: ChemDraw's arc
+    equilibrium arrow, arcs_eq_x*) and tails, captions for its labels, center text and tail texts;
+    then the compound numbers."""
+    species = lay.species
+    names = list(species)
+    out = species_records(list(species.values()), svg_offset)
+    for cyc in lay.cycles.values():
+        _cycle_into(out, names, cyc, spec)
+    out.texts += tag_texts(lay.numbers)
+    return out
+
+
+def _cycle_into(out: CdxScheme, names: list[str], cyc: CycleLayout, spec: Spec) -> None:
+    """Add one laid-out cycle's records to `out`, whose species are `names` in order: its '+'
+    signs, an arc per arrow and tail, its labels and tail texts, its center text, and a <scheme>."""
+    out.texts += [_plus_text(run) for run in cyc.pluses]
+    steps = (cyc.cycle or spec.cycle).ordered_steps()
     out.schemes.append([])
     for st, arc in zip(steps, cyc.arcs):
         k0 = len(out.arcs)
-        out.arcs.append(CdxArc(cyc.center, cyc.radius, arc.a0, arc.a1, arc.kind, spec.arrow_head))
+        out.arcs.append(CdxArc(arc.center, arc.r, arc.a0, arc.a1, arc.kind, spec.arrow_head, arc.group.ink_bbox()))
         main = list(range(k0, len(out.arcs)))
         above = []
         if arc.n in cyc.labels:
-            out.texts.append(CdxText([_line(cyc.labels[arc.n], richtext.parse(st.label))]))
+            out.texts.append(CdxText.block(cyc.labels[arc.n]))
             above.append(len(out.texts) - 1)
         ins, outs = [], []
         for t in (t for t in cyc.tails if t.n == arc.n):
             o, b0, b1 = t.arc
-            out.arcs.append(CdxArc(o, t.radius, b0, b1, "none" if t.side == "in" else "forward", spec.arrow_head))
+            out.arcs.append(CdxArc(o, t.radius, b0, b1, "none" if t.side == "in" else "forward", spec.arrow_head,
+                                   t.path.ink_bbox()))
             if t.species:
                 (ins if t.side == "in" else outs).append(names.index(t.species))
-            if t.species and t.text:  # "+ N2" after the structure: the plus is among cyc.pluses
-                runs = [r for r in t.group.children[2:] if isinstance(r, TextRun) and not r.source.startswith("plus:")]
-                out.texts.append(CdxText([_line(runs, richtext.parse(t.text))]))
-                above.append(len(out.texts) - 1)
-            elif not t.species:
-                runs = [r for r in t.group.children[1:] if isinstance(r, TextRun)]
-                out.texts.append(CdxText([_line(runs, richtext.parse(t.text))]))
+            if t.line is not None:  # a species tail's "+ N2": the plus is among cyc.pluses
+                out.texts.append(CdxText([t.line]))
                 above.append(len(out.texts) - 1)
         src, dst = [names.index(n) for n in st.sources] + ins, [names.index(n) for n in st.targets] + outs
         if arc.kind == "equilibrium_reactants":  # Head3D at the start: ChemDraw reads the step backwards
             src, dst = dst, src
         out.schemes[-1].append(CdxStep(src, dst, None, above, arcs=main))
-    if cyc.center_text:
-        out.texts.append(CdxText([_line(cyc.center_text, richtext.parse(spec.cycle.center))]))
-    out.texts += [_number_text(runs, spec, n) for n, runs in cyc.numbers.items()]
+    for br in cyc.branches:  # straight arrows, a <step> each in the cycle's <scheme> (style-spec.md §15.5)
+        for st in br.steps:
+            out.arrows.append(CdxArrow(st.tail, st.head, st.kind, spec.arrow_head, st.group.children[0].ink_bbox()))
+            sides = []
+            for lines in (st.above, st.below):
+                if lines:
+                    out.texts.append(CdxText(list(lines), "Center"))
+                sides.append([len(out.texts) - 1] if lines else [])
+            src, dst = [names.index(n) for n in st.sources], [names.index(n) for n in st.targets]
+            if st.kind == "equilibrium_reactants":
+                src, dst = dst, src
+            out.schemes[-1].append(CdxStep(src, dst, len(out.arrows) - 1, *sides))
+    if cyc.center_text is not None:
+        out.texts.append(CdxText([cyc.center_text]))
+
+
+def _eta_behind(g) -> bool:
+    """Is the η bond's Z below the fragment's bonds: all but a ring's below its metal (the line in front)."""
+    return not (g.kind == "ring" and g.side == "below")
+
+
+def haptic_arcs(mol, d, off: Point) -> list[CdxArc]:
+    """A molecule's η³ arcs as headless arc arrows (haptic_x1.0's <arrow> with no head), `off` added."""
+    from .haptic_draw import eta3_arc
+    out = []
+    for g in mol.haptic:
+        if g.kind == "eta3":
+            O, R, a0, a1, ink = eta3_arc(d, g)
+            out.append(CdxArc(add(O, off), R, a0, a1, kind="none", ink=shift_box(ink, off)))
     return out
+
+
+def ring_circle(d, ring: list[int]):
+    from .haptic_draw import circle_geometry
+    return circle_geometry(d, ring)
 
 
 def z_order(mol, d) -> dict[int, int]:
