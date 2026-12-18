@@ -38,7 +38,7 @@ it looked for. The SVG and PNG don't need either file.
 
 Two ways to make one:
 
-- **From ChemDraw** (recommended): the style probe (style-spec.md §16), written into the project:
+- **From ChemDraw** (recommended): the style probe (README, "Adding a style"), written into the project:
 
   ```bash
   uv run --project <repo> python <repo>/scripts/new_preset.py probe --out probe

@@ -119,7 +119,7 @@ reactant (drawn there for the first time). A species named again is drawn again 
 | `H3O+`, `Cl−` (U+2212) | a trailing `+` / `−` after a formula is a superscript; a `-` or `–` there (`Br-`, `Br–`) is an error: type `−` (or `'Br\-'` for a dash) |
 | `*n*-BuLi`, `from **3**` | `*…*` is italic, `**…**` bold (not both at once) |
 | `hν`, `hν, ISC` (ν is Greek nu, U+03BD) | light is always italic, with no markup (`'\hν'` keeps it upright) |
-| `'SN\2'`, `'\*'` (YAML single quotes) | `\` escapes the next character (set plain) |
+| `'SN\2'`, `'\*'` (YAML single quotes), `"\\*Ru(bpy)3^2+"` (double quotes) | `\` escapes the next character (set plain): a leading `*` that isn't italics |
 | `*k*_p`, `L_*n*`, `*k*_{act}`, `Ru(bpy)3^2+`, `Fe^3+` | `_` makes the next character a subscript, `_{…}` everything up to the `}`; `^` makes the digits and sign after it a superscript (a charge on a whole label) |
 | `0 °C`, `−78 °C`, `(4:1)`, `1,4-dioxane`, `12 h`, `n-BuLi` | unchanged (ASCII `-` is a hyphen) |
 

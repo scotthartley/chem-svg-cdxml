@@ -2,31 +2,9 @@
 
 The procedure in SKILL.md "Mechanisms", applied to: *"Draw the full arrow-pushing mechanism for
 the nitration of benzene with HNO3 and H2SO4."* Keys, endpoints and overrides:
-`references/schema/mechanisms.md`; resonance and rows: `references/schema/rows.md`. Commands are `uv run --project <repo> python
+`references/schema/mechanisms.md` (with the minimal SN2 spec); resonance and rows:
+`references/schema/rows.md`. Commands are `uv run --project <repo> python
 <repo>/scripts/<script>`.
-
-## Minimal spec (SN2)
-
-The smallest mechanism spec: hydroxide displaces bromide from methyl bromide. Every atom an
-arrow touches has a map number, kept from reactants to products.
-
-```yaml
-species:
-  hydroxide: {smiles: "[H][O-:1]"}
-  mebr:      {smiles: "[CH3:2][Br:3]", show_carbons: terminal}
-  methanol:  {smiles: "[OH:1][CH3:2]", show_carbons: terminal}
-  bromide:   {smiles: "[Br-:3]"}
-steps:
-  - from: [hydroxide, mebr]
-    to: [methanol, bromide]
-    arrows:
-      - {from: "lp(1)", to: "between(1,2)"}            # type: two_electron (default) | fishhook
-      - {from: "bond(2-3)", to: "atom(3)"}
-overrides:
-  arrows: [{step: 1, index: 1, bow: right}]           # index counts the step's arrows from 0
-```
-
-The rest of this page builds a larger mechanism step by step.
 
 ## 1. Steps in words
 
@@ -122,31 +100,26 @@ that is expected.
 
 - **Changing the preset to make rows fit.** Rows wrap at 504 pt; a long mechanism takes three
   rows, and the products alone on the last row are fine.
-- **Brute-force override loops.** Try the other `bow` once, then `tail_side`, then turn a
-  species. Past the retry budget (SKILL.md, Adjust), deliver and report the arrow.
+- **Brute-force override loops.** Try each override once, in the order of mechanisms.md
+  "Overrides". Past the retry budget (SKILL.md, Adjust), deliver and report the arrow.
 - **Unmapped atoms in a product that an arrow changed.** Map every atom an arrow touches, on
   both sides; the mismatch message lists the map numbers found on one side only.
 - **A carbanion or other carbon with lone pairs drawn without a label** (C≡N⁻): its dots sit
   on the bonds. `show_carbons: [n]` labels it; the validator says so.
 - **The H that moves, drawn too early.** Write `[H:17]` only where the H is an arrow end or
-  changes partner; on benzene it would be drawn as a stray H.
-- **A partner on the far side.** A reactant without `orientation` is mirrored automatically
-  when its arrow atoms sit on the far side from their partner in the row. If an arrow still arcs
-  over a whole molecule (the atom faces up or down, or the species is aligned), swap the
-  reactants (`from: [b, a]`) or orient the species yourself, and check with `--maps`. Any
-  `orientation` (even `{flip_h: false}`) turns the automatic mirror off.
+  changes partner; on benzene it would be drawn as a stray H. Take it out of the bracket count:
+  `[C:11]([H:17])`, not `[CH:11]([H:17])` (the validator names the atom).
+- **A partner on the far side.** If an arrow arcs over a whole molecule (its atom faces up or
+  down, or the species is aligned, so the automatic mirror in mechanisms.md "Facing" didn't
+  apply), swap the reactants (`from: [b, a]`) or orient the species yourself; check with `--maps`.
 - **A product that disappears.** A product the next step doesn't take (water, HSO4⁻, AcOH)
   drawn and never used again leaves the reader looking for it, and the next step's curved
   arrows have to reach across it. Omit it as SKILL.md "Mechanisms" step 5 says.
-- **Pasting a suggestion that looks wrong.** The suggestions are what the arrows give. If
-  they show odd charges (`[OH+:1]`, `[CH3-:2]`), the arrows are wrong, not the products: a
-  new bond is `to: between(a,b)`, while `to: atom(b)` makes a lone pair on b.
+- **Pasting a suggestion that looks wrong.** Odd charges (`[OH+:1]`, `[CH3-:2]`) mean the
+  arrows are wrong, not the products (mechanisms.md, "Electron bookkeeping").
 - **Fighting the pass-through hook.** A C–H → C–C arrow forming a π bond (E2, the sigma
-  complex's deprotonation) has no room on its own side, so by default it passes *through* the
-  target bond and curls back onto it. That is the intended drawing (a user choice), and the
-  validator accepts it on purpose. Don't spend overrides on it; only the head may not touch a bond.
+  complex's deprotonation) passes *through* the target bond and curls back onto it: intended,
+  and accepted by the validator. Don't spend overrides on it.
 - **Which H moves.** On a CH₂/CH₃, the H written as `[H:n]` is drawn where the SMILES puts it.
   To choose which drawn H is the mapped one (anti to the leaving group in E2), write all of the
   carbon's H explicitly with the mapped one last (`[C:3]([H])([H])[H:2]`), then orient the species.
-- **A bracket H count left in.** Writing one H as an atom means removing it from the bracket:
-  `[C:11]([H:17])`, not `[CH:11]([H:17])` (the validator names the atom).

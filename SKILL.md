@@ -65,7 +65,10 @@ shipped example spec, a good starting point). Which features combine, and which 
 | Abbreviated groups (OTf, Boc, *t*-Bu, TBS, …) | `abbreviate: [OTf, t-Bu]`; own groups under `abbreviations:` | `schema/schemes.md` |
 | Generic atoms, ligand text (X, R, L, Lₙ, dppf) | stand-in atom `[Cl:9]` / `[*:1]` + top-level `labels: {9: X}` | `schema/schemes.md` |
 | Reversible step; retrosynthesis ⇒; no reaction (→ with × or //) | `arrow_type: equilibrium` (`_products` / `_reactants`) \| `retro` \| `no_reaction` \| `no_reaction_hash` | `schema/schemes.md` |
-| CH₃ labels, Kekulé form, molfile input, charges (circled, custom text), wedge placement, metal complexes | `show_carbons: terminal`, `kekule:`, `molfile:`, `charges: {circled: true}`, `charge_labels:`, `wedge_on:`, `show_h:` | `schema/species.md` |
+| CH₃ labels (H₂C=CH₂), Kekulé form, molfile input | `show_carbons: terminal`, `kekule:`, `molfile:` | `schema/species.md` |
+| Charges (circled, custom text, oxidation states) | `charges: {circled: true}`, `charge_labels: {1: "2+"}` | `schema/species.md` |
+| Which bond carries a wedge; a stereocenter's H drawn | `wedge_on: ["1-2"]`, `show_h: [1]` | `schema/species.md` |
+| Metal complexes (dative bonds, cis / trans with `@SP`) | `P(C)(C)C->[Pd]`, `[Pt@SP2]` | `schema/species.md` |
 | Salt, solvate (amine·HCl, NH2·HCl) | free-base SMILES + `salt: HCl` \| `{atom: 1, text: HCl}` | `schema/salt.md` |
 | Bracketed ion [NH4]⁺, [SO4]²⁻ (net charge at ']') | `bracket: true` \| `{charge: "3+", atom_charges: true}` | `schema/bracket.md` |
 | Formula and stereo check | `formula: C9H8O4` | `schema/formula.md` |
@@ -80,14 +83,14 @@ shipped example spec, a good starting point). Which features combine, and which 
 | Crowded bonds between labels (Cu–NH₃, Pd–Cl) drawn longer | automatic; `long_bonds: off` \| `1.25` \| `1.5` | `schema/long-bonds.md` |
 | Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | `schema/transition-state.md` |
 | Captions under species ("(*R*a)", a yield, "from **3**"), numbers without steps | `captions: {name: "(*R*_a)"}` \| `[line 1, line 2]` | `schema/captions.md` |
-| Curved arrows | `arrows:` on a step | `schema/mechanisms.md` |
+| Curved arrows; lone pairs shown; carbenes | `arrows:` on a step; `show_lone_pairs: [1]`; `triplet: [1]` | `schema/mechanisms.md` |
 | Resonance, repeated species, more rows; row labels ("Initiation") | `resonance:`, `new_row: true`; `label:` on a row's first step | `schema/rows.md` |
 | Catalytic cycle; step labels on several lines; off-cycle branch; interacting cycles | `cycle:` in place of `steps:`; `label: [line 1, line 2]`; `cycle.branches:`; `cycles:` + `links:` | `schema/cycles.md` |
 
 ## Mechanisms (curved arrows)
 
-Minimal spec (SN2), worked example and common mistakes: `references/workflow.md`. Endpoints,
-bookkeeping and overrides: `references/schema/mechanisms.md`.
+Minimal spec (SN2), endpoints, bookkeeping and overrides: `references/schema/mechanisms.md`.
+A worked example from a request, and common mistakes: `references/workflow.md`.
 1. Write the steps in words (who attacks what, what leaves).
 2. Assign map numbers once, in a table, to every atom an arrow touches (`[O-:1]`); keep them
    for the whole scheme. Map each H that moves as an atom (`[H:4][CH2:3]…`). Writing one of a
@@ -108,15 +111,14 @@ bookkeeping and overrides: `references/schema/mechanisms.md`.
    something, try `overrides: {arrows: [{step: 1, index: 0, bow: right}]}` (then `tail_side`,
    `approach`, `bulge`), or turn a species or swap the reactants (`from: [b, a]`).
 
-Resonance: `- resonance: [a, b, c]` as a step, with `arrows: [[...], [...]]` (list k turns
-contributor k into k + 1); contributors keep their atom maps and align to the first. A species
-named again is drawn again as a copy. Details: `references/schema/rows.md`.
+Resonance (`- resonance: [a, b, c]` as a step, one arrow list per contributor) and a species
+named again (drawn again as a copy): `references/schema/rows.md`.
 
 ## Known limits (raise errors rather than guess)
 
-- Refused combinations and exclusions: `references/feature-matrix.md` (`lewis` alone only; no `chair` / `polymer` resonance contributor; `polymer` with curved arrows: use `chain_ends`; no equilibrium in resonance; `retro` / `no_reaction` not with curved arrows or in a cycle).
+- Each feature's file lists what it won't combine with; which work in schemes, mechanisms,
+  resonance and cycles: `references/feature-matrix.md`. `validate.py` names any refused combination.
 - Explicit CH₂/CH labels on internal carbons; condensed labels that aren't abbreviations (CH₃Cl as text).
-- Lewis structures: rings, more than 7 electron domains. Chairs: hydrindanes, bridged or three fused rings, sp² ring atoms.
 - Bridged systems other than [2.2.1], [2.2.2], [3.2.1], [3.3.1] cages (morphine) come out scrambled: use a molfile (`references/schema/bicyclic.md`).
 
 ## Rules

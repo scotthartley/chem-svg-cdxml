@@ -98,5 +98,5 @@ arrange: row                       # the first meshed pair side by side (row, de
   the partner cycle).
 - When the cycles' species or tails crowd each other near the touching arcs, the arrows of both
   grow (the circles do not move apart); still crowded is a `validate.py` problem.
-- A charge on a whole text label goes after it with `^`: `Ru(bpy)3^2+`; `*Ru(bpy)3^2+` is written
-  `"\\*Ru(bpy)3^2+"` (the `*` escaped, or it starts italics).
+- Text in labels, tails and the center takes the conditions markup (`schemes.md`, "Conditions
+  text"): a charge on a whole label is `Ru(bpy)3^2+`, an excited state `"\\*Ru(bpy)3^2+"`.

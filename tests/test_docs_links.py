@@ -66,8 +66,8 @@ def test_built_docs_cite_shipped_files(target):
 
 
 def test_repo_docs_cite_no_dev_docs():
-    shipped = {p: t for p, t in repo_files().items() if p == "SKILL.md" or chat_skill.included(p)}
-    assert forbidden(shipped) == []
+    """Every use-session doc, shipped in the builds or read only through a symlinked repo (extending.md)."""
+    assert forbidden(repo_files()) == []
 
 
 def test_checks_catch_a_bad_citation():

@@ -42,5 +42,5 @@ Examples: `examples/m1/m1_haptic_x1.0.yaml`, `examples/m1/m1_aromatic_x1.0.yaml`
   ring has its ellipse instead.
 - Neither in a step with curved arrows (they move the bonds an η line or circle hides: draw the
   complex in a plain step) nor as a resonance contributor. `haptic` not with `molfile`, `polymer`,
-  `lewis`, `chair`, `transition_state` or `align_to`; `aromatic_circles` not with `lewis`, `chair`,
-  `polymer` or `transition_state`.
+  `lewis`, `chair`, `transition_state` or `align_to`; `aromatic_circles` SMILES only, not with `lewis`,
+  `chair`, `polymer` or `transition_state`.

@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Docs: each feature's exclusions are stated once, in its `references/schema/` file (the feature matrix keeps
+  the contexts grid); the SN2 starter spec lives in mechanisms.md only; SKILL.md's Features table splits the
+  species row into labels, charges, wedges and metal complexes, and names `show_lone_pairs` and `triplet`.
 - Error messages name an atom one way everywhere: "O:1" by its map number, else "C (atom 4)" (Lewis and
   chair messages used to write "O (map 1)" and "atom 4 in the SMILES").
 - `coordination` works with `haptic`: an η² or η³ ligand takes one slot of the shape, named by any of its atoms,

@@ -1,8 +1,8 @@
 # Feature combinations
 
 Which species features work in which contexts. A feature that isn't allowed raises a schema
-error that names it: it never draws something wrong without telling you. Keys and details:
-`references/schema/`.
+error that names it: it never draws something wrong without telling you. Keys, details and the
+keys each feature can't be combined with: `references/schema/`.
 
 **✓** = works; a name after it is a shipped example spec (`examples/mN/<name>_x1.0.yaml`).
 **✗** = refused with an error.
@@ -53,32 +53,25 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
 
 ## Exclusions on one species
 
-- `lewis`: SMILES only; not with `kekule`, `abbreviate`, `show_carbons` or `show_lone_pairs`
-  (the last two are implied); `orientation.rotate` a multiple of 90.
-- `chair`: SMILES only; not with `lewis`, `molfile` or `orientation`. One ring, or a fused or spiro pair (six with six, or a spiro five); no hydrindane, bridged rings or three fused rings. `boat` not with `flip`, `axial`, `equatorial` or `rings`.
-- `bicyclic` (automatic on a [2.2.1], [2.2.2], [3.2.1] or [3.3.1] cage): SMILES only (a molfile keeps its layout); not with `orientation.rotate` or `flip_v`; `flat` only for [2.2.1] and [2.2.2], and not with substituents on the bridge inside the hexagon.
-- `polymer`: not with `kekule`, `orientation`, `lewis`, `chair` or `align_to`; it aligns to nothing.
-- `salt`: not with `lewis`, `chair` or `polymer`; `{atom}` needs an uncharged labeled atom whose label
-  runs horizontally (not a centered label or a ring NH with its H above / below).
-- `kekule`: the pairs must give every aromatic ring its double bonds (an unmapped phenyl beside a
-  mapped ring: write it `C1=CC=CC=C1`).
-- `formula`: not on a species with generic atoms (`*`, R groups, a `labels:` atom), nor on a random
-  or block copolymer (a homopolymer's is its repeat unit's).
-- `transition_state`: SMILES only; not with `molfile`, `polymer`, `lewis`, `chair`, `chain_ends`, `salt`,
-  `align_to` or `triplet`; aligns to nothing (a product after it aligns to the species before it); a
-  δ label and `charge_labels` or a formal charge not on the same atom.
-- `bracket`: not with `transition_state`, `polymer` or `salt`; not on a resonance contributor.
-- `long_bonds`: a forced number (1.25, 1.5) not with `lewis`, `polymer` or `transition_state` (auto leaves them alone).
-- `flip_about`: not with `lewis`, `chair` or `polymer`.
-- `wedge_on`: not with `lewis`.
-- `show_h`: not with `lewis` (it draws every H already), `polymer` (write the H in the unit's SMILES) or
-  `molfile` (draw the H atom in the molfile). A highlighted atom colours its shown H's.
-- `haptic`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state` or `align_to`; each ligand its
-  own SMILES fragment, one group per ligand, at most two rings per metal; `orientation.rotate` not with a ring.
-- `aromatic_circles`: SMILES only; not with `lewis`, `chair`, `polymer` or `transition_state`.
-- `coordination`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state` or `align_to`; every metal bond listed in slot order (an η² / η³ group named by one of its atoms; every haptic metal given an entry; no η⁵ / η⁶ ring on a slot); chelates on cis slots only, at most two donors per ligand, no bridging ligands.
-- `axial`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic`, `aromatic_circles` or `coordination`; each axis a single bond between two aryl ring atoms whose two ortho atoms differ, each axis atom in one axis only.
-- `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
-- `cycles`: at least 2 cycles, each a `cycle:` without `start_at`; every species on one circle only; the
-  `links` meshes join every cycle in a chain or tree, one mesh per step.
+Which keys a feature can't share a species with (`lewis` with `kekule`, `chair` with `orientation`, …)
+is stated in the feature's own file; `validate.py` names any refused pair.
 
+- `lewis`: `schema/lewis.md`
+- `chair`: `schema/chair.md`
+- `bicyclic` (automatic on the four cages): `schema/bicyclic.md`
+- `polymer`: `schema/polymer.md`
+- `salt`: `schema/salt.md`
+- `kekule`: `schema/species.md`
+- `formula`: `schema/formula.md`
+- `transition_state`: `schema/transition-state.md`
+- `bracket`: `schema/bracket.md`
+- `long_bonds`: `schema/long-bonds.md`
+- `flip_about`: `schema/species.md`
+- `wedge_on`: `schema/species.md`
+- `show_h`: `schema/species.md`
+- `haptic`: `schema/haptic.md`
+- `aromatic_circles`: `schema/haptic.md`
+- `coordination`: `schema/coordination.md`
+- `axial`: `schema/atropisomers.md`
+- `cycle`: `schema/cycles.md`
+- `cycles`: `schema/cycles.md`
