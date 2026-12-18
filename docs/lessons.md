@@ -1721,3 +1721,39 @@ not the nested repeat asked for). 26 of 27 delivered as asked.
   notch would have undone the decision, and also moved the clip on F, T and Y, which match their references.
   Discarded (user, 2026-12-17). Lesson: before planning a "fix" from a gate difference, search lessons.md,
   style-spec.md and the code's docstrings for a decision on the same spot.
+
+## 2026-12-18 (consolidation pass 2, after release 1.1 stages 2–10)
+
+Stages 2–10 (long bonds, captions, row labels, multi-line cycle labels, coordination with haptic) brought
+back two patterns the 12-16 consolidation had removed: text stacked a different way in each feature, and
+graph walks copied into each new module. chem.py had also reached 2,436 lines. The fix was four stages,
+each checked against golden `pre-1.1-pass2` (written on 3245019), which stayed identical after every stage.
+
+- **Stage 1 (richtext.Block).** One type for lines that move and measure as one (`runs`, `ink()`,
+  `shift()`, `group(id)`). It subclasses `list`, so the tests and the CDXML writer, which index and
+  iterate the old lists, didn't change. `stacked_lines` is `layout_block` centered (the same arithmetic:
+  `0.0 - a/2` is `-a/2`). Captions, row labels, cycle labels, branch conditions and loop text build one,
+  and `placed.Tag` delegates to its lines' Block. The cycle label's one-line special case
+  (`layout_line` vs `layout_block`) went: the re-centering on the box gave the same bytes.
+- **Stage 2 (one tag placer).** `row.place_tags` puts numbers and captions under their species for M1,
+  scheme rows and cycles (a cycle species is a row of one: its own bottom). `CdxText.block` holds the rule
+  "one line Left, as 1.0 wrote it; several centered" for captions and cycle labels.
+- **Stage 3 (graph.py).** `reach(start, neighbors, ok)` and `merge_overlapping(sets)` replace nine copies:
+  chem.side_of / molecule_side_of, stretch._side / ring_bonds / ring_systems, polymer_marks._side,
+  polymer_layout._ring_systems, bicyclic._ring_systems' components, and the three identical RDKit
+  walks (coordination._without_metal, haptic._branch, polymer.branch), which are now
+  `chem.reached_without`. The caller passes its own neighbour order, so every set is built in the same
+  insertion order as before. This matters because set iteration order can reach atom order downstream.
+  `merge_overlapping` merges the given sets in place rather than copying them, so even a colliding pair
+  of small ints keeps its table layout. `stretch.ring_bonds` lost its early exit. atrop._side is a
+  geometric side test, not a walk, so it stays.
+- **Stage 4 (chem.py split).** `lewis.py` (the Lewis section with ELECTRONEGATIVITY and
+  LEWIS_SEARCH_LIMIT) and `align.py` (`_mcs_copy` through `terminal_extension`, with MCS_TIMEOUT and
+  ALIGN_TOL) moved by line range, cut at markers, not line numbers. Neither needs a private chem name.
+  chem imports them inside `from_smiles` and `_layout`. `_outward_hs` became public `outward_hs`.
+  The planned `orient.py` (the coordinates section) was not done: about 25 modules import from it,
+  and it calls the layout checks (`overlaid_atoms` from `chicken_feet`), which `prepare` uses too.
+  Moving it would mean lazy imports in both directions. The tolerance constants and the layout checks
+  stay in chem with `prepare`. chem.py is 1,841 lines.
+- Not done: merging `lewis._atom_name` ("C (map 3)") with `chem.atom_name` ("C:3"). Their texts differ, so
+  merging them changes error messages (golden), and that needs the user's decision.
