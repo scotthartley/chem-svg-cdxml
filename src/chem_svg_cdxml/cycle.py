@@ -66,7 +66,7 @@ from .geometry import Point, add, arc_point, arc_segments, box_gap, cubic_point,
 from .loop import side_facing
 from .placed import Placed, Tag, add_loop, make_tag, place, tag_groups
 from .preset import Preset, load_preset
-from .row import axis_dy, center_under, number_baseline, plus
+from .row import axis_dy, place_tags, plus
 from .scene import Group, Path, TextRun
 from .spec import Cycle, CycleBranch, CycleStep, Spec
 from .species import scheme_molecules
@@ -457,7 +457,7 @@ def _number(spec: Spec, p: Placed, preset: Preset) -> Tag | None:
     if ln is None:
         return None
     b = p.group.ink_bbox()
-    center_under(ln, b, number_baseline(b[3], [ln], preset))
+    place_tags({p.name: ln}, {p.name: b}, b[3], preset)
     return ln
 
 

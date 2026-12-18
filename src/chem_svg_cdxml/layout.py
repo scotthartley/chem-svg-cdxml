@@ -68,7 +68,7 @@ from .parts import Parts, arrow_parts, species_parts
 from .placed import Placed, Tag, add_loop, make_tag, place, tag_groups
 from .preset import Preset, load_preset
 from . import row as row_rules
-from .row import axis_dy, center_under, face_plus_width, number_baseline
+from .row import axis_dy, face_plus_width, place_tags
 from .scene import Group, TextRun
 from .spec import ArrowSet, ResonanceStep, Spec
 from .species import scheme_molecules
@@ -655,10 +655,8 @@ def _finish_row(spec: Spec, out: SchemeLayout, units: list[Unit], r: int, nrows:
     if tags:
         bottom = max([out.species[n].group.ink_bbox()[3] for n in names]
                      + [res.group.ink_bbox()[3] for res in out.resonance if res.row == r])
-        base = number_baseline(bottom, list(tags.values()), preset)
-        for n, tag in tags.items():
-            center_under(tag, out.species[n].group.ink_bbox(), base)
-            out.numbers[n] = tag
+        place_tags(tags, {n: out.species[n].group.ink_bbox() for n in tags}, bottom, preset)
+        out.numbers.update(tags)
         items += tag_groups(tags, "" if nrows == 1 else f"-row-{r + 1}")
     children = [_group(it) for it in items]
     for n, arrows in sorted(curved.items()):

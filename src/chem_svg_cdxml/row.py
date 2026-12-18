@@ -4,8 +4,8 @@
 - anchor_y / axis_dy: the y a species is centered on, and the move that puts it center_above_axis
   above the axis (layout.py's module docstring: rings, a lone label's cap height, RING_STRADDLE).
 - plus: a '+' with its ink center on the same line; face_plus_width its ink width.
-- number_baseline / center_under: compound numbers on one baseline, number_gap below the lowest
-  ink, each ink-centered under its structure.
+- number_baseline / center_under / place_tags: compound numbers and captions (placed.Tag) on one
+  baseline, number_gap below the lowest ink, each ink-centered under its structure.
 
 The axis is y = 0 of the frame the caller works in, unless it passes axis_y.
 """
@@ -20,7 +20,7 @@ from .geometry import union_box
 from .scene import Group, TextRun
 
 if TYPE_CHECKING:
-    from .placed import Placed
+    from .placed import Placed, Tag
 
 # A species whose rings straddle its ink center sits on that center instead of its nearest ring when the nearest
 # ring on the other side is less than 1 / RING_STRADDLE times as far (anchor_y; unmeasured rule, user decision 2026-12-07).
@@ -74,13 +74,21 @@ def axis_dy(p: Placed, preset: Preset, use_rings: bool) -> float:
     return -preset.scheme.center_above_axis - anchor_y(p, use_rings)
 
 
-def number_baseline(bottom: float, lines: list[richtext.Line], preset: Preset) -> float:
+def number_baseline(bottom: float, lines: list[richtext.Line | Tag], preset: Preset) -> float:
     """The baseline of compound numbers set at y = 0 (placed.make_tag) that puts the tallest
     one's ink top number_gap below `bottom`, the lowest structure ink."""
     return bottom + preset.scheme.number_gap + max(-ln.ink()[1] for ln in lines)
 
 
-def center_under(ln: richtext.Line, box: tuple, dy: float) -> None:
-    """Move line ln (set at the origin) so its ink is centered on box's x, and by dy down."""
+def center_under(ln: richtext.Line | Tag, box: tuple, dy: float) -> None:
+    """Move line or tag ln (set at the origin) so its ink is centered on box's x, and by dy down."""
     ink = ln.ink()
     ln.shift((box[0] + box[2]) / 2 - (ink[0] + ink[2]) / 2, dy)
+
+
+def place_tags(tags: dict[str, Tag], boxes: dict[str, tuple], bottom: float, preset: Preset) -> None:
+    """Put each tag (set at the origin, placed.make_tag) under its structure's ink box `boxes[name]`, all on
+    the baseline that puts the tallest first line number_gap below `bottom` (number_baseline)."""
+    base = number_baseline(bottom, list(tags.values()), preset)
+    for n, tag in tags.items():
+        center_under(tag, boxes[n], base)

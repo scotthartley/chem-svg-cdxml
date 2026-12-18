@@ -14,7 +14,7 @@ from .draw_mol import Drawer
 from .geometry import Point
 from .loop import LoopRecord, draw_loop
 from .preset import Preset, load_preset
-from .row import center_under, face_plus_width, number_baseline
+from .row import face_plus_width, place_tags
 from .scene import Circle, Group
 from .spec import Spec
 from .species import molecules
@@ -85,7 +85,7 @@ class Tag:
     """The text under a species (C18): its bold compound number, then its caption lines (regular,
     richtext markup), each ink-centered on one x and stacked at richtext.line_pitch. Moves and
     measures as one block: the layouts put its first line's baseline on the row's number baseline
-    (row.number_baseline) and center it under the species (row.center_under)."""
+    and center it under the species (row.place_tags)."""
     number: richtext.Line | None = None
     caption: richtext.Block = field(default_factory=richtext.Block)
 
@@ -191,9 +191,6 @@ def m1_layout(spec: Spec, base_dir: Path) -> M1Layout:
         x += (x1 - x0) + gap
         out.placed.append(p)
     if out.tags:
-        bottom = max(p.group.ink_bbox()[3] for p in out.placed)
-        base = number_baseline(bottom, list(out.tags.values()), preset)
-        for p in out.placed:
-            if p.name in out.tags:
-                center_under(out.tags[p.name], p.group.ink_bbox(), base)
+        place_tags(out.tags, {p.name: p.group.ink_bbox() for p in out.placed},
+                   max(p.group.ink_bbox()[3] for p in out.placed), preset)
     return out

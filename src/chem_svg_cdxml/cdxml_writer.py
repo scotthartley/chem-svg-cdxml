@@ -214,6 +214,12 @@ class CdxText:
     justify: str = "Left"  # Left | Center
     size: float | None = None  # font size; None: the preset's caption_size (a salt: label_size)
 
+    @classmethod
+    def block(cls, lines: list[richtext.Line]) -> CdxText:
+        """A centered block (a caption, a cycle step label): one line Left, as 1.0 wrote it; several
+        one centered <t>, as drawn."""
+        return cls(list(lines), "Center" if len(lines) > 1 else "Left")
+
 
 @dataclass
 class CdxBracket:
@@ -1486,7 +1492,7 @@ def tag_texts(tags: dict[str, Tag]) -> list[CdxText]:
     wrote them (a Left <t> each), then each caption (C18): one line Left, as a number; several one
     centered <t> (captions(): a <t> per line when one has a sub- or superscript)."""
     out = [CdxText([t.number]) for t in tags.values() if t.number is not None]
-    out += [CdxText(list(t.caption), "Center" if len(t.caption) > 1 else "Left") for t in tags.values() if t.caption]
+    out += [CdxText.block(t.caption) for t in tags.values() if t.caption]
     return out
 
 
@@ -1567,8 +1573,7 @@ def _cycle_into(out: CdxScheme, names: list[str], cyc: CycleLayout, spec: Spec) 
         main = list(range(k0, len(out.arcs)))
         above = []
         if arc.n in cyc.labels:
-            lns = cyc.labels[arc.n]  # one line: Left, as 1.0 wrote it; several: centered, as drawn
-            out.texts.append(CdxText(list(lns), "Center" if len(lns) > 1 else "Left"))
+            out.texts.append(CdxText.block(cyc.labels[arc.n]))
             above.append(len(out.texts) - 1)
         ins, outs = [], []
         for t in (t for t in cyc.tails if t.n == arc.n):
