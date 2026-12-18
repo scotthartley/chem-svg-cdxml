@@ -330,6 +330,8 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
   phase 24 passed (re-saves 2026-12-18; style-spec.md §22). **Done 2026-12-18.**
 - **Stage 11. Release prep.** Optional M5 round r6 on the release candidate (the six new prompts plus
   C18 / C19 prompts); version bump, CHANGELOG date, gallery `CreationProgram` stamps, tag.
+  M5 rounds r6 and r7 done 2026-12-18 (docs/lessons.md); r7's fixes in fbb13f4 and 666e79f, its feature gaps in
+  backlog.md. Isotope mass numbers stay in the backlog (the user, 2026-12-18). Left: the version bump and tag.
 
 Left in the backlog: C2, C3 (larger layout work), C15 (needs references), C16 (no use case), C7, C9,
 C11, C12 (new scope), C10 (C18's captions cover Ra/Sa for now).
