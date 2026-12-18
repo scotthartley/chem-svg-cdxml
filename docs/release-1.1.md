@@ -321,7 +321,8 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
   first review); on a wedge or hash slot the η line is
   plain; η⁵ / η⁶ rings refused on a slot. Every haptic metal of the species needs an entry. Contexts:
   tests/specs/coordination_haptic_step / _cycle ✓, curved arrows and resonance ✗ (as haptic). C17 dropped from
-  backlog.md. Gallery: m1_coordination_x1.0 gains Zeise's anion and (η²-C₂H₄)Fe(CO)₄. Gate phase 24 files written.
+  backlog.md. Gallery: m1_coordination_x1.0 gains Zeise's anion and (η²-C₂H₄)Fe(CO)₄, approved by the user 2026-12-18. Gate
+  phase 24 passed (re-saves 2026-12-18; style-spec.md §22). **Done 2026-12-18.**
 - **Stage 11. Release prep.** Optional M5 round r6 on the release candidate (the six new prompts plus
   C18 / C19 prompts); version bump, CHANGELOG date, gallery `CreationProgram` stamps, tag.
 

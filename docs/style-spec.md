@@ -2266,6 +2266,15 @@ Gate (re-saves 2026-12-14 in `reference_renders/resaves/phase15/`, ChemDraw 26.1
   The phase 14 haptic case, (arene)Cr(CO)₃, had the same fault. **Confirmed** by round-2 re-saves of phases 14 and
   15 (round 1 in `phase15_1/`): ChemDraw shows "OC", and labels now move at most 0.01 pt (0.33 in round 1).
 
+**η groups on slots, gate phase 24** (`cdxml_gate.py --phase 24`; re-saves 2026-12-18 in
+`reference_renders/resaves/phase24/`, ChemDraw 26.1.0.6801): **passed**. m1_coordination_x1.0 (Zeise's anion,
+(η²-C₂H₄)Fe(CO)₄ with its η line stretched 1.25x), coordination_haptic_step_x1.0 and _cycle_x1.0.
+- Every η line's `MultiAttachment` node and its `<b>` kept (as phase 14), each C=C's `DoublePosition="Right"` kept
+  (stage 3's fix: the second line away from the metal), the metal bonds unchanged (Fe's wedge and hash narrow at
+  the metal); nodes and labels move at most 0.01 pt. ChemDraw's SVGs draw the complexes as ours (by eye).
+- As in earlier gates: the bracketed metals lose their node `Charge` (§20.1), the C₂H₄ captions become formula
+  fragments (§13.1), and the cycle's `<scheme>` is rebuilt from the drawing (§15).
+
 ## 23. Bridged bicyclic cages (source: bicyclic_x1.0, ChemDraw 26.1.0.6801, redrawn 2026-12-15; `measure_refs.py --bicyclic`)
 
 bicyclic_x1.0 (the user, redrawn 2026-12-15 in the chairs' perspective, §14.1): norbornane, bicyclo[2.2.2]octane,
