@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+## 1.1.0 (2026-12-18)
+
 - Polymers: a `crosslink` joins block copolymers too (it took homo and random chains only). Two block chains with
   as many blocks, linked block to block, get their brackets lined up in columns; in the CDXML the link's column is
   one bracketed group of four brackets, as for random chains (`examples/m7/m7_crosslink_block_x1.0.yaml`). A link atom at the end of an open chain (methylenebisacrylamide's
