@@ -50,7 +50,8 @@ atoms' maps in the shape's slot order (directions on the page):
   bond off the metal alike (`long-bonds.md`). Wedges and hashes are narrow at the metal. Bind a neutral donor with a dative bond
   (`<-[NH3:4]`, `->[Pd]`).
 - A chelate (a ligand with two donors) takes two cis slots: rigid ones (bpy, phen) keep their
-  ring's shape, flexible ones (dppe, en) are fitted between the slots. In a square-planar complex
+  ring's shape, flexible ones (en, dppe, acac) are fitted between the slots, their donors as far from the metal
+  as its other ligands, so every bond off the metal is alike. In a square-planar complex
   with one chelate, the other two ligands sit 60° apart and the chelate's donors 100° apart. Not
   drawn: a chelate on trans slots, a ligand with three or more donors (terpy), a ligand bridging two
   metals.

@@ -6,6 +6,18 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Coordination: a flexible chelate (en, dppe, acac) on a tetrahedral, trigonal-bipyramidal or octahedral metal
+  has its donors as far out as the metal's other ligands, its backbone fitted between them, so every bond off the
+  metal is alike. Before, it was placed as a rigid ring: in cis-[CoCl₂(en)₂]⁺ one en came out with Co–N bonds twice
+  as long as the other's. Rigid chelates (bpy, phen) and square-planar chelates are drawn as before.
+- Long bonds: two labels on one metal that come within about 1 pt of each other count as crowded too, so `auto`
+  takes the next step (cis-[CoCl₂(en)₂]⁺'s NH₂ labels overlapped at 1.25).
+- A `bow` override that leaves a curved arrow no way out is a validator message; it was a traceback in validate.py
+  and render.py.
+- Polymers: `abbreviate: [OMe]` on a graft's `end:` O–CH₃ draws OMe; it was refused as a graft with no free end.
+- Docs: which neighbour each of `@SP1` / `@SP2` / `@SP3` puts trans; how to write a charged complex with anionic
+  ligands; writing exo / endo SMILES; mapping atoms to read the `stereo:` line by the name's locants; `OEt` and the
+  plain `P(t-Bu)3` key in the abbreviation lists.
 - Docs: each feature's exclusions are stated once, in its `references/schema/` file (the feature matrix keeps
   the contexts grid); the SN2 starter spec lives in mechanisms.md only; SKILL.md's Features table splits the
   species row into labels, charges, wedges and metal complexes, and names `show_lone_pairs` and `triplet`.

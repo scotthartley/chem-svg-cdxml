@@ -21,6 +21,8 @@ Example: `examples/m1/m1_long_bonds_x1.0.yaml`.
 
 - A bond is crowded when both its ends are labeled and less than 0.18 of its length shows between
   the labels. Ordinary bonds such as nitro N–O, O–H and B–F stay above this and are never stretched.
+- Two labels on the same atom's neighbours that come within about 1 pt of each other also count as
+  crowded (the NH₂ labels of cis-[CoCl₂(en)₂]⁺): their bonds to that atom are stretched.
 - A crowded bond's hub is the end with more bonds. Every bond off the hub grows by the same step,
   so a metal's ligands stay even: Cu(NH₃)₄'s four bonds, not just the crowded one. An η² / η³ ligand on a
   `coordination` slot counts as one of them: its η line grows by the same step.

@@ -70,9 +70,15 @@ Numbers and captions go under each species, on one baseline (`captions.md`).
   bracketed `[P](C)(C)C` would draw a radical dot on P). The electron check compares a dative bond
   as the P⁺–Pd⁻ single bond that `lp(P)` → `between(P, Pd)` makes.
 - **Four-coordinate:** a d-block metal with four separate ligands is drawn as a cross on the axes;
-  `@SP1` / `@SP3` (cis) and `@SP2` (trans) in the SMILES choose which ligands are trans
-  (`[NH3]->[Pt@SP2](<-[NH3])(Cl)Cl` is transplatin); without them the order is arbitrary, so write
-  the `@SP` when it matters. Wedges and full control of every slot: `coordination.md`.
+  `@SP1`, `@SP2` or `@SP3` in the SMILES chooses which ligands are trans. Count the metal's four
+  neighbours in the order the SMILES writes them (the atom before the metal first): `@SP1` puts the 1st
+  trans to the 3rd, `@SP2` the 1st to the 2nd, `@SP3` the 1st to the 4th
+  (`[NH3]->[Pt@SP2](<-[NH3])(Cl)Cl` is transplatin, `[NH3]->[Pt@SP1](<-[NH3])(Cl)Cl` cisplatin); without one
+  the order is arbitrary, so write the `@SP` when it matters. Wedges and full control of every slot: `coordination.md`.
+- **Charged complexes:** put the complex's net charge on the metal and bond anionic ligands to it
+  as ordinary atoms: [CoCl₂(en)₂]⁺ (Co(III), two Cl⁻) is `Cl[Co+]12(Cl)(<-NCCN->1)<-NCCN->2`, the en bound
+  by dative bonds; place a six-coordinate metal's ligands with `coordination` (`coordination.md`). `bracket: true`
+  then draws [ … ]⁺ (`bracket.md`); `bracket: {charge: "3+"}` sets the sign by hand.
 - **Two-coordinate:** a d-block metal with two separate ligands (`Pd(PMe3)2`, L–Au–Cl) is drawn
   straight, on an axis.
 - A species aligned to another keeps the cross or line and its `@SP` order. Chelates (two donors on

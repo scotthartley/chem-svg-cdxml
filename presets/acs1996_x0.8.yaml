@@ -45,6 +45,7 @@ exempt:
   - long_bonds.step                # dimensionless: a ratio, the same at every scale
   - long_bonds.max                 # dimensionless: a ratio, the same at every scale
   - long_bonds.below               # dimensionless: a ratio, the same at every scale
+  - long_bonds.label_gap            # dimensionless: a ratio, the same at every scale
   - bicyclic.geminal_deg           # an angle (bicyclic_x1.0), the same at every scale
   - haptic.gap_per_margin         # dimensionless (haptic_x1.0, aromatic_x1.0): a ratio, the same at every scale
 # Measured at every scale but not proportional to k. (ChemDraw's charge bars, 3.935 / 2.733 /
@@ -360,6 +361,7 @@ long_bonds:                         # longer bonds in crowded structures (spec l
   step: 0.25                        # user choice, 2026-12-16 (unmeasured): a stretched bond is 1 + k x step bond lengths
   max: 1.5                          # user choice, 2026-12-16 (unmeasured): at most two steps
   below: 0.18                       # user choice, 2026-12-16: a bond whose visible line between two labels is under this x its length is crowded; ChemDraw's own bonds keep >= 0.19 (nitro N-O, m4_nitration), crowded metal bonds 0.12-0.18
+  label_gap: 0.07                   # placement default (2026-12-18, unmeasured): two labels on one atom's neighbours closer than this x the bond length crowd it (1.0 pt at x1.0); cis-[CoCl2(en)2]+'s NH2 labels overlap at 1.25, the closest approved pair (Fe(CO)5, Mo(CO)6 at 1.25) is 0.14
 
 bicyclic:                           # bridged bicyclic templates (measure_refs.py --bicyclic; style-spec.md §23); bicyclic_x1.0, exact; dimensionless, the same in every preset
   geminal_deg: 90.0                 # bicyclic_x1.0 camphor: the gem-dimethyl's bonds 90 deg apart (45, 135), about the bisector; the only pair drawn

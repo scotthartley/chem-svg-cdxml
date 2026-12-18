@@ -823,6 +823,12 @@ def plan_step(step: int, arrows: list[CurvedArrow], overrides: list[ArrowOverrid
     for strict in (True, False):  # bow overrides may leave no plan that keeps a plus sign's shared side
         if best is None:
             search(Planner(preset, atoms, bonds, centroids, parts, pluses, strict), 0, [], 0.0)
+    if best is None:  # every plan ruled out: a `bow` override with no curve leaving toward its side
+        bowed = [f"arrows[{offset + k}] bow: {o.bow}" for k, o in enumerate(overrides) if o.bow is not None]
+        raise ValueError(f"step {step}: no curve leaves toward {' / '.join(bowed) or 'its sides'}: a lone pair's or "
+                         f"radical's arrow leaves within {TANGENT_OFF:g}° of square to its dots, and a bond's toward "
+                         "its own side, so drop the override, or turn the species (orientation.rotate) to put the "
+                         "tail on that side")
     for a, o in zip(best[1], overrides):
         a.shaped = o.approach is not None or o.bulge is not None
     if len(_STEP_CACHE) > 64:

@@ -18,6 +18,9 @@ Templated rings are never scaled: a ring system with any atom of a chair (atoms 
 bicyclic cage, an η group or an atropisomer's perspective ring. Bonds a spec sets itself (bond_lengths, transition-state bonds)
 keep their length.
 
+Two labels on one atom's neighbours (a metal's donors) within long_bonds.label_gap bond lengths of each other
+crowd it too (close_labels): their bonds to it count as crowded (cis-[CoCl2(en)2]+, the user, 2026-12-18).
+
 The factor is 1 + k x long_bonds.step (1.25, 1.5), at most long_bonds.max. `auto` takes the smallest
 that leaves no crowded bond, else the largest (validate.py's stub check reports what is left); a
 number forces that factor on the hubs of every bond between two labels, crowded or not. Auto rotation runs first (species.stub_counter): a turn that clears the
@@ -49,6 +52,30 @@ def crowded(mol: chem.Molecule, preset: Preset, d: Drawer | None = None, below: 
         if length > 0 and length - d.end_clip(b, b.a) - d.end_clip(b, b.b) < below * length:
             out.append(b)
     return out
+
+
+def _box_gap(a, b) -> float:
+    """The gap between boxes a and b (x0, y0, x1, y1); negative: how deep they overlap."""
+    dx, dy = max(a[0] - b[2], b[0] - a[2], 0.0), max(a[1] - b[3], b[1] - a[3], 0.0)
+    if dx or dy:
+        return math.hypot(dx, dy)
+    return -min(a[2] - b[0], b[2] - a[0], a[3] - b[1], b[3] - a[1])
+
+
+def close_labels(mol: chem.Molecule, preset: Preset, d: Drawer | None = None) -> list[chem.Bond]:
+    """The bonds from a shared neighbour (a metal) to two of its labeled neighbours whose labels come within
+    long_bonds.label_gap bond lengths of each other (cis-[CoCl2(en)2]+'s NH2 labels at 1.25): crowded too."""
+    d = d or Drawer(mol, preset)
+    limit = preset.long_bonds.label_gap * preset.lengths.bond_length
+    boxes = {i: [b for b in (r.bbox() for r in lab.runs) if b] for i, lab in d.labels.items()}
+    out: dict[int, chem.Bond] = {}
+    for h in d.labels:
+        near = [(w, b) for w, b in mol.neighbors(h) if boxes.get(w)]
+        for k, (i, bi) in enumerate(near):
+            for j, bj in near[k + 1:]:
+                if min(_box_gap(x, y) for x in boxes[i] for y in boxes[j]) < limit:
+                    out[bi.idx], out[bj.idx] = bi, bj
+    return list(out.values())
 
 
 def factors(preset: Preset) -> list[float]:
@@ -199,12 +226,12 @@ def long_bonds(mol: chem.Molecule, preset: Preset, mode: str | float, keep: set[
     if mode != "auto":  # forced: every bond between two labels, crowded or not
         forced = crowded(mol, preset, below=math.inf)
         return stretch(mol, forced, float(mode), keep, preset) if forced else mol
-    first = crowded(mol, preset)
+    first = {b.idx: b for b in crowded(mol, preset) + close_labels(mol, preset)}
     if not first:
         return mol
     out = mol
     for f in factors(preset):
-        out = stretch(mol, first, f, keep, preset)
-        if not crowded(out, preset):
+        out = stretch(mol, list(first.values()), f, keep, preset)
+        if not crowded(out, preset) and not close_labels(out, preset):
             break
     return out

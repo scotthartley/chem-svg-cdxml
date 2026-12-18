@@ -1,6 +1,7 @@
-# expect: species-trans: bond 8 (N–C) leaves atom:6 through its own label's H
-# trans-[CoCl2(en)2]+ with en on the left and right slot pairs: the right en's N–CH2 bonds start at
-# the "H2" of the NH2 labels, and validate said OK (inbox 2026-12-16, M5 r5 coordination).
+# expect: species-trans: bond 3 (N–Co) leaves atom:4 through its own label's H
+# trans-[CoCl2(en)2]+ with en on the left and right slot pairs: a bond starts at the "H2" of an NH2
+# label, and validate said OK (inbox 2026-12-16, M5 r5 coordination). Since en's backbone is fitted
+# between its slots (2026-12-18, M5 r6) its N–C bonds run outward, level, and the Co–N bonds meet the H2.
 preset: acs1996
 species:
   trans:

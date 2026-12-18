@@ -1758,3 +1758,40 @@ each checked against golden `pre-1.1-pass2` (written on 3245019), which stayed i
 - Then, with the user's OK: `lewis._atom_name` ("C (map 3)", "atom 4 in the SMILES") and `chair._name`
   ("C (map 3)") merged into `chem.atom_name` ("C:3", "C (atom 4)"). Golden: only the error text of four
   broken specs (chair_fused, lewis_degree5, lewis_ring, lewis_shape_misfit) changed.
+
+## 2026-12-18 (M5: round r6, on the 1.1 release candidate)
+
+Release 1.1 stage 11. r5's six trial-only prompts plus three for 1.1's text features (captions, C18;
+row_labels, C19; cycle_labels, C4; `build/m5_trials/r6/new_prompts.yaml`, no reference specs), on a frozen
+c9dd7d4. Validate runs / renders (r5 → r6): bicyclic 1/2 → 1/1, atrop 1/1 → 1/1, coordination 7/6 → 3/3, haptic
+2/2 → 1/1, cycle_branch 2/2 → 1/1, comb_polymer ~17/3 → 2/1 (now the nested repeat asked for). New: captions 1/1,
+row_labels 8/5 (one crash), cycle_labels 1/1. All 9 delivered as asked.
+
+- **The 1.1 text features worked from the docs on first use**: numbers with yields under them, "Initiation" /
+  "Propagation" row labels, a long cycle label on two lines, (Ra) / (Sa) captions.
+- Copying: haptic (coordination.md now gives Zeise's anion) and comb_polymer (polymer.md's `poegma`) are near
+  doc examples since r5's fixes.
+- **Fixed, each with a regression test:**
+  - A `bow` override leaving a curved arrow no curve (row_labels: a radical's fishhook forced off its dot's side)
+    was a TypeError in `mechanism.plan_step`; it is a validator message (`tests/broken/bow_override_no_curve.yaml`).
+  - `abbreviate: [OMe]` on a graft's `end:` O–CH₃ was refused as a graft with no free end: the collapsed label
+    dropped the end mark (`chem._keep_seg`; `test_graft_end_group_abbreviated_on_its_first_atom`).
+  - **Flexible chelates** (coordination; the user, after reviewing cis- and trans-[CoCl₂(en)₂]⁺): every chelate
+    was placed as a rigid ring at r = d / (2 sin(θ/2)), right for bpy (Ru(bpy)₃, all 60° pairs) but for en it gave
+    one en Co–N 2.0 (a 60° pair) and the other 1.155 (120°) in the cis complex, and packed the trans one. An
+    acyclic backbone on a wedged shape now has its donors a bond length out, as the monodentates, and an arc
+    backbone (`coordination._flex_chelate`). And `auto` long bonds now also step for two labels on one atom's
+    neighbours within `long_bonds.label_gap` (0.07 bond lengths): the cis NH₂ labels overlapped at 1.25. Gallery
+    unchanged (no flexible chelate on a wedged shape there; the tightest approved labels, Fe(CO)₅'s, are 2.01 pt).
+    Stress check: Co(en)₃ with every en on a 60° pair still meets its own H₂ (as before; validate reports it, a
+    slot choice), Mo(CO)₄(dppe) on the front wedges crowds the CO labels with phenyls (2 overlaps before, 4 now;
+    reported), Ni(dppe)Cl₂ improves.
+- Doc gaps, fixed the same day: `OEt` in the formula list (schemes.md); the plain key `P(t-Bu)3` beside its markup;
+  a charged metal with anionic ligands (species.md: the net charge on the metal, the anions bonded); exo / endo
+  SMILES (bicyclic.md: start from a known compound, check the drawing and the `stereo:` line; formula.md: map atoms
+  to read it by the name's locants); `@SP1` / `@SP2` / `@SP3` as which neighbour is trans to the first (species.md,
+  checked by rendering F[Pt@SPn](Cl)(Br)I).
+- Feature gaps: no axial (Ra / Sa) readback in validate, and the `stereo:` line numbers atoms RDKit's way;
+  no way to write "2 RO·" in a mechanism (a second initiation step went on its own row); the row_labels step-4
+  fishhook loops under the chain (a radical's dot below a zigzag vertex: the known dot-direction limit).
+- Short but uncrowded bonds (Stille's Ph₃P–Pd, Zeise's Pt–Cl) are above the 0.18 bar: kept.

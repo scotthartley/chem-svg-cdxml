@@ -177,6 +177,35 @@ def test_dppe_chelate(example):
     assert all(abs(n - want) < 0.01 for a, n, _ in got if a in (40.0, 140.0))
 
 
+EN2 = "[Cl:2][Co+:1]12([Cl:3])(<-[NH2:4]CC[NH2:5]->1)<-[NH2:6]CC[NH2:7]->2"
+
+
+@pytest.mark.parametrize("ligands, k", [([4, 7, 2, 3, 6, 5], 1.5),   # cis: en on a 60° and a 120° pair
+                                        ([2, 3, 4, 5, 7, 6], 1.25)])  # trans: both on 120° pairs
+def test_flexible_chelate_on_its_slots(ligands, k):
+    """M5 r6: a flexible chelate (en) on a wedged shape: its N on their slots as far out as the Cl (every
+    Co bond alike, whatever angle the pair spans on the page), its backbone an arc of bond-length bonds
+    away from Co. cis steps to 1.5: at 1.25 two NH2 labels overlap (stretch.close_labels)."""
+    (m,) = _mols(_species(smiles=EN2, coordination=[{"metal": 1, "shape": "octahedral", "ligands": ligands}])).values()
+    got = _arms(m, "Co")
+    assert [round(a) for a, _, _ in got] == sorted(round(a) % 360 for a, _ in SLOTS["octahedral"])
+    assert all(abs(n - k) < 0.001 for _, n, _ in got)
+    cs = [a for a in m.atoms if a.element == "C"]
+    assert all(min(math.dist(c.p, m.atoms[w].p) for w, _ in m.neighbors(c.idx)) > 0.99 * L * k for c in cs)
+
+
+def test_rigid_chelate_off_a_square_keeps_its_ring(example):
+    """bpy stays rigid (Ru–N 2.0 over a 60° pair): only an acyclic backbone is fitted."""
+    from chem_svg_cdxml.chem import parse_smiles
+    from chem_svg_cdxml.coordination import _flexible
+    bpy = parse_smiles("[Ru:1]1<-[n:2]2ccccc2-c2cccc[n:3]->12")
+    idx = {a.GetAtomMapNum(): a.GetIdx() for a in bpy.GetAtoms()}
+    assert _flexible(bpy, idx[1], idx[2], idx[3]) is None
+    en = parse_smiles("[Co:1]1<-[NH2:2]CC[NH2:3]->1")
+    idx = {a.GetAtomMapNum(): a.GetIdx() for a in en.GetAtoms()}
+    assert len(_flexible(en, idx[1], idx[2], idx[3])) == 4
+
+
 def test_rotate_and_flip():
     base = {"smiles": "[C:12](=O)=[Ni:11](=[C:13]=O)(=[C:14]=O)=[C:15]=O",
             "coordination": [{"metal": 11, "shape": "tetrahedral", "ligands": [12, 13, 14, 15]}]}

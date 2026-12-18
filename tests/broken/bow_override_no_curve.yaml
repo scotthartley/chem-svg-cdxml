@@ -1,0 +1,28 @@
+# expect: step 2: no curve leaves toward arrows[0] bow: left
+# M5 r6 (row_labels): a radical's fishhook forced to leave toward the side its dot doesn't face. The
+# planner found no plan and plan_step died with a TypeError; it is now a validator message.
+preset: acs1996
+species:
+  br_a:    {smiles: "[Br:4]", show_lone_pairs: [4]}
+  propene: {smiles: "[CH2:6]=[CH:7]C"}
+  br_a:    {smiles: "[Br:4]", show_lone_pairs: [4]}
+  propene: {smiles: "[CH2:6]=[CH:7]C"}
+  radical: {smiles: "[Br:4][CH2:6][CH:7]C"}
+  hbr:     {smiles: "[H:8][Br:9]"}
+  product: {smiles: "[Br:4][CH2:6][CH2:7]C"}
+  br:      {smiles: "[Br:9]", show_lone_pairs: [9]}
+steps:
+  - from: [br_a, propene]
+    to: radical
+    arrows:
+      - {type: fishhook, from: "electron(4)", to: "between(4,6)"}
+      - {type: fishhook, from: "bond(6=7)", to: "between(4,6)"}
+      - {type: fishhook, from: "bond(6=7)", to: "atom(7)"}
+  - from: [radical, hbr]
+    to: [product, br]
+    arrows:
+      - {type: fishhook, from: "electron(7)", to: "between(7,8)"}
+      - {type: fishhook, from: "bond(8-9)", to: "between(7,8)"}
+      - {type: fishhook, from: "bond(8-9)", to: "atom(9)"}
+overrides:
+  arrows: [{step: 2, index: 0, bow: left}]

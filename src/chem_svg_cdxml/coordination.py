@@ -18,6 +18,10 @@ alone by CoordGen and carried rigidly onto its slot.
   (d: the donors' distance, θ: the slots' angle): bpy over two octahedral slots 60° apart is Ru–N 2.0
   bond lengths (Ru(bpy)3, exact). The mirror side is the one with the dummies nearer the metal (the
   backbone away from it).
+- A flexible chelate (no bond of its donor-to-donor path in a ring of the ligand: en, dppe, acac) on a wedged
+  shape (not FLAT) is not carried rigidly (the user, 2026-12-18, M5 r6): its donors go on their slots a bond length
+  out, as a monodentate's, and its backbone is fitted between them as an arc of bond-length chords away from the
+  metal (_flex_chelate). The rigid rule gave an en over a 60° pair 2.0 and one over 120° 1.155 in one complex.
 - A square-planar metal with one chelate and two other ligands is drawn as coord_geom_x1.0's (dppe)PdCl2:
   the chelate's donors SQUARE_BITE apart, the others SQUARE_OTHERS apart, opposite (_square_chelate).
 - Three or more donors on one ligand, and a ligand on two metals, are refused.
@@ -42,7 +46,7 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
 from .chem import COORD_SHAPE, HAPTIC_METAL, idx_by_map, reached_without
-from .geometry import Point, add, dot, mul, perp, rotate, screen_dir, sub
+from .geometry import Point, add, dot, mul, perp, rotate, screen_dir, sub, unit
 from .haptic import HAPTIC_GROUP, HAPTIC_STEREO, rigid
 
 LIGANDS = "_coordLigands"  # metal atom: its donors' map numbers in slot order, "5,4,3" (an abbreviation keeps maps, not props)
@@ -258,6 +262,89 @@ def _chelate(mol: Chem.Mol, metal: int, d1: int, d2: int, atoms: set[int], a1: f
     return best[1]
 
 
+def _flexible(mol: Chem.Mol, metal: int, d1: int, d2: int) -> list[int] | None:
+    """A flexible chelate's donor-to-donor path (en, dppe, acac: no bond of it in a ring of the ligand), d1 first;
+    None for a rigid one (bpy, phen: the path's middle bond joins two rings, its other bonds are in them)."""
+    m = Chem.RWMol(mol)
+    m.RemoveBond(metal, d1)
+    m.RemoveBond(metal, d2)
+    m.UpdatePropertyCache(strict=False)
+    Chem.GetSymmSSSR(m)
+    path = list(Chem.GetShortestPath(m, d1, d2))
+    ring = m.GetRingInfo()
+    if any(ring.NumBondRings(m.GetBondBetweenAtoms(a, b).GetIdx()) for a, b in zip(path, path[1:])):
+        return None
+    return path
+
+
+def _arc(t1: Point, t2: Point, k: int, L: float) -> list[Point]:
+    """k + 1 points from t1 to t2, k chords of length L on a circle through both, bulging away from the
+    origin (the metal): a flexible chelate's backbone."""
+    D = math.dist(t1, t2)
+    m = mul(add(t1, t2), 0.5)
+    n = unit(m) if math.hypot(*m) > 1e-9 else perp(unit(sub(t2, t1)))
+    if D >= k * L - 1e-9:  # too far apart to bow: a straight line
+        return [add(t1, mul(sub(t2, t1), j / k)) for j in range(k + 1)]
+    lo, hi = 1e-9, 2.0 * math.pi - 1e-9  # the arc's angle: its chord L sin(phi/2) / sin(phi/2k) falls from kL to 0
+    for _ in range(100):
+        phi = 0.5 * (lo + hi)
+        if L * math.sin(phi / 2.0) / math.sin(phi / (2.0 * k)) > D:
+            lo = phi
+        else:
+            hi = phi
+    R = L / (2.0 * math.sin(phi / (2.0 * k)))
+    c = sub(m, mul(n, R * math.cos(phi / 2.0)))
+    th = math.atan2(t1[1] - c[1], t1[0] - c[0])
+    s = max((1.0, -1.0), key=lambda s: dot(sub((c[0] + R * math.cos(th + s * phi / 2.0),
+                                                 c[1] + R * math.sin(th + s * phi / 2.0)), m), n))
+    return [(c[0] + R * math.cos(th + s * j * phi / k), c[1] + R * math.sin(th + s * j * phi / k))
+            for j in range(k + 1)]
+
+
+def _flex_chelate(mol: Chem.Mol, metal: int, path: list[int], atoms: set[int], a1: float, a2: float,
+                  length: float) -> dict[int, Point]:
+    """A flexible chelate (module docstring): its donors on their slots `length` from the metal, as a monodentate
+    ligand's, its backbone an arc of bond-length chords between them away from the metal; what hangs off a path
+    atom (dppe's phenyls) is carried with it, turned with the ring's outward bisector there."""
+    d1, d2 = path[0], path[-1]
+    theta = abs((a2 - a1 + 180.0) % 360.0 - 180.0)
+    if theta > 179.0:
+        raise ValueError("coordination: a chelate's two donors are on trans slots; give them cis slots")
+    pts, dummies = _sub_layout(mol, sorted(atoms), (d1, d2, max(1, CHELATE_RING - len(path))))
+    new = dict(zip(path, _arc(mul(screen_dir(a1), length), mul(screen_dir(a2), length), len(path) - 1,
+                              STANDARD_BOND)))
+    old_ring = [pts[i] for i in path] + dummies[::-1]  # the dummies run d1 -> d2
+    new_ring = [new[i] for i in path] + [(0.0, 0.0)]
+
+    def area(ring):
+        return sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(ring, ring[1:] + ring[:1]))
+    if (area(old_ring) > 0) != (area(new_ring) > 0):  # the other hand: mirror the layout first
+        pts = {i: (-x, y) for i, (x, y) in pts.items()}
+        dummies = [(-x, y) for x, y in dummies]
+        old_ring = [pts[i] for i in path] + dummies[::-1]
+
+    def outward(p: Point, a: Point, b: Point) -> float:  # the outward bisector's angle at p, between a and b
+        w = add(unit(sub(a, p)), unit(sub(b, p)))
+        w = mul(w, -1) if math.hypot(*w) > 1e-9 else perp(unit(sub(b, a)))
+        return math.atan2(w[1], w[0])
+    n = len(path)
+    on_path = set(path)
+    for j, i in enumerate(path):
+        o = outward(old_ring[j], old_ring[j - 1], old_ring[(j + 1) % len(old_ring)])
+        w = outward(new_ring[j], new_ring[j - 1], new_ring[(j + 1) % (n + 1)])
+        cs, sn = math.cos(w - o), math.sin(w - o)
+        seen, queue = {i}, [i]
+        while queue:  # the branch hanging off i, carried with it
+            for nb in mol.GetAtomWithIdx(queue.pop()).GetNeighbors():
+                k = nb.GetIdx()
+                if k in atoms and k not in on_path and k not in seen:
+                    seen.add(k)
+                    queue.append(k)
+                    dx, dy = sub(pts[k], pts[i])
+                    new[k] = add(new[i], (dx * cs - dy * sn, dx * sn + dy * cs))
+    return new
+
+
 def _square_chelate(shape: str, units) -> list[float] | None:
     """A square-planar metal with one chelate and two other ligands, drawn as (dppe)PdCl2 in coord_geom_x1.0
     (the user, 2026-12-14): the other two SQUARE_OTHERS apart, the chelate's donors SQUARE_BITE apart, both
@@ -306,8 +393,12 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, chicken_foot: 
             elif len(ks) == 1:
                 choices.append(_mono(mol, metal, donors[ks[0]], atoms, angles[ks[0]], length))
             else:
-                choices.append([_chelate(mol, metal, donors[ks[0]], donors[ks[1]], atoms,
-                                         angles[ks[0]], angles[ks[1]])])
+                path = None if shape in FLAT else _flexible(mol, metal, donors[ks[0]], donors[ks[1]])
+                if path is not None:
+                    choices.append([_flex_chelate(mol, metal, path, atoms, angles[ks[0]], angles[ks[1]], length)])
+                else:
+                    choices.append([_chelate(mol, metal, donors[ks[0]], donors[ks[1]], atoms,
+                                             angles[ks[0]], angles[ks[1]])])
         best = min(itertools.product(*[range(len(c)) for c in choices]),
                    key=lambda pick: (round(cross_crowding([c[p] for c, p in zip(choices, pick)], L), 6), sum(pick)))
         P = pts[metal]

@@ -24,7 +24,9 @@ Example: `examples/m1/m1_bicyclic_x1.0.yaml`.
 - **Stereo:** the drawing shows the SMILES configuration, so ring stereo gets no wedges: of the
   template and its mirror image, the one that matches the molecule; exo and endo groups point where
   they are (endo down, away from the one-atom bridge in norbornane). Without stereo in the SMILES
-  either mirror image is drawn. `render.py` prints `bicyclo[a.b.c] cage, <view> view`.
+  either mirror image is drawn. To write exo or endo, start from a SMILES with the stereo of a
+  known compound (`exo_norborneol` above: OH exo), change the substituent, and check the drawing: an exo
+  group points toward the one-atom bridge. validate's `stereo:` line gives the R / S (`formula.md`). `render.py` prints `bicyclo[a.b.c] cage, <view> view`.
 - **Substituents:** a bridgehead's along the bridgehead axis (camphor's methyl), the others away
   from the cage, on the 30° grid; a gem pair 90° apart. On a chair ring of the cage ([3.2.1],
   [3.3.1]: cocaine) axial or equatorial as on a chair. A bridgehead N's lone pair points along the

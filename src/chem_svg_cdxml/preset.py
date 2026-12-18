@@ -238,6 +238,7 @@ class LongBonds(_Section):
     step: float  # a stretched bond is 1 + k x step bond lengths, k = 1, 2, ...
     max: float  # the longest stretch, x the bond's length
     below: float  # crowded: a bond's visible line between its two labels under this x its length
+    label_gap: float = 0.07  # crowded: two labels on one atom's neighbours closer than this x the bond length
 
 
 class BicyclicTemplate(_Section):

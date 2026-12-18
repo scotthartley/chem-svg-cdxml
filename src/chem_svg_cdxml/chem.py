@@ -1340,10 +1340,13 @@ def _collapse(mol: Chem.Mol, found: list, reg: abbrev.Registry) -> Chem.Mol:
 
 
 def _keep_seg(src: Chem.Atom, dummy: Chem.Atom) -> None:
-    """A collapsed label stays in its polymer segment, repeat and chain."""
+    """A collapsed label stays in its polymer segment, repeat and chain, and stays a graft's end group
+    (`abbreviate: [OMe]` on an `end:` O–CH₃)."""
     for prop in (POLY_SEG, POLY_REP, POLY_CHAIN):
         if src.HasProp(prop):
             dummy.SetIntProp(prop, src.GetIntProp(prop))
+    if src.HasProp(POLY_GEND):
+        dummy.SetBoolProp(POLY_GEND, True)
 
 
 def _poly_props(a: Chem.Atom) -> dict:

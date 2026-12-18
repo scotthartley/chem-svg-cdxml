@@ -286,6 +286,16 @@ def test_graft_end_group():
     assert any(a.abbrev == "OMe" for a in m.atoms)
 
 
+def test_graft_end_group_abbreviated_on_its_first_atom():
+    """M5 r6: `end:` on the O of an O–CH3 that `abbreviate: [OMe]` takes into one label: the label keeps the end mark
+    (it was refused as a graft with no free end)."""
+    m = _one({"abbreviate": ["OMe"], "polymer": {"units": [
+        {"smiles": POEGMA + "[CH3:4]", "repeats": [{"atoms": [1, 2], "end": 3}]}]}})
+    (rp,) = m.polymer.repeats
+    ome = next(a for a in m.atoms if a.abbrev == "OMe")
+    assert ome.idx not in rp.atoms and rp.graft
+
+
 @pytest.mark.parametrize("r, msg", [({"atoms": [1, 2, 3], "end": 2}, "end 2 must be an atom outside the repeat"),
                                     ({"atoms": [1, 2], "end": 4}, "end 4 must be an atom outside the repeat, bonded"),
                                     ({"atoms": [1, 2, 3], "end": 9}, "no atom has map number 9")])

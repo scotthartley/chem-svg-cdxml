@@ -2234,6 +2234,13 @@ the bond length, the same in every preset (`exempt`).
   of the metal (b: atoms on the donor-to-donor path), so a five-membered chelate's backbone is a hexagon's
   three edges (bpy, dppe), and carried rigidly onto its slots at r = d / (2 sin(θ/2)): bpy over 60° is Ru–N
   2.0, as the reference. Tridentate and bridging ligands are refused.
+- **Flexible chelates on wedged shapes** (the user, 2026-12-18, M5 r6; no reference): a chelate whose
+  donor-to-donor path has no bond in a ring of the ligand (en, dppe, acac) on a tetrahedral, trigonal-bipyramidal
+  or octahedral metal has its donors on their slots a bond length out, as a monodentate ligand's, and its
+  backbone fitted between them as an arc of bond-length chords bulging away from the metal; what hangs off a
+  path atom is carried with it, turned with the ring's outward bisector there. Before, the rigid rule gave an en
+  over a 60° pair Co–N 2.0 and one over a 120° pair 1.155, in one complex. Every bond off the metal is now alike,
+  and §25 stretches them together. Rigid chelates (bpy, phen) and the square-planar rule above are unchanged.
 - A square-planar metal with one chelate and two other ligands is drawn as (dppe)PdCl₂: the others 60° apart
   (`SQUARE_OTHERS`, measured 60.0), the chelate's donors 100° apart (`SQUARE_BITE`, measured 98.4) on the same
   line; round defaults (the user, 2026-12-14: an exact square, turned −45°, leaves the Pd–Cl lines 1.2 pt).
@@ -2412,6 +2419,7 @@ itself draws in the examples.
 | Item | Value | Status | Implemented as |
 |---|---|---|---|
 | Crowded | both ends labeled, visible line (length less both clips, §2.1) under 0.18 x its length | user choice: the examples' lowest organic bond is nitro N–O at 0.194 (m4_nitration); crowded metal bonds 0.03–0.18 (Mo–CO 0.026, Pd–PPh₃ 0.086, Cu–NH₃ 0.165, Pd–Cl 0.170); Pd–PPh₃ in a line (0.21) and arene Cr–CO (0.184) stay | `long_bonds.below` 0.18 |
+| Crowded labels | two labels on one atom's neighbours (a metal's donors) closer than 0.07 bond lengths (1.0 pt at ×1.0): their bonds to it count as crowded | placement default (2026-12-18, M5 r6; unmeasured): cis-[CoCl₂(en)₂]⁺'s NH₂ labels overlap by 0.47 pt at 1.25 and clear by 1.77 at 1.5; the closest approved pair is Fe(CO)₅'s and Mo(CO)₆'s CO labels, 2.01 pt (0.14) at 1.25 | `long_bonds.label_gap` 0.07, `stretch.close_labels` |
 | Steps | 1 + k x 0.25, at most 1.5 | user choice | `long_bonds.step`, `long_bonds.max` |
 | What grows | every bond off the crowded bond's hub (its end with more bonds; both on a tie): acyclic bonds along their direction, the far side moving out; a ring system through the hub scaled about its centroid, what hangs off it carried along | user choice (a metal's ligands stay even; a chelate keeps its shape) | `stretch.stretch` |
 | Never scaled | ring systems with an atom of a chair, a bicyclic cage, an η group or an atropisomer's perspective ring; `bond_lengths` and transition-state bonds | — | `stretch._templated` |

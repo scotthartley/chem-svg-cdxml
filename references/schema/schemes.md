@@ -47,9 +47,9 @@ Examples: `examples/m2/m2_sequence_x1.0.yaml`, `examples/m2/m2_equilibrium_x1.0.
 
 - **Groups:** Me, Et, *i*-Pr, *t*-Bu, Ph, Bn, Cy, Mes, Ac, Bz, Piv, Boc, Cbz, Fmoc, Ts, Ms, Tf,
   TMS, TES, TBS, TIPS, TBDPS, MOM, MEM, SEM, THP, PMB, …
-- **Formulas:** OMe, OAc, OTf, OTs, OTBS (a group on O can be named either way: `[TBS]` or
+- **Formulas:** OMe, OEt, OAc, OTf, OTs, OTBS (a group on O can be named either way: `[TBS]` or
   `[OTBS]`), NHBoc, NMe2, N3, NO2, CO2Me, CO2*t*-Bu, CHO, CF3, CN, B(OH)2, Bpin, SnBu3, …
-- **Ligands:** PPh3, PMe3, PCy3, P(*t*-Bu)3, P(*o*-tol)3, bonded to the metal (`<-` included), or
+- **Ligands:** PPh3, PMe3, PCy3, P(*t*-Bu)3, P(*o*-tol)3 (keys without the italics: `abbreviate: [P(t-Bu)3]`), bonded to the metal (`<-` included), or
   free: `P(c1ccccc1)(c1ccccc1)c1ccccc1` with `abbreviate: [PPh3]` is one label, PPh₃ (`examples/m1/m1_free_ligands_x1.0.yaml`).
 
 A group whose bond leaves to the right is set right-justified in reversed text (MeO, MeO₂C, TfO,
