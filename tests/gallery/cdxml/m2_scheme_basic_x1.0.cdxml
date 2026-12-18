@@ -81,7 +81,7 @@
       <s font="21" size="10" color="0">CO</s>
       <s font="21" size="10" color="0" face="32">3</s>
     </t>
-    <t id="44" p="146.52 30.96" BoundingBox="113.31 23.68 179.87 41.20" Z="43" CaptionJustification="Center" Justification="Center" LineHeight="auto" LineStarts="16 19">
+    <t id="44" p="146.52 30.96" BoundingBox="113.31 23.68 179.87 41.20" Z="43" CaptionJustification="Center" Justification="Center" LineHeight="10.05" LineStarts="16 19">
       <s font="21" size="10" color="0">Acetone, reflux
 65%</s>
     </t>

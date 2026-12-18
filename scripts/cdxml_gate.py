@@ -258,9 +258,13 @@ for the 1.1 text items: m6_heck_precat_cycle_x1.0 (a cycle step label on two lin
 LineStarts), m1_captions_x1.0 (numbers without steps, captions under them: one line Left, two lines one centered
 <t> or a <t> per line with a subscript), m3_radical_chain_x1.0 (row labels, Left <t>s, beside curved arrows) and
 captions_scheme_x1.0 (a scheme's captions with and without numbers, a two-line row label with bold runs, bold in
-conditions). By hand in ChemDraw, besides the re-saves (CDXML and SVG): are the bold runs inside regular text kept
-bold, the centered multi-line captions and labels centered on their lines as in our SVG, and the row labels left
-of their rows? --diff reports phase 2's items (captions).
+conditions). Round 1 (re-saves in phase23_1/): all kept, bold too, but ChemDraw's LineHeight "auto" set the
+two-line blocks 10.46 and 10.54 apart (ours 10.05), so a multi-line <t> now carries our pitch as LineHeight;
+round 2 adds m2_wrap_conditions_x1.0 (wrapped conditions, the third such <t>) and checks ChemDraw keeps the
+pinned pitch: it does, in whole points (10.05 saved and drawn as 10). By hand in ChemDraw, besides the
+re-saves (CDXML and SVG): are the bold runs inside regular text kept bold, the centered multi-line captions
+and labels centered on their lines as in our SVG, and the row labels left of their rows?
+--diff reports phase 2's items (captions).
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -339,7 +343,8 @@ PHASE21_SPECS = ["examples/m6/m6_heck_precat_cycle_x1.0.yaml", "tests/specs/cycl
                  "tests/specs/loop_cycle_x1.0.yaml"]
 PHASE22_SPECS = ["examples/m1/m1_long_bonds_x1.0.yaml", "tests/specs/long_bonds_step_x1.0.yaml"]
 PHASE23_SPECS = ["examples/m6/m6_heck_precat_cycle_x1.0.yaml", "examples/m1/m1_captions_x1.0.yaml",
-                 "examples/m3/m3_radical_chain_x1.0.yaml", "tests/specs/captions_scheme_x1.0.yaml"]
+                 "examples/m3/m3_radical_chain_x1.0.yaml", "tests/specs/captions_scheme_x1.0.yaml",
+                 "examples/m2/m2_wrap_conditions_x1.0.yaml"]
 PHASES = {"23": ([], PHASE23_SPECS), "22": ([], PHASE22_SPECS), "21": ([], PHASE21_SPECS), "20": ([], PHASE20_SPECS), "19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged

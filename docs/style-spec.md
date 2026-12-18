@@ -1105,7 +1105,7 @@ and no-reaction arrows (arrows_retro_x1.0, phase 10): §3.8.
 | Caption BoundingBox | the ink box within 0.005 pt for one line. Stacked: the right edge is the advance end of the lines that end in a full-size glyph ("reflux", "(4:1)"), else the ink; the bottom is 0.04–0.32 below the ink (larger at ×0.6), unexplained | the ink, the stacked right-edge rule, ink bottom (`KNOWN`, 0.35) |
 | Formula-face superscript (`face="96"` "2. H₃O+") | box top 0.354 × size above the drawn "+" (3.54 / 2.83 / 2.12) | we write explicit runs (face 64): the ink (`KNOWN`) |
 | `<s>` runs | one per style: Helvetica (21, no face), Helvetica Oblique (307, face 2: *n*), Helvetica Bold (310, face 1: numbers); formulas as one run with face 96, which ChemDraw subscripts itself; size the nominal caption size | one per richtext run, face 1 / 2 plus 32 (sub) / 64 (sup), nominal size. The header lists fonts 307 and 310, copied from scheme_multi_x1.0 |
-| Lines | one `<t>` with `\n` between lines; `LineHeight="auto"`; `LineStarts` = each line's end offset in UTF-8 bytes with its newline ("…(4:1)\n90 °C, 12 h": 22 34, ° counting 2) | the same for a plain stack; a stack with a sub- or superscript is one `<t>` per line (gate below) |
+| Lines | one `<t>` with `\n` between lines; `LineHeight="auto"` (ours: the drawn pitch, gate phase 23); `LineStarts` = each line's end offset in UTF-8 bytes with its newline ("…(4:1)\n90 °C, 12 h": 22 34, ° counting 2) | the same for a plain stack; a stack with a sub- or superscript is one `<t>` per line (gate below) |
 | Line pitch | drawn 10.05 (no subscripts), 10.825 (subscript in the upper line), 10.975 (both) at ×1.0, for its formula face. For explicit script runs (ours) ChemDraw sets 11.775 whatever the scripts (gate) | ours (`text.line_pitch_*`) are fit to its formula face, so script stacks are split |
 | `Warning` | "Chemical Interpretation is not possible…" / "ChemDraw can't interpret this label." on most captions | not written (ChemDraw's own note) |
 | Arrow | `<graphic GraphicType="Line" SupersededBy=arrow ArrowType="FullHead|Equilibrium" HeadSize>` (BoundingBox = Head3D, Tail3D) + `<arrow>` with the same Z; steps cite the `<graphic>` | the same |
@@ -1142,6 +1142,13 @@ of all seven files in `build/cdxml_gate/phase2/` (re-saves in `reference_renders
   script runs are drawn 11.775 apart (PhB(OH)₂ / Pd(PPh₃)₄ 10.975, dioxane 10.825), 0.8–0.95 pt
   off. By the user's rule (more than 0.1 pt: one `<t>` per line), the writer splits stacks with a
   sub- or superscript into one `<t>` per line on our baselines; plain stacks stay one `<t>`.
+- **Line pitch, gate phase 23:** `"auto"` depends on the glyphs. Two-line blocks came back 10.458
+  ("Route A / (1 to 3)") and 10.542 ("alkene coordination / migratory insertion") apart, not 10.05
+  (round 1, `reference_renders/resaves/phase23_1/`). By the user's choice the writer pins
+  `LineHeight` to the drawn pitch on every multi-line `<t>` (one pitch per `<t>`; single lines stay
+  `"auto"`). ChemDraw keeps a fixed LineHeight in whole points (10.05 is saved and drawn as 10, with
+  `CaptionLineHeight="10"` added; round 2): 0.05 pt per line short of ours. The writer still writes
+  the exact pitch. How it rounds a pitch other than size + 0.05 is unmeasured.
 - It re-justified a lone water from OH₂ to H₂O (Right, p at the end of the O advance). The
   renderer now draws a bondless O with H as H₂O (`draw_mol.LONE_H_LEFT`), and the export matches
   the re-save within 0.01 pt.

@@ -104,3 +104,15 @@ steps:
 """
     with pytest.raises(ValidationError, match="not on a resonance step"):
         load_spec(_write(tmp_path, text))
+
+
+def test_multi_line_caption_pins_its_line_height(tmp_path):
+    """ChemDraw's LineHeight "auto" depends on the glyphs (gate phase 23: 10.46 for "Route A" / "(1 to 3)"), so a
+    multi-line <t> carries our drawn pitch; a one-line <t> stays "auto"."""
+    path = _write(tmp_path, SEQ.replace("LABEL", '["Route A", "(1 to 3)"]'))
+    lay = build_figure(path).scheme
+    a, b = lay.row_labels[0]
+    root = etree.fromstring(spec_cdxml(path, warn=lambda m: None).encode())
+    heights = {"".join(s.text for s in t.iter("s")): t.get("LineHeight") for t in root.iter("t") if t.getparent().tag == "page"}
+    assert heights["Route A\n(1 to 3)"] == f"{round(b.baseline - a.baseline, 2):g}" == "10.05"
+    assert heights["PCC"] == "auto"

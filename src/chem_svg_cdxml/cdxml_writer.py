@@ -979,6 +979,12 @@ class _Writer:
             raise ValueError(f"caption justification {text.justify!r}: Left or Center")
         attrs["LineHeight"] = "auto"
         if len(text.lines) > 1:
+            # our drawn pitch, pinned: ChemDraw's "auto" depends on the glyphs (10.05 for "65%" under a line, 10.46
+            # for "(1 to 3)", 10.54 for "migratory insertion": gate phase 23), not our SVG's
+            pitches = {round(b.baseline - a.baseline, 2) for a, b in zip(text.lines, text.lines[1:])}
+            if len(pitches) > 1:
+                raise ValueError(f"caption {text.lines[0].text!r}: lines at pitches {sorted(pitches)}; one LineHeight each")
+            attrs["LineHeight"] = f"{pitches.pop():g}"
             ends, n = [], 0
             for k, ln in enumerate(text.lines):
                 n += len(ln.text.encode()) + (1 if k < len(text.lines) - 1 else 0)  # UTF-8 bytes: "°" counts 2

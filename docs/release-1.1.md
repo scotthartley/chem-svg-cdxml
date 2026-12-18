@@ -302,10 +302,13 @@ says so (baseline `pre-triage`, written on the commit before stage 1).
   axis as a '+' (the planned baseline-on-axis sat visibly high: both rendered, centered kept). Regular caption
   text with markup, a list for several lines. No labels on wrapped rows; refused on other steps and resonance
   steps. CDXML: a Left `<t>`. Golden: no render changes. C19 dropped from backlog.md. Gallery: m3_radical_chain_x1.0.
-- **Stage 9. Gate phase 23** for the text of C4, C18 and C19 (a ChemDraw re-save by the user). Files written
+- **Stage 9. Gate phase 23** (done 2026-12-18) for the text of C4, C18 and C19 (a ChemDraw re-save by the user). Files written
   2026-12-17 (`cdxml_gate.py --phase 23`): m6_heck_precat_cycle, m1_captions, m3_radical_chain and
   tests/specs/captions_scheme_x1.0 (a scheme's captions, a two-line row label with bold, bold in conditions).
-  Waiting for the re-saves in `reference_renders/resaves/phase23/`.
+  Round 1 (`phase23_1/`): everything kept (bold faces, captions and numbers within 0.01 pt), but `LineHeight="auto"`
+  set two-line blocks 10.46–10.54 apart, against our 10.05. The user chose to pin it: multi-line `<t>`s carry the
+  drawn pitch. Round 2 (adds m2_wrap_conditions): ChemDraw keeps it in whole points (drawn 10.0). Done 2026-12-18;
+  gallery CDXML snapshots m2_scheme_basic, m2_wrap_conditions, m6_heck_precat_cycle changed in LineHeight only.
 
 ### Part 3: the riskiest item, then the release
 

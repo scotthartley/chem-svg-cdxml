@@ -175,7 +175,7 @@
       <s font="21" size="10" color="0" face="32">2</s>
       <s font="21" size="10" color="0">O (4:1:1), 90 °C, 16 h</s>
     </t>
-    <t id="90" p="99.81 130.76" BoundingBox="24.87 123.56 174.86 143.02" Z="89" CaptionJustification="Center" Justification="Center" LineHeight="auto" LineStarts="31 59">
+    <t id="90" p="99.81 130.76" BoundingBox="24.87 123.56 174.86 143.02" Z="89" CaptionJustification="Center" Justification="Center" LineHeight="10.05" LineStarts="31 59">
       <s font="21" size="10" color="0">then aqueous workup and column
 chromatography on silica gel</s>
     </t>

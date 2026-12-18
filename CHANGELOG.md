@@ -6,6 +6,8 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- CDXML: text on several lines (conditions, cycle labels, captions, row labels) keeps its line spacing in
+  ChemDraw (a fixed line height); before, ChemDraw spaced some two-line labels up to 0.5 pt wider.
 - Captions under species (`captions:`): regular text after the bold compound number ("(*R*_a)", a yield, a list for
   several lines), in species sets, schemes, mechanisms, resonance rows and cycles. `numbers:` now works without
   `steps`, and a cycle's tail species get their number and caption (before, a number there was not drawn).
