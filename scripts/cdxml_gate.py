@@ -237,7 +237,8 @@ order: ChemDraw's own file writes it before them); the graft's group on its own;
 of four attachments. By hand in ChemDraw, besides the re-saves (CDXML and SVG): does ChemDraw draw the round
 brackets as our SVG (arc, bulge, size), keep the nesting and the four-bracket group, and show each subscript (m on
 the graft at its lower bracket's right end)? --diff reports phase 2's items and the bracket objects as phase 7, with
-each group's nesting.
+each group's nesting. Round 3 adds m7_crosslink_block_x1.0 (crosslinked block chains; the link's column one four-bracket
+group, the other columns a group per chain: ChemDraw split round 3's four-bracket groups outside the link's column).
 Phase 21 (--phase 21, style-spec.md §15.5, §15.6; files in build/cdxml_gate/phase21/): render.py's CDXML output
 for m6_heck_precat_cycle_x1.0 (a precatalyst chain entering the cycle, a resting-state equilibrium leaving it at
 150°), cycles_branch_x1.0 (branches on interacting cycles, one straight down), m7_raft_main_x1.0 (propagation
@@ -345,7 +346,8 @@ PHASE17_SPECS = ["examples/m1/m1_chair_2_x1.0.yaml"]
 PHASE18_REFS = ["bicyclic_x1.0"]
 PHASE18_SPECS = ["examples/m1/m1_bicyclic_x1.0.yaml"]
 PHASE19_SPECS = ["examples/m1/m1_atrop_x1.0.yaml", "tests/specs/atrop_step_x1.0.yaml"]
-PHASE20_SPECS = ["examples/m7/m7_polymers_2_x1.0.yaml", "tests/specs/polymer_2_step_x1.0.yaml"]
+PHASE20_SPECS = ["examples/m7/m7_polymers_2_x1.0.yaml", "tests/specs/polymer_2_step_x1.0.yaml",
+                 "examples/m7/m7_crosslink_block_x1.0.yaml"]
 PHASE21_SPECS = ["examples/m6/m6_heck_precat_cycle_x1.0.yaml", "tests/specs/cycles_branch_x1.0.yaml",
                  "examples/m7/m7_raft_main_x1.0.yaml", "tests/specs/loop_species_x1.0.yaml",
                  "tests/specs/loop_cycle_x1.0.yaml"]

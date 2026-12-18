@@ -1834,3 +1834,18 @@ nine were resumed after a usage limit. Inbox: 12 entries in the frozen copy's `i
   mapped polymer head `*`, and the layout items: S-shaped or cramped default arrows (bromonium, diels_alder,
   sn1_ts, fischer_label), `long_bonds: auto` leaving Rh–PPh₃ stubs, PPh₃ / Ph₃P direction on vertical slots,
   an η² alkene on a hash slot overlapping the metal label, the PS-*b*-PMMA junction bond.
+
+## 2026-12-18 (crosslinked block copolymers; inbox: MA-b-EA with MBAm)
+
+- `crosslink` took homo and random chains only: a scope limit from F4 (the reference has random chains), not a
+  technical one. Block chains now line up in columns from the link's column outward (style-spec.md §17.2).
+- **ChemDraw groups brackets by connectivity.** The first CDXML gave each column a four-bracket group (as the
+  random chains' one); ChemDraw's re-save (gate phase 20, round 3) kept the groups of the DVB and MBAm columns
+  and split every other column's into one per chain. A four-bracket group holds two chains' atoms only where they
+  are joined through the link; the writer now shares just that column's group.
+- User review of the MBAm render: a link atom at the end of an open chain needs its own vertex (120° about the
+  straight link, the end mirroring the start, the CH2 between bent to fit), the linking group centered between
+  the chains (its two bonds as long), and a bracket's lips kept clear of it. The first clearance rule moved a
+  bracket back less than its own test's reach, so a label kept counting as a hit; the move and the test now use
+  the same distance.
+- Left to the backlog: two or more crosslinks between the chains (C20). The long block-junction bond is r7's.

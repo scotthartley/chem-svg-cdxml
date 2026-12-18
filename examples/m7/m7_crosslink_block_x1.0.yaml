@@ -1,0 +1,31 @@
+# M7 crosslinked block copolymers (style-spec.md §17.2): two chains of a block copolymer joined by one bond, their
+# brackets lined up block by block and each column's matching subscripts one CDXML group. A polystyrene-b-PMMA pair
+# crosslinked through a DVB ring in the first block, and a RAFT PMA-b-PEA pair crosslinked through a
+# methylenebisacrylamide (MBAm) unit in a third block.
+preset: acs1996
+species:
+  ps_pmma:
+    polymer:
+      kind: block
+      units: ["*CC(*)c1cc[c:8]cc1", "*CC(C)(*)C(=O)OC"]
+      end: "C*"
+      crosslink:
+        polymer: {kind: block, units: ["*C[CH:9]*", "*CC(C)(*)C(=O)OC"], end: "C*"}
+        bond: [8, 9]
+  mbam:
+    polymer:
+      kind: block
+      start: "COC(=O)C(C)*"
+      units:
+        - {smiles: "*CC(*)C(=O)OC", label: m}
+        - {smiles: "*CC(*)C(=O)OCC", label: n}
+        - {smiles: "*CC(*)C(=O)NCN[C:8]=O", label: x}
+      end: "*SC(=S)SCC"
+      crosslink:
+        polymer:
+          kind: block
+          units:
+            - {smiles: "*CC(*)C(=O)OC", label: m}
+            - {smiles: "*CC(*)C(=O)OCC", label: n}
+            - {smiles: "*C[CH:9]*", label: x}
+        bond: [8, 9]

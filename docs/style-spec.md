@@ -1920,11 +1920,33 @@ below it.
   each side the inner bracket slides out along its crossing bond to the outer one's x (the reference's brackets
   cross their 2.0 x bonds 0.57–0.73 along them); where that would bring it within `gap_x` of the ink beyond the
   bond (a bare end's point, an end group), the atoms beyond move out, the bond lengthened with its rise kept.
+  Block chains (not in the reference; user 2026-12-18) line up the same way column by column when both have as
+  many pairs and the link joins the same column, k to k. Columns go outward from the link's, which stays put (the
+  link bond straight down): a bracket facing outward slides out along its crossing bond (at a block junction the
+  rest of the chain beyond moves with it, the junction bond lengthened); a bracket facing the link's column moves
+  out with its block and everything beyond. Otherwise (different pair counts, block k linked to block j) each
+  chain keeps its own brackets.
+- **Link atom at the end of an acyclic branch** (user 2026-12-18, MBAm's second amide): made a vertex like the
+  rest. The branch's end (the link atom, its groups and the atom before it, P) is turned about the link atom so
+  its bonds sit at 120° round the straight link, mirrored across the link if need be so it mirrors the branch's
+  start (P on the same side of the link atom as the atom before G is of its own predecessor), and moved to put P
+  √3 bonds straight along the link from that atom; the atom between (G) sits beside them at 120°, away from the
+  link atom, the bonds either side of it bent to fit. Not when the link atom is in a ring (DVB) or on the
+  backbone, the branch has fewer than four atoms before it, or G or P is in a ring.
+- **Link branch centered** (user 2026-12-18): when the first chain's bond to its link branch and the link bond
+  are both straight down, the branch moves down until the two are as long (the DVB ring, MBAm between block
+  chains: about 2 bonds each, where the link alone was 3–4). Not when a lip can't then be kept clear (below):
+  the branch stays put. polymer_2_x1.0's random chains have the two bonds about equal already.
+- **Lips clear of the link branch**: where the branch's ink (a label, a bond's line) comes within `gap_below`
+  plus a stroke of a lip, the pair's end on the link's side (the first chain's bottom, the second's top) stops
+  that far short of it, the branch beyond (as the DVB ring is below the reference's bracket); never past the
+  pair's own ink.
 - **Slashes** (both chains random): `slash_angle` clockwise from a rising bond as §17's; on a falling bond its
   mirror image, as the reference's lower chain (60.5° and −60.5° from horizontal, 75.6° / 104.5° clockwise from
   their bonds), so a slash is never upright.
 
-**Not measured, chosen:** the 0.5 pt between a graft pair's bracket and its free end, the `gap_x` limit on a bracket sliding along its crossing bond, the graft's direction (down from its stem, toward the tail), the near bracket's
+**Not measured, chosen:** the column rule for crosslinked block chains, the link vertex (120° at G, the end
+mirroring the start), the centered link branch, the lips' clearance from the link branch, the 0.5 pt between a graft pair's bracket and its free end, the `gap_x` limit on a bracket sliding along its crossing bond, the graft's direction (down from its stem, toward the tail), the near bracket's
 clearance, the 0.65 x label_size graft subscript drop, the chains' `gap_x` separation, the link drawn straight
 down, round brackets as the inner default.
 
@@ -1939,7 +1961,10 @@ repeat's `<bracketedgroup>` sits inside its unit's, after the unit's `<bracketat
 (`bracketattachment+, bracketedgroup*`); ChemDraw's own file writes it before them (`REFERENCE_DTD_GAPS`, user
 decision 2026-12-15 to follow the DTD). A graft's group stands on its own, as the reference's (its atoms are also in
 the unit's group). Crosslinked chains with one subscript share a group: both chains' atoms and four attachments
-(each chain's '[' then ']'); chains with different subscripts get a group each. A crosslinked chain's ratio is a
+(each chain's '[' then ']'); chains with different subscripts get a group each. Block chains lined up in columns
+share one group in the link's column, if its subscripts match (its atoms are joined through the link); every other
+column has a group per chain, as ChemDraw re-groups a four-bracket group there (gate phase 20, round 3, 2026-12-18:
+it kept the DVB and MBAm columns' groups and split the others). Chains not lined up get a group per pair. A crosslinked chain's ratio is a
 free caption below its brackets.
 
 Gate (`cdxml_gate.py --phase 20 --diff`): passed 2026-12-15 (ChemDraw 26.1.0.6801 re-saves of m7_polymers_2_x1.0

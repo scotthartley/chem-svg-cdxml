@@ -6,6 +6,12 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Polymers: a `crosslink` joins block copolymers too (it took homo and random chains only). Two block chains with
+  as many blocks, linked block to block, get their brackets lined up in columns; in the CDXML the link's column is
+  one bracketed group of four brackets, as for random chains (`examples/m7/m7_crosslink_block_x1.0.yaml`). A link atom at the end of an open chain (methylenebisacrylamide's
+  second C=O) is drawn as a vertex at 120° with the link straight down, mirroring the chain's start; the linking
+  group is centered between the two chains, its bonds to them equally long; and a bracket stops short of it where
+  its lip would meet it.
 - Wedges: the wide end at a carbon with a double bond (a wedge onto an anhydride or ester C=O) is one straight cut
   across its single bond, as ChemDraw draws it; the C=O used to give it a second corner, a fishtail.
 - Coordination: a wedge from a metal to an unlabeled nitrile carbon (K₃[Fe(CN)₆]) ends flat at the carbon; it

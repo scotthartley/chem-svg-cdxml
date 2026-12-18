@@ -74,8 +74,6 @@ def test_assemble_refusals(p, msg):
 
 
 @pytest.mark.parametrize("p, msg", [
-    ({"kind": "block", "units": ["*CC*", "*CCC*"], "crosslink": {"polymer": {"units": ["*CC*"]}, "bond": [1, 2]}},
-     "homo or random"),
     ({"units": ["*CC*"], "crosslink": {"polymer": {"units": ["*CC*"], "crosslink": {"polymer": {"units": ["*CC*"]},
                                                                                    "bond": [1, 2]}}, "bond": [1, 2]}},
      "can't have a crosslink"),
@@ -221,6 +219,118 @@ def test_crosslink_different_labels_two_groups():
                           "crosslink": {"polymer": {"units": ["*C[CH:9]*"], "label": "m"}, "bond": [8, 9]}}})
     a, b = m.polymer.pairs
     assert b.group is None and (a.label, b.label) == ("n", "m")
+
+
+@pytest.fixture(scope="module")
+def blocks():
+    spec = Spec.model_validate(yaml.safe_load(example("m7_crosslink_block_x1.0").read_text()))
+    return {m.name: m for m in molecules(spec, Path("."))}
+
+
+def _link_vertical(m):
+    link = next(bd for bd in m.bonds if m.atoms[bd.a].chain != m.atoms[bd.b].chain)
+    p, q = sorted((m.atoms[link.a].p, m.atoms[link.b].p), key=lambda t: t[1])
+    return p[0] == pytest.approx(q[0]) and q[1] - p[1] >= L - 1e-6
+
+
+@pytest.mark.parametrize("name, n, link_col", [("ps_pmma", 2, 0), ("mbam", 3, 2)])
+def test_crosslinked_blocks_line_up(blocks, name, n, link_col):
+    """Two block chains: their brackets in columns, the link bond still straight down, each column one group."""
+    m = blocks[name]
+    pairs = m.polymer.pairs
+    first, second = pairs[:n], pairs[n:]
+    assert [pr.chain for pr in pairs] == [0] * n + [1] * n
+    # one shared group, in the link's column (ChemDraw splits the others: gate phase 20, round 3)
+    assert [pr.group for pr in second] == [k if k == link_col else None for k in range(n)]
+    for a, b in zip(first, second):
+        assert a.x == pytest.approx(b.x) and a.label == b.label
+        assert b.top - a.bottom >= PP.gap_x - 1e-6
+    for prs in (first, second):  # left to right, ']' then the next '[' apart
+        for a, b in zip(prs, prs[1:]):
+            assert a.x[1] < b.x[0]
+    assert _link_vertical(m)
+    link = next(bd for bd in m.bonds if m.atoms[bd.a].chain != m.atoms[bd.b].chain)
+    assert {link.a, link.b} & set(first[link_col].atoms) and {link.a, link.b} & set(second[link_col].atoms)
+
+
+def test_link_vertex_mbam(blocks):
+    """MBAm's link carbonyl a vertex like the first amide's (user 2026-12-18): its bonds 120 deg apart about the
+    link, straight down; the two amides mirror images (the C=O carbons one above the other, both NH on the right),
+    the CH2 between the NH's at 120 deg, its bonds one bond length."""
+    m = blocks["mbam"]
+    link = next(bd for bd in m.bonds if m.atoms[bd.a].chain != m.atoms[bd.b].chain)
+    a = link.a if m.atoms[link.a].chain == 0 else link.b
+    pa = m.atoms[a].p
+
+    def ang(i, j):
+        p, q = m.atoms[i].p, m.atoms[j].p
+        return math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))
+
+    dirs = sorted(ang(a, w) % 360 for w, _ in m.neighbors(a))
+    assert dirs == pytest.approx([90, 210, 330], abs=0.01)  # y down: the link at 90, its two groups above
+    n2 = next(w for w, _ in m.neighbors(a) if m.atoms[w].element == "N")
+    ch2 = next(w for w, _ in m.neighbors(n2) if w != a)
+    n1 = next(w for w, _ in m.neighbors(ch2) if w != n2)
+    c1 = next(w for w, _ in m.neighbors(n1) if w != ch2)
+    assert m.atoms[c1].x == pytest.approx(pa[0]) and m.atoms[n1].x == pytest.approx(m.atoms[n2].x)
+    assert m.atoms[n1].x > pa[0]
+    assert math.dist(m.atoms[ch2].p, m.atoms[n1].p) == pytest.approx(L)
+    assert math.dist(m.atoms[ch2].p, m.atoms[n2].p) == pytest.approx(L)
+    turn = abs(ang(ch2, n1) - ang(ch2, n2)) % 360
+    assert min(turn, 360 - turn) == pytest.approx(120)
+    # both x brackets stop short of MBAm, which hangs between the chains: the upper above the first amide, the
+    # lower below the second
+    x0, x1 = [pr for pr in m.polymer.pairs if pr.label == "x"]
+    assert x0.bottom < m.atoms[n1].y and x1.top > m.atoms[n2].y
+    others = [pr for pr in m.polymer.pairs if pr.label != "x"]
+    assert x0.bottom < min(pr.bottom for pr in others if pr.chain == 0)
+    assert x1.top > max(pr.top for pr in others if pr.chain == 1)
+
+
+@pytest.mark.parametrize("name", ["ps_pmma", "mbam"])
+def test_link_branch_centered(blocks, name):
+    """The link branch halfway between the chains (user 2026-12-18): its bond from the first chain's backbone as
+    long as the link bond, both straight down."""
+    m = blocks[name]
+    link = next(bd for bd in m.bonds if m.atoms[bd.a].chain != m.atoms[bd.b].chain)
+    a, b = (link.a, link.b) if m.atoms[link.a].chain == 0 else (link.b, link.a)
+    branch = polymer_marks._link_branch(m, {at.idx: at.seg for at in m.atoms if at.chain == 0}, a)
+    (top, stem), = [(i, w) for i in branch for w, _ in m.neighbors(i) if m.atoms[w].chain == 0 and w not in branch]
+    assert m.atoms[top].x == pytest.approx(m.atoms[stem].x) and m.atoms[a].x == pytest.approx(m.atoms[b].x)
+    assert math.dist(m.atoms[a].p, m.atoms[b].p) == pytest.approx(math.dist(m.atoms[top].p, m.atoms[stem].p))
+    assert math.dist(m.atoms[a].p, m.atoms[b].p) > 1.5 * L
+
+
+def test_link_branch_ring_keeps_bracket(blocks):
+    """The DVB ring, centered, passes between the brackets' lips: they keep the shared bottom and top."""
+    pairs = blocks["ps_pmma"].polymer.pairs
+    assert pairs[0].bottom == pytest.approx(pairs[1].bottom) and pairs[2].top == pytest.approx(pairs[3].top)
+
+
+def test_crosslinked_blocks_unequal_not_aligned():
+    """A block chain on a random one: as many pairs on neither side, so no columns and no shared group."""
+    m = _one({"polymer": {"kind": "block", "units": ["*CC(*)c1ccccc1", "*CC(*)c1cc[c:8]cc1"],
+                          "crosslink": {"polymer": {"kind": "random", "units": ["*CC(*)c1ccccc1", "*C[CH:9]*"]},
+                                        "bond": [8, 9]}}})
+    assert [pr.group for pr in m.polymer.pairs] == [None] * 3
+    assert _link_vertical(m)
+
+
+def test_crosslinked_blocks_other_columns_not_aligned():
+    """The link joins the first chain's block 1 to the second's block 2: columns can't line up with the link
+    straight down, so the chains are left as laid out."""
+    m = _one({"polymer": {"kind": "block", "units": ["*CC(*)c1cc[c:8]cc1", "*CC(C)(*)C(=O)OC"],
+                          "crosslink": {"polymer": {"kind": "block", "units": ["*CC(C)(*)C(=O)OC", "*C[CH:9]*"]},
+                                        "bond": [8, 9]}}})
+    assert [pr.group for pr in m.polymer.pairs] == [None] * 4
+    assert _link_vertical(m)
+
+
+def test_cdxml_crosslinked_blocks():
+    root = etree.fromstring(exported("examples/m7/m7_crosslink_block_x1.0.yaml").encode(), PARSER)
+    tops = root.find("page").findall("bracketedgroup")
+    # ps_pmma: m (four: the DVB column), the two n; mbam: m, n, x (four: the MBAm column), then the lower m, n
+    assert [len(g.findall("bracketattachment")) for g in tops] == [4, 2, 2, 2, 2, 4, 2, 2]
 
 
 # --------------------------------------------------------------------------- CDXML

@@ -94,11 +94,19 @@ Examples: `examples/m7/m7_polymers_2_x1.0.yaml`, `examples/m7/m7_graft_end_x1.0.
     repeat's O, or let `abbreviate: [OMe]` take an end group's O–CH₃. The backbone atom carries the
     graft and at most one other side group (a methacrylate's methyl). Not on a backbone through a ring.
   - A unit with repeats can't be `bracket: false`; repeats can't share atoms.
-- `crosslink: {polymer, bond}`: a second chain (a `polymer` of kind `homo` or `random`, with its own
-  units, ends, label and ratio, no crosslink of its own) drawn below the first, joined by one bond
-  between map numbers `bond: [a, b]` (`a` in the first chain's units, `b` in the second's; not in a
-  start or end group). The link is drawn straight down; a link atom written as a bracket atom gives
-  up its radical or one H for the bond (`[c:8]`, `[CH:9]`).
+- `crosslink: {polymer, bond}`: a second chain (a `polymer` of any kind, with its own units, ends,
+  labels and ratio, no crosslink of its own) drawn below the first, joined by one bond between map
+  numbers `bond: [a, b]` (`a` in the first chain's units, `b` in the second's; not in a start or end
+  group). The link is drawn straight down; a link atom written as a bracket atom gives up its radical
+  or one H for the bond (`[c:8]`, `[CH:9]`).
+  - Two block copolymers with as many blocks, linked block k to block k, get their brackets lined up
+    block by block (`examples/m7/m7_crosslink_block_x1.0.yaml`: PS-*b*-PMMA through DVB, PMA-*b*-PEA
+    through MBAm). Otherwise (different block counts, a block chain on a random one, block 1 linked
+    to block 2) each chain keeps its own brackets.
+  - A link atom at the end of a chain of atoms (MBAm's second C=O) is drawn as a vertex like the start, the
+    atom before it bent to fit. The linking group is centered between the chains (its two bonds to them equally
+    long), and a bracket stops short of it where its lip would meet it.
+  - Only one bond: for two crosslinks between the chains, draw one and say so in a caption.
 
 ## Propagation loop (`loop`)
 

@@ -204,6 +204,7 @@ def _crosslink_layout(mol: Chem.Mol) -> None:
         down = pts[dummy][1] > pts[me][1]
         if down != (c == 0):  # the first chain's link points down, the second's up
             pts = [(x, -y) for x, y in pts]
+        pts = _link_vertex(sub, pts, me, dummy, 1.0 if c == 0 else -1.0)
         if c == 1:  # the second chain's link atom on the first's stand-in
             dx, dy = stand_in[0][0] - pts[me][0], stand_in[0][1] - pts[me][1]
             pts = [(x + dx, y + dy) for x, y in pts]
@@ -214,6 +215,66 @@ def _crosslink_layout(mol: Chem.Mol) -> None:
     if not mol.GetNumConformers():
         mol.AddConformer(Chem.Conformer(mol.GetNumAtoms()), assignId=True)
     chem.set_coords(mol, [placed[i] for i in range(mol.GetNumAtoms())])
+
+
+def _link_vertex(mol: Chem.Mol, pts: list[Point], me: int, dummy: int, sign: float) -> list[Point]:
+    """A link atom at the end of an acyclic branch made a vertex like the rest (user 2026-12-18, MBAm): the link
+    bond is drawn straight down (sign 1, y down) or up (-1) from it, so the branch's end (the link atom, its other
+    groups and the atom before it, P) is turned about it to put its stand-in there, its bonds at 120 deg kept; the
+    atom before P (G) is then put between P and the atom before G (N1), one bond from each at 120 deg: the end is
+    mirrored across the link bond if need be so it mirrors the branch's start (P on the side of the link atom that
+    N1 is of its predecessor), and moved to put P straight along the link from N1, G beside them away from the link
+    atom. The bonds either side of G are bent to fit (the two amides of MBAm alike). Unchanged when the link is
+    already straight, the link atom is on the backbone or in a ring, the branch has fewer than four atoms before
+    the link atom, or G or P is in a ring."""
+    ring = mol.GetRingInfo()
+    vx, vy = pts[dummy][0] - pts[me][0], pts[dummy][1] - pts[me][1]
+    turn = math.atan2(sign, 0.0) - math.atan2(vy, vx)
+    turn = (turn + math.pi) % (2 * math.pi) - math.pi
+    if abs(turn) < math.radians(1) or ring.NumAtomRings(me):
+        return pts
+    on = set(_backbone(mol))
+    if me in on:
+        return pts
+    near = min(on, key=lambda i: len(Chem.GetShortestPath(mol, me, i)))
+    path = list(Chem.GetShortestPath(mol, near, me))  # backbone atom ... G, P, link atom
+    if len(path) < 5:
+        return pts
+    n1, g, p = path[-4], path[-3], path[-2]
+    if ring.NumAtomRings(g) or ring.NumAtomRings(p):
+        return pts
+    end = set(branch(mol, p, g))  # P, the link atom and everything beyond (the stand-in too)
+    gside = set(branch(mol, g, p)) - set(branch(mol, n1, g))  # G and its own groups
+    c, s_ = math.cos(turn), math.sin(turn)
+    o = pts[me]
+    b = chem.STANDARD_BOND
+    want = math.sqrt(3) * b  # the two atoms either side of G 120 deg apart at G
+    turned = {}
+    for i in end:
+        x, y = pts[i][0] - o[0], pts[i][1] - o[1]
+        turned[i] = (c * x - s_ * y, s_ * x + c * y)
+    # mirrored across the link bond if need be, so P is on the side of the link atom that the atom before G is of
+    # its own predecessor: the end the mirror image of the branch's start (MBAm's NH right of each C=O)
+    side = pts[n1][0] - pts[path[-5]][0]
+    mirror = abs(side) > 1e-6 and (turned[p][0] > 0) != (side > 0)
+    new = list(pts)
+    for i in end:
+        x, y = turned[i]
+        new[i] = (o[0] + (-x if mirror else x), o[1] + y)
+    # the end moved so P is `want` straight along the link from the atom before G
+    tx, ty = pts[n1][0] - new[p][0], pts[n1][1] + sign * want - new[p][1]
+    for i in end:
+        new[i] = (new[i][0] + tx, new[i][1] + ty)
+    a, q = new[n1], new[p]
+    mx, my = (a[0] + q[0]) / 2, (a[1] + q[1]) / 2
+    cx = new[me][0]  # G on the side away from the link atom (MBAm: away from both carbonyls)
+    gx = mx + (0.5 * b if cx < mx else -0.5 * b)
+    if abs(cx - mx) < 1e-6:
+        gx = mx + (0.5 * b if pts[g][0] >= mx else -0.5 * b)
+    dx, dy = gx - pts[g][0], my - pts[g][1]
+    for i in gside:
+        new[i] = (pts[i][0] + dx, pts[i][1] + dy)
+    return new
 
 
 def _linear(atom) -> bool:

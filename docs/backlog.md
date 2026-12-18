@@ -26,6 +26,10 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
 
 ### Standing refusals that could be lifted
 
+- **C20. Several crosslinks** (inbox 2026-12-18, MA-*b*-EA with 2 MBAm): `crosslink` joins two chains by
+  one bond. Two or more bonds between the same chains, or a third chain, need a layout rule for where the
+  links go along the chains and for the brackets between them.
+
 - **C7. Internal CH₂ / CH labels and condensed text labels** (CH₃Cl). Style-spec Open 8: needs a reference.
 
 ### New depictions

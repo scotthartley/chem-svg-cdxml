@@ -1,7 +1,0 @@
-# expect: a crosslinked chain is homo or random
-species:
-  p:
-    polymer:
-      kind: block
-      units: ["*CC(*)c1ccccc1", "*C[CH:8]*"]
-      crosslink: {polymer: {units: ["*C[CH:9]*"]}, bond: [8, 9]}

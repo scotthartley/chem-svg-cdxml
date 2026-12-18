@@ -38,7 +38,7 @@ from dataclasses import dataclass, field, replace
 from . import chem, richtext
 from .decorations import subscript_runs
 from .draw_mol import Drawer
-from .geometry import Point, add, box_gap, length, mul, segment_box_dist, sub, union_box, unit
+from .geometry import Point, add, box_gap, length, mul, segment_box_dist, segment_distance, sub, union_box, unit
 from .graph import reach
 from .preset import Preset
 
@@ -61,10 +61,13 @@ class BracketPair:
     label_origin: Point = (0.0, 0.0)
     chain: int = 0
     group: int | None = None
+    full: tuple[float, float] = (0.0, 0.0)  # top and bottom before _clear_link_branch
+    own: tuple[float, float] = (0.0, 0.0)  # the highest and lowest y of its own ink (without a link branch)
 
     def shifted(self, d: Point) -> "BracketPair":
         return replace(self, x=(self.x[0] + d[0], self.x[1] + d[0]), top=self.top + d[1], bottom=self.bottom + d[1],
-                       label_origin=add(self.label_origin, d))
+                       label_origin=add(self.label_origin, d), full=(self.full[0] + d[1], self.full[1] + d[1]),
+                       own=(self.own[0] + d[1], self.own[1] + d[1]))
 
 
 @dataclass
@@ -287,11 +290,15 @@ def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], fl
         if at.chain == 1:
             at.x, at.y = at.x + d[0], at.y + d[1]
     second = second.shifted(d)
-    if len(first.pairs) == len(second.pairs) == 1:
-        _align_pairs(m, preset, first, second)
+    aligned = _align_pairs(m, preset, first, second, (a, b))
+    _center_link_branch(m, preset, first, second, a, b)
     off = len(first.pairs)
-    one = len(first.pairs) == len(second.pairs) == 1 and first.pairs[0].label == second.pairs[0].label
-    pairs = first.pairs + [replace(pr, chain=1, group=0 if one else None) for pr in second.pairs]
+    # aligned chains share one <bracketedgroup> (four brackets, polymer_2_x1.0) in the link's column if their
+    # subscripts match: there the two chains' atoms are joined through the link. ChemDraw splits a shared group in
+    # any other column into one per chain (gate phase 20, round 3)
+    col = next((k for k, pr in enumerate(first.pairs) if a in pr.atoms), None)
+    pairs = first.pairs + [replace(pr, chain=1, group=k if aligned and k == col and pr.label == first.pairs[k].label
+                                   else None) for k, pr in enumerate(second.pairs)]
     repeats = first.repeats + [replace(r, nested_in=None if r.nested_in is None else r.nested_in + off)
                                for r in second.repeats]
     extra = first.extra_ratios + ([(second.ratio, second.ratio_origin)] if second.ratio else []) + second.extra_ratios
@@ -300,38 +307,126 @@ def finish(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[int], fl
     return m
 
 
-def _align_pairs(m: chem.Molecule, preset: Preset, first: "PolymerMarks", second: "PolymerMarks") -> None:
-    """Line up the crosslinked chains' brackets, as polymer_2_x1.0's (x 238 / 238, 327 / 327.75): each side's
-    inner bracket slides out along its crossing bond to the outer one (the reference's crossing points 0.57-0.73
-    along the bond); where it would come within gap_x of the ink beyond the bond (a bare end's point, an end
-    group), the atoms beyond move out, the bond lengthened with its rise kept (style-spec.md §17.2)."""
-    g = preset.polymer.gap_x
-    for k, sign in ((0, -1), (1, 1)):
-        a, b = first.pairs[0], second.pairs[0]
-        target = min(a.x[0], b.x[0]) if k == 0 else max(a.x[1], b.x[1])
-        for marks in (first, second):
-            pr = marks.pairs[0]
-            dx = target - pr.x[k]
-            if abs(dx) < 1e-9:
+def _center_link_branch(m: chem.Molecule, preset: Preset, first: "PolymerMarks", second: "PolymerMarks", a: int,
+                        b: int) -> None:
+    """The first chain's link branch moved down between the chains so its bond from the backbone and the link bond
+    are as long (user 2026-12-18: the DVB ring, MBAm), when both are straight down; each chain's lips are then kept
+    clear of it again (_clear_link_branch, the second chain's top too). Left where it was if a lip can't be."""
+    seg = {at.idx: at.seg for at in m.atoms if at.chain == 0}
+    branch = _link_branch(m, seg, a)
+    if not branch:
+        return
+    stems = [(i, w) for i in branch for w, _ in m.neighbors(i) if w in seg and w not in branch]
+    if len(stems) != 1:
+        return
+    top, stem = stems[0]
+    if abs(m.atoms[top].x - m.atoms[stem].x) > 1e-6 or m.atoms[top].y < m.atoms[stem].y:
+        return
+    t = (math.dist(m.atoms[a].p, m.atoms[b].p) - math.dist(m.atoms[top].p, m.atoms[stem].p)) / 2
+    if t < 1e-6:
+        return
+    saved = [(pr, pr.top, pr.bottom, pr.label_origin) for pr in first.pairs + second.pairs]
+    for i in branch:
+        m.atoms[i].y += t
+    clear = True
+    for marks, sign in ((first, 1), (second, -1)):
+        for pr in marks.pairs:
+            if sign > 0 and not branch & set(pr.atoms):
                 continue
-            bi, inner = pr.crossing[k]
+            pr.top, pr.bottom = pr.full
+            clear = _clear_link_branch(m, preset, pr, branch, sign) and clear
+            pr.label_origin = (pr.label_origin[0], pr.bottom + preset.polymer.label_drop)
+    if not clear:
+        for i in branch:
+            m.atoms[i].y -= t
+        for pr, t0, b0, lo in saved:
+            pr.top, pr.bottom, pr.label_origin = t0, b0, lo
+
+
+def _align_pairs(m: chem.Molecule, preset: Preset, first: "PolymerMarks", second: "PolymerMarks",
+                 links: tuple[int, int]) -> bool:
+    """Line up the crosslinked chains' brackets in columns, as polymer_2_x1.0's (x 238 / 238, 327 / 327.75), when
+    both have as many pairs and the link joins the same column (a block copolymer's k-th block to the other's); else
+    leave them and return False. Columns go outward from the link's, which stays put (its bond straight down). A
+    bracket facing outward slides out along its crossing bond to the outer one (the reference's crossing points
+    0.57-0.73 along the bond): at a chain end, where it would come within gap_x of the ink beyond the bond (a bare
+    end's point, an end group), the atoms beyond move out, the bond lengthened with its rise kept; between blocks,
+    the rest of the chain beyond moves with it. A bracket facing the link's column moves out with its block and the
+    rest of the chain beyond, the junction bond lengthened (style-spec.md §17.2)."""
+    n = len(first.pairs)
+    both = ((first, 0), (second, 1))
+    cols = [next((k for k, pr in enumerate(mk.pairs) if at in pr.atoms), None) for (mk, _), at in zip(both, links)]
+    if len(second.pairs) != n or cols[0] is None or cols[0] != cols[1]:
+        return False
+    c = cols[0]
+    g = preset.polymer.gap_x
+    segs = [{at.idx: at.seg for at in m.atoms if at.chain == chain} for chain in (0, 1)]
+
+    def span(marks: "PolymerMarks", chain: int, k: int) -> tuple[int, int]:
+        ss = [segs[chain][i] for i in marks.pairs[k].atoms]
+        return min(ss), max(ss)
+
+    def move(marks: "PolymerMarks", chain: int, keep, dx: float) -> None:
+        """The chain's atoms in the segments `keep` accepts moved dx, with their pairs and repeats."""
+        for i, s in segs[chain].items():
+            if keep(s):
+                m.atoms[i].x += dx
+        for k, pr in enumerate(marks.pairs):
+            if keep(span(marks, chain, k)[0]):
+                marks.pairs[k] = pr.shifted((dx, 0.0))
+        marks.repeats = [r.shifted((dx, 0.0)) if keep(segs[chain][r.atoms[0]]) else r for r in marks.repeats]
+
+    def slide(marks: "PolymerMarks", chain: int, k: int, side: int, target: float) -> None:
+        pr = marks.pairs[k]
+        dx = target - pr.x[side]
+        lo, hi = span(marks, chain, k)
+        if side == 0 and k > 0:
+            move(marks, chain, lambda s: s < lo, dx)
+        elif side == 1 and k < n - 1:
+            move(marks, chain, lambda s: s > hi, dx)
+        else:  # a chain end
+            bi, inner = pr.crossing[side]
             bd = m.bonds[bi]
             outer = bd.b if bd.a == inner else bd.a
-            chain = {at.idx for at in m.atoms if at.chain == m.atoms[inner].chain}
-            beyond = _side(m, outer, inner, chain)
+            beyond = _side(m, outer, inner, set(segs[chain]))
             box = _ink(m, preset, beyond)
-            room = (box[0] - g - target) if k == 1 else (target - (box[2] + g))
+            room = (box[0] - g - target) if side == 1 else (target - (box[2] + g))
             if room < 0:
                 for i in beyond:
-                    m.atoms[i].x += sign * -room
-            x = list(pr.x)
-            x[k] = target
-            cx_old = (pr.x[0] + pr.x[1]) / 2
-            marks.pairs[0] = replace(pr, x=tuple(x),
-                                     label_origin=(pr.label_origin[0] + (dx if k == 1 else 0.0), pr.label_origin[1]))
-            shift = (x[0] + x[1]) / 2 - cx_old  # the ratio stays centered under its brackets
-            if marks.ratio:
-                marks.ratio_origin = (marks.ratio_origin[0] + shift, marks.ratio_origin[1])
+                    m.atoms[i].x += (1 if side == 1 else -1) * -room
+        pr = marks.pairs[k]
+        x = list(pr.x)
+        x[side] = target
+        cx_old = (pr.x[0] + pr.x[1]) / 2
+        marks.pairs[k] = replace(pr, x=tuple(x), label_origin=(pr.label_origin[0] + (dx if side == 1 else 0.0),
+                                                               pr.label_origin[1]))
+        shift = (x[0] + x[1]) / 2 - cx_old  # the ratio stays centered under its brackets
+        if marks.ratio:
+            marks.ratio_origin = (marks.ratio_origin[0] + shift, marks.ratio_origin[1])
+
+    def step(k: int, side: int, out: int) -> None:
+        """Column k's left (0) or right (1) brackets lined up at the outer one (out: -1 left, 1 right)."""
+        xs = [mk.pairs[k].x[side] for mk, _ in both]
+        target = min(xs) if out < 0 else max(xs)
+        for marks, chain in both:
+            dx = target - marks.pairs[k].x[side]
+            if abs(dx) < 1e-9:
+                continue
+            if (side == 1) == (out > 0):
+                slide(marks, chain, k, side, target)
+            else:
+                lo, hi = span(marks, chain, k)
+                move(marks, chain, (lambda s: s <= hi) if out < 0 else (lambda s: s >= lo), dx)
+
+    step(c, 0, -1)
+    step(c, 1, 1)
+    for k in range(c + 1, n):
+        step(k, 0, 1)
+        step(k, 1, 1)
+    for k in range(c - 1, -1, -1):
+        step(k, 1, -1)
+        step(k, 0, -1)
+    return True
 
 
 def _side(m: chem.Molecule, start: int, block: int, allowed: set[int]) -> set[int]:
@@ -494,6 +589,41 @@ def _place_repeats(m: chem.Molecule, preset: Preset, seg: dict[int, int], p, cha
                 rm = _repeat_marks(m, preset, atoms, crossing, spec, graft, axis)
         out.append((atoms, crossing, spec, graft, axis))
     return out
+
+
+def _clear_link_branch(m: chem.Molecule, preset: Preset, pr: "BracketPair", branch: set[int], sign: int) -> bool:
+    """A pair's lips kept clear of its chain's link branch (user 2026-12-18, MBAm): where the branch's ink (a
+    label, a bond's line) comes within gap_below of a lip's stroke, the bracket's end on the link's side (the bottom
+    on the first chain, sign 1; the top on the second, -1) stops gap_below short of that ink, the branch beyond it,
+    as polymer_2_x1.0's DVB ring is; not past the pair's own ink (pr.own). Returns whether the lips are clear."""
+    pp = preset.polymer
+    hw = preset.lengths.line_width / 2
+    g = pp.gap_below
+    d = Drawer(m, preset)
+    segs_: list[tuple[Point, Point]] = []
+    for b in m.bonds:
+        if b.a in branch and b.b in branch:
+            geo = d.bond_geometry(b)
+            segs_ += [(geo.frame.at(u0, v), geo.frame.at(u1, v)) for v, u0, u1 in geo.lines]
+    boxes = [r.bbox() for i in branch if i in d.labels for r in d.labels[i].runs if r.bbox()]
+    for _ in range(4):  # a shorter bracket has shorter lips: again until nothing meets them
+        end = pr.bottom if sign > 0 else pr.top
+        lip = pp.lip_per_height * (pr.bottom - pr.top)
+        lips = [((pr.x[0], end), (pr.x[0] + lip, end)), ((pr.x[1] - lip, end), (pr.x[1], end))]
+        reach = g + 2 * hw
+        ys = [min(p[1], q[1]) if sign > 0 else max(p[1], q[1]) for p, q in segs_
+              if any(segment_distance(a, b_, p, q) < reach for a, b_ in lips)]
+        ys += [bx[1] if sign > 0 else bx[3] for bx in boxes if any(segment_box_dist(a, b_, bx) < reach for a, b_ in lips)]
+        if not ys:
+            return True
+        new = min(ys) - reach - 0.01 if sign > 0 else max(ys) + reach + 0.01
+        if (new - (pr.own[1] if sign > 0 else pr.own[0])) * sign < g:
+            return False
+        if sign > 0:
+            pr.bottom = new
+        else:
+            pr.top = new
+    return False
 
 
 def _link_branch(m: chem.Molecule, seg: dict[int, int], link_atom: int | None) -> set[int]:
@@ -672,6 +802,9 @@ def _finish_chain(m: chem.Molecule, p, preset: Preset, lengths: dict[frozenset[i
                 for w, _ in m.neighbors(i) if m.atoms[w].end == "dangling"]
         if sp[2] and free:
             pr.bottom = max(pr.bottom - pp.gap_below, min(free) - FREE_END_CLEAR)
+        pr.full, pr.own = (pr.top, pr.bottom), (sp[0], sp[1])
+        if branch & set(pr.atoms):
+            _clear_link_branch(m, preset, pr, branch, 1 if chain == 0 else -1)
         pr.label_origin = (pr.x[1] + pp.label_dx, pr.bottom + pp.label_drop)
     marks = PolymerMarks(p.kind, pairs)
     for r_atoms, crossing, spec, graft, axis in reps:

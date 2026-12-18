@@ -167,7 +167,10 @@ schema section, feature-matrix row, SKILL.md row, CHANGELOG. Gallery case m7_pol
 user's review: the crosslinked chains' brackets aligned and the lower slash mirrored, as the reference's; the graft
 pair's bracket ending at its free end). Gate phase 20 passed 2026-12-15 (round 2; round 1 found the graft's free end
 missing from its unit's group). With it, the user asked for a carbon between two in-line double bonds (the
-isocyanates of polymer_2_step) to be labeled C. **F4 done 2026-12-15.**
+isocyanates of polymer_2_step) to be labeled C. **F4 done 2026-12-15.** Follow-up 2026-12-18 (inbox: a crosslinked
+block copolymer was refused): `crosslink` takes block chains, lined up in columns (§17.2), example
+`examples/m7/m7_crosslink_block_x1.0.yaml`; gate phase 20 round 3 passed 2026-12-18 after ChemDraw's re-save split
+the four-bracket groups outside the link's column (the writer now does the same; docs/lessons.md).
 
 ### F7 status
 

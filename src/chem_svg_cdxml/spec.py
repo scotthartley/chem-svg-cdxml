@@ -404,9 +404,6 @@ class Polymer(BaseModel):
             other = self.crosslink.polymer
             if other.crosslink is not None:
                 raise ValueError("polymer: crosslink: the crosslinked chain can't have a crosslink of its own")
-            for what, q in (("polymer", self), ("polymer.crosslink.polymer", other)):
-                if q.kind == "block":
-                    raise ValueError(f"{what}: a crosslinked chain is homo or random (kind block isn't drawn crosslinked)")
         return self
 
     def labels(self) -> list[str]:
@@ -420,9 +417,9 @@ class Polymer(BaseModel):
 
 class Crosslink(BaseModel):
     """A second chain joined to the polymer by one bond (style-spec.md §17.2, polymer_2_x1.0): `polymer`, a
-    homo or random polymer drawn below the first, and `bond`, the map numbers of the bond's atoms, the first in
-    this polymer's units, the second in the crosslinked chain's. Chains with the same subscript share one
-    bracketed group (four brackets), as the reference's."""
+    homo, random or block polymer drawn below the first, and `bond`, the map numbers of the bond's atoms, the first
+    in this polymer's units, the second in the crosslinked chain's. Chains lined up with the same subscript share
+    one bracketed group (four brackets), as the reference's; block chains in the link's column only."""
     model_config = ConfigDict(extra="forbid")
     polymer: Polymer
     bond: tuple[int, int]

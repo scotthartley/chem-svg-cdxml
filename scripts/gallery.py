@@ -136,7 +136,7 @@ SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_smiles_x0.8.yaml", "
          # atropisomers (style-spec.md §24; docs/release-1.1.md F5)
          "examples/m1/m1_atrop_x1.0.yaml",
          # polymers with several segments: nested, graft, crosslink (style-spec.md §17.2; docs/release-1.1.md F4)
-         "examples/m7/m7_polymers_2_x1.0.yaml",
+         "examples/m7/m7_polymers_2_x1.0.yaml", "examples/m7/m7_crosslink_block_x1.0.yaml",
          # off-cycle branches and the propagation loop (style-spec.md §15.5, §15.6; docs/release-1.1.md F9, F10)
          "examples/m6/m6_heck_precat_cycle_x1.0.yaml", "examples/m7/m7_raft_main_x1.0.yaml",
          # long bonds in crowded structures (style-spec.md §25; backlog C14)
@@ -175,6 +175,7 @@ CDXML_SPECS = ["examples/m1/m1_smiles_x1.0.yaml", "examples/m1/m1_charges_x1.0.y
                "examples/m6/m6_sonogashira_cycles_x1.0.yaml", "examples/m6/m6_photoredox_cycles_x1.0.yaml",
                "examples/m1/m1_chair_2_x1.0.yaml", "examples/m1/m1_bicyclic_x1.0.yaml",
                "examples/m1/m1_atrop_x1.0.yaml", "examples/m7/m7_polymers_2_x1.0.yaml",
+               "examples/m7/m7_crosslink_block_x1.0.yaml",
                "examples/m6/m6_heck_precat_cycle_x1.0.yaml", "examples/m7/m7_raft_main_x1.0.yaml",
                "examples/m1/m1_long_bonds_x1.0.yaml", "examples/m1/m1_captions_x1.0.yaml",
                "examples/m3/m3_radical_chain_x1.0.yaml"]
