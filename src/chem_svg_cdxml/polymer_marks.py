@@ -39,6 +39,7 @@ from . import chem, richtext
 from .decorations import subscript_runs
 from .draw_mol import Drawer
 from .geometry import Point, add, box_gap, length, mul, segment_box_dist, sub, union_box, unit
+from .graph import reach
 from .preset import Preset
 
 
@@ -335,14 +336,7 @@ def _align_pairs(m: chem.Molecule, preset: Preset, first: "PolymerMarks", second
 
 def _side(m: chem.Molecule, start: int, block: int, allowed: set[int]) -> set[int]:
     """Atoms of `allowed` reached from `start` without entering `block` (one chain's molecule_side_of)."""
-    seen, stack = {start}, [start]
-    while stack:
-        u = stack.pop()
-        for w, _ in m.neighbors(u):
-            if w != block and w not in seen and w in allowed:
-                seen.add(w)
-                stack.append(w)
-    return seen
+    return reach(start, lambda u: (w for w, _ in m.neighbors(u)), lambda u, w: w != block and w in allowed)
 
 
 def _repeat_sets(m: chem.Molecule, chain: int) -> dict[int, list[int]]:

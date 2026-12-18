@@ -50,6 +50,7 @@ from rdkit.Chem import rdAbbreviations, rdCoordGen, rdDepictor, rdFMCS
 
 from . import abbrev
 from .geometry import Point, add, angle_diff, direction_deg, point_in_polygon, reflect, rotate, segments_cross
+from .graph import reach
 
 # RDKit props the pipeline sets on atoms and bonds to carry spec features from parsing to drawing
 # (to_molecule reads most of them into Atom / Bond fields). One place, so a new feature's prop
@@ -787,28 +788,21 @@ def side_of(mol: Chem.Mol, start: int, other: int) -> set[int]:
     """Atoms of an RDKit mol reached from `start` without crossing bond start-other (`other`
     among them if the bond is in a ring). molecule_side_of is the same walk on a Molecule, which
     never enters `other` at all."""
-    seen, stack = {start}, [start]
-    while stack:
-        u = stack.pop()
-        for nb in mol.GetAtomWithIdx(u).GetNeighbors():
-            w = nb.GetIdx()
-            if (u, w) != (start, other) and w not in seen:
-                seen.add(w)
-                stack.append(w)
-    return seen
+    return reach(start, lambda u: (nb.GetIdx() for nb in mol.GetAtomWithIdx(u).GetNeighbors()),
+                 lambda u, w: (u, w) != (start, other))
+
+
+def reached_without(mol: Chem.Mol, start: int, block: int) -> set[int]:
+    """Atoms of an RDKit mol reached from `start` without entering `block` (molecule_side_of's walk
+    on the RDKit mol)."""
+    return reach(start, lambda u: (nb.GetIdx() for nb in mol.GetAtomWithIdx(u).GetNeighbors()),
+                 lambda u, w: w != block)
 
 
 def molecule_side_of(m: Molecule, start: int, block: int) -> set[int]:
     """Atoms of a Molecule reached from `start` without entering `block` (side_of's walk on the
     drawn molecule; for a ring bond, `block` stays out)."""
-    seen, stack = {start}, [start]
-    while stack:
-        u = stack.pop()
-        for w, _ in m.neighbors(u):
-            if w != block and w not in seen:
-                seen.add(w)
-                stack.append(w)
-    return seen
+    return reach(start, lambda u: (w for w, _ in m.neighbors(u)), lambda u, w: w != block)
 
 
 def _wedges_to_tags(mol: Chem.Mol) -> None:

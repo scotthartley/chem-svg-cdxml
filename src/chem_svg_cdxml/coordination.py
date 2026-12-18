@@ -41,7 +41,7 @@ import statistics
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
-from .chem import COORD_SHAPE, HAPTIC_METAL, idx_by_map
+from .chem import COORD_SHAPE, HAPTIC_METAL, idx_by_map, reached_without
 from .geometry import Point, add, dot, mul, perp, rotate, screen_dir, sub
 from .haptic import HAPTIC_GROUP, HAPTIC_STEREO, rigid
 
@@ -192,15 +192,7 @@ def _units(mol: Chem.Mol, metal: int, donors: list[int]) -> list[tuple[set[int],
 
 def _without_metal(mol: Chem.Mol, start: int, metal: int) -> set[int]:
     """Atoms reached from start without entering the metal (a chelate's ring passes through it)."""
-    seen, stack = {start}, [start]
-    while stack:
-        u = stack.pop()
-        for nb in mol.GetAtomWithIdx(u).GetNeighbors():
-            w = nb.GetIdx()
-            if w != metal and w not in seen:
-                seen.add(w)
-                stack.append(w)
-    return seen
+    return reached_without(mol, start, metal)
 
 
 def _mono(mol: Chem.Mol, metal: int, donor: int, atoms: set[int], ang: float, length: float

@@ -31,6 +31,7 @@ import math
 
 from . import chem
 from .draw_mol import Drawer
+from .graph import merge_overlapping, reach
 from .preset import Preset
 
 
@@ -83,13 +84,7 @@ def ring_bonds(mol: chem.Molecule) -> set[int]:
             if o.idx != b.idx:
                 adj.setdefault(o.a, set()).add(o.b)
                 adj.setdefault(o.b, set()).add(o.a)
-        seen, stack = {b.a}, [b.a]
-        while stack and b.b not in seen:
-            for w in adj.get(stack.pop(), ()):
-                if w not in seen:
-                    seen.add(w)
-                    stack.append(w)
-        if b.b in seen:
+        if b.b in reach(b.a, lambda u: adj.get(u, ())):
             out.add(b.idx)
     return out
 
@@ -97,16 +92,7 @@ def ring_bonds(mol: chem.Molecule) -> set[int]:
 def ring_systems(mol: chem.Molecule, rings: set[int]) -> list[set[int]]:
     """The ring systems: the atoms of ring bonds `rings`, merged while they share an atom (fused, spiro
     and bridged rings are one system)."""
-    systems: list[set[int]] = []
-    for b in mol.bonds:
-        if b.idx not in rings:
-            continue
-        s = {b.a, b.b}
-        for o in [o for o in systems if o & s]:
-            systems.remove(o)
-            s |= o
-        systems.append(s)
-    return systems
+    return merge_overlapping({b.a, b.b} for b in mol.bonds if b.idx in rings)
 
 
 def _templated(mol: chem.Molecule, rings: set[int]) -> set[int]:
@@ -125,14 +111,7 @@ def _templated(mol: chem.Molecule, rings: set[int]) -> set[int]:
 
 def _side(adj: dict[int, set[int]], start: int, block: set[int]) -> set[int]:
     """Atoms reached from `start` without entering `block`."""
-    seen, stack = {start}, [start]
-    while stack:
-        u = stack.pop()
-        for w in adj[u]:
-            if w not in block and w not in seen:
-                seen.add(w)
-                stack.append(w)
-    return seen
+    return reach(start, adj.__getitem__, lambda u, w: w not in block)
 
 
 def hubs(mol: chem.Molecule, bonds: list[chem.Bond]) -> set[int]:

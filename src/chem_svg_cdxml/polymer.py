@@ -202,12 +202,4 @@ def is_polymer(mol: Chem.Mol) -> bool:
 
 def branch(mol: Chem.Mol, start: int, block: int) -> list[int]:
     """Atoms reached from `start` without passing `block` (start included), sorted."""
-    seen, stack = {start}, [start]
-    while stack:
-        u = stack.pop()
-        for nb in mol.GetAtomWithIdx(u).GetNeighbors():
-            w = nb.GetIdx()
-            if w != block and w not in seen:
-                seen.add(w)
-                stack.append(w)
-    return sorted(seen)
+    return sorted(chem.reached_without(mol, start, block))

@@ -44,6 +44,7 @@ from rdkit.Chem import AllChem
 
 from .chair import CROWDED_LABELED_PER_BOND, CROWDED_PER_BOND, Placement, pinned_pt_layout, second_shell
 from .geometry import Point, screen_dir, seg_point_dist, segments_cross, unit
+from .graph import reach
 from .preset import Bicyclic, BicyclicTemplate
 
 PAIR_DIR = "_cagePairDir"  # atom prop: a bridgehead heteroatom's lone pair, deg ccw from +x (y up), along the cage axis
@@ -96,12 +97,7 @@ def _ring_systems(mol: Chem.Mol) -> list[set[int]]:
     for s in sorted(adj):
         if s in seen:
             continue
-        comp, stack = {s}, [s]
-        while stack:
-            for w in adj[stack.pop()]:
-                if w not in comp:
-                    comp.add(w)
-                    stack.append(w)
+        comp = reach(s, adj.__getitem__)
         seen |= comp
         out.append(comp)
     return out

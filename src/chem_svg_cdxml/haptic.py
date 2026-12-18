@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 
 from rdkit import Chem
 
-from .chem import AROMATIC_CIRCLE, COORD_SHAPE, HAPTIC_METAL, atom_name, has_atom_prop, idx_by_map
+from .chem import AROMATIC_CIRCLE, COORD_SHAPE, HAPTIC_METAL, atom_name, has_atom_prop, idx_by_map, reached_without
 from .geometry import Point, add, dot, mul, perp, rotate, sub, unit
 
 HAPTIC_GROUP = "_hapticGroup"  # atom: the index of its haptic group (a bound ligand atom)
@@ -390,15 +390,7 @@ def _place_branches(mol: Chem.Mol, atoms: list[int], lig: list[int], pts, out, d
 
 def _branch(mol: Chem.Mol, start: int, block: int) -> list[int]:
     """start and every atom reachable from it without passing through block."""
-    seen, stack = {start}, [start]
-    while stack:
-        u = stack.pop()
-        for nb in mol.GetAtomWithIdx(u).GetNeighbors():
-            w = nb.GetIdx()
-            if w != block and w not in seen:
-                seen.add(w)
-                stack.append(w)
-    return [block] + sorted(seen)
+    return [block] + sorted(reached_without(mol, start, block))
 
 
 # --------------------------------------------------------------------------- the drawn Molecule

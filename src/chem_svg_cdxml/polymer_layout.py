@@ -18,6 +18,7 @@ from rdkit import Chem
 from . import chem
 from .chem import POLY_CHAIN, POLY_END, POLY_REP, POLY_SEG  # atom props: segment; "dangling" / "wavy" chain end; repeat; chain
 from .geometry import Point, sub
+from .graph import merge_overlapping
 from .polymer import branch, is_polymer, segs
 
 CHAIN_STRETCH = 2.0  # chain_layout's stretched last bond: polymer.crossing_stretch (polymer_x1.0, 2.000; every preset)
@@ -222,14 +223,7 @@ def _linear(atom) -> bool:
 
 
 def _ring_systems(mol: Chem.Mol) -> list[set[int]]:
-    systems: list[set[int]] = []
-    for r in mol.GetRingInfo().AtomRings():
-        s = set(r)
-        for o in [o for o in systems if o & s]:
-            s |= o
-            systems.remove(o)
-        systems.append(s)
-    return systems
+    return merge_overlapping(set(r) for r in mol.GetRingInfo().AtomRings())
 
 
 def _tree_layout(mol: Chem.Mol, path: list[int], phase: int, end_pendant: bool = False,
