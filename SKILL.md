@@ -76,7 +76,7 @@ shipped example spec, a good starting point). Which features combine, and which 
 | Atropisomer (BINOL, BINAP, biaryls: Ra / Sa) | `axial: [{axis: "1-2", config: Ra}]` (axis atoms' maps; `ortho: anti`) | `schema/atropisomers.md` |
 | Polymer, copolymer; nested repeat, graft, crosslink; chain end; propagation loop | `polymer: {units: ["*CC(*)c1ccccc1"], start, end, kind, ratio, crosslink}`; `chain_ends:`; `loop:`; `coefficients: {styrene: n}` | `schema/polymer.md` |
 | η², η³, η⁵, η⁶ complexes (ferrocene, allyl Pd); aromatic circles | `haptic: [{metal: 11, atoms: [1, 2]}]` \| `[{metal: 11, ring: 1}]`; `aromatic_circles: true` | `schema/haptic.md` |
-| Coordination geometry (square planar, tetrahedral, octahedral; cis / trans, Δ / Λ) | `coordination: [{metal: 1, shape: octahedral, ligands: [2, 3, 4, 5, 6, 7]}]` (slot order) | `schema/coordination.md` |
+| Coordination geometry (square planar, tetrahedral, octahedral; cis / trans, Δ / Λ; an η² alkene on a slot) | `coordination: [{metal: 1, shape: octahedral, ligands: [2, 3, 4, 5, 6, 7]}]` (slot order) | `schema/coordination.md` |
 | Crowded bonds between labels (Cu–NH₃, Pd–Cl) drawn longer | automatic; `long_bonds: off` \| `1.25` \| `1.5` | `schema/long-bonds.md` |
 | Transition state [ ]‡ (partial, H-bonds, δ±) | `transition_state: {partial: ["1-2"], hbond: [...], partial_charges: {1: "-"}}` | `schema/transition-state.md` |
 | Captions under species ("(*R*a)", a yield, "from **3**"), numbers without steps | `captions: {name: "(*R*_a)"}` \| `[line 1, line 2]` | `schema/captions.md` |

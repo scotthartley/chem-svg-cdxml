@@ -1,0 +1,18 @@
+# coordination with haptic in a catalytic cycle (feature-matrix.md: coordination with haptic): an alkene on and off
+# a square-planar Pd.
+preset: acs1996
+species:
+  a:
+    smiles: "[Cl:2][Pd-2:1]([Cl:3])([Cl:4])[Cl:5]"
+    coordination: [{metal: 1, shape: square_planar, ligands: [2, 3, 4, 5]}]
+    bracket: true
+  b:
+    smiles: "[CH2:6]=[CH2:7].[Cl:2][Pd-:1]([Cl:3])[Cl:5]"
+    haptic: [{metal: 1, atoms: [6, 7]}]
+    coordination: [{metal: 1, shape: square_planar, ligands: [2, 3, 6, 5]}]
+    bracket: true
+cycle:
+  start: a
+  steps:
+    - {from: a, to: b, in: C2H4, out: Cl−}
+    - {from: b, to: a, in: Cl−, out: C2H4}

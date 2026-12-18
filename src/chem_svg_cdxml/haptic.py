@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 
 from rdkit import Chem
 
-from .chem import AROMATIC_CIRCLE, HAPTIC_METAL, atom_name, has_atom_prop, idx_by_map
+from .chem import AROMATIC_CIRCLE, COORD_SHAPE, HAPTIC_METAL, atom_name, has_atom_prop, idx_by_map
 from .geometry import Point, add, dot, mul, perp, rotate, sub, unit
 
 HAPTIC_GROUP = "_hapticGroup"  # atom: the index of its haptic group (a bound ligand atom)
@@ -58,6 +58,7 @@ class HapticGroup:
     atoms: list[int]  # ring or chain order; an η³'s central atom in the middle
     kind: str  # "eta2" | "eta3" | "ring"
     side: str = ""  # ring: "above" | "below" its metal on the page
+    slot: bool = False  # on a coordination metal's slot (coordination.py): its η line stretches with the bonds (stretch.py)
 
     @property
     def eta(self) -> int:
@@ -411,7 +412,7 @@ def finish(rdmol: Chem.Mol, m) -> None:
     groups = groups_of(rdmol)
     for metal, atoms in groups:
         kind = kind_of(atoms)
-        g = HapticGroup(metal, atoms, kind)
+        g = HapticGroup(metal, atoms, kind, slot=rdmol.GetAtomWithIdx(metal).HasProp(COORD_SHAPE))
         if kind == "ring":
             g.side = "above" if m.atoms[atoms[0]].y < m.atoms[metal].y and \
                 sum(m.atoms[i].y for i in atoms) / len(atoms) < m.atoms[metal].y else "below"

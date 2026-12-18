@@ -22,7 +22,8 @@ Example: `examples/m1/m1_long_bonds_x1.0.yaml`.
 - A bond is crowded when both its ends are labeled and less than 0.18 of its length shows between
   the labels. Ordinary bonds such as nitro N–O, O–H and B–F stay above this and are never stretched.
 - A crowded bond's hub is the end with more bonds. Every bond off the hub grows by the same step,
-  so a metal's ligands stay even: Cu(NH₃)₄'s four bonds, not just the crowded one.
+  so a metal's ligands stay even: Cu(NH₃)₄'s four bonds, not just the crowded one. An η² / η³ ligand on a
+  `coordination` slot counts as one of them: its η line grows by the same step.
 - A ring through the hub (a chelate such as dppe or bpy on the metal) is scaled whole, so it keeps
   its shape. Groups hung off the ring keep their own bond lengths.
 - Chairs, bridged bicyclic cages, η rings and atropisomer rings are never scaled. Their acyclic

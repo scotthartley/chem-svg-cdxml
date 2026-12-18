@@ -5,11 +5,11 @@
 #   tetrahedral: up, left, front (wedge), back (hash)
 #   trigonal_bipyramidal: up, down, left, front (wedge), back (hash)
 #   octahedral: up, down, front left (wedge), front right (wedge), back right (hash), back left (hash)
-# A chelate's two donors take two cis slots (Ru(bpy)3's Δ and Λ differ only in which). CO ligands are text
-# labels on stand-ins.
+# A chelate's two donors take two cis slots (Ru(bpy)3's Δ and Λ differ only in which). An η² / η³ group (haptic)
+# takes one slot, named by any of its atoms (Zeise's anion, Fe(CO)4(C2H4)). CO ligands are text labels on stand-ins.
 preset: acs1996
 labels: {12: CO, 13: CO, 14: CO, 15: CO, 22: CO, 23: CO, 24: CO, 25: CO, 26: CO,
-         32: CO, 33: CO, 34: CO, 35: CO, 36: CO, 37: CO}
+         32: CO, 33: CO, 34: CO, 35: CO, 36: CO, 37: CO, 42: CO, 43: CO, 44: CO, 45: CO}
 species:
   t_pd:
     smiles: "c1cc[c:5](cc1)[Pd:1]([Br:3])<-[P:4](C(C)(C)C)(C(C)(C)C)C(C)(C)C"
@@ -55,3 +55,12 @@ species:
     smiles: "[Ru+2:1]135(<-[n:2]2ccccc2-c2cccc[n:3]->12)(<-[n:4]2ccccc2-c2cccc[n:5]->32)<-[n:6]2ccccc2-c2cccc[n:7]->52"
     coordination: [{metal: 1, shape: octahedral, ligands: [4, 7, 6, 2, 3, 5]}]
     bracket: true
+  zeise:                                    # an η² alkene on a square-planar slot (right)
+    smiles: "[CH2:6]=[CH2:7].[Cl:2][Pt-:1]([Cl:3])[Cl:5]"
+    haptic: [{metal: 1, atoms: [6, 7]}]
+    coordination: [{metal: 1, shape: square_planar, ligands: [2, 3, 6, 5]}]
+    bracket: true
+  fe_co_4_ethylene:                         # equatorial (left), as in Fe(CO)4(C2H4)
+    smiles: "[CH2:46]=[CH2:47].[*:42][Fe:41]([*:43])([*:44])[*:45]"
+    haptic: [{metal: 41, atoms: [46, 47]}]
+    coordination: [{metal: 41, shape: trigonal_bipyramidal, ligands: [42, 43, 46, 44, 45]}]

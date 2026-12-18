@@ -59,8 +59,8 @@ def _chain_end_layout(mol, name, bond_length, opts, from_file, refs):
 
 
 def _haptic_layout(mol, name, bond_length, opts, from_file, refs):
-    if not chem.has_atom_prop(mol, chem.HAPTIC_METAL):
-        return None
+    if not chem.has_atom_prop(mol, chem.HAPTIC_METAL) or chem.has_atom_prop(mol, chem.COORD_SHAPE):
+        return None  # η groups on coordination metals: coordination.py lays them out on their slots
     if opts.preset is None:
         raise ValueError("a haptic complex needs the preset's haptic values (chem.LayoutOptions preset)")
     z = haptic.layout(mol, opts.rotate, opts.flip_h, opts.flip_v, opts.preset.haptic, opts.chicken_foot)
@@ -70,7 +70,8 @@ def _haptic_layout(mol, name, bond_length, opts, from_file, refs):
 def _coordination_layout(mol, name, bond_length, opts, from_file, refs):
     if not chem.has_atom_prop(mol, chem.COORD_SHAPE):
         return None
-    coordination.layout(mol, opts.rotate, opts.flip_h, opts.flip_v, opts.chicken_foot)
+    hp = opts.preset.haptic if opts.preset is not None else None
+    coordination.layout(mol, opts.rotate, opts.flip_h, opts.flip_v, opts.chicken_foot, hp)
     return Prepared(mol, name, bond_length, bond_length / chem.STANDARD_BOND)
 
 

@@ -265,6 +265,14 @@ pinned pitch: it does, in whole points (10.05 saved and drawn as 10). By hand in
 re-saves (CDXML and SVG): are the bold runs inside regular text kept bold, the centered multi-line captions
 and labels centered on their lines as in our SVG, and the row labels left of their rows?
 --diff reports phase 2's items (captions).
+Phase 24 (--phase 24, style-spec.md §22 "η groups on slots"; files in build/cdxml_gate/phase24/): render.py's
+CDXML output for coordination with haptic (backlog C17): m1_coordination_x1.0 (Zeise's anion bracketed, the C=C
+on the right square-planar slot; (η²-C2H4)Fe(CO)4, the C=C on the equatorial left slot, its CO bonds 1.25x) and
+coordination_haptic_step_x1.0 / coordination_haptic_cycle_x1.0 ([PtCl4]2- to Zeise's anion; the Pd pair in a
+cycle). The η line is phase 14's (a <b> to the C=C's midpoint node), the metal bonds phase 15's. By hand in
+ChemDraw, besides the re-saves (CDXML and SVG): does the C=C keep its second line on the side away from the
+metal (stage 3's DoublePosition), the η line reach the metal, and the wedge and hash on Fe stay narrow there?
+--diff reports phase 2's items, the metal bonds (coord_diff) and the η bonds (haptic_diff).
 Usage: uv run python scripts/cdxml_gate.py [--phase N]          # write the gate files
        uv run python scripts/cdxml_gate.py --lewis-draft        # the Lewis reference draft
        uv run python scripts/cdxml_gate.py [--phase N] --diff   # after the ChemDraw re-saves
@@ -345,7 +353,9 @@ PHASE22_SPECS = ["examples/m1/m1_long_bonds_x1.0.yaml", "tests/specs/long_bonds_
 PHASE23_SPECS = ["examples/m6/m6_heck_precat_cycle_x1.0.yaml", "examples/m1/m1_captions_x1.0.yaml",
                  "examples/m3/m3_radical_chain_x1.0.yaml", "tests/specs/captions_scheme_x1.0.yaml",
                  "examples/m2/m2_wrap_conditions_x1.0.yaml"]
-PHASES = {"23": ([], PHASE23_SPECS), "22": ([], PHASE22_SPECS), "21": ([], PHASE21_SPECS), "20": ([], PHASE20_SPECS), "19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
+PHASE24_SPECS = ["examples/m1/m1_coordination_x1.0.yaml", "tests/specs/coordination_haptic_step_x1.0.yaml",
+                 "tests/specs/coordination_haptic_cycle_x1.0.yaml"]
+PHASES = {"24": ([], PHASE24_SPECS), "23": ([], PHASE23_SPECS), "22": ([], PHASE22_SPECS), "21": ([], PHASE21_SPECS), "20": ([], PHASE20_SPECS), "19": ([], PHASE19_SPECS), "18": (PHASE18_REFS, PHASE18_SPECS), "17": (PHASE17_REFS, PHASE17_SPECS), "16": ([], PHASE16_SPECS), "15": ([], PHASE15_SPECS), "14": ([], PHASE14_SPECS), "13": ([], PHASE13_SPECS), "12": ([], PHASE12_SPECS), "11": ([], PHASE11_SPECS), "10": (PHASE10_REFS, PHASE10_SPECS), "9": ([], PHASE9_SPECS), "8": ([], PHASE8_SPECS), "7": ([], PHASE7_SPECS), "2": (PHASE2_REFS, PHASE2_SPECS), "3": (PHASE3_REFS, PHASE3_SPECS), "4a": (PHASE4A_REFS, PHASE4A_SPECS),
           "4c": (PHASE4C_REFS, PHASE4C_SPECS), "4b": ([], PHASE4B_SPECS), "5": (PHASE5_REFS, PHASE5_SPECS), "6": ([], PHASE6_SPECS)}
 PAIR_TOL = 0.05  # pt: node positions should survive a re-save unchanged
 NUM_TOL = 0.005
@@ -1439,11 +1449,11 @@ def diff(phase: str = "1") -> int:
                 print(f"{path.stem}: sub- and superscript runs (ours -> ChemDraw's re-save)")
                 for line in script_diff(ours, theirs):
                     print(line)
-            if phase == "15":
+            if phase in ("15", "24"):
                 print(f"{path.stem}: metal bonds (ours -> ChemDraw's re-save)")
                 for line in coord_diff(ours, theirs):
                     print(line)
-            if phase == "14":
+            if phase in ("14", "24"):
                 print(f"{path.stem}: ovals, η bonds and arcs (ours -> ChemDraw's re-save)")
                 for line in haptic_diff(ours, theirs):
                     print(line)
@@ -1491,7 +1501,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", action="store_true", help="compare ChemDraw's re-saves with our exports")
     ap.add_argument("--lewis-draft", action="store_true", help="write the Lewis reference draft (phase 4b)")
-    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"), default="1",
+    ap.add_argument("--phase", choices=("1", "2", "3", "4a", "4b", "4c", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24"), default="1",
                     help="1: M1 species; 2: M2 schemes; 3: M3 mechanisms; 4a: abbreviations, resonance, wrap; "
                          "4c: general abbreviations; "
                          "4b: charges, Lewis; 5: chairs; 6: catalytic cycles; 7: polymers; 8: salts; 9: highlighting; "

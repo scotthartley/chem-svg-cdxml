@@ -38,6 +38,13 @@ atoms' maps in the shape's slot order (directions on the page):
 | `trigonal_bipyramidal` | up, down (axial), left, front (wedge), back (hash) |
 | `octahedral` | up, down (axial), front left, front right (wedges), back right, back left (hashes): trans pairs 1 and 2, 3 and 5, 4 and 6 |
 
+- An η² / η³ ligand (`haptic.md`) takes one slot, named by any of its bound atoms: Zeise's anion is
+  `smiles: "[CH2:6]=[CH2:7].[Cl:2][Pt-:1]([Cl:3])[Cl:5]"`, `haptic: [{metal: 1, atoms: [6, 7]}]`,
+  `coordination: [{metal: 1, shape: square_planar, ligands: [2, 3, 6, 5]}]` (the C=C on the right). Its η line
+  runs along the slot, the C=C square to it, as long as haptic draws it (longer by the same factor when the
+  metal's bonds are drawn long); on a wedge or hash slot the line is plain. Every haptic metal of
+  the species needs a coordination entry; η⁵ / η⁶ rings take no slot (leave `coordination` out: haptic draws a
+  piano stool or a sandwich).
 - Every atom bonded to the metal must be listed. Square pyramidal and seesaw are not drawn yet.
 - Ligand bonds are a bond length; crowded ones (most wedged shapes' labels) are drawn longer, every
   bond off the metal alike (`long-bonds.md`). Wedges and hashes are narrow at the metal. Bind a neutral donor with a dative bond
@@ -51,4 +58,5 @@ atoms' maps in the shape's slot order (directions on the page):
   `flip_h` / `flip_v` mirror it (a single mirror swaps wedges and hashes, so the molecule stays the
   same).
 - Works in schemes, mechanisms (curved arrows) and cycles. Not with `molfile`, `polymer`, `lewis`,
-  `chair`, `transition_state`, `haptic` or `align_to`, and not as a resonance contributor.
+  `chair`, `transition_state` or `align_to`, and not as a resonance contributor. With `haptic`, not in a step
+  with curved arrows (as `haptic`).

@@ -10,6 +10,10 @@ stretched by the same factor, so a metal's ligands stay even:
 - a ring bond scales its whole ring system (the ring and every ring sharing an atom with it) about
   the system's centroid, so the rings keep their shape; what hangs off the system moves with its
   attachment atom.
+An η group on a coordination slot (coordination.py) counts as one of its metal's bonds: when the metal is
+a hub, the ligand moves out along the η line so the line grows by the factor too (the user, 2026-12-18). The
+η line runs from the metal to the C=C's midpoint (η²) or to the arc's apex, `haptic.arc_apex` bond lengths
+short of the central atom (η³). A haptic metal's own layout (piano stool, sandwich) keeps §21's distances.
 Templated rings are never scaled: a ring system with any atom of a chair (atoms with depth), a bridged
 bicyclic cage, an η group or an atropisomer's perspective ring. Bonds a spec sets itself (bond_lengths, transition-state bonds)
 keep their length.
@@ -140,9 +144,10 @@ def hubs(mol: chem.Molecule, bonds: list[chem.Bond]) -> set[int]:
     return out
 
 
-def stretch(mol: chem.Molecule, bonds: list[chem.Bond], factor: float, keep: set[int] = frozenset()) -> chem.Molecule:
+def stretch(mol: chem.Molecule, bonds: list[chem.Bond], factor: float, keep: set[int] = frozenset(),
+            preset: Preset | None = None) -> chem.Molecule:
     """A copy of mol with every bond off the hubs of `bonds` `factor` x longer (module docstring).
-    `keep`: bond indices whose length is the spec's own."""
+    `keep`: bond indices whose length is the spec's own. `preset`: for an η³ arc's apex (an η group on a slot)."""
     m = copy.deepcopy(mol)
     adj = _adjacency(m)
     ring_bond = ring_bonds(m)
@@ -181,7 +186,30 @@ def stretch(mol: chem.Molecule, bonds: list[chem.Bond], factor: float, keep: set
         for k in move:
             m.atoms[k].x += ux * grow
             m.atoms[k].y += uy * grow
+    for g in m.haptic:
+        if g.slot and g.metal in hub:
+            _move_eta(m, adj, g, factor, preset)
     return m
+
+
+def _move_eta(m: chem.Molecule, adj, g, factor: float, preset: Preset | None) -> None:
+    """Move a slotted η group's ligand out along its η line so the line is `factor` x as long (module docstring)."""
+    P = m.atoms[g.metal].p
+    ats = [m.atoms[i].p for i in g.atoms]
+    if g.kind == "eta2":  # the line ends at the C=C's midpoint
+        end = ((ats[0][0] + ats[1][0]) / 2, (ats[0][1] + ats[1][1]) / 2)
+        line = math.dist(P, end)
+    else:  # η³: at the arc's apex, arc_apex bond lengths short of the central atom
+        if preset is None:
+            raise ValueError("stretching an η³ group on a slot needs the preset (haptic.arc_apex)")
+        end = ats[1]
+        line = math.dist(P, end) - preset.haptic.arc_apex * preset.lengths.bond_length
+    d = math.dist(P, end)
+    ux, uy = (end[0] - P[0]) / d, (end[1] - P[1]) / d
+    grow = (factor - 1.0) * line
+    for k in _side(adj, g.atoms[0], {g.metal}):
+        m.atoms[k].x += ux * grow
+        m.atoms[k].y += uy * grow
 
 
 def long_bonds(mol: chem.Molecule, preset: Preset, mode: str | float, keep: set[int] = frozenset()
@@ -191,13 +219,13 @@ def long_bonds(mol: chem.Molecule, preset: Preset, mode: str | float, keep: set[
         return mol
     if mode != "auto":  # forced: every bond between two labels, crowded or not
         forced = crowded(mol, preset, below=math.inf)
-        return stretch(mol, forced, float(mode), keep) if forced else mol
+        return stretch(mol, forced, float(mode), keep, preset) if forced else mol
     first = crowded(mol, preset)
     if not first:
         return mol
     out = mol
     for f in factors(preset):
-        out = stretch(mol, first, f, keep)
+        out = stretch(mol, first, f, keep, preset)
         if not crowded(out, preset):
             break
     return out

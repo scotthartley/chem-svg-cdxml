@@ -308,9 +308,10 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
   most two rings per metal.
 - `aromatic_circles`: not in a mechanism (curved arrows) or as a resonance contributor. SMILES only; not
   with `lewis`, `chair`, `polymer` or `transition_state`.
-- `coordination`: not as a resonance contributor. SMILES only; not with `lewis`, `chair`, `polymer`,
-  `transition_state`, `haptic` or `align_to`; chelates on cis slots only, at most two donors per ligand,
-  no bridging ligands; no square pyramidal or seesaw shape yet.
+- `coordination`: not as a resonance contributor, and with `haptic` not in a mechanism (curved arrows).
+  SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state` or `align_to`; chelates on cis
+  slots only, at most two donors per ligand, no bridging ligands; an η² / η³ group takes one slot, no
+  η⁵ / η⁶ ring; no square pyramidal or seesaw shape yet.
 - `axial`: atropisomers, SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic`,
   `aromatic_circles` or `coordination`. Each axis a single bond between two aryl ring atoms whose ortho atoms
   differ (no 2,6-dimethylphenyl), with a six-membered ring edge to mark.

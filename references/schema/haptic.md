@@ -33,6 +33,8 @@ Examples: `examples/m1/m1_haptic_x1.0.yaml`, `examples/m1/m1_aromatic_x1.0.yaml`
   hash), two legs at 225° / 315°. Legs are a bond length, longer where their labels crowd them
   (`long-bonds.md`). `orientation.rotate` turns an η² / η³ complex, not one with a
   ring; `flip_h` / `flip_v` work.
+- **A named shape** (square planar, trigonal bipyramidal, …): give the metal a `coordination` entry and
+  name the η² / η³ group's slot by any of its atoms (`coordination.md`; Zeise's anion). Not for η⁵ / η⁶ rings.
 - The metal's charge is drawn as written (`[Pd+:11]`); the bound atoms' charges and radicals are
   not drawn (write the ligand as its neutral or ionic form, as you like: the formula check counts it
   as written).

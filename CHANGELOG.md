@@ -6,6 +6,9 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- `coordination` works with `haptic`: an η² or η³ ligand takes one slot of the shape, named by any of its atoms,
+  so Zeise's anion [PtCl₃(η²-C₂H₄)]⁻ is drawn square planar (before, the two were refused together and the
+  chlorides drawn as legs under the metal). η⁵ / η⁶ rings keep haptic's piano stool and sandwich.
 - CDXML: text on several lines (conditions, cycle labels, captions, row labels) keeps its line spacing in
   ChemDraw (a fixed line height); before, ChemDraw spaced some two-line labels up to 0.5 pt wider.
 - Captions under species (`captions:`): regular text after the bold compound number ("(*R*_a)", a yield, a list for

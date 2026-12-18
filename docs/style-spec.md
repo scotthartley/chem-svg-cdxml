@@ -2240,6 +2240,16 @@ the bond length, the same in every preset (`exempt`).
 - Not turned by default (the slots are the drawing); `orientation.rotate` turns it. A flip mirrors it and
   swaps every wedge and hash (with the mirror through the page, a C2 turn: the same molecule; Δ stays Δ).
 - A charged complex is best bracketed (`bracket: true`, §20): six bonds 60° apart leave the sign no gap.
+- **η groups on slots** (backlog C17; the user, 2026-12-18; no reference: composed of §21's measured placements and
+  this section's slots). An η² or η³ group (§21) on a coordination metal takes one slot, named in `ligands` by any
+  of its bound atoms. Its η line runs along the slot: an η² C=C square to it, its midpoint `haptic.eta2_distance`
+  (1.0) bond lengths from the metal; an η³ arc's apex a bond length out (§21). The ligand is placed as §21 places
+  it on its stand-in's direction (substituents away from the metal), the mirror choices left to the crowding pick.
+  When §25 stretches the metal's bonds, the η line grows by the same factor (the user, 2026-12-18: one of the
+  metal's bonds for §25; (η²-C₂H₄)Fe(CO)₄'s CO at 1.25, its C=C's midpoint 1.25 bond lengths out; the η³ line
+  measured to the arc's apex). Haptic's own layouts (piano stool, sandwich) keep §21's distances. On a wedge or hash slot the η line is drawn plain. η⁵ / η⁶ rings take no slot (refused: their
+  perspective needs straight up or down; haptic's piano stool and sandwich draw them), and a species with
+  `coordination` gives every haptic metal an entry.
 
 ### 22.1 CDXML (gate phase 15: `cdxml_gate.py --phase 15`)
 

@@ -31,6 +31,7 @@ error that names it: it never draws something wrong without telling you. Keys an
 | `haptic` (η², η³, η⁵, η⁶) | ✓ m1_haptic | ✓ | ✗ (no electron bookkeeping through η bonds: draw it in a plain step) | ✗ (not a resonance contributor) | ✓ m6_tsuji_trost_cycle |
 | `aromatic_circles` | ✓ m1_aromatic | ✓ | ✗ (curved arrows move the double bonds a circle hides) | ✗ (contributors need their double bonds) | ✓ |
 | `coordination` (linear to octahedral, chelates) | ✓ m1_coordination | ✓ | ✓ | ✗ (a complex has its own layout) | ✓ |
+| `coordination` with `haptic` (an η² / η³ group on a slot) | ✓ m1_coordination (Zeise's anion, Fe(CO)₄(C₂H₄)) | ✓ | ✗ (as `haptic`) | ✗ (as both) | ✓ |
 | `long_bonds` (automatic) | ✓ m1_long_bonds, m1_coordination, m1_haptic | ✓ | ✓ | ✓ | ✓ m6_heck_precat_cycle |
 | `flip_about` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `wedge_on` | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -75,7 +76,7 @@ map; a map inside one is an error), `lewis` (m1_highlight_labels), `chair` and `
 - `haptic`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state` or `align_to`; each ligand its
   own SMILES fragment, one group per ligand, at most two rings per metal; `orientation.rotate` not with a ring.
 - `aromatic_circles`: SMILES only; not with `lewis`, `chair`, `polymer` or `transition_state`.
-- `coordination`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic` or `align_to`; every metal bond listed in slot order; chelates on cis slots only, at most two donors per ligand, no bridging ligands.
+- `coordination`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state` or `align_to`; every metal bond listed in slot order (an η² / η³ group named by one of its atoms; every haptic metal given an entry; no η⁵ / η⁶ ring on a slot); chelates on cis slots only, at most two donors per ligand, no bridging ligands.
 - `axial`: SMILES only; not with `lewis`, `chair`, `polymer`, `transition_state`, `haptic`, `aromatic_circles` or `coordination`; each axis a single bond between two aryl ring atoms whose two ortho atoms differ, each axis atom in one axis only.
 - `cycle`: at least 2 steps (two: an activation / deactivation pair, species at 12 and 6 o'clock).
 - `cycles`: at least 2 cycles, each a `cycle:` without `start_at`; every species on one circle only; the

@@ -1,0 +1,15 @@
+# coordination with haptic in a plain scheme step (feature-matrix.md: coordination with haptic): Zeise's salt from
+# K2[PtCl4], the alkene on one square-planar slot.
+preset: acs1996
+species:
+  ptcl4:
+    smiles: "[Cl:2][Pt-2:1]([Cl:3])([Cl:4])[Cl:5]"
+    coordination: [{metal: 1, shape: square_planar, ligands: [2, 3, 4, 5]}]
+    bracket: true
+  zeise:
+    smiles: "[CH2:6]=[CH2:7].[Cl:2][Pt-:1]([Cl:3])[Cl:5]"
+    haptic: [{metal: 1, atoms: [6, 7]}]
+    coordination: [{metal: 1, shape: square_planar, ligands: [2, 3, 6, 5]}]
+    bracket: true
+steps:
+  - {from: ptcl4, to: zeise, above: "C2H4", below: "− Cl−"}

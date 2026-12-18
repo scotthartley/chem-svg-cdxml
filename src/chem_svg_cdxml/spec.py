@@ -833,10 +833,10 @@ class Species(BaseModel):
         clash = [k for k, on in (("molfile", self.molfile is not None), ("polymer", self.polymer is not None),
                                  ("lewis", self.lewis not in (None, False)), ("chair", self.chair not in (None, False)),
                                  ("transition_state", self.transition_state is not None),
-                                 ("haptic", bool(self.haptic)), ("align_to", self.align_to is not None)) if on]
+                                 ("align_to", self.align_to is not None)) if on]
         if clash:
             why = {"molfile": "a molfile keeps its own layout", "align_to": "a coordination complex has its own "
-                   "layout, aligned to nothing", "haptic": "a haptic metal's legs are laid out by haptic"}
+                   "layout, aligned to nothing"}
             raise ValueError(f"coordination can't be combined with {clash[0]}"
                              + (f" ({why[clash[0]]})" if clash[0] in why else ""))
         metals = [c.metal for c in self.coordination]
@@ -848,6 +848,21 @@ class Species(BaseModel):
             if twice:
                 raise ValueError(f"coordination: atom {min(twice)} is a ligand of two metals (a bridging ligand is not drawn yet)")
             seen |= set(c.ligands)
+        by_metal = {c.metal: c for c in self.coordination}
+        for k, h in enumerate(self.haptic):  # an η² / η³ group takes one slot, named by any of its atoms
+            where = f"haptic {k + 1} (metal {h.metal})"
+            c = by_metal.get(h.metal)
+            if c is None:
+                raise ValueError(f"{where}: its metal has no coordination entry; in a species with coordination, "
+                                 "give every haptic metal one (its η group takes a slot)")
+            if h.ring is not None:
+                raise ValueError(f"{where}: an η⁵ / η⁶ ring can't take a coordination slot (it is drawn in perspective "
+                                 "straight above or below its metal); leave coordination out: haptic lays out its "
+                                 "piano stool or sandwich")
+            named = [m for m in c.ligands if m in h.atoms]
+            if len(named) != 1:
+                raise ValueError(f"{where}: name its slot in coordination's ligands by one of its atoms {h.atoms} "
+                                 f"({'none' if not named else 'more than one'} listed)")
         return self
 
     # [ structure ] with the overall charge at the top right (style-spec.md §20): true = {} (the net charge)

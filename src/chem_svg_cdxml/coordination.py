@@ -21,6 +21,11 @@ alone by CoordGen and carried rigidly onto its slot.
 - A square-planar metal with one chelate and two other ligands is drawn as coord_geom_x1.0's (dppe)PdCl2:
   the chelate's donors SQUARE_BITE apart, the others SQUARE_OTHERS apart, opposite (_square_chelate).
 - Three or more donors on one ligand, and a ligand on two metals, are refused.
+- An η² / η³ group (haptic.py) takes one slot, named in `ligands` by any of its bound atoms (C17; the user,
+  2026-12-18): its η line runs along the slot, the ligand at haptic's measured distance (η²: the C=C's midpoint
+  `haptic.eta2_distance` bond lengths out, the C=C square to the slot; η³: the arc's apex a bond length out), placed
+  as haptic places it on its stand-in's direction (substituents away from the metal), the mirror choices left to
+  the crowding pick. On a wedge or hash slot the η line is drawn plain. η⁵ / η⁶ rings take no slot (spec.py).
 
 The drawing is not turned by default (the slots are the drawing); `orientation.rotate` turns it. A flip
 mirrors it and swaps every wedge and hash, which keeps the molecule (a mirror in the page and one through
@@ -37,8 +42,8 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
 from .chem import COORD_SHAPE, HAPTIC_METAL, idx_by_map
-from .geometry import Point, add, mul, rotate, screen_dir
-from .haptic import HAPTIC_STEREO, rigid
+from .geometry import Point, add, dot, mul, perp, rotate, screen_dir, sub
+from .haptic import HAPTIC_GROUP, HAPTIC_STEREO, rigid
 
 LIGANDS = "_coordLigands"  # metal atom: its donors' map numbers in slot order, "5,4,3" (an abbreviation keeps maps, not props)
 STANDARD_BOND = 1.5  # chem.STANDARD_BOND (layout units)
@@ -83,21 +88,39 @@ def mark(mol: Chem.Mol, groups) -> None:
         ma = mol.GetAtomWithIdx(mi)
         if not is_metal(ma.GetAtomicNum()):
             raise ValueError(f"{where}: atom {g.metal} ({ma.GetSymbol()}) is not a metal")
-        if ma.HasProp(HAPTIC_METAL):
-            raise ValueError(f"{where}: the metal has a haptic ligand (its legs are laid out by haptic)")
         nbs = {n.GetIdx() for n in ma.GetNeighbors()}
         donors = [by_map[m] for m in g.ligands]
-        loose = [m for m, i in zip(g.ligands, donors) if i not in nbs]
+        eta = _eta_atoms(mol, mi)
+        loose = [m for m, i in zip(g.ligands, donors) if i not in nbs and i not in eta]
         if loose:
             raise ValueError(f"{where}: atom {loose[0]} is not bonded to the metal")
         extra = sorted(nbs - set(donors))
+        n_bonds = len(nbs) + len({mol.GetAtomWithIdx(i).GetIntProp(HAPTIC_GROUP) for i in eta})
         if extra:
             a = mol.GetAtomWithIdx(extra[0])
             what = f"atom {a.GetAtomMapNum()}" if a.GetAtomMapNum() else f"an unmapped {a.GetSymbol()}"
-            raise ValueError(f"{where}: the metal is also bonded to {what}; list every ligand ({len(nbs)} bonds, "
+            raise ValueError(f"{where}: the metal is also bonded to {what}; list every ligand ({n_bonds} bonds, "
                              f"{g.shape} has {len(SLOTS[g.shape])} slots)")
         ma.SetProp(COORD_SHAPE, g.shape)
         ma.SetProp(LIGANDS, ",".join(str(m) for m in g.ligands))
+
+
+def _eta_atoms(mol: Chem.Mol, metal: int) -> set[int]:
+    """The atoms of the η groups (haptic.py) bound to `metal`."""
+    a = mol.GetAtomWithIdx(metal)
+    if not a.HasProp(HAPTIC_METAL):
+        return set()
+    gs = {int(g) for g in a.GetProp(HAPTIC_METAL).split(",")}
+    return {b.GetIdx() for b in mol.GetAtoms() if b.HasProp(HAPTIC_GROUP) and b.GetIntProp(HAPTIC_GROUP) in gs}
+
+
+def _eta_group(mol: Chem.Mol, atom: int) -> list[int]:
+    """An η group's bound atoms in order (haptic.py's HAPTIC_ORDER), from any one of them."""
+    from .haptic import HAPTIC_ORDER
+    g = mol.GetAtomWithIdx(atom).GetIntProp(HAPTIC_GROUP)
+    got = [(b.GetIntProp(HAPTIC_ORDER), b.GetIdx()) for b in mol.GetAtoms()
+           if b.HasProp(HAPTIC_GROUP) and b.GetIntProp(HAPTIC_GROUP) == g]
+    return [i for _, i in sorted(got)]
 
 
 def groups_of(mol: Chem.Mol) -> list[tuple[int, str, list[int]]]:
@@ -193,6 +216,33 @@ def _mono(mol: Chem.Mol, metal: int, donor: int, atoms: set[int], ang: float, le
     return out
 
 
+def _eta(mol: Chem.Mol, bound: list[int], atoms: set[int], ang: float, hp) -> list[dict[int, Point]]:
+    """An η² / η³ ligand on its slot (module docstring), as haptic.layout places one on its stand-in's
+    direction: the choices with its substituents farthest from the metal, unmirrored first."""
+    pts, _ = _sub_layout(mol, sorted(atoms))
+    L = STANDARD_BOND
+    d = screen_dir(ang)
+    lig = sorted(atoms)
+    if len(bound) == 3:  # η³: the central atom on the slot, the termini toward the metal
+        a, c, e = bound
+        Bp = mul(d, (1.0 + hp.arc_apex) * L)
+        mid_ae = mul(add(pts[a], pts[e]), 0.5)
+        return [dict(zip(lig, rigid([pts[i] for i in lig], pts[c], mid_ae, Bp, (0.0, 0.0), mirror)))
+                for mirror in (False, True)]
+    a, b = bound
+    M = mul(d, hp.eta2_distance * L)
+    mid = mul(add(pts[a], pts[b]), 0.5)
+    others = [i for i in lig if i not in bound]
+    cands = []
+    for mirror in (False, True):
+        for sgn in (1, -1):
+            pos = dict(zip(lig, rigid([pts[i] for i in lig], mid, pts[b], M, add(M, mul(perp(d), sgn)), mirror)))
+            away = round(sum(dot(sub(pos[i], M), d) for i in others), 6)
+            cands.append((away, pos))
+    top = max(w for w, _ in cands)
+    return [pos for w, pos in cands if w == top]
+
+
 def _chelate(mol: Chem.Mol, metal: int, d1: int, d2: int, atoms: set[int], a1: float, a2: float
              ) -> dict[int, Point]:
     """A chelate's two donors on their slots (module docstring)."""
@@ -240,8 +290,10 @@ def _square_chelate(shape: str, units) -> list[float] | None:
     return out
 
 
-def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, chicken_foot: bool = True) -> None:
-    """Lay out a species with coordination metals in place (chem layout units; module docstring)."""
+def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, chicken_foot: bool = True, preset_haptic=None
+           ) -> None:
+    """Lay out a species with coordination metals in place (chem layout units; module docstring).
+    preset_haptic: the preset's haptic values, for a metal with an η group."""
     from . import chem
     from .chem import cross_crowding
     L = STANDARD_BOND
@@ -253,8 +305,13 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, chicken_foot: 
         choices: list[list[dict[int, Point]]] = []
         units = _units(mol, metal, donors)
         angles = _square_chelate(shape, units) or [a for a, _ in slots]
+        eta = _eta_atoms(mol, metal)
         for atoms, ks in units:
-            if len(ks) == 1:
+            if donors[ks[0]] in eta:
+                if preset_haptic is None:
+                    raise ValueError("an η group on a coordination metal needs the preset's haptic values")
+                choices.append(_eta(mol, _eta_group(mol, donors[ks[0]]), atoms, angles[ks[0]], preset_haptic))
+            elif len(ks) == 1:
                 choices.append(_mono(mol, metal, donors[ks[0]], atoms, angles[ks[0]], length))
             else:
                 choices.append([_chelate(mol, metal, donors[ks[0]], donors[ks[1]], atoms,
@@ -267,7 +324,7 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, chicken_foot: 
                 pts[i] = add(P, q)
         for k, d in enumerate(donors):
             kind = slots[k][1]
-            if kind:
+            if kind and d not in eta:  # an η line on a wedge or hash slot: plain (the user, 2026-12-18)
                 mol.GetBondBetweenAtoms(metal, d).SetProp(HAPTIC_STEREO, f"{kind}:{metal}")
     pts = _separate(mol, pts)
     if rotate_deg not in (None, "auto") and float(rotate_deg) % 360:
@@ -284,10 +341,31 @@ def layout(mol: Chem.Mol, rotate_deg, flip_h: bool, flip_v: bool, chicken_foot: 
     chem.set_coords(mol, pts)
 
 
+def _joined_frags(mol: Chem.Mol) -> list[list[int]]:
+    """The mol's fragments, an η ligand's joined to its metal's (the η bond is drawn, not stored)."""
+    frags = [set(f) for f in Chem.GetMolFrags(mol)]
+    of = {i: k for k, f in enumerate(frags) for i in f}
+    parent = list(range(len(frags)))
+
+    def root(k):
+        while parent[k] != k:
+            k = parent[k]
+        return k
+
+    for a in mol.GetAtoms():
+        if a.HasProp(HAPTIC_METAL):
+            for i in _eta_atoms(mol, a.GetIdx()):
+                parent[root(of[i])] = root(of[a.GetIdx()])
+    out: dict[int, list[int]] = {}
+    for k, f in enumerate(frags):
+        out.setdefault(root(k), []).extend(f)
+    return [sorted(f) for f in out.values()]
+
+
 def _separate(mol: Chem.Mol, pts: list[Point]) -> list[Point]:
     """Fragments side by side, left to right as laid out, a bond length between their boxes, when a
     rebuilt complex overlaps another fragment (a counterion)."""
-    frags = [sorted(f) for f in Chem.GetMolFrags(mol)]
+    frags = _joined_frags(mol)
     if len(frags) < 2:
         return pts
 

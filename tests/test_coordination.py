@@ -21,6 +21,7 @@ L = PRESET.lengths.bond_length
 # Ligand bonds: a flat shape's a bond length, a wedged shape's stretched one step by long bonds (stretch.py):
 # coord_geom_x1.0's hand-stretched 1.250 is what the crowding rule gives on its own
 STEREO = 1.0 + PRESET.long_bonds.step
+NOT_IN_REF = {"zeise", "fe_co_4_ethylene"}  # the example's η complexes (C17): not in coord_geom_x1.0
 needs_refs = pytest.mark.skipif(not (mr.REF_DIR / "coord_geom_x1.0.cdxml").exists(), reason="reference_renders/ absent")
 
 
@@ -107,7 +108,9 @@ def test_hashes_start_at_the_metal_label(example):
             step = abs(d - round(d)) < 0.15 / hs
             ref.setdefault(e["narrow_atom"], []).append((first, e["count"], step))
     ours = {}
-    for m in example.values():
+    for name, m in example.items():
+        if name in NOT_IN_REF:
+            continue
         d = Drawer(m, PRESET)
         for b in m.bonds:
             if b.stereo == "hash":
@@ -201,8 +204,6 @@ def test_counterion_kept_apart():
     ({"coordination": [{"metal": 1, "shape": "square_planar", "ligands": [2, 2, 3, 4]}]}, "twice"),
     ({"coordination": [{"metal": 1, "shape": "square_pyramidal", "ligands": [2, 3, 4, 5, 6]}]}, "shape"),
     ({"coordination": [{"metal": 1, "shape": "linear", "ligands": [2, 3]}], "align_to": "y"}, "align_to"),
-    ({"coordination": [{"metal": 1, "shape": "linear", "ligands": [2, 3]}],
-      "haptic": [{"metal": 1, "atoms": [2, 3]}]}, "haptic"),
     ({"coordination": [{"metal": 1, "shape": "linear", "ligands": [2, 3]},
                        {"metal": 1, "shape": "linear", "ligands": [4, 5]}]}, "metal is given twice"),
 ])
@@ -253,3 +254,108 @@ def test_left_co_stored_as_chemdraw_stores_it():
     root = etree.fromstring(spec_cdxml(EXAMPLE, warn=lambda m: None).encode())
     right = ["".join(s.text or "" for s in t.iter("s")) for t in root.iter("t") if t.get("LabelJustification") == "Right"]
     assert right.count("CO") == 4 and "OC" not in right
+
+
+# --------------------------------------------------------------------------- η groups on slots (C17)
+
+ZEISE = "[CH2:1]=[CH2:2].[Cl:22][Pt-:21]([Cl:23])[Cl:24]"
+
+
+def _eta(m, metal_symbol):
+    """(direction degrees ccw on screen, distance / bond length) of the metal's η group: the C=C's midpoint or
+    the η³ chain's central atom; and the η² C=C's direction."""
+    metal = next(a for a in m.atoms if a.element == metal_symbol)
+    (g,) = m.haptic
+    ats = [m.atoms[i] for i in g.atoms]
+    if g.kind == "eta2":
+        cx, cy = (ats[0].x + ats[1].x) / 2, (ats[0].y + ats[1].y) / 2
+    else:
+        cx, cy = ats[1].x, ats[1].y
+    dx, dy = cx - metal.x, -(cy - metal.y)
+    along = math.degrees(math.atan2(-(ats[-1].y - ats[0].y), ats[-1].x - ats[0].x)) % 180
+    return round(math.degrees(math.atan2(dy, dx)) % 360, 2), round(math.hypot(dx, dy) / L, 3), round(along, 2)
+
+
+def test_eta2_on_a_square_planar_slot():
+    """Zeise's anion: the C=C on the right slot, its midpoint eta2_distance out, square to the slot; the Cl on the
+    other three slots, a bond length each."""
+    m = _mols(_species(smiles=ZEISE, haptic=[{"metal": 21, "atoms": [1, 2]}],
+                       coordination=[{"metal": 21, "shape": "square_planar", "ligands": [22, 23, 1, 24]}]))["x"]
+    assert _eta(m, "Pt") == (0.0, PRESET.haptic.eta2_distance, 90.0)
+    assert [(a, k) for a, k, _ in _arms(m, "Pt")] == [(90.0, 1.0), (180.0, 1.0), (270.0, 1.0)]
+
+
+def test_eta2_substituent_away_from_the_metal():
+    m = _mols(_species(smiles="[CH2:1]=[CH:2]C.[Cl:22][Pt-:21]([Cl:23])[Cl:24]",
+                       haptic=[{"metal": 21, "atoms": [1, 2]}],
+                       coordination=[{"metal": 21, "shape": "square_planar", "ligands": [22, 1, 24, 23]}]))["x"]
+    assert _eta(m, "Pt")[:2] == (90.0, PRESET.haptic.eta2_distance)
+    pt = next(a for a in m.atoms if a.element == "Pt")
+    me = next(a for a in m.atoms if a.element == "C" and not a.haptic)
+    assert pt.y - me.y > PRESET.haptic.eta2_distance * L  # the methyl beyond the C=C, away from Pt
+
+
+def test_eta3_on_a_slot():
+    """An η³ allyl on T's up slot: the central atom (1 + arc_apex) bond lengths out (haptic's η³ placement), the η line
+    (metal to the arc's apex) stretched with the Cl–Pd–Cl bonds (stretch.py)."""
+    m = _mols(_species(smiles="[CH2:1]=[CH:2][CH2:3].[Cl:22][Pd:21][Cl:23]",
+                       haptic=[{"metal": 21, "atoms": [1, 2, 3]}],
+                       coordination=[{"metal": 21, "shape": "T", "ligands": [22, 23, 3]}]))["x"]
+    ang, dist, _ = _eta(m, "Pd")
+    arms = _arms(m, "Pd")
+    assert [a for a, _, _ in arms] == [0.0, 180.0] and arms[0][1] == arms[1][1]  # Cl–Pd–Cl: long bonds, alike
+    k = arms[0][1]
+    assert k == STEREO  # crowded at 1.0: stretched one step
+    assert (ang, dist) == (90.0, round(k + PRESET.haptic.arc_apex, 3))
+
+
+@pytest.mark.parametrize("flip", [False, True])
+def test_eta2_on_a_wedge_slot_is_plain(flip):
+    """(η²-C2H4)Fe(CO)4 with the C=C on the trigonal bipyramid's front (wedge) slot: no wedge drawn, the hash kept
+    (swapped by a flip, as every coordination mark)."""
+    sp = Spec.model_validate({"preset": "acs1996", "labels": {31: "CO", 32: "CO", 33: "CO", 34: "CO"}, "species": {"x": {
+        "smiles": "[CH2:1]=[CH2:2].[*:31][Fe:21]([*:32])([*:33])[*:34]",
+        "haptic": [{"metal": 21, "atoms": [1, 2]}], "orientation": {"flip_h": flip},
+        "coordination": [{"metal": 21, "shape": "trigonal_bipyramidal", "ligands": [31, 32, 33, 1, 34]}]}}})
+    m = _mols(sp)["x"]
+    marks = [k for _, _, k in _arms(m, "Fe") if k]
+    assert marks == (["wedge"] if flip else ["hash"])
+    ang, dist, _ = _eta(m, "Fe")
+    assert ang == (210.0 if flip else 330.0)
+    (k,) = {k for _, k, _ in _arms(m, "Fe")}  # the CO bonds alike; the η line as long relative to haptic's
+    assert dist == pytest.approx(k * PRESET.haptic.eta2_distance, abs=1e-3)
+
+
+def test_eta_line_stretched_with_the_bonds():
+    """(η²-C2H4)Fe(CO)4 with the C=C equatorial left (the example's): the CO bonds crowded, stretched one step, and
+    the η line with them (stretch.py); long_bonds: off leaves both at their own lengths."""
+    for mode, k in (("auto", STEREO), ("off", 1.0)):
+        sp = Spec.model_validate({"preset": "acs1996", "labels": {31: "CO", 32: "CO", 33: "CO", 34: "CO"}, "species": {
+            "x": {"smiles": "[CH2:1]=[CH2:2].[*:31][Fe:21]([*:32])([*:33])[*:34]", "long_bonds": mode,
+                  "haptic": [{"metal": 21, "atoms": [1, 2]}],
+                  "coordination": [{"metal": 21, "shape": "trigonal_bipyramidal", "ligands": [31, 32, 1, 33, 34]}]}}})
+        m = _mols(sp)["x"]
+        assert {a for _, a, _ in _arms(m, "Fe")} == {k}, mode
+        assert _eta(m, "Fe")[:2] == (180.0, round(k * PRESET.haptic.eta2_distance, 3)), mode
+
+
+def test_eta_complex_with_a_counterion_stays_whole():
+    """The η ligand is its own SMILES fragment: it stays with its metal when a counterion is moved clear."""
+    m = _mols(_species(smiles=ZEISE + ".[K+]", haptic=[{"metal": 21, "atoms": [1, 2]}],
+                       coordination=[{"metal": 21, "shape": "square_planar", "ligands": [22, 23, 1, 24]}]))["x"]
+    assert _eta(m, "Pt")[:2] == (0.0, PRESET.haptic.eta2_distance)
+
+
+@pytest.mark.parametrize("kw, msg", [
+    ({"haptic": [{"metal": 21, "atoms": [1, 2]}],
+      "coordination": [{"metal": 21, "shape": "T", "ligands": [22, 23, 24]}]}, r"one of its atoms \[1, 2\] \(none"),
+    ({"haptic": [{"metal": 21, "atoms": [1, 2]}],
+      "coordination": [{"metal": 21, "shape": "square_planar", "ligands": [22, 1, 2, 24]}]}, "more than one"),
+    ({"haptic": [{"metal": 21, "ring": 1}],
+      "coordination": [{"metal": 21, "shape": "square_planar", "ligands": [22, 23, 1, 24]}]}, "ring can't take"),
+    ({"haptic": [{"metal": 25, "atoms": [1, 2]}],
+      "coordination": [{"metal": 21, "shape": "T", "ligands": [22, 23, 24]}]}, "no coordination entry"),
+])
+def test_eta_spec_refuses(kw, msg):
+    with pytest.raises(ValueError, match=msg):
+        Spec.model_validate({"preset": "acs1996", "species": {"x": {"smiles": ZEISE, **kw}}})
