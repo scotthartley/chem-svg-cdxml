@@ -5,7 +5,7 @@ import math
 import pytest
 import yaml
 
-from chem_svg_cdxml import chem
+from chem_svg_cdxml import chem, lewis
 from chem_svg_cdxml.draw_mol import Drawer, element_x
 from chem_svg_cdxml.fontmetrics import load_face
 from chem_svg_cdxml.label_checks import check_lewis
@@ -357,7 +357,7 @@ def test_central_pairs_in_free_domains(smiles, element, pairs):
     d = drawer(smiles)
     i = _center(d.mol, element)
     got = _pair_angles(d, i)
-    free = chem.lewis_shape_domains(d.mol.atoms[i].lewis_shape, d.mol.degree(i), len(got))[1]
+    free = lewis.lewis_shape_domains(d.mol.atoms[i].lewis_shape, d.mol.degree(i), len(got))[1]
     assert len(got) == len(pairs) == len(free)
     # the pairs are where no bond is, and on the shape's grid
     for t in got:
@@ -535,12 +535,12 @@ def test_hypervalent_halogen_centres(smiles, element, pairs, shape, bonds):
 
 
 def test_if7_pbp_domains_evenly_spaced():
-    bond, free = chem.lewis_shape_domains("pbp", 7, 0)
+    bond, free = lewis.lewis_shape_domains("pbp", 7, 0)
     assert free == [] and len(bond) == 7 and bond[0] == 90.0
-    assert chem.lewis_default_shape(6, 1) == "pbp"  # IF6-: its pair takes the top domain
-    assert chem.lewis_shape_domains("pbp", 6, 1)[1] == [90.0]
-    assert chem.lewis_default_shape(5, 2) is None  # XeF5-'s pentagonal plane: no shape
-    assert not chem.lewis_shape_fits("pbp", 6, 0)
+    assert lewis.lewis_default_shape(6, 1) == "pbp"  # IF6-: its pair takes the top domain
+    assert lewis.lewis_shape_domains("pbp", 6, 1)[1] == [90.0]
+    assert lewis.lewis_default_shape(5, 2) is None  # XeF5-'s pentagonal plane: no shape
+    assert not lewis.lewis_shape_fits("pbp", 6, 0)
 
 
 @pytest.mark.parametrize("smiles,msg", [

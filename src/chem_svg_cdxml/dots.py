@@ -11,7 +11,8 @@ import math
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from .chem import ELECTRONEGATIVITY, Bond, lewis_shape_domains
+from .chem import Bond
+from .lewis import ELECTRONEGATIVITY, lewis_shape_domains
 from .geometry import Point, add, angle_deg, angular_gaps, dot, mul, perp, point_box_dist, ray_box_exit, seg_point_dist, sub, unit
 
 if TYPE_CHECKING:
@@ -188,7 +189,7 @@ class DotPlacement:
 
     def lewis_pair_dirs(self, i: int) -> list[Point] | None:
         """Lewis structures: the directions (unit vectors, y down) of atom i's lone pairs and
-        radical, from its shape (Atom.lewis_shape; chem.lewis_shape_domains): the shape is fitted
+        radical, from its shape (Atom.lewis_shape; lewis.lewis_shape_domains): the shape is fitted
         to the atom's bond directions (12 turns of 30 degrees, mirrored or not, so rotate and
         flip keep it), and its free domains are the pair directions, then any bond domains no
         bond takes (square), up first. None for atoms without a shape or fewer than 2 bonds."""
@@ -219,7 +220,7 @@ class DotPlacement:
 
     def lewis_facing(self, i: int) -> list[Point]:
         """Lewis structures: directions to atoms one bond length away (within 5%) that are not
-        bonded to atom i (chem.lewis_layout keeps these few; 60 degree neighbors round a tbp or
+        bonded to atom i (lewis.lewis_layout keeps these few; 60 degree neighbors round a tbp or
         octahedral center). A lone pair between them would read as a bond, so any lone-pair
         direction within 45 degrees of one stays free where the atom has a choice."""
         if self.mol.lewis is None:
@@ -255,7 +256,7 @@ class DotPlacement:
         - shared: one column per bond order, dot_spacing apart along the bond and centered in
           g; each column is two dots dot_spacing apart across the bond, like a lone pair.
         - formal_charge: each atom gets `order` electrons; oxidation_state: the more
-          electronegative atom (chem.ELECTRONEGATIVITY) gets all 2·order, equal atoms split.
+          electronegative atom (lewis.ELECTRONEGATIVITY) gets all 2·order, equal atoms split.
           Assigned electrons are packed from the owner's ink box outward: the first column
           lone_pair.gap from the box, then every dot_spacing; a pair is two dots across the
           bond, an odd last electron one dot on the axis. Two electrons look like a lone pair."""

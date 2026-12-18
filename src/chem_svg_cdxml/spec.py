@@ -256,7 +256,7 @@ class LewisOptions(BaseModel):
     bonds: Literal["dots", "lines"] = "dots"
     # vsepr: each center in its VSEPR shape on a 30° grid; lattice: every bond on a square lattice
     geometry: Literal["vsepr", "lattice"] = "vsepr"
-    # atom-map number -> shape, overriding the default (chem.lewis_shape_fits says which fit)
+    # atom-map number -> shape, overriding the default (lewis.lewis_shape_fits says which fit)
     shapes: dict[int, Literal["linear", "bent", "trigonal", "square", "tbp", "octahedral", "pbp"]] = Field(default_factory=dict)
 
     @model_validator(mode="after")

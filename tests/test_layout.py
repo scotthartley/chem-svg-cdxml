@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from chem_svg_cdxml import chem
+from chem_svg_cdxml import align, chem
 from chem_svg_cdxml.arrows import notch_x
 from chem_svg_cdxml.draw_mol import Drawer, draw_molecule
 from chem_svg_cdxml.figure import render_spec
@@ -188,7 +188,7 @@ def test_alignment_holds_matched_atoms():
     for name, p in prepared.items():
         if not p.aligned_to:
             continue
-        assert len(p.matched) >= 7, name  # the ring and OBn; a carbon whose neighbors change is laid out afresh (chem.stable_core)
+        assert len(p.matched) >= 7, name  # the ring and OBn; a carbon whose neighbors change is laid out afresh (align.stable_core)
         ref = prepared[p.aligned_to].molecule()
         m = p.molecule()
         for ri, mi in p.matched:
@@ -199,7 +199,7 @@ def test_alignment_holds_matched_atoms():
 
 def test_carbene_keeps_its_diazo_precursors_atoms():
     """Diphenyldiazomethane -> diphenylcarbene (m4_carbene): the mapped C loses its N but keeps
-    two bonds at 120°, so it stays pinned with both phenyls (chem._bent_by_loss): the carbene is the
+    two bonds at 120°, so it stays pinned with both phenyls (align._bent_by_loss): the carbene is the
     reactant's horizontal diphenylmethylene, and its resonance contributor follows (user review
     2026-12-02). Unmapped, a C that loses a neighbor is still laid out afresh (stable_core)."""
     path = Path(__file__).parents[1] / "examples" / "m4" / "m4_carbene_x1.0.yaml"
@@ -213,15 +213,15 @@ def test_carbene_keeps_its_diazo_precursors_atoms():
     ref = chem.parse_smiles("[N-]=[N+]=C(c1ccccc1)c1ccccc1")
     mol = chem.parse_smiles("c1ccc(cc1)[C]c1ccccc1")
     chem.layout_2d(ref, True)
-    pairs = chem.correspondence(ref, mol)
-    assert len(chem.stable_core(ref, mol, pairs)) == 6  # no maps: one phenyl only
+    pairs = align.correspondence(ref, mol)
+    assert len(align.stable_core(ref, mol, pairs)) == 6  # no maps: one phenyl only
 
 
 def test_enamine_keeps_its_iminiums_prolyl_ring():
     """inbox 2026-12-07: the unmapped iminium -> enamine match stopped at the bonds whose order changed
     (N=C to N–C, C–CH3 to C=CH2), so only the diketone side was pinned and the prolyl ring was laid
     out afresh, turned over (CO2H on the other side); the adduct then followed it. The match grown
-    across those bonds (chem.order_change_extension) pins every atom."""
+    across those bonds (align.order_change_extension) pins every atom."""
     ref = chem.prepare(chem.parse_smiles("[O-]C(=O)[C@@H]1CCC[N+]1=C(C)CCC1(C)C(=O)CCC1=O"), "iminium", 14.4)
     p = chem.prepare(chem.parse_smiles("OC(=O)[C@@H]1CCCN1C(=C)CCC1(C)C(=O)CCC1=O"), "enamine", 14.4,
                      refs=[ref])
@@ -239,7 +239,7 @@ def test_correspondence_seeds_mcs_with_maps():
     """Cyclohexene -> norcarane: the shared maps 7, 8 plus the four unmapped ring CH2s."""
     ref = chem.parse_smiles("[CH:7]1=[CH:8]CCCC1")
     mol = chem.parse_smiles("[Cl:2][C:1]1([Cl:3])[CH:7]2CCCC[CH:8]12")
-    pairs = chem.correspondence(ref, mol)
+    pairs = align.correspondence(ref, mol)
     assert len(pairs) == 6
     maps = {(ref.GetAtomWithIdx(r).GetAtomMapNum(), mol.GetAtomWithIdx(m).GetAtomMapNum()) for r, m in pairs}
     assert {(7, 7), (8, 8)} <= maps
@@ -282,8 +282,8 @@ def test_overlaid_pin_falls_to_orient_mode():
 @pytest.mark.parametrize("abbreviate", [True, False])
 def test_aligned_product_keeps_acyclic_ch2_o(abbreviate):
     """inbox 2026-11-25 (protection): CH2-OH pointed up-right, the aligned CH2-OTBS straight down.
-    The O is pinned now: as the OTBS label it was left out of the MCS (chem._attached_leaves),
-    written out it gains a neighbor and was left out of the core (chem.terminal_extension)."""
+    The O is pinned now: as the OTBS label it was left out of the MCS (align._attached_leaves),
+    written out it gains a neighbor and was left out of the core (align.terminal_extension)."""
     tbs = {"abbreviate": ["TBS"]} if abbreviate else {}
     spec = Spec.model_validate({"species": {
         "diol": {"smiles": "OCc1ccc(O)cc1"},

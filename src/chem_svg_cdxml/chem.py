@@ -27,18 +27,16 @@ The output is a plain `Molecule` in pt, y down, so drawing never touches RDKit.
   bonds on both sides is unmeasured (style-spec.md §6 Open 8).
 - Abbreviations (M2): named groups (OMe, OBn, ...) collapse to one labeled atom at the
   attachment atom's position (RDKit rdAbbreviations). A molfile alias that names one does the same.
-- Alignment (M2): a scheme product takes the coordinates of the atoms it shares with the
-  species it is drawn from (atom maps, else the MCS), and only the rest is laid out.
-- Lewis structures (`lewis`): every H becomes an atom and every atom is labeled; lewis_layout
-  places the (acyclic) tree at the preset's lewis.bond_length, each center in its VSEPR shape on
-  a 30 degree grid (or every bond on a square lattice: geometry lattice).
+- Alignment (M2, align.py): a scheme product takes the coordinates of the atoms it shares with the
+  species it is drawn from (atom maps, else the MCS), and only the rest is laid out; prepare and
+  _layout choose between a feature's layout, alignment and the species' own.
+- Lewis structures (`lewis`, lewis.py): every H becomes an atom and every atom is labeled.
 """
 
 from __future__ import annotations
 
 import itertools
 import math
-import zlib
 import re
 import statistics
 from contextlib import contextmanager
@@ -46,10 +44,10 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from rdkit import Chem, rdBase, Geometry
-from rdkit.Chem import rdAbbreviations, rdCoordGen, rdDepictor, rdFMCS
+from rdkit.Chem import rdAbbreviations, rdDepictor
 
 from . import abbrev
-from .geometry import Point, add, angle_diff, direction_deg, point_in_polygon, reflect, rotate, segments_cross
+from .geometry import Point, add, direction_deg, reflect, rotate, segments_cross
 from .graph import reach
 
 # RDKit props the pipeline sets on atoms and bonds to carry spec features from parsing to drawing
@@ -87,16 +85,6 @@ ABBREVIATIONS = {k: e.smiles for k, e in abbrev.default().entries.items() if e.s
 ABBREVIATIONS_REVERSED = {k: abbrev.reverse(k) for k in ABBREVIATIONS}
 # composition (§3.5): a heteroatom merges with its collapsed groups when it keeps this many other bonds
 COMPOSE_MAX_SKELETON = 2
-MCS_TIMEOUT = 2  # s
-# Pauling electronegativities (CRC Handbook of Chemistry and Physics, "Electronegativity of the
-# Elements"): chemistry constants for Lewis oxidation-state views, not style numbers.
-ELECTRONEGATIVITY = {
-    "H": 2.20, "Li": 0.98, "Be": 1.57, "B": 2.04, "C": 2.55, "N": 3.04, "O": 3.44, "F": 3.98,
-    "Na": 0.93, "Mg": 1.31, "Si": 1.90, "P": 2.19, "S": 2.58, "Cl": 3.16, "K": 0.82, "Ca": 1.00,
-    "Br": 2.96, "Rb": 0.82, "Sr": 0.95, "I": 2.66, "Cs": 0.79, "Ba": 0.89,
-}
-LEWIS_MODES = ("shared", "formal_charge", "oxidation_state")
-LEWIS_SEARCH_LIMIT = 20000  # lewis_layout: placements tried before settling for the best found
 D_BLOCK = set(range(21, 31)) | set(range(39, 49)) | {57} | set(range(72, 81))  # Sc-Zn, Y-Cd, La, Hf-Hg
 _METALS = (D_BLOCK | set(range(57, 72)) | set(range(89, 104))  # + lanthanides, actinides
            | {3, 11, 19, 37, 55, 87} | {4, 12, 20, 38, 56, 88}  # alkali, alkaline-earth
@@ -114,7 +102,6 @@ def is_metal(atomic_num: int) -> bool:
 _SP_ORDER = {1: (0, 1, 2, 3), 2: (0, 2, 1, 3), 3: (0, 1, 3, 2)}  # @SP1-3: bond order round the square
 _ARM_STEP = {4: 90.0, 2: 180.0}  # _square_planar: degrees between a d-block metal's arms, by its degree (user decision 2026-10-30 for 2)
 CROSS_CROWDED_PER_BOND = 0.6  # _square_planar: atoms of two ligands nearer than this x bond length crowd (a choice, as chair.CROWDED_PER_BOND)
-ALIGN_TOL = 1e-4  # A; matched atoms must hold their reference position this closely
 
 
 @dataclass
@@ -140,7 +127,7 @@ class Atom:
     chain: int = 0  # polymers: 1 on a crosslinked second chain (polymer.POLY_CHAIN)
     end: str | None = None  # a '*' drawn as a chain end: "dangling" (bare bond end) | "wavy" (polymer.POLY_END)
     generic: bool = False  # a spec `labels:` plain symbol (X, R, Z): `element` is the shown symbol, not chemistry
-    lewis_shape: str | None = None  # Lewis vsepr: the atom's shape (chem.LEWIS_SHAPES); draw_mol fits its lone pairs to it
+    lewis_shape: str | None = None  # Lewis vsepr: the atom's shape (lewis.LEWIS_SHAPES); draw_mol fits its lone pairs to it
     pair_dir: Point | None = None  # a cage bridgehead's lone pair (bicyclic.py): unit vector, y down, along the cage axis
     salt: str | None = None  # spec salt {atom: k, text}: richtext drawn in the label after a "·" (NH2·HCl, HCl·H2N); display only
     color: str | None = None  # spec highlight: "#RRGGBB" ink of the label, its H's, charge and dots (None: black); display only
@@ -1499,6 +1486,7 @@ def from_smiles(smiles: str, name: str, bond_length: float, kekule: list[str] | 
     H's are drawn (show_hs). `stubs`: see _rotation_without_stubs. `bicyclic`: a bridged bicyclic
     cage is drawn on its template in this view (bicyclic.py). `preset`: for chair and bicyclic, their templates."""
     if lewis is not None:
+        from .lewis import lewis_layout, oxidation_states
         mol = Chem.AddHs(parse_smiles(smiles, hypervalent=True))
         Chem.RemoveStereochemistry(mol)
         lewis_layout(mol, bond_length, name, lewis_geometry, lewis_shapes)
@@ -1558,294 +1546,6 @@ def from_molfile(path_or_text: str | Path, name: str, bond_length: float, kekule
                    wedge_on=wedge_on).molecule()
 
 
-# --------------------------------------------------------------------------- Lewis layout
-
-
-def _atom_name(a: Chem.Atom) -> str:
-    return f"{a.GetSymbol()} (map {a.GetAtomMapNum()})" if a.GetAtomMapNum() else \
-        f"{a.GetSymbol()} (atom {a.GetIdx() + 1} in the SMILES)"
-
-
-def oxidation_states(m: Molecule) -> list[int]:
-    """Each atom's oxidation state: its formal charge plus, per bond, +order when the other atom
-    is more electronegative (ELECTRONEGATIVITY), -order when less, 0 when equal; the bookkeeping
-    of Lewis oxidation_state (dots.DotPlacement.bond_dots: the more electronegative atom gets the
-    bond's electrons). User decision 2026-10-28: the oxidation_state view draws them."""
-    def en(a):
-        if a.element not in ELECTRONEGATIVITY:
-            raise ValueError(f"lewis oxidation_state: no electronegativity for {a.element} (atom {a.id}); "
-                             f"known: {', '.join(ELECTRONEGATIVITY)}")
-        return ELECTRONEGATIVITY[a.element]
-    out = [a.charge for a in m.atoms]
-    for b in m.bonds:
-        ea, eb = en(m.atoms[b.a]), en(m.atoms[b.b])
-        if ea != eb:
-            hi, lo = (b.a, b.b) if ea > eb else (b.b, b.a)
-            out[hi] -= b.order
-            out[lo] += b.order
-    return out
-
-
-LEWIS_GEOMETRIES = ("vsepr", "lattice")
-LEWIS_SHAPES = ("linear", "bent", "trigonal", "square", "tbp", "octahedral", "pbp")
-
-
-def lewis_domains(a: Chem.Atom) -> tuple[int, int]:
-    """(bonds, free domains) of a Lewis atom: its neighbors, and its lone pairs plus one for any
-    unpaired electrons (nonbonding: a singlet carbene's two radicals are a pair)."""
-    lp, rad = nonbonding(a)
-    return a.GetDegree(), lp + (1 if rad else 0)
-
-
-def lewis_shape_fits(shape: str, bonds: int, free: int) -> bool:
-    """Whether `shape` can be drawn for an atom with `bonds` bonds and `free` free domains
-    (references/schema/lewis.md, Shapes)."""
-    return {"linear": bonds == 2 and free <= 2,
-            "bent": bonds == 2 and free <= 2,
-            "trigonal": (bonds == 3 and free <= 1) or (bonds == 2 and free == 1),
-            "square": 2 <= bonds <= 4 and bonds + free <= 4,
-            "tbp": bonds >= 2 and bonds + free == 5 and free <= 3,
-            "octahedral": bonds >= 4 and bonds + free == 6,
-            "pbp": bonds >= 6 and bonds + free == 7}[shape]
-
-
-def lewis_default_shape(bonds: int, free: int) -> str | None:
-    """The VSEPR default (user decisions 2026-11-30): 2 domains linear, 3 trigonal (bent with a
-    free domain), 4 square (AX2E2 straight), 5 trigonal bipyramid, 6 octahedral (projections),
-    7 pentagonal bipyramid (IF7; drawn evenly spaced). None for a terminal atom, or when no
-    shape fits."""
-    if bonds < 2:
-        return None
-    shape = {2: "linear", 3: "trigonal" if bonds == 3 else "bent", 4: "square", 5: "tbp",
-             6: "octahedral", 7: "pbp"}.get(bonds + free)
-    return shape if shape and lewis_shape_fits(shape, bonds, free) else None
-
-
-def lewis_shape_domains(shape: str, bonds: int, free: int) -> tuple[list[float], list[float]]:
-    """(bond domains, free domains) of a shape in its own orientation (degrees, counter-clockwise
-    from the right, y up). Bonds take the bond domains (`square`: any `bonds` of them, the rest
-    free); free domains hold the lone pairs and radicals. Directions are on a 30 degree grid,
-    except bent's two pairs, which split the 240 degree gap evenly (50, 130), and pbp's seven
-    domains, which no 30 degree grid holds 60 degrees apart: evenly spaced, 360/7 apart, the
-    first up (IF7; a free domain, IF6-'s pair, takes the one up). The 2D drawing doesn't tell
-    its axial and equatorial domains apart."""
-    if shape == "linear":
-        return [0.0, 180.0], [90.0, 270.0][:free]
-    if shape == "bent" or (shape == "trigonal" and bonds == 2):
-        return [210.0, 330.0], {0: [], 1: [90.0], 2: [50.0, 130.0]}[free]
-    if shape == "trigonal" and free:  # a pair beside three bonds (ammonia drawn flat): in a 120 degree gap
-        return [0.0, 120.0, 240.0], [60.0]
-    if shape == "trigonal":  # up first (formaldehyde's C=O; user decision 2026-12-01)
-        return [90.0, 210.0, 330.0], []
-    if shape == "square":
-        return [0.0, 180.0, 90.0, 270.0], []
-    if shape == "tbp":  # axial 90 / 270, equatorial 180 / 30 / 330; free domains equatorial
-        eq = {0: [], 1: [180.0], 2: [30.0, 330.0], 3: [180.0, 30.0, 330.0]}[free]
-        return [d for d in (90.0, 270.0, 180.0, 30.0, 330.0) if d not in eq], eq
-    if shape == "pbp":
-        dom = [round(90.0 + k * 360.0 / 7.0, 6) % 360.0 for k in range(7)]
-        return dom[free:], dom[:free]
-    eq = {0: [], 1: [90.0], 2: [90.0, 270.0]}[free]  # octahedral: free domains trans
-    return [d for d in (90.0, 270.0, 30.0, 150.0, 210.0, 330.0) if d not in eq], eq
-
-
-def _lewis_shape(a: Chem.Atom, geometry: str, overrides: dict[int, str], where: str) -> str | None:
-    """Atom a's Lewis shape: the per-atom override (by atom map), else the default for its
-    domains; None for terminal atoms and `lattice` (every atom a square cross)."""
-    bonds, free = lewis_domains(a)
-    shape = overrides.get(a.GetAtomMapNum()) if a.GetAtomMapNum() else None
-    if shape is not None:
-        if bonds < 2:
-            raise ValueError(f"{where}shapes: atom {_atom_name(a)} is terminal; only atoms with 2 or more "
-                             "bonds have a shape")
-        if not lewis_shape_fits(shape, bonds, free):
-            can = [s for s in LEWIS_SHAPES if lewis_shape_fits(s, bonds, free)]
-            raise ValueError(f"{where}shapes: {shape} does not fit atom {_atom_name(a)} ({bonds} bonds, "
-                             f"{free} lone pair{'s' if free != 1 else ''} or radical); it can be "
-                             f"{', '.join(can) if can else 'none of ' + ', '.join(LEWIS_SHAPES)}")
-        return shape
-    if geometry == "lattice" or bonds < 2:
-        return None
-    shape = lewis_default_shape(bonds, free)
-    if shape is None:
-        raise ValueError(f"{where}atom {_atom_name(a)} has {bonds} bonds and {free} lone pairs or radicals; "
-                         "a Lewis structure draws at most 7 electron domains (VSEPR shapes up to octahedral, "
-                         "and pbp for 6 or 7 bonds)")
-    return shape
-
-
-def _ccw_key(d: float) -> tuple[float, float]:
-    """Sort key: up first, then right (degrees, y up)."""
-    return round(-math.sin(math.radians(d)), 9), round(-math.cos(math.radians(d)), 9)
-
-
-def lewis_layout(mol: Chem.Mol, bond_length: float, name: str = "", geometry: str = "vsepr",
-                 shapes: dict[int, str] | None = None) -> None:
-    """Lewis structure layout: every bond `bond_length` long, whatever its order. Acyclic
-    molecules only.
-
-    - geometry `lattice` (user decision 2026-10-26): every bond on a square lattice, at most 4
-      neighbors per atom.
-    - geometry `vsepr` (user decisions 2026-11-30): each atom with 2 or more bonds takes a shape
-      (lewis_default_shape from its domains, or `shapes`: atom map -> shape) and its bonds point
-      along that shape's bond domains (lewis_shape_domains); every direction is on a 30 degree
-      grid but pbp's (IF7: 360/7 apart). The shape is stored on the atom (LEWIS_SHAPE_PROP) for draw_mol's lone pairs.
-    - Root: the heavy-atom tree center (least eccentricity; ties: more neighbors, then lower
-      index). Its heavy neighbors take the shape's bond domains in order (lattice: right, left,
-      up, down; trigonal: up first, to a multiply bonded neighbor, user decision 2026-12-01);
-      H atoms fill what is left.
-    - Each other atom: its shape turned so one bond domain points back at its parent (tbp: an
-      axial one first); its largest heavy branch continues as straight as the shape allows, the
-      others go up then down (right then left); H atoms fill the remaining directions.
-    - Two atoms never come within 0.6 bond lengths. Non-bonded atoms one step apart would look
-      bonded: the search (preferred orders first, every order of an atom's heavy branches) keeps
-      the placement with the fewest such pairs; draw_mol keeps their facing sides free of lone
-      pairs. A methyl next to a three-way lattice center cannot avoid one.
-    Writes the conformer (pt, SVG frame flipped as set_coords expects)."""
-    where = f"lewis {name}: " if name else "lewis: "
-    if geometry not in LEWIS_GEOMETRIES:
-        raise ValueError(f"{where}geometry must be one of {', '.join(LEWIS_GEOMETRIES)} (got {geometry!r})")
-    shapes = dict(shapes or {})
-    maps = {a.GetAtomMapNum() for a in mol.GetAtoms()} - {0}
-    for m in sorted(set(shapes) - maps):
-        raise ValueError(f"{where}shapes: no atom has map number {m}")
-    for m, s in shapes.items():
-        if s not in LEWIS_SHAPES:
-            raise ValueError(f"{where}shapes: {m}: {s!r} is not a shape ({', '.join(LEWIS_SHAPES)})")
-    if mol.GetRingInfo().NumRings():
-        a = next(a for a in mol.GetAtoms() if a.IsInRing())
-        raise ValueError(f"{where}rings are not supported (atom {_atom_name(a)} is in a ring); "
-                         "Lewis structures are drawn for acyclic molecules only")
-    if geometry == "lattice":
-        for a in mol.GetAtoms():
-            if a.GetDegree() > 4 and a.GetAtomMapNum() not in shapes:
-                raise ValueError(f"{where}atom {_atom_name(a)} has {a.GetDegree()} neighbors; the square lattice "
-                                 "places at most 4 (one per side); geometry: vsepr places up to 6")
-    n = mol.GetNumAtoms()
-    shape_of: dict[int, str | None] = {a.GetIdx(): _lewis_shape(a, geometry, shapes, where) for a in mol.GetAtoms()}
-    nbrs = [[x.GetIdx() for x in a.GetNeighbors()] for a in mol.GetAtoms()]
-    heavy = {a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() != 1} or set(range(n))
-
-    def ecc(i: int) -> int:
-        dist, todo = {i: 0}, [i]
-        while todo:
-            j = todo.pop(0)
-            for k in nbrs[j]:
-                if k in heavy and k not in dist:
-                    dist[k] = dist[j] + 1
-                    todo.append(k)
-        return max(dist.values())
-    root = min(sorted(heavy), key=lambda i: (ecc(i), -len(nbrs[i])))
-
-    parent, order, todo = {root: None}, [], [root]
-    while todo:  # breadth-first; atoms not reached are in other fragments
-        i = todo.pop(0)
-        order.append(i)
-        for k in nbrs[i]:
-            if k not in parent:
-                parent[k] = i
-                todo.append(k)
-    if len(order) != n:
-        raise ValueError(f"{where}draw each molecule of a salt or mixture as its own species")
-
-    def size(i: int) -> tuple[int, int]:  # (heavy atoms, all atoms) in the branch from i
-        out, stack = [0, 0], [i]
-        while stack:
-            j = stack.pop()
-            out[0] += j in heavy
-            out[1] += 1
-            stack += [k for k in nbrs[j] if parent.get(k) == j]
-        return out[0], out[1]
-    def order_of(i: int, k: int) -> float:
-        return mol.GetBondBetweenAtoms(i, k).GetBondTypeAsDouble()
-    kids = {i: sorted((k for k in nbrs[i] if parent[k] == i), key=lambda k: (k not in heavy, [-x for x in size(k)], k))
-            for i in order}
-    if shape_of[root] == "trigonal":  # a trigonal root's multiple bond goes up (H2C=O, nitrate, acetic acid)
-        kids[root].sort(key=lambda k: (k not in heavy, -order_of(root, k)))
-
-    def bond_domains(i: int) -> list[float]:
-        s = shape_of[i]
-        if s is None:  # lattice, or a terminal atom: today's square cross
-            return [0.0, 180.0, 90.0, 270.0]
-        return lewis_shape_domains(s, *lewis_domains(mol.GetAtomWithIdx(i)))[0]
-
-    def directions(i: int, into: float | None):
-        """Each set of directions atom i's children may take (degrees, y up), preferred first:
-        the shape turned (and mirrored) so a bond domain points back at the parent."""
-        dom = bond_domains(i)
-        if into is None:
-            yield dom
-            return
-        back, seen = (into + 180.0) % 360.0, set()
-        for k in range(len(dom)):
-            for sgn in (1.0, -1.0):
-                rot = back - sgn * dom[k]
-                rest = [(sgn * d + rot) % 360.0 for j, d in enumerate(dom) if j != k]
-                rest = [round(d, 6) % 360.0 for d in rest]
-                key = tuple(sorted(rest))
-                if key in seen:
-                    continue
-                seen.add(key)
-                yield sorted(rest, key=lambda d: (round(abs(angle_diff(d, into)), 6), _ccw_key(d)))
-
-    def options(i: int, into: float | None):
-        """Each way to give atom i's children directions: heavy children over every ordering
-        (preferred first), H children in the remaining directions in order."""
-        hv = [k for k in kids[i] if k in heavy]
-        hs = [k for k in kids[i] if k not in heavy]
-        for dirs in directions(i, into):
-            if len(dirs) < len(hv) + len(hs):
-                continue
-            for perm in itertools.permutations(dirs, len(hv)):
-                rest = [d for d in dirs if d not in perm]
-                yield list(zip(hv, perm)) + list(zip(hs, rest))
-
-    def step(d: float) -> tuple[float, float]:
-        r = math.radians(d)
-        return round(math.cos(r), 12) + 0.0, round(math.sin(r), 12) + 0.0
-
-    pos: dict[int, tuple[float, float]] = {root: (0.0, 0.0)}  # y up
-    ang: dict[int, float | None] = {root: None}  # direction from the parent
-    best: list = [None, None]  # (cost, positions)
-    tried = [0]
-
-    def search(k: int, cost: int) -> None:
-        if best[0] is not None and (cost >= best[0] or best[0] == 0):
-            return
-        if k == len(order):
-            best[0], best[1] = cost, dict(pos)
-            return
-        tried[0] += 1
-        if tried[0] > LEWIS_SEARCH_LIMIT and best[0] is not None:
-            return
-        i = order[k]
-        pi = pos[i]
-        for opt in options(i, ang[i]):
-            new = {c: tuple(a + b for a, b in zip(pi, step(d))) for c, d in opt}
-            pts = list(new.values())
-            if any(math.dist(p, q) < 0.6 for p in pts for q in pos.values()) or \
-                    any(math.dist(p, q) < 0.6 for x, p in enumerate(pts) for q in pts[x + 1:]):
-                continue
-            added = sum(1 for p in pts for j, q in pos.items() if j != i and math.dist(p, q) < 1.05)
-            for c, d in opt:
-                pos[c], ang[c] = new[c], d
-            search(k + 1, cost + added)
-            for c, _ in opt:
-                del pos[c], ang[c]
-    search(0, 0)
-    if best[1] is None:
-        raise ValueError(f"{where}no layout keeps every atom apart (too many branches around one center, as in "
-                         "neopentane); draw it with bond lines instead")
-    if mol.GetNumConformers() == 0:
-        mol.AddConformer(Chem.Conformer(n), assignId=True)
-    set_coords(mol, [(best[1][i][0] * bond_length, -best[1][i][1] * bond_length) for i in range(n)])
-    for a in mol.GetAtoms():
-        if shape_of[a.GetIdx()] is not None:
-            a.SetProp(LEWIS_SHAPE_PROP, shape_of[a.GetIdx()])
-        elif a.HasProp(LEWIS_SHAPE_PROP):
-            a.ClearProp(LEWIS_SHAPE_PROP)
-
-
 # --------------------------------------------------------------------------- scheme alignment (M2)
 
 
@@ -1874,297 +1574,6 @@ class Prepared:
         m.chair_summary = self.chair_summary
         m.cage = self.cage
         return m
-
-
-def _mcs_copy(mol: Chem.Mol) -> Chem.Mol:
-    """Copy for MCS: aromaticity perceived (so Kekulé forms don't matter) and each atom's
-    isotope set to its element, or to a per-label code for abbreviations (OMe != OBn)."""
-    c = Chem.Mol(mol)
-    for a in c.GetAtoms():
-        if a.GetAtomicNum():
-            a.SetIsotope(a.GetAtomicNum())
-        else:  # a stable per-label code below the map codes (1000 + map)
-            lab = a.GetProp("atomLabel") if a.HasProp("atomLabel") else ""
-            a.SetIsotope(200 + zlib.crc32(lab.encode()) % 700 if lab else 199)
-    Chem.FastFindRings(c)
-    Chem.SetAromaticity(c)
-    return c
-
-
-def _attach_element(a: Chem.Atom) -> str | None:
-    """The element an atom stands for at its position: its own, or a label's attachment element
-    (OTBS, OTf: O); None for a text label."""
-    if a.GetAtomicNum():
-        return a.GetSymbol()
-    if not (a.HasProp(ABBREV_PROP) or a.HasProp("atomLabel") or a.HasProp("molFileAlias")):
-        return None
-    el = label_info(a).element
-    return None if el == "*" else el
-
-
-def _attached_leaves(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """`pairs` plus the unmatched terminal atoms the MCS left off a matched atom because one side
-    is an abbreviation: diol's CH2-OH and the silyl ether's CH2-OTBS (O vs a label attached through
-    O), or OTBS vs OTf. Paired only where each side has exactly one such atom of that element on
-    the matched atom."""
-    if not pairs:
-        return pairs
-    r_used, m_used = {r for r, _ in pairs}, {m for _, m in pairs}
-    extra = []
-    for r, m in pairs:
-        def leaves(x: Chem.Mol, i: int, used: set[int]) -> dict[str, list[int]]:
-            out: dict[str, list[int]] = {}
-            for n in x.GetAtomWithIdx(i).GetNeighbors():
-                el = _attach_element(n)
-                if n.GetIdx() not in used and n.GetDegree() == 1 and el:
-                    out.setdefault(el, []).append(n.GetIdx())
-            return out
-        lr, lm = leaves(ref, r, r_used), leaves(mol, m, m_used)
-        for el in lr.keys() & lm.keys():
-            a, b = lr[el], lm[el]
-            if len(a) == 1 and len(b) == 1 and (ref.GetAtomWithIdx(a[0]).GetAtomicNum() == 0
-                                                or mol.GetAtomWithIdx(b[0]).GetAtomicNum() == 0):
-                extra.append((a[0], b[0]))
-                r_used.add(a[0])
-                m_used.add(b[0])
-    return pairs + extra
-
-
-def correspondence(ref: Chem.Mol, mol: Chem.Mol) -> list[tuple[int, int]]:
-    """(reference atom idx, atom idx) pairs: _correspondence's, plus the terminal atoms an
-    abbreviation kept out of it (_attached_leaves: CH2-OH and CH2-OTBS)."""
-    return _attached_leaves(ref, mol, _correspondence(ref, mol))
-
-
-def _correspondence(ref: Chem.Mol, mol: Chem.Mol) -> list[tuple[int, int]]:
-    """(reference atom idx, atom idx) pairs. With at least two shared atom-map numbers: a maximum
-    common substructure seeded by them (each shared map its own atom type, other atoms by element
-    or abbreviation, any bond order, rings only to rings, so cyclohexene's C=C still matches
-    norcarane's C–C and its unmapped CH2s count), or the map pairs alone if that MCS leaves a map
-    out. Else the maximum common substructure (same elements and abbreviations, same bond orders
-    with aromatic rings matched as aromatic, complete rings only). Fewer than 3 atoms: none."""
-    maps_r = idx_by_map(ref)
-    maps_m = idx_by_map(mol)
-    common = sorted(maps_r.keys() & maps_m.keys())
-    r, m = _mcs_copy(ref), _mcs_copy(mol)
-    if len(common) >= 2:
-        by_map = [(maps_r[k], maps_m[k]) for k in common]
-        for k in common:
-            r.GetAtomWithIdx(maps_r[k]).SetIsotope(1000 + k)
-            m.GetAtomWithIdx(maps_m[k]).SetIsotope(1000 + k)
-        res = rdFMCS.FindMCS([r, m], atomCompare=rdFMCS.AtomCompare.CompareIsotopes,
-                             bondCompare=rdFMCS.BondCompare.CompareAny, ringMatchesRingOnly=True,
-                             timeout=MCS_TIMEOUT)
-        if res.numAtoms <= len(common):
-            return by_map
-        patt = Chem.MolFromSmarts(res.smartsString)
-        pairs = list(zip(r.GetSubstructMatch(patt), m.GetSubstructMatch(patt)))
-        return pairs if set(by_map) <= set(pairs) else by_map
-    res = rdFMCS.FindMCS([r, m], atomCompare=rdFMCS.AtomCompare.CompareIsotopes,
-                         bondCompare=rdFMCS.BondCompare.CompareOrder, ringMatchesRingOnly=True,
-                         completeRingsOnly=True, timeout=MCS_TIMEOUT)
-    if res.numAtoms < 3:
-        return _swapped_end(r, m)
-    patt = Chem.MolFromSmarts(res.smartsString)
-    return list(zip(r.GetSubstructMatch(patt), m.GetSubstructMatch(patt)))
-
-
-def order_change_extension(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """`pairs` (an unmapped correspondence, matched with equal bond orders) grown across bonds whose
-    order changed: a maximum common substructure seeded by them (each pair its own atom type, other
-    atoms by element or abbreviation, any bond order, rings only to rings, complete rings only).
-    An iminium turning its enamine (N=C to N–C, C–CH3 to C=CH2) matches on one side of the changed
-    bonds only, and the other side was laid out afresh, sometimes mirrored (inbox 2026-12-07: the
-    proline enamine's prolyl ring turned over). Empty when it adds nothing, the species share two
-    atom maps (_correspondence already ignores bond orders then), or the seed doesn't survive."""
-    if len(pairs) < 3:
-        return []
-    maps_r = {a.GetAtomMapNum() for a in ref.GetAtoms() if a.GetAtomMapNum()}
-    maps_m = {a.GetAtomMapNum() for a in mol.GetAtoms() if a.GetAtomMapNum()}
-    if len(maps_r & maps_m) >= 2:
-        return []
-    r, m = _mcs_copy(ref), _mcs_copy(mol)
-    for k, (i, j) in enumerate(pairs):
-        r.GetAtomWithIdx(i).SetIsotope(1000 + k)
-        m.GetAtomWithIdx(j).SetIsotope(1000 + k)
-    res = rdFMCS.FindMCS([r, m], atomCompare=rdFMCS.AtomCompare.CompareIsotopes,
-                         bondCompare=rdFMCS.BondCompare.CompareAny, ringMatchesRingOnly=True,
-                         completeRingsOnly=True, timeout=MCS_TIMEOUT)
-    if res.numAtoms <= len(pairs):
-        return []
-    patt = Chem.MolFromSmarts(res.smartsString)
-    out = list(zip(r.GetSubstructMatch(patt), m.GetSubstructMatch(patt)))
-    return out if set(pairs) <= set(out) else []
-
-
-def _swapped_end(r: Chem.Mol, m: Chem.Mol) -> list[tuple[int, int]]:
-    """A small species whose one terminal atom changed (CH3CH2Br -> CH3CH2N3: two atoms in common, too
-    few to align): the match with any element, kept when it differs in exactly one atom, terminal in both,
-    so the new group takes the old one's place (r4 no_reaction, user 2026-12-04: N3 had landed on the far
-    side). r, m: _mcs_copy()s (isotope = element or label code)."""
-    res = rdFMCS.FindMCS([r, m], atomCompare=rdFMCS.AtomCompare.CompareAny,
-                         bondCompare=rdFMCS.BondCompare.CompareOrder, ringMatchesRingOnly=True,
-                         completeRingsOnly=True, timeout=MCS_TIMEOUT)
-    if res.numAtoms < 3:
-        return []
-    patt = Chem.MolFromSmarts(res.smartsString)
-    pairs = list(zip(r.GetSubstructMatch(patt), m.GetSubstructMatch(patt)))
-    swapped = [(i, j) for i, j in pairs if r.GetAtomWithIdx(i).GetIsotope() != m.GetAtomWithIdx(j).GetIsotope()]
-    if len(swapped) != 1:
-        return []
-    i, j = swapped[0]
-    return pairs if r.GetAtomWithIdx(i).GetDegree() == 1 and m.GetAtomWithIdx(j).GetDegree() == 1 else []
-
-
-def _scale_conformer(mol: Chem.Mol, k: float) -> None:
-    conf = mol.GetConformer()
-    for i in range(mol.GetNumAtoms()):
-        p = conf.GetAtomPosition(i)
-        conf.SetAtomPosition(i, (p.x * k, p.y * k, 0.0))
-
-
-def _max_deviation(mol: Chem.Mol, ref: Chem.Mol, pairs) -> float:
-    c, cr = mol.GetConformer(), ref.GetConformer()
-    return max(math.dist((c.GetAtomPosition(m).x, c.GetAtomPosition(m).y),
-                         (cr.GetAtomPosition(r).x, cr.GetAtomPosition(r).y)) for r, m in pairs)
-
-
-class AlignmentError(RuntimeError):
-    """align_coords could not hold the matched atoms at the reference's coordinates."""
-
-
-def align_coords(mol: Chem.Mol, ref: Chem.Mol, pairs: list[tuple[int, int]], chicken_foot: bool = True) -> None:
-    """Lay out `mol` with the matched atoms fixed at the reference's coordinates. CoordGen
-    (coordMap) first; it holds them only to ~0.005 A, so if that misses ALIGN_TOL use RDKit's
-    GenerateDepictionMatching2DStructure, which holds them exactly. RDKit lays new atoms out at
-    1.5 A bonds, so the reference is scaled to 1.5 A for it and the result scaled back."""
-    conf = ref.GetConformer()
-    params = rdCoordGen.CoordGenParams()
-    params.SetCoordMap({m: Geometry.Point2D(conf.GetAtomPosition(r).x, conf.GetAtomPosition(r).y)
-                        for r, m in pairs})
-    m = dative_as_single(mol)
-    rdCoordGen.AddCoords(m, params)
-    take_conformer(mol, m)
-    pinned = frozenset(mi for _, mi in pairs) if chicken_foot else None
-    if chicken_foot:
-        chicken_feet(mol, fixed=pinned)
-    if _max_deviation(mol, ref, pairs) <= ALIGN_TOL:
-        return
-    pts = coords(ref)
-    med = statistics.median(math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in ref.GetBonds())
-    tmp = Chem.Mol(dative_as_single(ref))
-    _scale_conformer(tmp, STANDARD_BOND / med)
-    with prefer_coordgen(True):  # as before 12-16, when layout_2d left CoordGen on for the process
-        rdDepictor.GenerateDepictionMatching2DStructure(m, tmp, list(pairs), -1, True)
-    take_conformer(mol, m)
-    _scale_conformer(mol, med / STANDARD_BOND)
-    if chicken_foot:
-        chicken_feet(mol, fixed=pinned)
-    dev = _max_deviation(mol, ref, pairs)
-    if dev > ALIGN_TOL:
-        raise AlignmentError(f"alignment left matched atoms {dev:.4f} A from their reference positions")
-
-
-def _outward_hs(mol: Chem.Mol) -> None:
-    """Move each terminal H that lies inside a ring through its own atom to the widest gap
-    between that atom's other bonds that is not inside one of its rings, at the same bond length.
-    Pinning (align_coords) holds a ring-fusion atom's ring bonds where the reference had them and
-    CoordGen can then put its new H (show_h) inside a ring, crowding its bonds (inbox 2026-12-04:
-    a quinone Diels-Alder adduct's fusion H's inside the enone's rings). Wedges are worked out
-    later from the coordinates, so the stereo stays right."""
-    pts = coords(mol)
-    rings = mol.GetRingInfo().AtomRings()
-    conf = mol.GetConformer()
-    for h in mol.GetAtoms():
-        if h.GetAtomicNum() != 1 or h.GetDegree() != 1:
-            continue
-        c = h.GetNeighbors()[0].GetIdx()
-        own = [[pts[i] for i in r] for r in rings if c in r]
-        if not any(point_in_polygon(pts[h.GetIdx()], poly) for poly in own):
-            continue
-        p, r = pts[c], math.dist(pts[c], pts[h.GetIdx()])
-        angs = sorted(math.atan2(pts[n.GetIdx()][1] - p[1], pts[n.GetIdx()][0] - p[0])
-                      for n in mol.GetAtomWithIdx(c).GetNeighbors() if n.GetIdx() != h.GetIdx())
-        best = None
-        for a, b in zip(angs, angs[1:] + [angs[0] + 2 * math.pi]):
-            mid = (a + b) / 2
-            q = (p[0] + r * math.cos(mid), p[1] + r * math.sin(mid))
-            if not any(point_in_polygon(q, poly) for poly in own) and (best is None or b - a > best[0]):
-                best = (b - a, q)
-        if best:
-            conf.SetAtomPosition(h.GetIdx(), (best[1][0], -best[1][1], 0.0))
-            pts[h.GetIdx()] = best[1]
-
-
-def stable_core(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """The matched atoms worth pinning: those whose neighbor count is unchanged, and of them only
-    the largest connected group. An atom that changes its neighbors (the sp3 C of a sigma
-    complex becoming sp2 in nitrobenzene) and what hangs off it are laid out afresh, so their
-    bonds get proper angles. None if that leaves fewer than 3 atoms (prepare then orients
-    the species' own layout instead of pinning it)."""
-    keep = {m: r for r, m in pairs if ref.GetAtomWithIdx(r).GetDegree() == mol.GetAtomWithIdx(m).GetDegree()
-            or _bent_by_loss(ref, mol, r, m, pairs)}
-    if len(keep) == len(pairs):
-        return pairs if len(pairs) >= 3 else []
-    groups, seen = [], set()
-    for start in keep:
-        if start in seen:
-            continue
-        group, todo = set(), [start]
-        while todo:
-            a = todo.pop()
-            if a in group:
-                continue
-            group.add(a)
-            todo += [n.GetIdx() for n in mol.GetAtomWithIdx(a).GetNeighbors() if n.GetIdx() in keep]
-        seen |= group
-        groups.append(group)
-    best = max(groups, key=len, default=set())
-    if len(best) < 3:
-        return []
-    return [(r, m) for r, m in pairs if m in best]
-
-
-BENT_KEEP_DEG = (100.0, 140.0)  # unmeasured: a trigonal atom left with two bonds this far apart keeps them (_bent_by_loss)
-
-
-def _bent_by_loss(ref: Chem.Mol, mol: Chem.Mol, r: int, m: int, pairs: list[tuple[int, int]]) -> bool:
-    """Reference atom r, trigonal and atom-mapped to m, that only loses a neighbor and keeps the
-    other two bonds at a bent angle (BENT_KEEP_DEG) in the reference: diphenyldiazomethane's C turning
-    diphenylcarbene's. Its two bonds already have the angle of a bent two-coordinate atom, so it
-    stays pinned with what hangs off it (user review 2026-12-02: m4_carbene's carbene kept the
-    reactant's horizontal diphenylmethylene)."""
-    a, b = ref.GetAtomWithIdx(r), mol.GetAtomWithIdx(m)
-    if a.GetDegree() != 3 or b.GetDegree() != 2 or not a.GetAtomMapNum() or a.GetAtomMapNum() != b.GetAtomMapNum():
-        return False  # mapped atoms only: the spec says they are the same atom
-    to_ref = dict((mm, rr) for rr, mm in pairs)
-    nbs = [to_ref.get(n.GetIdx()) for n in b.GetNeighbors()]
-    if None in nbs or any(ref.GetBondBetweenAtoms(r, n) is None for n in nbs):
-        return False
-    pts = coords(ref)
-    p, q, t = pts[r], pts[nbs[0]], pts[nbs[1]]
-    v, w = (q[0] - p[0], q[1] - p[1]), (t[0] - p[0], t[1] - p[1])
-    cos = (v[0] * w[0] + v[1] * w[1]) / max(math.hypot(*v) * math.hypot(*w), 1e-12)
-    ang = math.degrees(math.acos(max(-1.0, min(1.0, cos))))
-    return BENT_KEEP_DEG[0] <= ang <= BENT_KEEP_DEG[1]
-
-
-def terminal_extension(ref: Chem.Mol, mol: Chem.Mol, pairs: list[tuple[int, int]],
-                       core: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """`core` plus the matched atoms it left out that are terminal in the reference or in `mol`
-    and bonded in both to a core atom: an OH turning OTBS (or back) keeps its bond's direction,
-    and only what it gains is laid out afresh. Unchanged if there are none (or no core)."""
-    if not core:
-        return core
-    in_core = {m: r for r, m in core}
-    extra = []
-    for r, m in pairs:
-        if m in in_core or min(ref.GetAtomWithIdx(r).GetDegree(), mol.GetAtomWithIdx(m).GetDegree()) != 1:
-            continue
-        if any(n.GetIdx() in in_core and ref.GetBondBetweenAtoms(r, in_core[n.GetIdx()]) is not None
-               for n in mol.GetAtomWithIdx(m).GetNeighbors()):
-            extra.append((r, m))
-    return core + extra
 
 
 LINEAR_TOL = 10.0  # degrees an sp atom may deviate from 180° after alignment (a choice, not a style value)
@@ -2350,6 +1759,8 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, opts: LayoutOptions, f
     matched atoms point in the reference; nothing pinned. No reference: its own layout (SMILES:
     CoordGen, a feature's relayout (atrop), then the orientation, default auto; molfile: its own
     layout, oriented as asked)."""
+    from .align import (AlignmentError, align_coords, correspondence, order_change_extension, outward_hs,
+                        stable_core, terminal_extension)
     from . import features
     mol = condense(mol, opts.abbreviate, name, opts.registry)
     for f in features.FEATURES:
@@ -2389,7 +1800,7 @@ def _layout(mol: Chem.Mol, name: str, bond_length: float, opts: LayoutOptions, f
                 continue
             if not (bent_linear_atoms(pinned) or uneven_bonds(pinned) or crowded_atoms(pinned)
                     or overlaid_atoms(pinned) or off_arm_metals(pinned)):
-                _outward_hs(pinned)
+                outward_hs(pinned)
                 p = Prepared(pinned, name, bond_length, ref.scale, ref.name, pins)  # `matched`: the pinned atoms
                 if stubs is None or not stubs(Chem.Mol(pinned))[0]:  # stubs only: a pinned layout's crowded
                     return p  # bonds are stretched (stretch.py), its alignment kept

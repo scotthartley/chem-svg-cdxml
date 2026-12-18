@@ -59,7 +59,8 @@ chem-svg-cdxml/
 ├── src/chem_svg_cdxml/
 │   ├── spec.py              # Load + validate YAML; parse each species (parse_species)
 │   ├── species.py           # Species laid out, aligned and decorated for drawing (DISPLAY_STEPS)
-│   ├── chem.py              # RDKit: parse, 2D coords, alignment, stereo, ring perception
+│   ├── chem.py              # RDKit: parse, 2D coords, stereo, ring perception; prepare (feature, aligned or own layout)
+│   ├── align.py, lewis.py   # Alignment to a reference species (MCS, pinned core); Lewis layout and oxidation states
 │   ├── electrons.py         # Electron-bookkeeping validator for curved arrows
 │   ├── fontmetrics.py       # Text measurement for labels and captions
 │   ├── draw_mol.py          # ACS molecule renderer → scene graph
@@ -79,8 +80,9 @@ chem-svg-cdxml/
 │   ├── cycle.py, cycles.py, loop.py   # A catalytic cycle; interacting cycles; propagation loops
 │   ├── arrow_fit.py, ink.py # Curved-arrow geometry and the rules a curve is judged by; distance to drawn ink
 │   ├── arrows.py, brackets.py # Reaction arrows; square brackets
-│   ├── richtext.py, colors.py, formula.py   # Conditions and label text; highlight colours; formula check
-│   ├── scene.py, geometry.py, placed.py, preset.py   # Scene graph, 2D helpers, placed species (and M1 rows), preset access
+│   ├── richtext.py, colors.py, formula.py   # Conditions and label text (lines, stacked blocks); highlight colours; formula check
+│   ├── scene.py, geometry.py, graph.py   # Scene graph; 2D helpers; graph walks (a bond's side, ring systems)
+│   ├── placed.py, preset.py # Placed species (and M1 rows, the text under a species), preset access
 │   ├── figure.py            # Spec → laid-out figure (shared by render.py and the gallery)
 │   ├── crop_boxes.py, derive.py   # render.py --crops boxes; a preset's unmeasured values derived from acs1996 (style-spec.md §16)
 │   ├── svg_writer.py        # Scene graph → SVG

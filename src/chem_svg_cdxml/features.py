@@ -18,7 +18,7 @@ from typing import Callable
 
 from rdkit import Chem
 
-from . import atrop, chem, coordination, haptic, polymer, polymer_layout, ts
+from . import align, atrop, chem, coordination, haptic, polymer, polymer_layout, ts
 from .chem import LayoutOptions, Prepared
 
 
@@ -99,7 +99,7 @@ def _chair_layout(mol, name, bond_length, opts, from_file, refs):
 def bicyclic_layout(mol, name, bond_length, opts, from_file=False, refs=None):
     """mol drawn on its cage's template (bicyclic.py), or None (a molfile, no templated cage, or
     opts.bicyclic None: bicyclic: false). Of `refs`, the cage species sharing the most atoms with it
-    (chem.correspondence): its placement is kept."""
+    (align.correspondence): its placement is kept."""
     if from_file or opts.bicyclic is None:
         return None
     from . import bicyclic
@@ -107,7 +107,7 @@ def bicyclic_layout(mol, name, bond_length, opts, from_file=False, refs=None):
     for ref in refs or []:
         if ref.cage_placed is None:
             continue
-        pairs = chem.correspondence(ref.mol, mol)
+        pairs = align.correspondence(ref.mol, mol)
         hit = {j: ref.cage_placed.index(i) for i, j in pairs if i in ref.cage_placed}
         if len(hit) > best:
             want, want_mirror, best = hit, ref.cage_mirror, len(hit)
