@@ -164,10 +164,11 @@ def _touches_over(lay: SchemeLayout, a) -> bool:
 
 
 def _unlabeled_hint(lay, sp: str, atom_id: str) -> str:
-    """For dots on a carbon drawn without a label (bonds meet at its point): how to label it."""
+    """For dots on a terminal carbon drawn without a label: how to label it. An internal one (an enolate's
+    α-carbanion) can't take show_carbons (M5 r7 aldol: the hint led to that refusal), so no hint."""
     p = lay.species[sp]
     a = next((a for a in p.mol.atoms if a.id == atom_id), None)
-    if a is None or (p.drawer and a.idx in p.drawer.labels):
+    if a is None or (p.drawer and a.idx in p.drawer.labels) or p.mol.degree(a.idx) > 1:
         return ""
     return f"; the carbon has no label, so its dots sit on the bonds: add show_carbons: [{atom_id}] to {sp}"
 

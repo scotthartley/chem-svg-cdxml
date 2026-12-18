@@ -6,6 +6,16 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- Coordination: a wedge from a metal to an unlabeled nitrile carbon (K₃[Fe(CN)₆]) ends flat at the carbon; it
+  was a polygon folded back over the metal's label.
+- Mechanisms: an isotope-labelled atom ([18O]) keeps its mass number through the arrows, so a labelled
+  mechanism validates; validate.py notes that the mass number itself is not drawn yet and how to mark the atom.
+- Abbreviations: a spec group with its own `reversed:` keeps it inside a merged label drawn right-justified
+  (OMgBr reads BrMgO, not MgBrO).
+- Mechanisms: the "add show_carbons" hint for dots on an unlabeled carbon is given only for an end carbon
+  (show_carbons refuses an internal one); the docs say an internal carbanion stays unlabeled.
+- Docs: orienting a product needs `align: false`; CO2Et and spec-defined groups (MgBr); counter-ions with a
+  count (3 K⁺).
 - Bridged bicyclics: a [2.2.1] or [2.2.2] cage with a ring fused onto it (a Diels–Alder adduct of furan or
   cyclopentadiene with maleic anhydride) is drawn on the flat view: the hexagon, the bridge as two wedges meeting
   in the middle, the fused ring on a hexagon edge, wedged when exo and hashed when endo. It used to fall back to

@@ -31,7 +31,7 @@ If the Read tool refuses `<repo>` files (outside the working directory, symlink 
      Several lines: `above: [line1, line2]`; numbered stages: `stages: ["*n*-BuLi, THF, −78 °C", "H3O+"]`.
    - Products are aligned to the species they come from. Orient only the first species of each
      sequence (and separate reactants) with `orientation: {rotate: …, flip_h: …}` (degrees counter-clockwise
-     on screen); `align: false` opts out.
+     on screen); to orient a product as well, give it `align: false` with its `orientation`.
    - Without `steps`, the species are drawn side by side (`schema/species.md`).
 2. **Validate:** `scripts/validate.py spec.yaml`. Fix the spec until it prints OK (schema,
    RDKit chemistry, abbreviations, electron bookkeeping, overlaps, curved arrows crossing

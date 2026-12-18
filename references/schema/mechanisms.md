@@ -99,8 +99,9 @@ An override setting `approach` or `bulge` is kept as given. Try the other `bow` 
   species can look different from step to step (Br· with its pairs as a reactant, bare as a
   product): give it `show_lone_pairs` wherever it appears for one look. The pair an
   arrow leaves faces the arrow's target; arrows work around the other pairs. Radicals are always
-  drawn. A carbanion or other carbon with lone pairs needs a label (`show_carbons: [n]`), or its
-  dots sit on its bonds.
+  drawn. A carbanion or other carbon with lone pairs at a chain end (C≡N⁻) needs a label
+  (`show_carbons: [n]`), or its dots sit on its bond; an internal one (an enolate's α-carbon) is
+  drawn unlabeled, its pair and sign in the open angle (`show_carbons` takes end carbons only).
 - **Carbenes and nitrenes:** an atom written with two unpaired electrons (`Cl[C]Cl`, `[CH2]`,
   `c1ccccc1[N]`) is a singlet: one more lone pair, always drawn, and an arrow can start there as
   `lp(n)`. List it in `triplet:` for two unpaired dots (`electron(n)` fishhooks). Arrows that form a

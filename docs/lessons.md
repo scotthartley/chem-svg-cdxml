@@ -1795,3 +1795,42 @@ row_labels 8/5 (one crash), cycle_labels 1/1. All 9 delivered as asked.
   no way to write "2 RO·" in a mechanism (a second initiation step went on its own row); the row_labels step-4
   fishhook loops under the chain (a radical's dot below a zigzag vertex: the known dot-direction limit).
 - Short but uncrowded bonds (Stille's Ph₃P–Pd, Zeise's Pt–Cl) are above the 0.18 bar: kept.
+
+## 2026-12-18 (M5: round r7, fifteen new prompts before 1.1)
+
+Fifteen prompts not used in r0–r6 and not copies of a doc example (`build/m5_trials/r7/new_prompts.yaml`, no
+reference specs), on a frozen 0ee5c90 with r6's brief. Validate runs / renders: ibuprofen_retro, chair_flip, fac_mer
+1/1; benzocaine 2/2; sandwich 3/2, polymers2 3/2, ferricyanide 3/2, aldol 3/2, lewis_azide 3/3; fischer_label 4/3,
+wilkinson 4/5; grignard 5/4, sn1_ts 5/5; bromonium 6/5; diels_alder 12/5 (a hand-built molfile). All 15 delivered;
+nine were resumed after a usage limit. Inbox: 12 entries in the frozen copy's `issues/inbox.md`, triaged here.
+
+- **The user's review of the renders** (three fixes, commit fbb13f4):
+  - Diels–Alder adduct: a [2.2.1] / [2.2.2] cage with a fused ring is now found (`bicyclic.find`, a core
+    bicycle plus rings each sharing one bridge bond) and drawn on the flat view: hexagon, the bridge's two
+    wedges meeting in the middle, the fused ring on a hexagon edge, exo wedged and endo hashed (the user chose
+    this over a perspective cage, which needs a reference for the fused ring's geometry).
+  - Aldol: the step after a resonance bracket may cross a bar but keeps `margin_width` off its lips and corners;
+    the planner sees those ends as obstacles (the arrow passed 0.46 pt from the `]` corner).
+  - Cp₂TiCl₂: Cp labels on a tetrahedral Ti with `rotate: 30` give symmetric Ti–Cp bonds (the agent's 45 did
+    not); haptic.md and the refusal message give that fallback.
+- **Fixed, each with a regression test:**
+  - A wedge from a metal to an unlabeled C≡N carbon: the nitrile's edge, straight on, met the wedge's side back
+    near the metal and the polygon folded over the Fe label. A corner short of the wide end by more than the
+    wide end's width is no corner, so the end is flat (`test_wedge_to_a_nitrile_carbon_ends_flat`).
+  - Isotopes were dropped by the electron model, so any [18O] mechanism failed and the suggestion removed the
+    label; the model keeps them. The mass number is not drawn (no reference: its placement would be a guess),
+    so validate.py notes that and suggests a highlight.
+  - A spec group's `reversed:` was ignored inside a merged label (OMgBr → MgBrO); token reversal now uses it.
+  - The "add show_carbons" hint was given for an internal carbanion, which show_carbons refuses (enolate
+    α-carbon); it is limited to end carbons, and workflow.md / mechanisms.md say an internal one stays
+    unlabeled.
+- **Not bugs:** the aldol carbanion's − (1.04 pt from the bond, the 1.0 pt clearance rule) and azide's "2−" (the
+  superscript spot, 1.7 pt clear) read as crowded but follow the rules; the user approved both renders. The
+  `[OH:1] is 1` text in a validator message is a fixed example (species.py).
+- Doc gaps fixed: SKILL.md says an oriented product needs `align: false`; schemes.md lists CO2Et and shows a spec
+  group with `reversed:` (MgBr); bracket.md gives the "3 K⁺" counter-ion route.
+- Left to the backlog (docs/backlog.md, r7): isotope mass numbers, a perspective cage with a fused ring, bent
+  metallocenes, square pyramidal, `lewis` in resonance, square-planar XeF₄, one-partial-bond TS flattening, a
+  mapped polymer head `*`, and the layout items: S-shaped or cramped default arrows (bromonium, diels_alder,
+  sn1_ts, fischer_label), `long_bonds: auto` leaving Rh–PPh₃ stubs, PPh₃ / Ph₃P direction on vertical slots,
+  an η² alkene on a hash slot overlapping the metal label, the PS-*b*-PMMA junction bond.

@@ -48,7 +48,7 @@ Examples: `examples/m2/m2_sequence_x1.0.yaml`, `examples/m2/m2_equilibrium_x1.0.
 - **Groups:** Me, Et, *i*-Pr, *t*-Bu, Ph, Bn, Cy, Mes, Ac, Bz, Piv, Boc, Cbz, Fmoc, Ts, Ms, Tf,
   TMS, TES, TBS, TIPS, TBDPS, MOM, MEM, SEM, THP, PMB, …
 - **Formulas:** OMe, OEt, OAc, OTf, OTs, OTBS (a group on O can be named either way: `[TBS]` or
-  `[OTBS]`), NHBoc, NMe2, N3, NO2, CO2Me, CO2*t*-Bu, CHO, CF3, CN, B(OH)2, Bpin, SnBu3, …
+  `[OTBS]`), NHBoc, NMe2, N3, NO2, CO2Me, CO2Et, CO2*t*-Bu, CHO, CF3, CN, B(OH)2, Bpin, SnBu3, …
 - **Ligands:** PPh3, PMe3, PCy3, P(*t*-Bu)3, P(*o*-tol)3 (keys without the italics: `abbreviate: [P(t-Bu)3]`), bonded to the metal (`<-` included), or
   free: `P(c1ccccc1)(c1ccccc1)c1ccccc1` with `abbreviate: [PPh3]` is one label, PPh₃ (`examples/m1/m1_free_ligands_x1.0.yaml`).
 
@@ -58,6 +58,9 @@ a heteroatom merges into its label (TBS on O → OTBS, Ts on a ring N → NTs, B
 d-block metal keeps its groups. A free anion is one charged label, right-justified:
 `[O-]S(=O)(=O)C(F)(F)F` with `[OTf]` (or `[Tf]`) → TfO⁻, likewise AcO⁻, TsO⁻, MsO⁻; its O stays an
 arrow end (`lp(k)`, `atom(k)`). An arrow can't start or end inside an abbreviation.
+A group not in the registry is defined in the spec, with its reversed text if the rule can't
+guess it: `abbreviations: {MgBr: {smiles: "*[Mg]Br", kind: group, reversed: BrMg}}` (PhMgBr;
+on an alkoxide it merges into OMgBr, BrMgO when right-justified).
 
 **Your own** (`abbreviations:`): a map of key → `{smiles, kind, text, reversed, nickname}`, or a
 path to a YAML file of the same map (relative to the spec: a project's shared groups), or a list of paths and maps merged in order. A key the registry has is

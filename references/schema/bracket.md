@@ -21,6 +21,9 @@ Examples: `examples/m1/m1_bracket_charge_x1.0.yaml`, `examples/m1/m1_bracket_lew
   `charge_labels` texts are still drawn.
 - The charge is drawn as an atom's would be (bar signs, "2−", ⊕ when the species circles its
   charges and the charge is ±1).
+- Counter-ions are separate species beside it. For a count (K₃[Fe(CN)₆] as 3 K⁺) use a text
+  label on a lone `*`: `abbreviations: {K3: {text: "3 K^+"}}`, `labels: {90: K3}` and a species
+  `{smiles: "[*:90]"}` (`[K+]` with the text "3 K" would draw the + over the K).
 - Works with `lewis`, `chair`, `highlight`, `haptic`, `coordination` and abbreviations, and in schemes, mechanisms and cycles.
 - Not with `transition_state`, `polymer` or `salt`, nor on a resonance contributor (it already sits
   in the resonance brackets).

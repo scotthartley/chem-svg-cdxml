@@ -829,3 +829,16 @@ def test_step_after_a_bracket_keeps_off_its_ends():
                 gap = min(segment_distance(p, q, c, d) for p, q in zip(pts, pts[1:])) - hw - P.curved_arrow.stroke_width / 2
                 assert gap >= m, (a.group.id, gap)
     assert bracket_obstacles(lay, 2) == {} and bracket_obstacles(lay, 4) == {}
+
+
+def test_dots_on_bond_hint_only_for_an_end_carbon():
+    """The 'add show_carbons' hint for dots on an unlabeled carbon names only an end carbon: show_carbons
+    refuses an internal one (M5 r7 aldol: the hint on an enolate's α-carbon led to that refusal)."""
+    from types import SimpleNamespace
+
+    from chem_svg_cdxml.geometry_checks import _unlabeled_hint
+    m = chem.from_smiles("[O:1]=[CH:2][CH-:3][CH2-:5]", "c", 14.4)
+    lay = SimpleNamespace(species={"c": SimpleNamespace(mol=m, drawer=None)})
+    ids = {a.map: a.id for a in m.atoms}
+    assert _unlabeled_hint(lay, "c", ids[3]) == ""
+    assert f"show_carbons: [{ids[5]}]" in _unlabeled_hint(lay, "c", ids[5])

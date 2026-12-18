@@ -13,6 +13,17 @@ Each item keeps its 1.1 candidate number (C*n*) for reference.
 - **C3. Transition states in a cycle or mechanism** (✗ in 1.0). The Tsuji–Trost session
   (release-1.1.md, F1 notes) wanted partial bonds in a cycle.
 
+- **From M5 r7** (docs/lessons.md 2026-12-18):
+  - Isotope mass numbers ([18O] drawn as ¹⁸O): needs a ChemDraw reference for the superscript's place.
+  - A perspective cage with a fused ring (Diels–Alder adducts get the flat view now); needs a reference.
+  - Bent metallocenes (Cp₂TiCl₂: Cp labels are the fallback); `lewis` species in resonance (azide);
+    square-planar XeF₄ as a flat cross; a carbon flattening in a TS with one partial bond (SN1).
+  - A mapped polymer head `*` (`[*:1]` is not counted as a head), so `bond_lengths` can stretch it.
+  - Layout: S-shaped or cramped default curved arrows (bromonium's Br⁻ → C, the Diels–Alder third arrow,
+    SN1's proton transfer, Fischer's step 3); `long_bonds: auto` leaving Rh–PPh₃ stubs; PPh₃ / Ph₃P on
+    vertical slots read differently between octahedral and TBP; an η² alkene on a hash slot overlaps the metal
+    label; the PS-*b*-PMMA junction bond comes out long and slanted.
+
 ### Standing refusals that could be lifted
 
 - **C7. Internal CH₂ / CH labels and condensed text labels** (CH₃Cl). Style-spec Open 8: needs a reference.

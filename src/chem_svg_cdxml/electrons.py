@@ -62,6 +62,7 @@ class AtomState:
     radicals: int
     lone_pairs: int
     triplet: bool = False  # listed in its species' triplet:
+    isotope: int = 0  # [18O]: kept through the arrows (M5 r7)
 
 
 @dataclass
@@ -121,7 +122,8 @@ def build_model(mols: dict[str, Chem.Mol]) -> Model:
             # a molfile's R / R# / A dummy atom is '*' like a SMILES one (RDKit's symbol for it is no element)
             symbol = "*" if a.GetAtomicNum() == 0 else a.GetSymbol()
             out.atoms[k] = AtomState(symbol, a.GetAtomMapNum(), n,
-                                     a.GetTotalNumHs(includeNeighbors=False), rad, lp, a.HasProp(TRIPLET_PROP))
+                                     a.GetTotalNumHs(includeNeighbors=False), rad, lp, a.HasProp(TRIPLET_PROP),
+                                     a.GetIsotope())
             if a.GetAtomMapNum():
                 out.by_map[a.GetAtomMapNum()] = k
         for b in mol.GetBonds():
@@ -278,6 +280,7 @@ def to_mol(model: Model) -> Chem.Mol:
         at.SetNoImplicit(True)
         at.SetNumRadicalElectrons(a.radicals)
         at.SetAtomMapNum(a.map)
+        at.SetIsotope(a.isotope)
         index[k] = rw.AddAtom(at)
     for pair, e in model.bonds.items():
         a, b = sorted(pair)

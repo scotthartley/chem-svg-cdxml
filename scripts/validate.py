@@ -258,7 +258,7 @@ def notes(spec: Spec, base_dir: Path | None = None) -> list[str]:
     one-step mechanism's leaving group stays), and not a radical: a chain's carrier (Br· in a
     radical bromination) is the point of the drawing. `base_dir` resolves molfile species."""
     steps = spec.steps or []
-    out = salt_notes(spec)
+    out = salt_notes(spec) + isotope_notes(spec)
     for i, st in enumerate(steps, 1):
         if isinstance(st, ResonanceStep) or not st.arrow_type.startswith("equilibrium"):
             continue
@@ -306,6 +306,23 @@ def salt_notes(spec: Spec) -> list[str]:
         out.append(f"note: species {name}: {bits} is a separate fragment, drawn wherever the layout puts it; for a "
                    "salt or solvate write the free base and salt: (salt: HCl after the structure, or "
                    "salt: {atom: <map>, text: HCl} in an amine's label)")
+    return out
+
+
+def isotope_notes(spec: Spec) -> list[str]:
+    """An isotope in a species SMILES ([18O], [2H], [13C]): the electron and formula checks keep it, but the
+    mass number is not drawn (no ChemDraw reference yet; M5 r7 fischer_label), so say how to mark the atom."""
+    from rdkit import Chem
+    out = []
+    for name, sp in (spec.species or {}).items():
+        mol = Chem.MolFromSmiles(sp.smiles, sanitize=False) if sp.smiles else None
+        if mol is None:
+            continue
+        iso = [f"{a.GetIsotope()}{a.GetSymbol()}" + (f" ({a.GetAtomMapNum()})" if a.GetAtomMapNum() else "")
+               for a in mol.GetAtoms() if a.GetIsotope()]
+        if iso:
+            out.append(f"note: species {name}: the mass number of {', '.join(iso)} is not drawn (the atom is "
+                       "drawn as its element); mark it with highlight: [{atoms: [<map>], color: red}]")
     return out
 
 

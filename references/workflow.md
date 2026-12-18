@@ -104,8 +104,9 @@ that is expected.
   "Overrides". Past the retry budget (SKILL.md, Adjust), deliver and report the arrow.
 - **Unmapped atoms in a product that an arrow changed.** Map every atom an arrow touches, on
   both sides; the mismatch message lists the map numbers found on one side only.
-- **A carbanion or other carbon with lone pairs drawn without a label** (C≡N⁻): its dots sit
-  on the bonds. `show_carbons: [n]` labels it; the validator says so.
+- **A terminal carbanion or other end carbon with lone pairs drawn without a label** (C≡N⁻):
+  its dots sit on the bond. `show_carbons: [n]` labels it; the validator says so. An internal
+  carbanion (an enolate's α-carbon) stays unlabeled: its pair and sign go in the open angle.
 - **The H that moves, drawn too early.** Write `[H:17]` only where the H is an arrow end or
   changes partner; on benzene it would be drawn as a stray H. Take it out of the bracket count:
   `[C:11]([H:17])`, not `[CH:11]([H:17])` (the validator names the atom).

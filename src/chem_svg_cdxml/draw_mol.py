@@ -938,8 +938,9 @@ class Drawer(ChargePlacement, DotPlacement):
         """Wide end at an unlabeled atom with other bonds (stereo_x*, within 0.01 pt). The
         sides run past the atom until they meet the nearer edge of the neighbor bond's
         stroke on their side; the end is then cut back to the atom center (a V notch). A side
-        with no neighbor stops on the line through the other corner and the center."""
-        lw = self.preset.lengths.line_width
+        with no neighbor stops on the line through the other corner and the center. A neighbor
+        nearly straight on (a nitrile off a metal) gives no corner; with none, the end is flat."""
+        lw, h1 = self.preset.lengths.line_width, self.preset.lengths.wedge_wide_end / 2
         nbrs = [j for j, nb in self.mol.neighbors(b.b) if j != b.a and not nb.stereo]
         if not nbrs:
             return None
@@ -963,6 +964,8 @@ class Drawer(ChargePlacement, DotPlacement):
                     r1, r2 = q[0], q[1] - sd * (h0 - k * u0)
                     u = (r1 * a22 - a12 * r2) / det
                     pt = (u, sd * (h0 + k * (u - u0)))
+                    if u < fr.L - 2 * h1:  # a neighbor nearly straight on (C≡N off a metal): its edge
+                        continue           # meets the side back near the narrow end (M5 r7 ferricyanide)
                     dist = math.dist(pt, (fr.L, 0.0))
                     if best is None or dist < best[0]:
                         best = (dist, pt)

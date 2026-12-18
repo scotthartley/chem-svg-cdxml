@@ -388,3 +388,22 @@ def test_eta_complex_with_a_counterion_stays_whole():
 def test_eta_spec_refuses(kw, msg):
     with pytest.raises(ValueError, match=msg):
         Spec.model_validate({"preset": "acs1996", "species": {"x": {"smiles": ZEISE, **kw}}})
+
+
+def test_wedge_to_a_nitrile_carbon_ends_flat():
+    """A wedge from a metal to an unlabeled C≡N carbon (ferricyanide) ends flat at the carbon: the triple bond
+    runs straight on, so it gives the V notch no corner. Its edge used to cut the side back near the metal, giving
+    a polygon folded over the Fe label (M5 r7)."""
+    spec = _species(smiles="N#[C:2][Fe-3:1]([C:3]#N)([C:4]#N)([C:5]#N)([C:6]#N)[C:7]#N",
+                    coordination=[{"metal": 1, "shape": "octahedral", "ligands": [2, 3, 4, 5, 6, 7]}])
+    (m,) = molecules(spec, mr.REPO)
+    d = Drawer(m, PRESET)
+    wedges = [b for b in m.bonds if b.stereo == "wedge"]
+    assert len(wedges) == 2
+    for b in wedges:
+        fr = d.frame(b)
+        poly = d.bond_geometry(b).polygon
+        assert len(poly) == 4
+        u = [(p[0] - fr.o[0]) * fr.u[0] + (p[1] - fr.o[1]) * fr.u[1] for p in poly]
+        assert u[1] == pytest.approx(fr.L) and u[2] == pytest.approx(fr.L)  # the flat end on the carbon
+        assert u[0] < u[1] and u[3] < u[2]  # the sides run out from the metal

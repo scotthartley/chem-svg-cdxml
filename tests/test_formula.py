@@ -112,3 +112,11 @@ def test_generic_atoms_printed_not_counted():
 def test_validate_prints_formula_lines(capsys):
     assert v.main([str(ROOT / "examples/m3/m3_silver_sn1_x1.0.yaml")]) == 0
     assert "formula: oxonium: C4H11O+ (matches formula:)" in capsys.readouterr().out
+
+
+def test_isotope_note_says_the_mass_number_is_not_drawn():
+    """[18O] passes the checks but its mass number is not drawn: validate.py says so and how to mark the atom
+    (M5 r7 fischer_label). An unlabelled spec gets no note."""
+    (n,) = v.notes(spec({"me": {"smiles": "[CH3:2][18OH:1]"}}))
+    assert n.startswith("note: species me: the mass number of 18O (1) is not drawn") and "highlight" in n
+    assert v.notes(spec({"me": {"smiles": "CO"}})) == []

@@ -137,3 +137,13 @@ def test_text_label_through_labels():
     (m,) = molecules(spec, Path("."))
     got = {a.map: (a.abbrev, a.element) for a in m.atoms if a.map}
     assert got[1] == ("Ln", "*") and got[2] == ("dppf", "*") and got[3] == ("L", "*") and got[4] == (None, "X")
+
+
+def test_composed_label_reverses_a_group_by_its_reversed_text():
+    """A spec group with its own `reversed:` keeps it inside a composed label drawn right-justified: OMgBr reads
+    BrMgO, not MgBrO (M5 r7 grignard: the token reversal ignored the group's reversed text)."""
+    reg = abbrev.default().with_entries({"MgBr": {"smiles": "*[Mg]Br", "kind": "group", "reversed": "BrMg"}})
+    assert abbrev.reverse("OMgBr", reg) == "BrMgO"
+    assert abbrev.reverse("MgBr", reg) == "BrMg"
+    assert abbrev.reverse("OMgBr", abbrev.default().with_entries({"MgBr": {"smiles": "*[Mg]Br",
+                                                                           "kind": "group"}})) == "MgBrO"

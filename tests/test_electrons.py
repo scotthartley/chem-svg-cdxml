@@ -223,3 +223,13 @@ def test_dative_cu_ii_resonance_pair():
 def test_covalent_pd_spectator():
     pd = "Cl[Pd](Cl)(<-P(C)(C)C)<-P(C)(C)C"
     assert step(SN2[0] + [pd], SN2[1] + [pd], SN2[2]).problems == []
+
+
+def test_isotope_kept_through_the_arrows():
+    """An isotope-labelled atom keeps its mass number when the arrows are applied: [18OH:1] attacking gives
+    [18OH+:1], which matches a product written with it (M5 r7 fischer_label: the label was dropped, so every
+    labelled mechanism failed and the suggestion silently removed it)."""
+    c = step(["[CH3:3][18OH:1]", "[CH2+:2][CH3:4]"], ["[CH3:3][18OH+:1][CH2:2][CH3:4]"],
+             [{"from": "lp(1)", "to": "between(1,2)"}])
+    assert c.problems == []
+    assert "[18OH+:1]" in c.result
