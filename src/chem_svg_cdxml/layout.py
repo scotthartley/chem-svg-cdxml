@@ -189,7 +189,7 @@ class SchemeLayout:
     curved: list[MechArrow] = field(default_factory=list)
     checks: list[electrons.StepCheck] = field(default_factory=list)
     rows: list[Row] = field(default_factory=list)
-    row_labels: dict[int, list[richtext.Line]] = field(default_factory=dict)  # row index -> its label's lines (C19)
+    row_labels: dict[int, richtext.Block] = field(default_factory=dict)  # row index -> its label's lines (C19)
 
     @property
     def width(self) -> float:
@@ -601,21 +601,21 @@ def build_scheme(spec: Spec, base_dir: Path, name: str = "scheme") -> SchemeLayo
 # its (center_above_axis). The first line's baseline on the axis (release-1.1.md's first plan) sat visibly high.
 
 
-def _row_label_blocks(spec: Spec, preset: Preset) -> dict[int, list[richtext.Line]]:
+def _row_label_blocks(spec: Spec, preset: Preset) -> dict[int, richtext.Block]:
     """Step number -> its row label's lines, laid out with the first baseline at y = 0 and origins at x = 0."""
     size = preset.text.caption_size
     return {i: richtext.layout_block(st.label_lines, 0.0, 0.0, size, preset, source=f"label:step {i}")
             for i, st in enumerate(spec.steps or [], 1) if getattr(st, "label", None) is not None}
 
 
-def _row_label_margin(labels: dict[int, list[richtext.Line]], preset: Preset) -> float:
+def _row_label_margin(labels: dict[int, richtext.Block], preset: Preset) -> float:
     """The width row labels take left of the rows: the widest block, and arrow_gap to the rows."""
     if not labels:
         return 0.0
-    return max(richtext.lines_box(ls)[2] - richtext.lines_box(ls)[0] for ls in labels.values()) + preset.scheme.arrow_gap
+    return max(ls.ink()[2] - ls.ink()[0] for ls in labels.values()) + preset.scheme.arrow_gap
 
 
-def _place_row_labels(out: SchemeLayout, labels: dict[int, list[richtext.Line]], row_of: dict[int, int],
+def _place_row_labels(out: SchemeLayout, labels: dict[int, richtext.Block], row_of: dict[int, int],
                       margin: float) -> None:
     """Put each label left of its row (ink-centered on its axis as a '+'), in the row's group (row-label-<r>), before the rows
     are stacked: the row's axis is still y = 0."""
@@ -623,12 +623,10 @@ def _place_row_labels(out: SchemeLayout, labels: dict[int, list[richtext.Line]],
     left = min(row.group.ink_bbox()[0] for row in out.rows) - margin
     for step, lines in labels.items():
         r = row_of[step]
-        box = richtext.lines_box(lines)
-        dy = -preset.scheme.center_above_axis - (box[1] + box[3]) / 2
-        for ln in lines:
-            ln.shift(left - box[0], dy)
+        box = lines.ink()
+        lines.shift(left - box[0], -preset.scheme.center_above_axis - (box[1] + box[3]) / 2)
         out.row_labels[r] = lines
-        g = Group(f"row-label-{r + 1}", [run for ln in lines for run in ln.runs])
+        g = lines.group(f"row-label-{r + 1}")
         out.rows[r].items.append(g)
         out.rows[r].group.children.append(g)
 

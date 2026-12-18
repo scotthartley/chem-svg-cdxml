@@ -83,13 +83,12 @@ def draw_loop(name: str, species: Group, text: list[str], side: str, clockwise: 
     lines = richtext.stacked_lines(text, preset, f"loop:{name}")
     reach = r + w / 2  # how far beyond C the stack has reached along d
     if lines:
-        box = richtext.lines_box(lines)
+        box = lines.ink()
         support = abs(d[0]) * (box[2] - box[0]) / 2 + abs(d[1]) * (box[3] - box[1]) / 2
         far = add(C, mul(d, reach + lp.text_gap + support))
         dx, dy = far[0] - (box[0] + box[2]) / 2, far[1] - (box[1] + box[3]) / 2
-        for ln in lines:
-            ln.shift(dx, dy)
-        g.children += [run for ln in lines for run in ln.runs]
+        lines.shift(dx, dy)
+        g.children += lines.runs
         reach += lp.text_gap + 2 * support
     placed = None
     if monomer is not None:  # the monomer's structure beyond the text (or the circle), centered on the line

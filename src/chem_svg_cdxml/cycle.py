@@ -135,8 +135,8 @@ class BranchStepLayout:
     group: Group  # cycle-branch-<b>-<i>: the arrow, then its conditions' runs
     sources: list[str]
     targets: list[str]
-    above: list[richtext.Line] = field(default_factory=list)
-    below: list[richtext.Line] = field(default_factory=list)
+    above: richtext.Block = field(default_factory=richtext.Block)
+    below: richtext.Block = field(default_factory=richtext.Block)
 
     def translate(self, dx: float, dy: float) -> None:
         self.group.translate(dx, dy)
@@ -172,7 +172,7 @@ class CycleLayout:
     arcs: list[ArcLayout] = field(default_factory=list)
     tails: list[TailLayout] = field(default_factory=list)
     branches: list[BranchLayout] = field(default_factory=list)
-    labels: dict[int, list[richtext.Line]] = field(default_factory=dict)  # step -> its label's lines
+    labels: dict[int, richtext.Block] = field(default_factory=dict)  # step -> its label's lines
     numbers: dict[str, Tag] = field(default_factory=dict)  # the text under each species: number, caption
     center_text: richtext.Line | None = None
     pluses: list[TextRun] = field(default_factory=list)  # between the species of one position
@@ -345,16 +345,14 @@ def _slide_in(shift, ink: Ink, path: Path, away: Point, gap: float) -> Point:
 
 
 def _label_lines(texts: list[str], R: float, a0: float, a1: float, preset: Preset, n: int,
-                 ids: str = "cycle") -> list[richtext.Line]:
+                 ids: str = "cycle") -> richtext.Block:
     """A step label inside the circle, on the inward line through the arc's middle: as far out
     as it goes with its ink at least label_gap inside the circle (every corner of its box). Several
     lines stack as a scheme's conditions (line_pitch, each centered) and move as one box."""
     mid = (a0 + a1) / 2
     gap = preset.cycle.label_gap
-    size, src = preset.text.caption_size, f"{ids}-label:{n}"
-    lines = ([richtext.layout_line(texts[0], 0.0, 0.0, size, preset, src)] if len(texts) == 1
-             else richtext.layout_block(texts, 0.0, 0.0, size, preset, "center", src))
-    b = richtext.lines_box(lines)
+    lines = richtext.stacked_lines(texts, preset, f"{ids}-label:{n}")
+    b = lines.ink()
     hw, hh = (b[2] - b[0]) / 2, (b[3] - b[1]) / 2
     u = (math.cos(mid), -math.sin(mid))  # outward
 
@@ -370,8 +368,7 @@ def _label_lines(texts: list[str], R: float, a0: float, a1: float, preset: Prese
             lo, hi = (m, hi) if reach(m) <= R - gap else (lo, m)
         d = lo
     cx, cy = mul(u, d)
-    for ln in lines:
-        ln.shift(cx - (b[0] + b[2]) / 2, cy - (b[1] + b[3]) / 2)
+    lines.shift(cx - (b[0] + b[2]) / 2, cy - (b[1] + b[3]) / 2)
     return lines
 
 
@@ -390,7 +387,7 @@ def solve(halves: list[Point], need: float, preset: Preset, sign: float, labels:
         boxes = [_box_at(h, arc_point(CENTER, R, t)) for t, h in zip(s[0], halves)]
         if any(box_gap(boxes[i], boxes[j]) < c.clear for i in range(len(boxes)) for j in range(i + 1, len(boxes))):
             return False
-        lb = [richtext.lines_box(_label_lines(t, R, a0, a1, preset, k)) for k, (t, (a0, a1)) in
+        lb = [_label_lines(t, R, a0, a1, preset, k).ink() for k, (t, (a0, a1)) in
               enumerate(zip(labels, arc_ends(s[0], s[1], sign))) if t]
         texts = lb + ([center_box] if center_box else [])  # text beside text reads as one line
         return all(box_gap(a, b) >= c.label_clear for a in lb for b in boxes) and \
@@ -667,8 +664,8 @@ def _build_cycle(spec: Spec, name: str, cyc: Cycle | None, placed: dict[str, Pla
         if st.label_lines:
             lns = _label_lines(st.label_lines, R, a0, a1, preset, k, ids)
             out.labels[k] = lns
-            label_boxes.append(richtext.lines_box(lns))
-            out.root.children.append(Group(f"{ids}-label-{k}", [r for ln in lns for r in ln.runs]))
+            label_boxes.append(lns.ink())
+            out.root.children.append(lns.group(f"{ids}-label-{k}"))
     if center_line:
         out.center_text = center_line
         out.root.children.append(Group(f"{ids}-center", center_line.runs))
@@ -928,7 +925,7 @@ def _place_branch(spec: Spec, out: CycleLayout, placed: dict[str, Placed], numbe
             t0 = beyond(before_hull, origin, u, c.clear)
             S = add(origin, mul(u, t0))
             ext = max([abs(u[0]) * (bx[2] - bx[0]) + abs(u[1]) * (bx[3] - bx[1])
-                       for bx in (richtext.lines_box(ls) for ls in (above, below) if ls)], default=0.0)
+                       for bx in (ls.ink() for ls in (above, below) if ls)], default=0.0)
             L = max(preset.scheme.arrow_min_length, ext + 2 * preset.scheme.conditions_pad
                     + head_room(st.arrow_type, preset, spec.arrow_head)) + longer
             E = add(S, mul(u, L))
@@ -949,9 +946,8 @@ def _place_branch(spec: Spec, out: CycleLayout, placed: dict[str, Placed], numbe
                     continue
                 if swap[j] and not (above and below):
                     nv = (-nv[0], -nv[1])
-                bx = richtext.lines_box(lines)
-                _move_box_beyond(lambda dx, dy, ls=lines: [ln.shift(dx, dy) for ln in ls], bx, M, nv, gap)
-            g = Group(f"{out.ids}-branch-{b}-{i}", [g] + [r for ln in above + below for r in ln.runs])
+                _move_box_beyond(lines.shift, lines.ink(), M, nv, gap)
+            g = Group(f"{out.ids}-branch-{b}-{i}", [g] + above.runs + below.runs)
             lays.append(BranchStepLayout(i, st.arrow_type, tail, head, g, st.sources, st.targets, above, below))
             origin, before_hull = pl[3], pl[2].shifted(*pl[3])
         return lays, _branch_clash(sorted(lays, key=lambda st: st.i), places, hulls, k_end, arcs_ink, other_inks, c, side)

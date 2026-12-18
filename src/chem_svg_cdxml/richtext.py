@@ -31,7 +31,7 @@ from functools import lru_cache
 from .fontmetrics import FontFace, load_face, load_fallback
 from .geometry import union_box
 from .preset import Preset
-from .scene import TextRun
+from .scene import Group, TextRun
 
 STYLES = ("regular", "italic", "bold")
 SCRIPTS = ("base", "sub", "sup")
@@ -247,24 +247,35 @@ def line_pitch(upper: Line, lower: Line, size: float, preset: Preset) -> float:
 _NUMBER = re.compile(r"[−-]?\d+(?:[.,]\d+)?")
 
 
-def stacked_lines(texts: list[str], preset: Preset, src: str) -> list[Line]:
+def stacked_lines(texts: list[str], preset: Preset, src: str) -> Block:
     """Conditions lines stacked (line_pitch), each centered on x = 0 by its advance, as a scheme's
-    (a cycle branch's conditions, a loop's text)."""
-    size = preset.text.caption_size
-    lines: list[Line] = []
-    base = 0.0
-    for t in texts:
-        ln = layout_line(t, 0.0, 0.0, size, preset, src)
-        if lines:
-            base += line_pitch(lines[-1], ln, size, preset)
-        ln.shift(-ln.advance / 2, base)
-        lines.append(ln)
-    return lines
+    (a cycle branch's conditions, a cycle step label, a loop's text)."""
+    return layout_block(texts, 0.0, 0.0, preset.text.caption_size, preset, "center", src)
 
 
 def lines_box(lines: list[Line]) -> tuple:
     """The union of the lines' ink boxes."""
     return union_box([ln.ink() for ln in lines])
+
+
+class Block(list):
+    """Lines (Line) that move and measure as one: a stacked caption, a label, conditions. A list, so it
+    indexes and iterates as its lines."""
+
+    @property
+    def runs(self) -> list[TextRun]:
+        return [r for ln in self for r in ln.runs]
+
+    def ink(self) -> tuple:
+        return lines_box(self)
+
+    def shift(self, dx: float, dy: float = 0.0) -> None:
+        for ln in self:
+            ln.shift(dx, dy)
+
+    def group(self, gid: str) -> Group:
+        """Its runs as one SVG group."""
+        return Group(gid, self.runs)
 
 
 def break_points(s: str) -> list[tuple[int, bool]]:
@@ -363,10 +374,10 @@ def wrap(s: str, need, limit: float) -> list[str]:
 
 
 def layout_block(lines: list[str | list[Run]], x: float, first_baseline: float, size: float, preset: Preset,
-                 align: str = "left", source: str = "") -> list[Line]:
+                 align: str = "left", source: str = "") -> Block:
     """Stack lines downward from `first_baseline`. align: "left" (origins at x), "center"
     (advance centers at x)."""
-    out: list[Line] = []
+    out = Block()
     base = first_baseline
     for text in lines:
         ln = layout_line(text, 0.0, 0.0, size, preset, source)

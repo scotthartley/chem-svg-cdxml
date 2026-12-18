@@ -87,15 +87,15 @@ class Tag:
     measures as one block: the layouts put its first line's baseline on the row's number baseline
     (row.number_baseline) and center it under the species (row.center_under)."""
     number: richtext.Line | None = None
-    caption: list[richtext.Line] = field(default_factory=list)
+    caption: richtext.Block = field(default_factory=richtext.Block)
 
     @property
-    def lines(self) -> list[richtext.Line]:
-        return ([self.number] if self.number is not None else []) + self.caption
+    def lines(self) -> richtext.Block:
+        return richtext.Block(([self.number] if self.number is not None else []) + self.caption)
 
     @property
     def runs(self) -> list:
-        return [r for ln in self.lines for r in ln.runs]
+        return self.lines.runs
 
     @property
     def baseline(self) -> float:
@@ -103,11 +103,10 @@ class Tag:
         return self.lines[0].baseline
 
     def ink(self) -> tuple:
-        return richtext.lines_box(self.lines)
+        return self.lines.ink()
 
     def shift(self, dx: float, dy: float = 0.0) -> None:
-        for ln in self.lines:
-            ln.shift(dx, dy)
+        self.lines.shift(dx, dy)
 
 
 def tag_groups(tags: dict[str, Tag], suffix: str = "") -> list[Group]:
@@ -115,7 +114,7 @@ def tag_groups(tags: dict[str, Tag], suffix: str = "") -> list[Group]:
     (caption-<name>), each only when some tag has one."""
     out = []
     numbers = [Group(f"number-{n}", t.number.runs) for n, t in tags.items() if t.number is not None]
-    captions = [Group(f"caption-{n}", [r for ln in t.caption for r in ln.runs]) for n, t in tags.items() if t.caption]
+    captions = [t.caption.group(f"caption-{n}") for n, t in tags.items() if t.caption]
     if numbers:
         out.append(Group(f"numbers{suffix}", numbers))
     if captions:
@@ -131,7 +130,7 @@ def make_tag(spec: Spec, name: str, preset: Preset) -> Tag | None:
     if number is None and not caption:
         return None
     size = preset.text.caption_size
-    lines: list[richtext.Line] = []
+    lines = richtext.Block()
     if number is not None:
         lines.append(richtext.layout_line(str(number), 0.0, 0.0, size, preset, f"number:{name}", style="bold"))
     base = 0.0
@@ -144,7 +143,7 @@ def make_tag(spec: Spec, name: str, preset: Preset) -> Tag | None:
     for ln in lines:
         ink = ln.ink()
         ln.shift(-(ink[0] + ink[2]) / 2)
-    return Tag(lines[0] if number is not None else None, lines[1:] if number is not None else lines)
+    return Tag(lines[0], richtext.Block(lines[1:])) if number is not None else Tag(None, lines)
 
 
 def m1_drawers(spec: Spec, base_dir: Path) -> list[Drawer]:
