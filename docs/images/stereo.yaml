@@ -1,0 +1,15 @@
+# The README's stereo image (scripts/readme_images.py): an atropisomer with its caption, bridged
+# bicyclic cages from the SMILES stereo, and a fused pair of chairs.
+preset: acs1996
+species:
+  r_binol:
+    smiles: "O[c:3]1ccc2ccccc2[c:1]1-[c:2]1[c:4](O)ccc2ccccc12"
+    axial: [{axis: "1-2", config: Ra}]
+  camphor: {smiles: "CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2"}
+  da_exo: {smiles: "O1[C@@H]2C=C[C@H]1[C@@H]1C(=O)OC(=O)[C@@H]12"}
+  a_b_steroid: {smiles: "C[C@]12CC[C@H](O)C[C@@H]1CCCC2", chair: true}
+captions:
+  r_binol: "(*R*_a)-BINOL"
+  camphor: "(1*R*)-camphor"
+  da_exo: "*exo* Diels–Alder adduct"
+  a_b_steroid: "5α steroid A/B rings"

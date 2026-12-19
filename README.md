@@ -3,26 +3,28 @@
 A [Claude Code](https://code.claude.com) skill that draws chemical structures, reaction
 schemes, arrow-pushing mechanisms, and catalytic cycles in the style of ChemDraw's *ACS Document 1996*
 setting (or a larger style for slides) as editable **SVG**, with a **CDXML** copy to open in ChemDraw. (Not affiliated with or
-endorsed by the American Chemical Society; "ACS Document 1996" is the name of a ChemDraw style.)
+endorsed by the American Chemical Society or by Revvity, which makes ChemDraw; "ACS Document 1996"
+is the name of a ChemDraw style, and ChemDraw is a trademark of Revvity.)
 
 Ask in plain language:
 
-> Draw the full arrow-pushing mechanism for the nitration of benzene with HNO3 and H2SO4:
-> formation of the nitronium ion, attack by benzene, the resonance structures of the sigma
-> complex, and deprotonation to nitrobenzene.
+> Draw MacMillan's photoredox α-alkylation of octanal with diethyl bromomalonate as two
+> interacting catalytic cycles: the imidazolidinone enamine cycle and the Ru(bpy)3 photocycle,
+> meshing at the single-electron transfer to the α-amino radical.
 
 and Claude writes a short YAML spec, validates the chemistry and the electron bookkeeping,
 renders it, looks at the rendered image, fixes what it sees, and hands back `.svg`, `.cdxml`,
 `.yaml` and `.png` files:
 
-![Nitration of benzene: mechanism with curved arrows, lone pairs and a bracketed set of resonance structures](docs/images/nitration.png)
+![Photoredox α-alkylation of octanal: the enamine cycle and the Ru(bpy)3 photocycle meshing at the SET step, with reagents and products on tails](docs/images/photoredox_cycles.png)
 
-![A three-step synthesis scheme with conditions and bold compound numbers](docs/images/synthesis.png)
+![Radical chain bromination of isobutane: initiation, propagation and termination rows labeled at the left, with fishhook arrows and lone pairs](docs/images/radical_chain.png)
 
 ## What it draws
 
 - **Structures** from SMILES: rings, double and triple bonds, wedges and hashes, heteroatom
-  labels with H counts and charges.
+  labels with H counts and charges. Validation prints each stereocentre's CIP label (R / S, E / Z)
+  to check against the compound's name.
 - **Abbreviations:** groups (Ph, Bn, Boc, Ts, TBS, …), formulas (OMe, CO₂Me, NO₂, Bpin, …),
   ligands (PPh₃, PCy₃, …; other ligand text such as dppf as a label) and your own definitions.
   Labels reverse when the bond leaves to the right (MeO, MeO₂C). Free anions such as TfO⁻,
@@ -35,17 +37,21 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   cross, the rear one gets a gap, as in ChemDraw. Fused pairs (cis- and trans-decalin) and spiro
   pairs are drawn as two chairs, and a ring can be drawn as a boat.
 - **Bridged bicyclic cages:** norbornanes, bicyclo[2.2.2]octanes, [3.2.1] and [3.3.1] cages
-  (tropanes, camphor, quinuclidine) drawn in perspective automatically, with the SMILES stereo.
+  (tropanes, camphor, quinuclidine) drawn in perspective automatically, with the SMILES stereo
+  (exo / endo, the enantiomer). Diels–Alder adducts (a ring fused onto the cage) and flat views on request.
+- **Atropisomers:** biaryls such as BINOL, BINAP and BINOL phosphoric acids drawn with ChemDraw's perspective
+  marks for a given Ra / Sa (or P / M) configuration.
 
-  ![Chair conformers: cis-4-tert-butylcyclohexanol, menthol, a 5α steroid A/B ring pair and axial methylcyclohexane](docs/images/chairs.png)
+  ![(Ra)-BINOL, (1R)-camphor in perspective, the exo furan–maleic anhydride Diels–Alder adduct, and a 5α steroid A/B ring pair as two chairs, each with a caption](docs/images/stereo.png)
 - **Lewis structures** of small acyclic molecules: every atom labeled, all lone pairs drawn,
   and bonds as lines, as shared dot pairs, or as electrons assigned to atoms by formal charge or
   oxidation state. Each center takes its VSEPR shape (linear, trigonal, bent, square planar,
   trigonal bipyramidal, octahedral, pentagonal bipyramidal for IF₇), which you can override per atom.
 - **Schemes:** reaction and equilibrium arrows (balanced or favoring one side), retrosynthetic
   (⇒) and no-reaction arrows, with conditions
-  above and below (true subscripts and superscripts, italics), multistep arrows, plus signs,
-  bold compound numbers, products aligned to their reactants, rows wrapped to a page width.
+  above and below (true subscripts and superscripts, italics, bold), multistep arrows, plus signs,
+  bold compound numbers with captions under them ("(*R*<sub>a</sub>)", a yield), products aligned to
+  their reactants, rows wrapped to a page width, and row labels ("Initiation", "Propagation") at the left.
 - **Mechanisms:** two-electron and fishhook curved arrows, lone pairs, radicals, carbenes and
   nitrenes (singlet by default, triplet on request), charges (plain or circled ⊕/⊖, multiple
   charges such as 2+, display texts such as +3), and resonance structures in brackets joined
@@ -55,9 +61,11 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
 - **Haptic complexes:** η²-alkene and η³-allyl metals, and η⁵ / η⁶ rings in perspective (ferrocene,
   half-sandwich piano stools); **aromatic circles** in any aromatic ring on request.
 - **Coordination geometry:** square-planar, tetrahedral, trigonal-bipyramidal and octahedral metals (and
-  linear, T-shaped) with wedged ligands, cis / trans and Δ / Λ isomers, and chelates such as bpy and dppe.
-- **Atropisomers:** biaryls such as BINOL, BINAP and BINOL phosphoric acids drawn with ChemDraw's perspective
-  marks for a given Ra / Sa (or P / M) configuration.
+  linear, T-shaped) with wedged ligands, cis / trans and Δ / Λ isomers, chelates such as bpy, en and dppe,
+  and η² / η³ ligands on a slot (Zeise's salt). Bonds between two labels that would show as a short dash
+  (Cu–NH₃, Pd–Cl, Mn–CO) are drawn longer, every bond off the metal alike.
+
+  ![Ferrocene, Zeise's anion, cis-[CoCl2(en)2]+ and Δ-[Ru(bpy)3]2+](docs/images/metals.png)
 - **Highlighting:** atoms, bonds and curved arrows in colour (a colour-blind-safe palette by
   default, or any CSS colour or hex value).
 - **Catalytic cycles:** species around a circle joined by arc arrows (reaction or equilibrium),
@@ -66,15 +74,18 @@ renders it, looks at the rendered image, fixes what it sees, and hands back `.sv
   clock position, and one position can hold several species joined by "+" (in a row at 12 or
   6 o'clock, a column at 3 or 9). Off-cycle branches (precatalyst activation, resting states,
   deactivation) leave or join the circle on straight arrows, and two or more interacting cycles
-  (Sonogashira's Pd and Cu, dual photoredox catalysis) touch where one step is shared.
+  (Sonogashira's Pd and Cu, dual photoredox catalysis) touch where one step is shared. Step labels
+  can run to several lines.
 
-  ![Suzuki coupling as a catalytic cycle: oxidative addition, transmetalation and reductive elimination around Pd(0)](docs/images/suzuki_cycle.png)
+  ![Heck reaction as a catalytic cycle, with the Pd(OAc)2 precatalyst activated into the cycle on a branch and Pd(PPh3)3 as an off-cycle resting state](docs/images/heck_cycle.png)
 - **Polymers:** repeat units in brackets with a subscript (n, x, 10, n−1), end groups or bare
   chain ends, random copolymers (slashed bond, ratio) and block copolymers (with bracketless
   linking units between blocks, as in a RAFT adduct), repeats nested inside a unit, grafts and
   crosslinked chains (with ChemDraw's round brackets for the inner repeats), wavy chain ends,
   "n monomer" coefficients in schemes, and propagation loops (the small circular arrow on Pn•
   marked + M, *k*<sub>p</sub>); exported to ChemDraw as bracketed groups.
+
+  ![The RAFT main equilibrium: propagating radicals with propagation loops adding methyl acrylate, wavy chain ends, and the intermediate radical](docs/images/raft.png)
 - **Four styles:** ACS Document 1996 at 100 %, 80 % and 60 %, and a presentation style for
   slides (thicker lines, 18 pt labels, rows wrapped at 900 pt). Bond lengths, line widths,
   double-bond spacing and label clearance are measured from ChemDraw files.
@@ -162,7 +173,7 @@ those folders, and updating the repository updates all of them.
    with `/chem-svg-cdxml`.
 
 To update, `git -C ~/tools/chem-svg-cdxml pull`. To stay on a release instead of `main`, check
-out its tag (`git -C ~/tools/chem-svg-cdxml checkout v1.0.0`; the tags are listed under
+out its tag (`git -C ~/tools/chem-svg-cdxml checkout v1.1.0`; the tags are listed under
 [releases](https://github.com/scotthartley/chem-svg-cdxml/releases)).
 
 Don't link the skill into the repository itself (a link back to the repo makes test
@@ -328,8 +339,9 @@ where: [`references/feature-matrix.md`](references/feature-matrix.md).
   arrow; exactly one end on the circle (one species), and on a meshed species of `cycles:` only with an `angle`.
 - `cycles`: interacting cycles, at least 2, without `start_at`; each species on one circle; the meshes join
   every cycle in a chain or tree, one mesh per step.
-- Not yet supported: explicit CH₂/CH labels on internal carbons and condensed labels that aren't
-  abbreviations (CH₃Cl as text).
+- Not yet supported: explicit CH₂/CH labels on internal carbons, condensed labels that aren't
+  abbreviations (CH₃Cl as text), and drawn isotope mass numbers (an [¹⁸O] label is tracked through a
+  mechanism but not drawn).
 - Curved-arrow placement is automatic with a few semantic overrides (bow side, approach side, bulge);
   crowded mechanisms can need a nudge in a vector editor.
 

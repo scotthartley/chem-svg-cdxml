@@ -6,6 +6,10 @@ has no dated section here (`scripts/check_changelog.py`).
 
 ## Unreleased
 
+- README: 1.1's features (captions, row labels, long bonds, η² ligands on coordination slots, the stereo
+  line) and new example images (interacting cycles, row labels, perspective structures, metal complexes, an
+  off-cycle branch, a propagation loop).
+
 ## 1.1.0 (2026-12-18)
 
 - Polymers: a `crosslink` joins block copolymers too (it took homo and random chains only). Two block chains with

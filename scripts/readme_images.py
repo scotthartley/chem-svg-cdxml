@@ -16,10 +16,12 @@ from chem_svg_cdxml.svg_writer import to_svg
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images"
 SPECS = {
-    "synthesis": "examples/m2/m2_sequence_x1.0.yaml",
-    "nitration": "examples/benchmarks/nitration_accepted.yaml",
-    "chairs": "docs/images/chairs.yaml",
-    "suzuki_cycle": "examples/m6/m6_suzuki_cycle_x1.0.yaml",
+    "photoredox_cycles": "examples/m6/m6_photoredox_cycles_x1.0.yaml",
+    "radical_chain": "examples/m3/m3_radical_chain_x1.0.yaml",
+    "stereo": "docs/images/stereo.yaml",
+    "metals": "docs/images/metals.yaml",
+    "heck_cycle": "examples/m6/m6_heck_precat_cycle_x1.0.yaml",
+    "raft": "examples/m7/m7_raft_main_x1.0.yaml",
 }
 
 

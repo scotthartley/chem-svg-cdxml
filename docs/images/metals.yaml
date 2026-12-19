@@ -1,0 +1,25 @@
+# The README's metal complexes image (scripts/readme_images.py): η⁵ rings in perspective, an η² alkene on
+# a square-planar slot, an octahedral cis isomer with flexible chelates, and Δ-Ru(bpy)3.
+preset: acs1996
+species:
+  ferrocene:
+    smiles: "[CH:1]1C=CC=C1.[Fe:11].[CH:2]1C=CC=C1"
+    haptic: [{metal: 11, ring: 1}, {metal: 11, ring: 2}]
+  zeise:
+    smiles: "[CH2:6]=[CH2:7].[Cl:2][Pt-:1]([Cl:3])[Cl:5]"
+    haptic: [{metal: 1, atoms: [6, 7]}]
+    coordination: [{metal: 1, shape: square_planar, ligands: [2, 3, 6, 5]}]
+    bracket: true
+  cis_co:
+    smiles: "[Co+:1]13([Cl:2])([Cl:3])(<-[NH2:4]CC[NH2:5]->1)<-[NH2:6]CC[NH2:7]->3"
+    coordination: [{metal: 1, shape: octahedral, ligands: [4, 7, 2, 3, 6, 5]}]
+    bracket: true
+  ru_bpy3_delta:
+    smiles: "[Ru+2:1]135(<-[n:2]2ccccc2-c2cccc[n:3]->12)(<-[n:4]2ccccc2-c2cccc[n:5]->32)<-[n:6]2ccccc2-c2cccc[n:7]->52"
+    coordination: [{metal: 1, shape: octahedral, ligands: [4, 6, 3, 7, 5, 2]}]
+    bracket: true
+captions:
+  ferrocene: ferrocene
+  zeise: "Zeise's anion"
+  cis_co: "*cis*-[CoCl_2(en)_2]^+"
+  ru_bpy3_delta: "Δ-[Ru(bpy)_3]^2+"
